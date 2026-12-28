@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '../vendor/three/libs/meshopt_decoder.module.js';
+import { clipOf } from './motion.js';
 import { clone } from '../vendor/three/utils/SkeletonUtils.js';
 
 const DIR = 'assets/people/';
@@ -14,9 +15,6 @@ const DUY = 'm01';
 /** The same person keeps the same body, alive or turned. */
 export const bodyOf = (seed, key) => (key === 'duy' ? DUY : seed % 11 === 0 ? 'c01' : ADULTS[seed % ADULTS.length]);
 
-const CLIP = {
-  idle: 'idle', look: 'idle', talk: 'talk', walk: 'walk', run: 'run', build: 'build', fight: 'push', wave: 'wave', phone: 'phone', cower: 'cower',
-};
 const Q = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
 
 export class People {
@@ -74,23 +72,11 @@ export class People {
     root.scale.set(s * (type === 'brute' ? 1.35 : 1), s, s * (type === 'brute' ? 1.3 : 1));
     holder.add(root); this.scene.add(holder);
     const c = {
-      id, look, zombie, type, holder, material, mesh, low, bones: this.meta.bones.map((n) => by.get(n)), head: by.get('Bip01_Head'), neck: by.get('Bip01_Neck'), spine: by.get('Bip01_Spine1'),
+      id, look, zombie, type, woman: WOMEN.includes(look), v: 0, holder, material, mesh, low, bones: this.meta.bones.map((n) => by.get(n)), head: by.get('Bip01_Head'), neck: by.get('Bip01_Neck'), spine: by.get('Bip01_Spine1'),
       arms: [by.get('Bip01_L_UpperArm'), by.get('Bip01_R_UpperArm')], clip: null, from: null, mix: 1, time: Math.random() * 20, yaw: 0, hip: by.get('Bip01').position.y / 90, light: new THREE.Color(0.2, 0.2, 0.2), pose: new Float32Array(this.size), seen: 0,
     };
     this.all.set(id, c);
     return c;
-  }
-
-  clipFor(c, act, moving) {
-    if (c.zombie) {
-      if (act === 'bash' && !moving) return c.look.charCodeAt(1) % 2 || c.type === 'brute' ? 'bash' : 'push';
-      if (act === 'attack' && !moving) return 'push';
-      if (c.type === 'runner') return moving ? 'zrun' : 'zidle';
-      return moving ? ['zwalk', 'zwalk2', 'hurt'][Math.abs(c.id) % 3] : 'zidle';
-    }
-    if (moving) return act === 'run' || c.v > 1.9 ? 'run' : c.sick ? 'hurt' : WOMEN.includes(c.look) ? 'walkf' : 'walk';
-    if (c.sick && act === 'idle') return 'zidle';
-    return CLIP[act] ?? 'idle';
   }
 
   /** Place one body for this frame. `o`: x,y,z,yaw,act,moving,zombie,type,look,sick,light */
@@ -101,7 +87,7 @@ export class People {
     c.holder.position.set(o.x, o.y, o.z);
     const turn = Math.atan2(Math.sin(o.yaw - c.yaw), Math.cos(o.yaw - c.yaw));
     c.yaw += turn * Math.min(1, o.dt * 6); c.holder.rotation.y = c.yaw;
-    const clip = this.clipFor(c, o.act, o.moving);
+    const clip = clipOf(c, o.act, o.moving);
     if (clip !== c.clip) { c.from = c.clip ? c.pose.slice() : null; c.mix = c.from ? 0 : 1; c.clip = clip; }
     const stride = this.meta.clips[clip].speed; // feet keep pace with the ground
     c.rate = stride && o.moving ? Math.max(0.35, Math.min(1.8, c.v / (stride * c.hip * 0.96))) : c.type === 'brute' ? 0.7 : 1;
