@@ -5,7 +5,7 @@ import * as S from '../js/sim.js';
 import { Game } from '../js/game.js';
 import { intro, BREAK } from '../js/intro.js';
 import { makeRng } from '../js/rng.js';
-import { Motion, personGoal, zombieGoal, clipOf, fear, hungerFor, paceOf, Routine, hosted, GAITS, wx, doorZ, FL, HALF } from '../js/motion.js';
+import { Motion, personGoal, zombieGoal, clipOf, fear, hungerFor, paceOf, Routine, hosted, GAITS, wx, doorZ, FL, HALF, DEEP } from '../js/motion.js';
 
 const FPS = 30, MIN_PER_SEC = 1 / 4;
 
@@ -30,7 +30,7 @@ function watch(seed, minutes, see, all) {
 test('nobody in the opposite tower jumps, leaves the building or walks through a wall', () => {
   let steps = 0, stairs = 0;
   for (const seed of [1, 2, 3]) watch(seed, 200, (a, b) => {
-    assert.ok(Math.abs(b.X) < HALF - 0.3 && b.Z < -0.15 && b.Z > -5.7, `outside at ${b.X.toFixed(2)},${b.Z.toFixed(2)}`);
+    assert.ok(Math.abs(b.X) < HALF - 0.3 && b.Z < -0.15 && b.Z > 0.35 - DEEP, `outside at ${b.X.toFixed(2)},${b.Z.toFixed(2)}`);
     if (!a || Math.abs(a.f - b.f) > 0.5) return; // new here, or carried up by a rescue
     const d = Math.hypot(a.X - b.X, a.y - b.y, a.Z - b.Z); steps++;
     assert.ok(d < 0.25, `jumped ${d.toFixed(2)} m`);
@@ -72,7 +72,7 @@ test('people and zombies never ignore each other face to face', () => {
     const at = new Map(all.map((p) => [p.id, p])), people = t.people.filter(S.alive).map((p) => at.get(p.id));
     for (const z of t.zombies) { if (z.act === 'stare') continue; const m = at.get(z.id);
       const p = people.find((q) => Math.abs(q.y - m.y) < 0.6 && [2, 4, 5, 7].every((c) => (q.col - c) * (m.col - c) > 0) && Math.hypot(q.X - m.X, q.Z - m.Z) < 1.2); if (!p) continue;
-      met++; if (hungerFor(m, {}, z.act, people) !== 'attack' || !(p.going || ['fight', 'cower'].includes(acts.get(p.id)))) calm++; }
+      met++; if (!['attack', 'bash'].includes(hungerFor(m, {}, z.act, people)) || !(p.going || ['fight', 'cower'].includes(acts.get(p.id)))) calm++; }
   });
   console.log(`meetings: ${met} frames, ignored ${(calm / met * 100).toFixed(2)}%`);
   assert.ok(met > 500 && calm / met < 0.02);
@@ -97,7 +97,7 @@ test('every clip in use faces the way its body faces', () => {
   const turn = (i) => { const [x, y, z, w] = data.subarray(i * size + at, i * size + at + 4); return [x, y, z, w].map((v) => v / 32767); };
   const used = new Set();
   for (const zombie of [false, true]) for (const type of ['walker', 'runner']) for (const woman of [false, true]) for (const sick of [false, true]) for (const id of [1, 2, 3]) for (const moving of [false, true]) for (const v of [1, 2.5])
-    for (const act of ['idle', 'talk', 'build', 'fight', 'wave', 'phone', 'cower', 'bash', 'attack', 'look', 'window', 'text', 'listen', 'nervous', 'think', 'chat']) used.add(clipOf({ id, zombie, type, woman, sick, v, clip: null }, act, moving));
+    for (const act of ['reach', 'feed', 'idle', 'talk', 'build', 'fight', 'wave', 'phone', 'cower', 'bash', 'attack', 'look', 'window', 'text', 'listen', 'nervous', 'think', 'chat']) used.add(clipOf({ id, zombie, type, woman, sick, v, clip: null }, act, moving));
   const heading = ([x, y, z, w], [a, b, c, d]) => { // turn about the vertical between a pose and the plain standing one
     const q = [-w * a + x * d - y * c + z * b, -w * b + y * d - z * a + x * c, -w * c + z * d - x * b + y * a, w * d + x * a + y * b + z * c];
     return Math.abs(Math.atan2(2 * (q[0] * q[2] + q[3] * q[1]), 1 - 2 * (q[0] ** 2 + q[1] ** 2))) * 57.3;
@@ -145,7 +145,7 @@ test('a team on an errand is drawn where the rules say, without jumps or anyone 
       motion.crowd(1 / FPS);
       for (const p of t.people.filter((q) => q.work)) {
         const a = last.get(p.id), b = motion.get(p.id); if (!a) continue;
-        assert.ok(Math.hypot(a.X - b.X, a.y - b.y, a.Z - b.Z) < 0.25, `${id}: jumped`); assert.ok(b.Z < -0.15 && b.Z > -5.7);
+        assert.ok(Math.hypot(a.X - b.X, a.y - b.y, a.Z - b.Z) < 0.25, `${id}: jumped`); assert.ok(b.Z < -0.15 && b.Z > 0.35 - DEEP);
         const off = Math.abs(b.f - p.f - (p.work.dir ?? 0) * p.moveT / S.CLIMB); n++; lag += off; if (p.act !== 'go' && p.act !== 'build' && off > 0.3) late++;
       }
     }

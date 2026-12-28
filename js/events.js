@@ -659,10 +659,10 @@ export const ORDERS = {
 
 // Television bulletins. Each one is a small discovery.
 export const NEWS = [
-  { at: 22 * 60, fact: 'light_noise', t: ['Người dân cần tắt đèn và giữ im lặng. Người nhiễm bệnh bị thu hút mạnh bởi ánh sáng và tiếng động.', 'Residents should switch off lights and stay quiet. The infected are strongly drawn to light and noise.'] },
-  { at: 23 * 60, fact: 'fever', t: ['Bệnh lây qua vết cắn. Người bị cắn sẽ sốt cao, vã mồ hôi, và mất ý thức sau khoảng một giờ. Nhiều người cố giấu vết thương.', 'The disease spreads through bites. Victims develop a high fever, sweat, and lose themselves after about an hour. Many try to hide the wound.'] },
-  { at: 24 * 60 + 15, fact: 'mutant', t: ['Có báo cáo về những cá thể khác thường xuất hiện ở nơi tập trung đông người nhiễm bệnh: chạy rất nhanh, to lớn, hoặc hét để gọi bầy.', 'Reports of unusual individuals wherever the infected gather in numbers: very fast, very large, or screaming to call the pack.'] },
-  { at: 25 * 60 + 30, fact: 'army', t: ['Quân đội xác nhận sẽ vào khu dân cư phía Đông lúc trời sáng. Hãy ra tín hiệu để được nhìn thấy.', 'The army confirms it will enter the eastern residential area at first light. Signal so that you can be seen.'] },
+  { at: 22 * 60, fact: 'light_noise', pic: 'light', t: ['Người dân cần tắt đèn và giữ im lặng. Người nhiễm bệnh bị thu hút mạnh bởi ánh sáng và tiếng động.', 'Residents should switch off lights and stay quiet. The infected are strongly drawn to light and noise.'] },
+  { at: 23 * 60, fact: 'fever', pic: 'fever', t: ['Bệnh lây qua vết cắn. Người bị cắn sẽ sốt cao, vã mồ hôi, và mất ý thức sau khoảng một giờ. Nhiều người cố giấu vết thương.', 'The disease spreads through bites. Victims develop a high fever, sweat, and lose themselves after about an hour. Many try to hide the wound.'] },
+  { at: 24 * 60 + 15, fact: 'mutant', pic: 'mutant', t: ['Có báo cáo về những cá thể khác thường xuất hiện ở nơi tập trung đông người nhiễm bệnh: chạy rất nhanh, to lớn, hoặc hét để gọi bầy.', 'Reports of unusual individuals wherever the infected gather in numbers: very fast, very large, or screaming to call the pack.'] },
+  { at: 25 * 60 + 30, fact: 'army', pic: 'army', t: ['Quân đội xác nhận sẽ vào khu dân cư phía Đông lúc trời sáng. Hãy ra tín hiệu để được nhìn thấy.', 'The army confirms it will enter the eastern residential area at first light. Signal so that you can be seen.'] },
 ];
 
 export const FACTS = {
