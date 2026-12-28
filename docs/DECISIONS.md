@@ -45,7 +45,7 @@ Những quyết định về gu thẩm mỹ và thiết kế mà bản mô tả 
 |---|---|---|---|---|
 | 21 | Chân dung và phòng tạo bằng AI rồi chọn lọc, không dựa trên người thật nào | Gần người thật nhất có thể trong tranh 2D | Vẽ vector bằng code (trông như hoạt hình); ảnh người mẫu có bản quyền | `assets/` |
 | 22 | Góc máy ngang vai, người đứng giữa hành lang mờ | Giống như bạn vừa mở cửa và thấy họ | Toàn thân (mặt quá nhỏ); nền trống | `assets/portraits/` |
-| 23 | Bé Na không có hình bị thương hay hóa zombie, và không bao giờ bị cử đi làm nhiệm vụ | Trẻ em bị thương gây sốc mà không làm game hay hơn | Đối xử như mọi nhân vật | `child`, `js/cast.js` |
+| 23 | Hai người trẻ nhất (bé Na và Huy) không có hình bị thương hay hóa zombie. Bé Na cũng không bao giờ bị cử đi làm nhiệm vụ | Trẻ em bị thương gây sốc mà không làm game hay hơn | Đối xử như mọi nhân vật | `unharmed`, `child`, `js/cast.js` |
 | 24 | Tòa đối diện vẽ hoàn toàn bằng code, kiểu mặt cắt nhà búp bê sau các ô cửa | Phải chuyển động theo thời gian thực và vẫn nét khi phóng to | Video hoặc ảnh dựng sẵn; bóng đen hoàn toàn (khó phân biệt người và zombie) | `js/tower.js` |
 | 25 | Phân biệt zombie bằng dáng: gù, đầu gục, một chân kéo lê | Nhận ra được từ xa mà không cần nhãn hay viền đỏ | Tô viền màu quanh zombie | `figure`, `js/tower.js` |
 | 26 | Người bị cắn ôm cánh tay. Rọi ống nhòm gần họ thì sổ tay ghi lại | Thưởng cho người quan sát kỹ | Hiện biểu tượng cảnh báo | `gaze`, `js/game.js` |

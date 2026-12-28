@@ -105,7 +105,7 @@ test('whole nights finish, and playing well beats ignoring everyone', () => {
 });
 
 test('every picture the game asks for exists', () => {
-  for (const c of CAST) for (const s of c.child ? [''] : ['', '-bitten', '-zombie']) assert.ok(existsSync(new URL(`../assets/portraits/${c.key}${s}.jpg`, import.meta.url)), c.key + s);
+  for (const c of CAST) for (const s of c.unharmed ? [''] : ['', '-bitten', '-zombie']) assert.ok(existsSync(new URL(`../assets/portraits/${c.key}${s}.jpg`, import.meta.url)), c.key + s);
   for (const f of ['duy', 'stranger-zombie']) assert.ok(existsSync(new URL(`../assets/portraits/${f}.jpg`, import.meta.url)), f);
   const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
   for (const [, u] of css.matchAll(/url\(([^)]+)\)/g)) assert.ok(existsSync(new URL(u, new URL('../css/', import.meta.url))), u);

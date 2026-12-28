@@ -31,9 +31,9 @@ const img = (key, state = 'ok') => `assets/portraits/${key}${state === 'ok' ? ''
 const face = (key) => {
   if (!key || key === 'vy') return null;
   const p = game?.mine.people.concat(game.other.people).find((q) => q.key === key);
-  return img(key, p && p.state === 'bitten' && !p.hidden && !['na', 'duy'].includes(key) ? 'bitten' : 'ok');
+  return img(key, p && p.state === 'bitten' && !p.hidden && !byKey[key].unharmed ? 'bitten' : 'ok');
 };
-const dead = (key) => img(key ?? 'stranger', 'zombie');
+const dead = (key) => img(key && !byKey[key].unharmed ? key : 'stranger', 'zombie');
 const nameOf = (k) => L(k === 'vy' ? VY.name : byKey[k]?.name);
 const roleOf = (k) => L(k === 'vy' ? VY.role : byKey[k]?.role);
 const hhmm = (m) => { const v = Math.floor(m); return `${String(Math.floor(v / 60) % 24).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`; };
@@ -214,7 +214,7 @@ function ending(type) {
     x += extra.map((p) => ` ${esc(L(p))}`).join('');
     x += `</p><div class="tally"><div><b>${Math.round(r.pct * 100)}%</b><span>${T('e_survived')}</span></div><div class="sm"><b>${r.mine}/${r.mineTotal}</b><span>${T('e_mine')}</span></div><div class="sm"><b>${r.other}/${r.otherTotal}</b><span>${T('e_other')}</span></div></div>
       <button class="btn main" data-a="again">${T('e_again')}</button>
-      <h2>${T('e_people')}</h2><div class="faces">${[...r.cast.filter((c) => game.met.has(c.key)), { key: 'duy', ok: r.duy }].map((c) => `<figure class="${c.ok ? '' : 'gone'}"><img src="${c.turned && c.key !== 'na' ? dead(c.key) : img(c.key)}" alt="" loading="lazy"><figcaption>${esc(nameOf(c.key))}<br>${T(c.ok ? 'alive' : c.turned ? 'turned' : 'lost')}</figcaption></figure>`).join('')}</div>
+      <h2>${T('e_people')}</h2><div class="faces">${[...r.cast.filter((c) => game.met.has(c.key)), { key: 'duy', ok: r.duy }].map((c) => `<figure class="${c.ok ? '' : 'gone'}"><img src="${c.turned && !byKey[c.key].unharmed ? dead(c.key) : img(c.key)}" alt="" loading="lazy"><figcaption>${esc(nameOf(c.key))}<br>${T(c.ok ? 'alive' : c.turned ? 'turned' : 'lost')}</figcaption></figure>`).join('')}</div>
       <h2>${T('e_log')}</h2><ol class="hist">${game.log.map((l) => `<li><time>${hhmm(l.at)}</time><div>${l.kind === 'missed' ? `${esc(nameOf(l.who))}<p>${T('e_missed')}</p>` : `${esc(L(l.label))}${l.who ? ` (${esc(nameOf(l.who))})` : ''}<p>${l.text ? esc(L(l.text)) : T('pending')}</p>`}</div></li>`).join('')}</ol>`;
   } else x += `</p><button class="btn main" data-a="again">${T('e_again')}</button>`;
   setLayer(`<div class="end"><div class="in">${x}</div></div>`, `end${type}${getLang()}`);

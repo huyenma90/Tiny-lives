@@ -1,6 +1,7 @@
 // The named residents of the player's tower. Odds are never shown: `yes`, `no`
 // and `meh` are what they say about a job, and `gossip` is what Aunt Hạnh knows
-// about them. A person with `bluff` always gives the `yes` line.
+// about them. A person with `bluff` always gives the `yes` line. `unharmed` people
+// have no injured or turned portrait: the youngest two, and Duy, who is only a voice.
 const c = (key, name, en, f, u, stats, text) => ({ key, name: [name, en], f, u, stats, ...text });
 
 export const CAST = [
@@ -33,7 +34,7 @@ export const CAST = [
     no: ['', ''], meh: ['', ''],
     gossip: ['Ông Vĩnh chỉ biết sai người khác thôi. Giao việc là ổng trốn.', 'Mr. Vĩnh only knows how to order people around. Give him a job and he hides.'] }),
   c('na', 'Bé Na', 'Little Na', 2, 1, { str: .05, spd: .7, nerve: .5, tech: .1, med: .05, talk: .4, aim: 0 }, {
-    role: ['Chín tuổi, lạc ba mẹ', 'Nine, lost her parents'], child: true,
+    role: ['Chín tuổi, lạc ba mẹ', 'Nine, lost her parents'], child: true, unharmed: true,
     yes: ['', ''], no: ['', ''], meh: ['', ''], gossip: ['', ''] }),
   c('sau', 'Bà Sáu', 'Grandma Sáu', 4, 0, { str: .05, spd: .05, nerve: .8, tech: .05, med: .55, talk: .5, aim: 0 }, {
     role: ['Tám mươi tuổi, ở một mình', 'Eighty, lives alone'],
@@ -77,7 +78,7 @@ export const CAST = [
     meh: ['Ờ thì... cũng được. Nhưng có gì là em chạy đó.', 'I guess... But if anything moves, I run.'],
     gossip: ['Con Trâm quay phim suốt ngày, được cái ai cũng biết mặt nó.', 'Trâm films all day long, but at least everyone knows her face.'] }),
   c('huy', 'Huy', 'Huy', 6, 3, { str: .3, spd: .6, nerve: .45, tech: .85, med: .05, talk: .25, aim: .5 }, {
-    role: ['Sinh viên năm nhất, chơi drone', 'First-year student, flies drones'],
+    role: ['Sinh viên năm nhất, chơi drone', 'First-year student, flies drones'], unharmed: true,
     yes: ['Mấy món đồ điện tử cứ đưa em.', 'Anything with a circuit, give it to me.'],
     no: ['Em... em chưa từng làm chuyện này bao giờ.', 'I... I\'ve never done anything like this.'],
     meh: ['Để em thử xem sao.', 'Let me have a go.'],
@@ -85,7 +86,7 @@ export const CAST = [
 ];
 
 export const DUY = c('duy', 'Duy', 'Duy', 7, 1, { str: .5, spd: .55, nerve: .55, tech: .5, med: .2, talk: .55, aim: .35 }, {
-  role: ['Bạn thân, tòa đối diện', 'Best friend, opposite tower'], yes: ['', ''], no: ['', ''], meh: ['', ''], gossip: ['', ''] });
+  role: ['Bạn thân, tòa đối diện', 'Best friend, opposite tower'], unharmed: true, yes: ['', ''], no: ['', ''], meh: ['', ''], gossip: ['', ''] });
 
 export const byKey = Object.fromEntries([...CAST, DUY].map((x) => [x.key, x]));
 
