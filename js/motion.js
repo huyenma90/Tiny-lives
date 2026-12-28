@@ -1,7 +1,7 @@
 // How bodies walk through the opposite tower. The simulation only says which
 // column and floor someone belongs on; this turns that into a continuous walk
 // that uses the doorways and the stairs. No THREE and no DOM, so it is tested in Node.
-import { STAIR_X, DOOR_X, ZOMBIE_TYPES, hunger } from './sim.js';
+import { CLIMB, STAIR_X, DOOR_X, ZOMBIE_TYPES, hunger } from './sim.js';
 
 export const FL = 3.2, COL = 664 / 9 / (82 / 3.2), HALF = COL * 4.5;
 export const wx = (col) => (col - 4.5) * COL;
@@ -105,7 +105,7 @@ export class Motion {
     if (!p.moving && dist > 0.45) p.moving = true; else if (p.moving && dist < 0.02) { p.moving = false; p.f = goal.f; if (!climb) { p.col = goal.col; p.lane = lane; } Object.assign(p, pointOf(p)); }
     const lag = Math.abs((goal.simX ?? goal.col) - p.col) * COL + Math.abs(df) * len;
     let want = p.moving ? goal.pace * (1 + clamp((lag - 3) * 0.25, 0, 1.2)) * clamp(dist / 0.7, 0.4, 1) : 0;
-    if (between(p)) want = Math.min(want, lag > len ? 1.8 : 1.35); // nobody sprints on stairs
+    if (between(p)) want = Math.min(want, lag > len || goal.hurry ? 1.8 : 1.35); // nobody sprints on stairs
     p.v = Math.min(toward(p.v, want * p.brake, dt * 4), Math.max(p.brake * 3, 0));
     if (!p.moving) return;
     const step = p.v * dt;
@@ -205,8 +205,11 @@ const out = z.x > DOOR_COL[z.door] ? 1 : -1, r = rank(`d${z.f}${z.door}${out}`);
 
 /** The same for a person. */
 export function personGoal(p, ctx) {
-  const fleeing = p.act === 'run', g = { col: p.toX !== undefined && (p.act === 'walk' || fleeing || Math.abs(p.toX - p.x) < 0.9) ? p.toX : p.x, f: p.f, simX: p.x, pace: fleeing ? 2.3 : p.state === 'bitten' ? 0.8 : 1.15 };
+  const fleeing = p.act === 'run', g = { col: p.toX !== undefined && (p.act === 'walk' || p.act === 'go' || fleeing || Math.abs(p.toX - p.x) < 0.9) ? p.toX : p.x, f: p.f, simX: p.x, pace: fleeing ? 2.3 : p.work && p.act === 'go' ? 2.1 : p.state === 'bitten' ? 0.8 : 1.15 };
   if ((fleeing || p.act === 'walk') && p.toX === STAIR_X) g.f = p.f + clamp((p.moveT - 3) / 4, 0, 0.72 + hash(p.id) * 0.26); // on their way up, not waiting on the landing
+  if (p.work?.dir) { g.hurry = true; g.col = STAIR_X; g.f = p.f + p.work.dir * Math.min(0.97, p.moveT / CLIMB); return g; } // on an errand to another floor
+  const v = p.work && p.act !== 'go' && ctx.at(p.work.who); // in front of whoever they came to see
+  if (v && Math.abs(v.f - p.f) < 0.05 && Math.abs(v.col - p.x) < 0.9) { g.look = v; g.lane = clamp(v.lane + 0.25, -3.6, -1.2); }
   if (p.act === 'build') { // two at a time work from the steps above the furniture
     const key = `b${p.f}`, n = ctx.ranks.get(key) ?? 0; ctx.ranks.set(key, n + 1);
     if (ctx.wall?.(p.f) && n < 2) { g.col = STAIR_X; g.f = p.f - 1 + ABOVE; g.side = n ? 0.28 : -0.28; g.face = 0; } else { // the rest wait in the flats next to the stairs
@@ -233,7 +236,7 @@ function nearest(p, others, reach) {
 export function fear(m, goal, act, zombies, living = []) {
   if (act === 'build' && goal.f % 1) return act; // the furniture is between them
   const near = m && nearest(m, zombies, 4.5);
-  if (m) m.calm = !near && ['idle', 'look', 'talk', 'wave', 'phone'].includes(act);
+  if (m) m.calm = !near && ['idle', 'look', 'talk', 'wave', 'phone', 'check', 'inspect', 'recruit', 'gather', 'meet'].includes(act);
   if (!near) { if (m) m.corner = null; return act; }
   const { q, d } = near; goal.look = q; goal.act = undefined;
   const leaving = act === 'run' || Math.abs(goal.f - m.f) > 0.05, stairs = between(m) || roomOf(m) === 2;
@@ -258,7 +261,7 @@ export function hungerFor(m, goal, act, people) {
 }
 
 // A fight borrows the stance of 'bash'; people3d.js aims the arms. 
-const STILL = { idle: 'idle', look: 'lookout', walk: 'idle', run: 'idle', talk: 'talk', chat: 'worry', window: 'lookout', text: 'text', listen: 'listen', nervous: 'nervous', think: 'think', build: 'build', fight: 'bash', wave: 'wave', phone: 'phone', cower: 'cower' };
+const STILL = { idle: 'idle', look: 'lookout', walk: 'idle', run: 'idle', talk: 'talk', chat: 'worry', window: 'lookout', text: 'text', listen: 'listen', check: 'build', inspect: 'build', care: 'build', fetch: 'build', gather: 'talk', recruit: 'talk', meet: 'talk', go: 'idle', nervous: 'nervous', think: 'think', build: 'build', fight: 'bash', wave: 'wave', phone: 'phone', cower: 'cower' };
 export const GAITS = ['walk', 'walkf', 'run', 'hurt', 'zwalk', 'zwalk2', 'zrun'];
 
 /**

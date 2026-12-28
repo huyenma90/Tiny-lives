@@ -148,3 +148,48 @@ test('every picture the game asks for exists', () => {
   const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
   for (const [, u] of css.matchAll(/url\(([^)]+)\)/g)) assert.ok(existsSync(new URL(u, new URL('../css/', import.meta.url))), u);
 });
+
+// ---- Duy's errands
+const order = (g, id) => { g.talk = null; g.lastCall = -99; g.phone = null; g.callFriend(); const i = g.talk.choices.findIndex((c) => c.id === id); assert.ok(g.choose(i), id); g.talk = null; };
+/** A calm opposite tower with `mates` already on Duy's team. */
+const calm = (seed, mates) => {
+  const g = new Game(seed), t = g.other, duy = g.person('duy'); t.zombies = []; t.inflow = 0; t.nextAsk = Infinity; t.trust = 60; g.nextPhone = Infinity;
+  t.people.filter((p) => p !== duy).sort((a, b) => b.f - a.f).slice(0, mates).forEach((p) => { p.team = true; });
+  return g;
+};
+const finished = (g, max = 500) => { const from = g.now; for (let i = 0; i < max && g.other.jobs.length; i++) g.advance(0.5); return g.now - from; };
+
+test('told to check for bites, Duy walks to each person and only finds bites on those they saw', () => {
+  const g = calm(3, 0), t = g.other, duy = g.person('duy'), hurt = t.people.filter((p) => p !== duy && p.f >= 6).slice(0, 2);
+  for (const p of hurt) { p.state = 'bitten'; p.turnAt = 9999; p.hidden = false; }
+  t.trust = 100; // nobody refuses
+  order(g, 'p_check'); const seen = new Set(), floors = new Set();
+  for (let i = 0; i < 200 && t.jobs.length; i++) {
+    g.advance(0.5); floors.add(duy.f);
+    for (const id of t.jobs[0]?.seen ?? []) if (!seen.has(id)) { seen.add(id); const q = t.people.find((p) => p.id === id); assert.ok(Math.abs(q.f - duy.f) + Math.abs(q.x - duy.x) < 1.2, 'seen from afar'); }
+  }
+  assert.ok(seen.size > 8 && floors.size > 2, `${seen.size} people on ${floors.size} floors`);
+  assert.ok(hurt.every((p) => p.quarantined));
+});
+
+test('everything takes far longer alone than with a team', () => {
+  for (const id of ['p_bar', 'p_check']) {
+    const time = (n) => { let sum = 0; for (const s of [1, 2, 3]) { const g = calm(s, n); order(g, id); sum += finished(g); } return sum / 3; };
+    const alone = time(0), four = time(4); assert.ok(alone > four * 1.8, `${id}: alone ${alone.toFixed(0)}, with four ${four.toFixed(0)}`);
+  }
+});
+
+test('Duy talks neighbours into the team, and they come along to build', () => {
+  const g = calm(5, 0), t = g.other; order(g, 'p_team'); finished(g);
+  const n = t.people.filter((p) => p.team).length; assert.ok(n >= 1, 'nobody joined');
+  order(g, 'p_bar'); const f = S.line(t); let most = 0;
+  for (let i = 0; i < 60 && t.jobs.length; i++) { g.advance(0.5); most = Math.max(most, t.people.filter((p) => p.work && p.f === f).length); }
+  assert.equal(most, n + 1); assert.ok(t.barrier[f] > 20);
+});
+
+test('a new word interrupts a job, which is picked up again afterwards', () => {
+  const g = calm(5, 0), t = g.other; order(g, 'p_bar'); g.advance(6); const wall = t.jobs[0]; order(g, 'p_team');
+  assert.equal(t.jobs[0].kind, 'recruit'); assert.equal(t.jobs[1], wall);
+  for (let i = 0; i < 100 && t.jobs[0] !== wall; i++) g.advance(0.5);
+  assert.equal(t.jobs[0], wall); assert.ok(g.pending.phone.length || g.phone);
+});

@@ -157,3 +157,5 @@ p{margin:0}
 }
 @media (max-height:520px) and (min-width:761px){.talk .body{padding:58px 20px 14px 10px}.talk h2{font-size:28px}.talk .line{font-size:16px;margin-bottom:10px}.choice{min-height:44px;padding-top:6px;padding-bottom:6px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
+
+.crew { margin: -4px 0 10px; font-size: 14px; color: #e0b368; }

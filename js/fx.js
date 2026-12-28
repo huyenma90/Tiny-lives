@@ -1,5 +1,6 @@
 // Shared consequences used by the events.
 import * as S from './sim.js';
+export { join } from './crew.js';
 
 export const bar = (t, f, hp) => {
   const i = Math.max(1, Math.min(S.FLOORS - 1, Math.round(f)));
