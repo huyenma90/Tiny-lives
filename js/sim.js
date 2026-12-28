@@ -100,7 +100,7 @@ export function turn(t, p, rng) {
   p.state = 'zombie';
   const z = makeZombie(rng, p.f, p.x);
   z.look = p.look;
-  z.from = p.key;
+  z.from = p.key; z.was = p.id;
   t.zombies.push(z);
   mutate(t, z, rng);
 }
@@ -163,6 +163,7 @@ function stepPeople(t, rng, now, dt) {
       if (p.act === 'walk') p.goalX = UNIT_X[p.u] + rng.range(-0.8, 0.8);
     }
     if (p.act === 'walk' && p.goalX !== undefined) {
+      p.toX = p.goalX; // toX is where the drawing walks to; the rules only read x
       p.x += Math.max(-0.25, Math.min(0.25, p.goalX - p.x));
     }
     // Word spreads through a building that trusts itself, and through screams.
@@ -173,11 +174,11 @@ function stepPeople(t, rng, now, dt) {
     if (p.aware && !p.quarantined && below && p.f < FLOORS - 1 && p.f < Math.max(def, t.safeFloor)) {
       p.moveT += dt * (0.4 + p.spd) * (danger ? 1.15 : 1);
       setAct(p, danger ? 'run' : 'walk', now, 1);
-      p.x += Math.sign(STAIR_X - p.x) * Math.min(0.5, Math.abs(STAIR_X - p.x));
+      p.x += Math.sign(STAIR_X - p.x) * Math.min(0.5, Math.abs(STAIR_X - p.x)); p.toX = STAIR_X;
       if (p.moveT > 7) {
         p.moveT = 0; p.f++;
         p.u = rng.int(0, t.id === 'mine' && p.f === 8 ? 2 : 3);
-        p.goalX = UNIT_X[p.u] + rng.range(-0.7, 0.7);
+        p.goalX = p.toX = UNIT_X[p.u] + rng.range(-0.7, 0.7);
         setAct(p, 'walk', now, 4);
       }
     } else if (p.aware && t.trust > 40 && p.state === 'ok' && p.f >= def && p.f <= def + 1 && def > top
@@ -203,19 +204,19 @@ function stepZombies(t, rng, now, dt) {
       z.act = 'stare';
       continue;
     }
-    z.act = 'shamble';
+    z.act = 'shamble'; z.gate = z.door = z.prey = z.toX = undefined; // what it is busy with, for the drawing
     const prey = byFloor[z.f];
     if (prey.length) {
       let best = null, bd = 99;
       for (const p of prey) { const d = Math.abs(p.x - z.x); if (d < bd) { bd = d; best = p; } }
-      if (bd > 0.9) { z.x += Math.sign(best.x - z.x) * Math.min(k.speed * dt, bd); continue; }
+      if (bd > 0.9) { z.toX = best.x; z.x += Math.sign(best.x - z.x) * Math.min(k.speed * dt, bd); continue; }
       const inStairs = best.act === 'run' || Math.abs(best.x - STAIR_X) < 0.8;
       if (!inStairs && t.doors[z.f][best.u] > 0) {
         t.doors[z.f][best.u] -= k.dmg * dt;
-        z.act = 'bash';
+        z.act = 'bash'; z.door = best.u;
         continue;
       }
-      z.act = 'attack';
+      z.act = 'attack'; z.prey = best.id;
       setAct(best, 'fight', now, 1);
       const friends = prey.filter((p) => p.u === best.u && p.state === 'ok').length;
       const power = best.str * best.nerve * (1 + 0.25 * (friends - 1)) * (t.guns > 0 ? 2.6 : 1);
@@ -246,10 +247,11 @@ function stepZombies(t, rng, now, dt) {
       continue;
     }
     const off = STAIR_X - z.x;
-    if (Math.abs(off) > 0.35) { z.x += Math.sign(off) * Math.min(k.speed * dt, Math.abs(off)); continue; }
+    z.dir = dir; z.climbs = k.climb;
+    if (Math.abs(off) > 0.35) { z.toX = STAIR_X; z.x += Math.sign(off) * Math.min(k.speed * dt, Math.abs(off)); continue; }
     const gate = dir > 0 ? z.f + 1 : z.f;
     if (t.barrier[gate] > 0) {
-      z.act = 'bash';
+      z.act = 'bash'; z.gate = gate;
       if (atBarrier[gate]++ < 7) t.barrier[gate] = Math.max(0, t.barrier[gate] - k.dmg * dt);
       // Whoever stands behind the wall fights through the gaps, if they trust each other enough to stay.
       const crew = Math.min(7, byFloor[gate].filter((p) => p.aware && p.state === 'ok').length);

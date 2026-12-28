@@ -87,3 +87,5 @@ Những quyết định về gu thẩm mỹ và thiết kế mà bản mô tả 
 | 42 | Zombie trong tòa đối diện mặc đúng quần áo lúc còn sống | Nhận ra người vừa đứng ở cửa sổ hồi nãy | Một bộ zombie chung | `bodyOf`, `js/people3d.js` |
 | 43 | Người và zombie bên kia dùng mô hình Microsoft Rocketbox, tóc nhuộm đen cho hợp bối cảnh | Bộ mô hình người giống thật có giấy phép dùng tự do và đủ cử động | Nhân vật khối vuông; mua mô hình riêng | `assets/people/` |
 | 44 | Máy không chạy được 3D thì tự chuyển về hình 2D cũ | Không ai bị chặn ngoài cửa | Báo lỗi | `makeTower`, `js/main.js` |
+| 45 | Người bên kia đi bộ theo đường thật: qua cửa, vòng theo cầu thang, bước chân khớp tốc độ. Cửa sát cầu thang dời ra phía trước bậc thang | Hết giật và hết đi xuyên tường. Luật chơi và độ khó không đổi | Dùng máy tìm đường tự động (nặng hơn mà tòa nhà chỉ có một kiểu phòng) | `js/motion.js` |
+| 46 | Zombie xếp hàng trên bậc thang để phá rào chắn, và đứng ngoài cửa để đập cửa | Nhìn là biết chúng đang phá cái gì | Dồn hết vào một điểm | `zombieGoal`, `js/motion.js` |
