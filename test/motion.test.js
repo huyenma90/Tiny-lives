@@ -16,8 +16,8 @@ function watch(seed, minutes, see, all) {
     due += MIN_PER_SEC / FPS;
     if (due >= S.STEP) { due -= S.STEP; now += S.STEP; S.stepTower(t, rng, now); }
     const ctx = { ranks: new Map(), at: (id) => motion.get(id), wall: (f) => t.barrier[f] > 0 }, last = new Map([...motion.all].map(([id, p]) => [id, { ...p }]));
-    const acts = new Map(), undead = t.zombies.map((z) => motion.get(z.id)), goals = new Map();
-    for (const p of t.people) if (S.alive(p)) { const g = personGoal(p, ctx); acts.set(p.id, fear(motion.get(p.id), g, p.act, undead)); goals.set(p.id, g); motion.step(p.id, p.look, g, 1 / FPS); }
+    const acts = new Map(), undead = t.zombies.map((z) => motion.get(z.id)), living = t.people.map((p) => motion.get(p.id)), goals = new Map();
+    for (const p of t.people) if (S.alive(p)) { const g = personGoal(p, ctx); acts.set(p.id, fear(motion.get(p.id), g, p.act, undead, living)); goals.set(p.id, g); motion.step(p.id, p.look, g, 1 / FPS); }
     for (const z of t.zombies) motion.step(z.id, z.look, zombieGoal(z, ctx, paceOf(z, now)), 1 / FPS, z.was);
     motion.crowd(1 / FPS);
     for (const [id, p] of motion.all) see(last.get(id), p, id);
@@ -69,7 +69,7 @@ test('people and zombies never ignore each other face to face', () => {
   for (const seed of [6, 7, 8]) watch(seed, 200, () => {}, (all, t, acts) => {
     const at = new Map(all.map((p) => [p.id, p])), people = t.people.filter(S.alive).map((p) => at.get(p.id));
     for (const z of t.zombies) { if (z.act === 'stare') continue; const m = at.get(z.id);
-      const p = people.find((q) => Math.abs(q.y - m.y) < 0.6 && [2, 4, 5, 7].every((c) => (q.col - c) * (m.col - c) > 0) && Math.hypot(q.X - m.X, q.Z - m.Z) < 1.5); if (!p) continue;
+      const p = people.find((q) => Math.abs(q.y - m.y) < 0.6 && [2, 4, 5, 7].every((c) => (q.col - c) * (m.col - c) > 0) && Math.hypot(q.X - m.X, q.Z - m.Z) < 1.2); if (!p) continue;
       met++; if (hungerFor(m, {}, z.act, people) !== 'attack' || !(p.going || ['fight', 'cower'].includes(acts.get(p.id)))) calm++; }
   });
   console.log(`meetings: ${met} frames, ignored ${(calm / met * 100).toFixed(2)}%`);
@@ -87,4 +87,19 @@ test('walking clips say how fast they travel, so they can be played on the spot'
   const { clips } = JSON.parse(readFileSync(new URL('../assets/people/clips.json', import.meta.url)));
   for (const k of ['walk', 'walkf', 'run', 'hurt', 'zwalk', 'zwalk2', 'zrun']) assert.ok(clips[k].speed > 0.5, k);
   assert.ok(FL > 3);
+});
+
+test('every clip in use faces the way its body faces', () => {
+  const file = (n) => readFileSync(new URL(`../assets/people/${n}`, import.meta.url)), { bones, clips } = JSON.parse(file('clips.json'));
+  const data = new Int16Array(new Uint8Array(file('clips.bin')).buffer), size = bones.length * 4 + 3, at = 3 + bones.indexOf('Bip01') * 4;
+  const turn = (i) => { const [x, y, z, w] = data.subarray(i * size + at, i * size + at + 4); return [x, y, z, w].map((v) => v / 32767); };
+  const used = new Set();
+  for (const zombie of [false, true]) for (const type of ['walker', 'runner']) for (const woman of [false, true]) for (const sick of [false, true]) for (const id of [1, 2, 3]) for (const moving of [false, true]) for (const v of [1, 2.5])
+    for (const act of ['idle', 'talk', 'build', 'fight', 'wave', 'phone', 'cower', 'bash', 'attack']) used.add(clipOf({ id, zombie, type, woman, sick, v, clip: null }, act, moving));
+  const heading = ([x, y, z, w], [a, b, c, d]) => { // turn about the vertical between a pose and the plain standing one
+    const q = [-w * a + x * d - y * c + z * b, -w * b + y * d - z * a + x * c, -w * c + z * d - x * b + y * a, w * d + x * a + y * b + z * c];
+    return Math.abs(Math.atan2(2 * (q[0] * q[2] + q[3] * q[1]), 1 - 2 * (q[0] ** 2 + q[1] ** 2))) * 57.3;
+  };
+  const rest = turn(clips.idle.offset / size);
+  for (const k of used) for (let i = 0; i < clips[k].frames; i++) { const h = heading(turn(clips[k].offset / size + i), rest); assert.ok(h < 40, `${k} turns ${h.toFixed(0)} degrees away`); }
 });

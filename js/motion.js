@@ -44,7 +44,7 @@ function onFloor(p, col = p.col) {
 const between = (p) => Math.abs(p.f - Math.round(p.f)) > 1e-4;
 export const pointOf = (p) => (between(p) ? onStairs(p) : onFloor(p));
 
-const GAP = 0.6;
+const GAP = 0.6, ROOMY = 1.15;
 /** Slow `p` down behind `q`, who is `d` metres away in direction dx,dz. */
 function give(p, q, dx, dz, d) {
   if (!p.moving || !q.moving || p.hx * dx + p.hz * dz < 0.6) return; // someone who stands is walked around
@@ -85,7 +85,7 @@ export class Motion {
       };
       p.home = old?.home ?? -1.9 - hash(seed * 3.3 + 1) * 1.8; p.spot = old?.spot ?? [p.sx, p.sz];
       p.id = id; this.all.set(id, p); Object.assign(p, pointOf(p));
-      if (!old) Object.assign(p, { fresh: true, ox: 0, oz: 0, X: p.x, Y: p.y, Z: p.z, hx: 0, hz: 0, brake: 1, stuck: 0, push: 0, speed: 0, going: false });
+      if (!old) Object.assign(p, { fresh: true, ox: 0, oz: 0, X: p.x, Y: p.y, Z: p.z, hx: 0, hz: 0, brake: 1, stuck: 0, push: 0, speed: 0, going: false, calm: false });
     }
     p.seen = true;
     for (let left = dt; left > 1e-6; left -= 0.05) this.walk(p, goal, Math.min(left, 0.05));
@@ -146,10 +146,11 @@ export class Motion {
     for (const p of all) { p.px = p.pz = 0; p.brake = 1; }
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
       const a = all[i], b = all[j]; if (Math.abs(a.y - b.y) > 1.3) continue;
-      let dx = b.x + b.ox - a.x - a.ox, dz = b.z + b.oz - a.z - a.oz, d = Math.hypot(dx, dz); if (d > 1.1) continue;
+      let dx = b.x + b.ox - a.x - a.ox, dz = b.z + b.oz - a.z - a.oz, d = Math.hypot(dx, dz); if (d > ROOMY) continue;
       if (d < 0.01) { const t = i * 2.4 + j; dx = Math.cos(t); dz = Math.sin(t); d = 1; } else { dx /= d; dz /= d; }
       if (!settle) { give(a, b, dx, dz, d); give(b, a, -dx, -dz, d); }
-      const over = GAP - Math.hypot(b.x + b.ox - a.x - a.ox, b.z + b.oz - a.z - a.oz); if (over <= 0) continue;
+      const now = Math.hypot(b.x + b.ox - a.x - a.ox, b.z + b.oz - a.z - a.oz), ease = a.calm && b.calm && !a.moving && !b.moving; // at ease, people like more room
+      const over = now < GAP ? GAP - now : ease ? (ROOMY - now) * 0.12 : 0; if (over <= 0) continue;
       // Walkers slip past on their right; those standing make a little room.
       const side = a.moving !== b.moving || a.hx * b.hx + a.hz * b.hz < 0 ? 0.7 : 0, k = over * 0.55;
       a.px -= (dx + dz * side) * k; a.pz -= (dz - dx * side) * k; b.px += (dx + dz * side) * k; b.pz += (dz - dx * side) * k;
@@ -222,29 +223,35 @@ function nearest(p, others, reach) {
  * sees a zombie backs into the far corner facing it, and hits out once it is in reach.
  * Changes the goal and returns what the person is seen doing.
  */
-export function fear(m, goal, act, zombies) {
+export function fear(m, goal, act, zombies, living = []) {
   if (act === 'build' && goal.f % 1) return act; // the furniture is between them
   const near = m && nearest(m, zombies, 4.5);
+  if (m) m.calm = !near && ['idle', 'look', 'talk', 'wave', 'phone'].includes(act);
   if (!near) { if (m) m.corner = null; return act; }
   const { q, d } = near; goal.look = q; goal.act = undefined;
   const leaving = act === 'run' || Math.abs(goal.f - m.f) > 0.05, stairs = between(m) || roomOf(m) === 2;
   if (leaving || stairs) goal.pace = Math.max(goal.pace, 2.3);
   else if (act !== 'fight') {
     const r = roomOf(m), a = EDGE[r] + 0.35, b = EDGE[r + 1] - 0.35;
-    if (m.corner?.r !== r) m.corner = { r, col: Math.abs(a - q.col) > Math.abs(b - q.col) ? a : b, lane: q.Z > -2.8 ? -3.6 : -2 };
+    if (m.corner?.r !== r) { // a place of their own along the far wall, not all in one heap
+      const left = Math.abs(a - q.col) > Math.abs(b - q.col), taken = (i) => living.some((o) => o && o !== m && o.corner?.r === r && o.corner.i === i && Math.round(o.f) === Math.round(m.f));
+      let i = 0; while (i < 11 && taken(i)) i++;
+      m.corner = { r, i, col: left ? a + Math.floor(i / 3) * 0.36 : b - Math.floor(i / 3) * 0.36, lane: -3.6 + (i % 3) * 0.85 };
+    }
     goal.col = goal.simX = m.corner.col; goal.lane = m.corner.lane; goal.pace = Math.max(goal.pace, 1.8);
   }
-  return d < 1.6 ? 'fight' : 'cower';
+  return d < 1.25 ? 'fight' : 'cower';
 }
 
 /** A zombie turns on any living person in reach, unless the flare outside holds its eyes. */
 export function hungerFor(m, goal, act, people) {
   if (act === 'stare') return act;
-  const near = nearest(m, people, 1.7); if (!near) return goal.act ?? act;
+  const near = nearest(m, people, 1.35); if (!near) return goal.act ?? act;
   goal.look = near.q; goal.act = undefined; return 'attack';
 }
 
-const STILL = { idle: 'idle', look: 'idle', walk: 'idle', run: 'idle', talk: 'talk', build: 'build', fight: 'push', wave: 'wave', phone: 'phone', cower: 'cower' };
+// A fight borrows the stance of 'bash'; people3d.js aims the arms. The 'push' clip turns the chest 70 degrees away, so nobody uses it.
+const STILL = { idle: 'idle', look: 'idle', walk: 'idle', run: 'idle', talk: 'talk', build: 'build', fight: 'bash', wave: 'wave', phone: 'phone', cower: 'cower' };
 export const GAITS = ['walk', 'walkf', 'run', 'hurt', 'zwalk', 'zwalk2', 'zrun'];
 
 /**
@@ -257,7 +264,7 @@ export function clipOf({ id, zombie, type, woman, sick, v, clip }, act, moving) 
     if (zombie) return type === 'runner' && fast ? 'zrun' : ['zwalk', 'zwalk2', 'hurt'][Math.abs(id) % 3];
     return fast ? 'run' : sick ? 'hurt' : woman ? 'walkf' : 'walk';
   }
-  if (zombie) return act === 'bash' || act === 'attack' ? (id % 2 || type === 'brute' ? 'bash' : 'push') : 'zidle';
+  if (zombie) return act === 'bash' || act === 'attack' ? 'bash' : 'zidle';
   const still = STILL[act] ?? 'idle';
   return sick && still === 'idle' ? 'zidle' : still;
 }
