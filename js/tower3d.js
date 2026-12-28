@@ -335,7 +335,7 @@ export class Tower3D {
     if (Math.abs(now - this.clock) > 1.5) this.motion.all.clear(); // you looked away for a while: they are where they are
     this.clock = now; const goals = new Map();
     const acts = new Map(), undead = tower.zombies.map((z) => this.motion.get(z.id)), living = people.map((p) => this.motion.get(p.id));
-    for (const p of people) { const goal = personGoal(p, ctx); acts.set(p.id, fear(this.motion.get(p.id), goal, p.act, undead)); goals.set(p.id, place(p.id, p.look, goal)); }
+    for (const p of people) { const goal = personGoal(p, ctx); acts.set(p.id, fear(this.motion.get(p.id), goal, p.act, undead, living)); goals.set(p.id, place(p.id, p.look, goal)); }
     for (const z of tower.zombies) goals.set(z.id, place(z.id, z.look, zombieGoal(z, ctx, paceOf(z, now)), z.was));
     this.motion.crowd(go);
     this.friend = null; let duy = null; const threat = new Set(tower.zombies.map((z) => z.f));

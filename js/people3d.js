@@ -45,6 +45,10 @@ export class People {
     const n = this.data, W = this.size, TAIL = 8;
     for (const { frames, offset, speed } of Object.values(this.meta.clips)) {
       if (speed) { for (let i = 0; i < frames; i++) n[offset + i * W + 2] -= Math.round((i / this.meta.fps) * speed * 100 * 50); continue; }
+      for (const j of [0, 2]) { // centred, so a body stands where it is put and not half a step ahead
+        let mid = 0; for (let i = 0; i < frames; i++) mid += n[offset + i * W + j] / frames;
+        for (let i = 0; i < frames; i++) n[offset + i * W + j] -= mid;
+      }
       for (let i = Math.max(1, frames - TAIL); i < frames; i++) {
         const k = 1 - (frames - i) / (TAIL + 1), e = k * k * (3 - 2 * k), at = offset + i * W;
         for (let j = 0; j < 3; j++) n[at + j] += (n[offset + j] - n[at + j]) * e;
@@ -126,14 +130,20 @@ export class People {
     this.tick++;
   }
 
-  /** Arms thrown out at whoever is in front: zombies clutch, people hold them off. */
+  /** Hands at work on whoever is in front: zombies claw forward, people guard their face and strike out in turn. */
   grapple(c) {
     for (const i of [0, 1]) {
-      const arm = c.arms[i], out = i ? -0.16 : 0.16, beat = Math.sin(c.time * (c.zombie ? 5 : 7) + c.id + i * 2.2);
-      arm.parent.updateWorldMatrix(true, false); arm.parent.getWorldQuaternion(TURN).invert();
-      AIM.set(out, (c.zombie ? 0.02 : 0.12) + beat * 0.22, 1).normalize().applyAxisAngle(UP, c.yaw).applyQuaternion(TURN);
-      arm.quaternion.slerp(TURN.setFromUnitVectors(ALONG, AIM), c.reach); c.fore[i].quaternion.slerp(TURN.set(0, 0, -0.16 + beat * 0.1, 1).normalize(), c.reach * 0.8);
+      const side = i ? -1 : 1, beat = Math.sin(c.time * (c.zombie ? 4 : 5) + c.id + i * Math.PI);
+      if (c.zombie) { this.point(c, c.arms[i], -side * 0.05, -0.4 + beat * 0.12, 0.9); this.point(c, c.fore[i], -side * 0.2, 0.12 + beat * 0.35, 1); continue; }
+      const hit = Math.max(0, beat) ** 3; // 1 at the end of a blow
+      this.point(c, c.arms[i], side * 0.15 * (1 - hit), -0.85 + hit * 0.7, 0.5 + hit * 0.5); this.point(c, c.fore[i], -side * 0.2, 0.85 - hit * 0.8, 0.5 + hit * 0.5);
     }
+  }
+
+  /** Turn one arm bone to a direction given as seen from the body: its left, up, ahead. */
+  point(c, bone, x, y, z) {
+    bone.parent.updateWorldMatrix(true, false); bone.parent.getWorldQuaternion(TURN).invert();
+    AIM.set(x, y, z).normalize().applyAxisAngle(UP, c.yaw).applyQuaternion(TURN); bone.quaternion.slerp(TURN.setFromUnitVectors(ALONG, AIM), c.reach);
   }
 
   /** What makes a body read as wrong: a dropped, tilted head and a forward hunch. */
