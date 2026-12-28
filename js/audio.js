@@ -39,6 +39,7 @@ const S = {
   bash(pan) { tone(80, ac.currentTime, 0.35, 0.9, 'sine', 36, pan); burst(ac.currentTime, 0.2, 0.6, 320, 1, pan); },
   groan() { const at = ac.currentTime, o = ac.createOscillator(), l = ac.createOscillator(), lg = ac.createGain(), f = ac.createBiquadFilter(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(74, at); o.frequency.linearRampToValueAtTime(58, at + 1.8); l.frequency.value = 17; lg.gain.value = 9; l.connect(lg).connect(o.frequency); f.type = 'bandpass'; f.frequency.value = 420; f.Q.value = 2; env(g, at, 0.5, 0.1, 1.5); o.connect(f).connect(g).connect(master); o.start(at); l.start(at); o.stop(at + 2.2); l.stop(at + 2.2); },
   door() { burst(ac.currentTime, 0.09, 0.3, 1800, 3); tone(300, ac.currentTime + 0.1, 0.5, 0.05, 'sawtooth', 190); },
+  voice(pan) { [[310, 0], [260, .17]].forEach(([f, o]) => tone(f, ac.currentTime + o, 0.14, 0.13, 'triangle', f * 0.82, pan)); }, // somebody in the room clears their throat
   tick() { burst(ac.currentTime, 0.025, 0.14, 2600, 3); },
   pen() { burst(ac.currentTime, 0.12, 0.09, 4200, 1); burst(ac.currentTime + 0.14, 0.09, 0.07, 3800, 1); },
   power() { tone(190, ac.currentTime, 1.3, 0.3, 'sawtooth', 28); },

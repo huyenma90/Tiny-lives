@@ -13,6 +13,7 @@
 //   sure   no roll at all
 import * as F from './fx.js';
 import * as S from './sim.js';
+import { MORE } from './events-more.js';
 
 const M = (g) => g.mine, O = (g) => g.other;
 const up = (g, t, n = 0) => Math.min(8, S.line(t) + n);
@@ -61,20 +62,20 @@ export const EVENTS = [
         fx: (g) => { M(g).gateOpen = false; F.trust(M(g), 12); },
         bad: (g) => { F.biteSome(g, M(g), 2, (p) => p.f <= 5); } },
     ] },
-  { id: 'na_lost', ph: [1, 2], at: 'door', who: 'na',
+  { id: 'na_lost', ph: [1, 2], at: 'door', who: 'na', weight: 4,
     t: ['Cô Hạnh nói con lên đây... Ba mẹ con xuống lấy xe rồi không về. Con trốn trong tủ. Con nghe tụi nó thở.',
       'Aunt Hạnh told me to come up here... Mum and Dad went to get the bike and never came back. I hid in the closet. I could hear them breathing.'],
     c: [
-      { l: ['Cho bé ở lại phòng bạn, hỏi bé đã nghe thấy gì.', 'Let her stay with you. Ask what she heard.'], sure: true, min: 4,
+      { l: ['Cho bé ở lại phòng bạn, hỏi bé đã nghe thấy gì.', 'Let her stay with you. Ask what she heard.'], sure: true, admit: 'na', min: 4,
         r: ['Tụi nó đi theo tiếng động. Con đánh rơi chìa khóa là nó quay lại liền. Còn đèn thì nó nhìn hoài.', 'They follow sounds. I dropped my key and it turned right around. And they keep staring at lights.'],
         ok: ['Bé Na ngủ gục trên giường bạn. Chuyện bé kể lan khắp các tầng trên.', 'Little Na fell asleep on your bed. What she told you has reached the upper floors.'],
-        fx: (g) => { const p = g.person('na'); if (p) { p.f = 8; p.u = 2; p.aware = true; p.safe = true; } F.intel(M(g), 15); g.fact('light_noise'); F.trust(M(g), 6); } },
-      { l: ['Cử người xuống tầng 2 tìm ba mẹ bé.', 'Send someone to floor 2 to look for her parents.'], pick: 'spd', base: .4, info: .35, out: true, risk: .5, min: 26,
+        fx: (g) => { F.intel(M(g), 15); g.fact('light_noise'); F.trust(M(g), 6); } },
+      { l: ['Cử người xuống tầng 2 tìm ba mẹ bé.', 'Send someone to floor 2 to look for her parents.'], pick: 'spd', admit: 'na', base: .4, info: .35, out: true, risk: .5, min: 26,
         r: ['Con cảm ơn... Mẹ con mặc áo xanh.', 'Thank you... My mum is wearing blue.'],
-        ok: ['{a} đưa được mẹ bé Na và hai người nữa lên. Ba bé thì không kịp.', '{a} brought up Na\'s mother and two others. It was too late for her father.'],
-        no: ['{a} không tìm thấy ai còn sống ở tầng 2.', '{a} found no one alive on floor 2.'],
-        fx: (g) => { F.rescue(g, M(g), 3, 3, 6); const p = g.person('na'); if (p) { p.f = 8; p.safe = true; } F.trust(M(g), 16); },
-        bad: (g) => { const p = g.person('na'); if (p) { p.f = 8; p.safe = true; } F.trust(M(g), 3); } },
+        ok: ['{a} đưa được mẹ bé Na và hai người nữa lên. Ba bé thì không kịp. Bé Na đã xuống tầng 7 với mẹ.', '{a} brought up Na\'s mother and two others. It was too late for her father. Na has gone to her mum on floor 7.'],
+        no: ['{a} không tìm thấy ai còn sống ở tầng 2. Bé Na ở lại phòng bạn.', '{a} found no one alive on floor 2. Na stays in your room.'],
+        fx: (g) => { F.rescue(g, M(g), 3, 3, 7); g.leave('na', 7, 1); g.set('na_home'); F.trust(M(g), 16); },
+        bad: (g) => { F.trust(M(g), 3); } },
       { l: ['Bảo bé qua nhà khác, bạn không lo được.', 'Send her to another flat. You can\'t look after her.'], sure: true, min: 6,
         r: ['...Dạ.', '...Okay.'],
         ok: ['Mọi người biết bạn đã đuổi một đứa bé đi.', 'Everyone knows you turned a child away.'],
@@ -256,10 +257,10 @@ export const EVENTS = [
         no: ['Phong hất tay bạn ra rồi chạy mất vào cầu thang.', 'Phong knocked your hand away and vanished down the stairs.'],
         fx: (g, a) => { const p = g.person('phong'); if (p) { p.quarantined = true; p.hidden = false; } F.trust(M(g), 8); },
         bad: (g) => { const p = g.person('phong'); if (p) { p.f = Math.min(8, S.line(M(g)) + 1); } F.trust(M(g), -4); } },
-      { l: ['Cho anh ta vào nghỉ.', 'Let him in to rest.'], sure: true, min: 30,
+      { l: ['Cho anh ta vào nghỉ.', 'Let him in to rest.'], sure: true, admit: 'phong', turns: 'phong', min: 44,
         r: ['Cảm ơn. Lâu rồi không ai tốt với tôi.', 'Thanks. It\'s been a while since anyone was kind to me.'],
-        ok: ['Phong ngồi trong phòng bạn rất lâu, rồi mắt anh ta đục dần. Bạn đẩy được anh ta ra ngoài, nhưng cánh cửa đã nứt.', 'Phong sat in your room for a long time. Then his eyes clouded over. You forced him out, but your door is cracked.'],
-        fx: (g) => { const p = g.person('phong'); if (p) { p.f = 8; p.u = 2; S.turn(M(g), p, g.rng); } M(g).playerDoor -= 15; } },
+        ok: ['Phong ngồi bệt dưới sàn rất lâu, rồi ngẩng lên. Mắt anh ta đã đục. Bạn đẩy được anh ta ra ngoài, nhưng cánh cửa đã nứt.', 'Phong sat on your floor for a long time. Then he looked up, and his eyes had clouded over. You forced him out, but your door is cracked.'],
+        fx: (g) => { const p = g.person('phong'); if (p) { g.leave('phong'); S.turn(M(g), p, g.rng); } M(g).playerDoor -= 13; } },
       { l: ['Đóng cửa, không nói gì.', 'Close the door without a word.'], sure: true, min: 1,
         r: ['Ừ... Hiểu rồi.', 'Yeah... I get it.'],
         ok: ['Có người thấy Phong ngồi run ở cầu thang tầng 7.', 'Someone saw Phong shaking on the stairs at floor 7.'],
@@ -283,15 +284,15 @@ export const EVENTS = [
         r: ['Ừ, thôi vậy.', 'All right, then.'], ok: ['Chuyện được bỏ qua, nhưng nhiều người vẫn ấm ức.', 'It was dropped, though many are still bitter.'],
         fx: (g) => { F.trust(M(g), -2); } },
     ] },
-  { id: 'sau_slow', ph: [1, 2], at: 'door', who: 'hanh', alt: 'ngoc', if: (g) => { const s = g.person('sau'); return s && s.f < 7; },
+  { id: 'sau_slow', ph: [1, 2], at: 'door', who: 'hanh', alt: 'ngoc', weight: 2.5, if: (g) => { const s = g.person('sau'); return s && s.f < 7; },
     t: ['Bà Sáu còn ở dưới một mình. Bà đi không nổi. Bà nhắn là đừng ai xuống, bà sống đủ rồi. Nhưng mà...',
       'Grandma Sáu is still down there alone. She can\'t manage the stairs. She says nobody should come, that she\'s lived long enough. But...'],
     c: [
-      { l: ['Cử người cõng bà lên.', 'Send someone to carry her up.'], pick: 'str', base: .5, info: .3, out: true, risk: .4, min: 20,
+      { l: ['Cử người cõng bà lên phòng bạn.', 'Send someone to carry her up to your room.'], pick: 'str', base: .5, info: .3, out: true, risk: .4, min: 20,
         r: ['Cô biết con sẽ nói vậy mà.', 'I knew you would say that.'],
-        ok: ['{a} cõng bà Sáu lên tới nơi. Bà mang theo cả hộp thuốc nam.', '{a} carried Grandma Sáu all the way up. She brought her box of herbs.'],
+        ok: ['{a} cõng bà Sáu lên tới nơi. Bà đang ngồi trong phòng bạn, ôm hộp thuốc nam.', '{a} carried Grandma Sáu all the way up. She is sitting in your room with her box of herbs.'],
         no: ['{a} tới nơi thì đã trễ.', '{a} got there too late.'],
-        fx: (g) => { const s = g.person('sau'); if (s) { s.f = 7; s.u = 1; s.aware = true; } M(g).meds += 2; F.trust(M(g), 14); },
+        fx: (g) => { const s = g.person('sau'); if (s) g.admit('sau'); M(g).meds += 2; F.trust(M(g), 14); },
         bad: (g) => { const s = g.person('sau'); if (s) S.kill(M(g), s); F.trust(M(g), -2); } },
       { l: ['Dặn bà khóa cửa, tắt đèn, chờ tới sáng.', 'Tell her to lock up, lights off, and wait for morning.'], base: .5, fact: 'light_noise', min: 10,
         r: ['Để cô nói qua cửa với bà.', 'I\'ll talk to her through the door.'],
@@ -615,6 +616,7 @@ export const EVENTS = [
       { l: ['Ai lo phần nấy. Giữ rào là chính.', 'Each on our own. Just hold the walls.'], sure: true, min: 3,
         r: ['Ok. Gặp lại lúc sáng.', 'Okay. See you in the morning.'], ok: ['Rào bên tao còn đứng.', 'Our wall is still up.'], fx: (g) => { F.bar(O(g), S.line(O(g)), 30); } },
     ] },
+  ...MORE,
 ];
 
 // Orders the player can give at any time: to a neighbour at the door, or to Duy by phone.

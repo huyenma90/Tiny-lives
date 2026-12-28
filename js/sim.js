@@ -11,13 +11,14 @@ export const STEP = 0.5; // minutes per simulation step
 
 export const ZOMBIE_TYPES = {
   walker: { speed: 0.55, climb: 5, dmg: 0.30, hp: 1, bite: 0.055 },
-  runner: { speed: 1.8, climb: 1.6, dmg: 0.25, hp: 1, bite: 0.085 },
+  runner: { speed: 1.6, climb: 2, dmg: 0.25, hp: 1, bite: 0.085 },
   brute: { speed: 0.4, climb: 7, dmg: 1.5, hp: 4, bite: 0.075 },
   screamer: { speed: 0.6, climb: 5, dmg: 0.2, hp: 1.5, bite: 0.045 },
 };
 
 const DOOR_HP = 9;
 const CREW = 0.01; // kills per minute, per defender, per zombie at the wall
+const HUNGER = [0.65, 1.25];
 let nextId = 1;
 
 export function makePerson(rng, f, u, extra = {}) {
@@ -25,6 +26,7 @@ export function makePerson(rng, f, u, extra = {}) {
     id: nextId++, f, u, x: UNIT_X[u] + rng.range(-0.7, 0.7),
     state: 'ok', // ok | bitten | zombie | dead
     turnAt: 0, hidden: false, quarantined: false, busy: false, aware: false,
+    guest: false, // sitting in the player's own flat, out of reach of the corridor
     str: rng.range(0.2, 0.8), spd: rng.range(0.25, 0.85), nerve: rng.range(0.2, 0.8),
     look: rng.int(0, 9999), act: 'idle', actUntil: 0, moveT: 0, key: null, ...extra,
   };
@@ -83,7 +85,7 @@ export function line(t) {
 export function bite(t, p, rng, now, { hidden } = {}) {
   if (p.state !== 'ok') return;
   p.state = 'bitten';
-  p.turnAt = now + rng.range(35, 80);
+  p.turnAt = now + rng.range(50, 105);
   p.hidden = hidden ?? rng.chance(0.45);
 }
 
@@ -128,6 +130,9 @@ export function removeZombies(t, n, floor = null) {
 
 const setAct = (p, act, now, d = 3) => { p.act = act; p.actUntil = now + d; };
 
+/** The horde starts sluggish and gets hungrier as the night goes on. */
+export const hunger = (now) => HUNGER[0] + (HUNGER[1] - HUNGER[0]) * Math.min(1, Math.max(0, (now - START) / 300));
+
 export function stepTower(t, rng, now, dt = STEP) {
   if (t.breached) return;
   if (t.lure > 0) t.lure = Math.max(0, t.lure - dt);
@@ -137,7 +142,7 @@ export function stepTower(t, rng, now, dt = STEP) {
     mutate(t, z, rng);
   }
   stepPeople(t, rng, now, dt);
-  stepZombies(t, rng, now, dt);
+  stepZombies(t, rng, now, dt * hunger(now));
 }
 
 function stepPeople(t, rng, now, dt) {
@@ -145,7 +150,7 @@ function stepPeople(t, rng, now, dt) {
   const def = line(t);
   const occupied = new Set(t.zombies.map((z) => z.f));
   for (const p of t.people) {
-    if (!alive(p)) continue;
+    if (!alive(p) || p.guest) continue;
     if (p.state === 'bitten' && now >= p.turnAt) {
       if (p.quarantined || p.busy) kill(t, p); // locked room, or lost while away on a job
       else turn(t, p, rng);
