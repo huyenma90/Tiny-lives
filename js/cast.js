@@ -77,7 +77,7 @@ export const CAST = [
     meh: ['Ờ thì... cũng được. Nhưng có gì là em chạy đó.', 'I guess... But if anything moves, I run.'],
     gossip: ['Con Trâm quay phim suốt ngày, được cái ai cũng biết mặt nó.', 'Trâm films all day long, but at least everyone knows her face.'] }),
   c('huy', 'Huy', 'Huy', 6, 3, { str: .3, spd: .6, nerve: .45, tech: .85, med: .05, talk: .25, aim: .5 }, {
-    role: ['Học sinh, chơi drone', 'Schoolboy, flies drones'],
+    role: ['Sinh viên năm nhất, chơi drone', 'First-year student, flies drones'],
     yes: ['Mấy món đồ điện tử cứ đưa em.', 'Anything with a circuit, give it to me.'],
     no: ['Em... em chưa từng làm chuyện này bao giờ.', 'I... I\'ve never done anything like this.'],
     meh: ['Để em thử xem sao.', 'Let me have a go.'],

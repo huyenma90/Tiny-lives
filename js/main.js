@@ -146,7 +146,7 @@ function talkHtml() {
       const why = !g.usable(c) ? T(c.pick === 'aim' ? 'needGuns' : 'needMeds') : off ? T('nobodyFree') : '';
       return `<button class="choice" data-a="choose" data-n="${i}" ${off ? 'disabled' : ''}><kbd>${i + 1}</kbd><span>${esc(L(c.l))}${why ? `<small>${why}</small>` : ''}</span></button>`;
     }).join(''));
-    foot = `<button class="btn" data-a="hang">${T(k.orders ? 'endTalk' : 'leave')}</button>`;
+    if (k.who) foot = `<button class="btn" data-a="hang">${T(k.orders ? 'endTalk' : 'leave')}</button>`;
   } else if (k.stage === 'pick') {
     const c = k.choices[k.picking];
     body = `<p class="line">${esc(L(c.l))} ${T('who')}</p>` + choices(g.candidates(c).map((key) => {
