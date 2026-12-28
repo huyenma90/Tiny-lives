@@ -1,5 +1,6 @@
 // Draws the opposite tower, live, from the simulation. The world is 1600x900;
 // the facade is painted once at 3x so it stays sharp through the binoculars.
+import { Routine } from './motion.js';
 import { FLOORS, UNITS, STAIR_X, UNIT_X, alive, line } from './sim.js';
 
 export const W = 1600, H = 900;
@@ -187,7 +188,7 @@ export class TowerView {
     this.back = paintBackdrop(); this.front = paintFacade();
     this.pos = new Map();
     this.look = { x: 800, y: 520 };
-    this.binoculars = false;
+    this.binoculars = false; this.routine = new Routine();
     this.zoom = 0; // 0 = naked eye, 1 = binoculars
     this.t = 0;
     this.lit = Array.from({ length: FLOORS }, (_, f) => Array.from({ length: UNITS }, (_, u) => ({ on: hash(f * 13 + u * 7 + 3) > 0.4, warm: hash(f * 5 + u * 11) > 0.35, a: 0 })));
@@ -309,11 +310,14 @@ export class TowerView {
     const speed = Math.max(0.0001, o.speed);
     for (const p of people) {
       const at = this.place(p.id, p.x, p.f, dt, speed);
-      let act = p.act === 'look' ? 'idle' : p.act;
-      if (p.key === 'duy') act = o.calling ? 'phone' : act === 'idle' ? 'wave' : act;
+      let act = p.act === 'look' ? 'idle' : p.act, does = null;
+      if (p.key === 'duy' && ['idle', 'talk'].includes(act) && !at.moving) {
+        does = this.routine.next(dt * o.speed, { watched: this.binoculars, calling: o.calling, danger: tower.zombies.some((z) => z.f === p.f), sick: p.state === 'bitten', company: people.some((q) => q !== p && q.f === p.f && q.u === p.u) });
+        act = { phone: 'phone', text: 'phone', wave: 'wave', chat: 'talk' }[does] ?? 'idle';
+      }
       if (at.moving && !['run', 'fight'].includes(act)) act = p.act === 'run' ? 'run' : 'walk';
       else if (!at.moving && act === 'walk') act = 'idle';
-      if (p.key === 'duy') this.mark(at, p.act === 'look' ? 'wave' : act);
+      if (p.key === 'duy') this.mark(at, does ?? act);
       figure(g, px(at.x), floorY(at.f) - 1, { t, seed: p.look, dir: at.dir, act, bitten: p.state === 'bitten' });
     }
     for (const z of tower.zombies) {

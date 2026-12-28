@@ -348,7 +348,7 @@ function friendMark() {
     const { r, off } = tower.lens(), cx = tower.vw / 2, cy = tower.vh / 2, dx = (x - cx) / (r * (0.84 + off)), dy = (y - cy) / (r * 0.84), d = Math.hypot(dx, dy);
     if (d > 1) { turn = Math.atan2(y - cy, x - cx) - Math.PI / 2; x = cx + (x - cx) / d; y = cy + (y - cy) / d; }
   }
-  const d = game.person('duy'), what = p.act === 'zombie' ? 'zombie' : p.stairs ? 'stairs' : p.moving ? (p.v > 1.9 ? 'run' : 'walk') : d?.quarantined ? 'locked' : { phone: 'phone', wave: 'wave', build: 'build', fight: 'fight', cower: 'cower' }[p.act] ?? 'idle';
+  const d = game.person('duy'), what = p.act === 'zombie' ? 'zombie' : p.stairs ? 'stairs' : p.moving ? (p.v > 1.9 ? 'run' : 'walk') : d?.quarantined ? 'locked' : ['phone', 'wave', 'build', 'fight', 'cower', 'window', 'text', 'listen', 'nervous', 'think', 'chat'].includes(p.act) ? p.act : 'idle';
   const text = `<b>Duy, ${p.f ? `${T('m_floor')} ${p.f}` : T('ground')}</b><span>${T(`m_${what}`)}${d?.state === 'bitten' ? `, ${T('m_sick')}` : ''}</span>`;
   if (el.dataset.text !== text) { el.dataset.text = text; el.querySelector('p').innerHTML = text; }
   el.classList.toggle('bad', what === 'zombie'); el.classList.toggle('far', !!turn);
