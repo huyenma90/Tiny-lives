@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as S from '../js/sim.js';
 import { makeRng } from '../js/rng.js';
-import { Motion, personGoal, zombieGoal, clipOf, fear, hungerFor, paceOf, GAITS, wx, doorZ, FL, HALF } from '../js/motion.js';
+import { Motion, personGoal, zombieGoal, clipOf, fear, hungerFor, paceOf, Routine, GAITS, wx, doorZ, FL, HALF } from '../js/motion.js';
 
 const FPS = 30, MIN_PER_SEC = 1 / 4;
 
@@ -95,7 +95,7 @@ test('every clip in use faces the way its body faces', () => {
   const turn = (i) => { const [x, y, z, w] = data.subarray(i * size + at, i * size + at + 4); return [x, y, z, w].map((v) => v / 32767); };
   const used = new Set();
   for (const zombie of [false, true]) for (const type of ['walker', 'runner']) for (const woman of [false, true]) for (const sick of [false, true]) for (const id of [1, 2, 3]) for (const moving of [false, true]) for (const v of [1, 2.5])
-    for (const act of ['idle', 'talk', 'build', 'fight', 'wave', 'phone', 'cower', 'bash', 'attack']) used.add(clipOf({ id, zombie, type, woman, sick, v, clip: null }, act, moving));
+    for (const act of ['idle', 'talk', 'build', 'fight', 'wave', 'phone', 'cower', 'bash', 'attack', 'look', 'window', 'text', 'listen', 'nervous', 'think', 'chat']) used.add(clipOf({ id, zombie, type, woman, sick, v, clip: null }, act, moving));
   const heading = ([x, y, z, w], [a, b, c, d]) => { // turn about the vertical between a pose and the plain standing one
     const q = [-w * a + x * d - y * c + z * b, -w * b + y * d - z * a + x * c, -w * c + z * d - x * b + y * a, w * d + x * a + y * b + z * c];
     return Math.abs(Math.atan2(2 * (q[0] * q[2] + q[3] * q[1]), 1 - 2 * (q[0] ** 2 + q[1] ** 2))) * 57.3;
@@ -113,4 +113,20 @@ test('zombies on the landing go for the people next door', () => {
     for (const z of t.zombies) { seen.add(z.act); if (z.x < 4 && t.doors[2][1] > 0) assert.fail('walked through a shut door'); if (z.act === 'bash') assert.ok(z.x > 4, 'bashes the door from inside'); if (z.x < 4) inside++; }
   }
   assert.ok(seen.has('bash') && seen.has('attack') && inside > 0, [...seen].join());
+});
+
+test('Duy waves now and then and otherwise gets on with things', () => {
+  const t = S.makeTower(makeRng(3), 'other', [], 0, 0), p = S.makePerson(makeRng(3), 7, 1, { key: 'duy' }), motion = new Motion(), r = new Routine(), took = {}; let walked = 0, longest = 0, run = 0;
+  t.people.push(p);
+  for (let i = 0; i < 600 * FPS; i++) { // ten minutes, raising the binoculars every ten seconds
+    const g = personGoal(p, { ranks: new Map(), at: () => null }), act = r.apply(1 / FPS, motion.get(p.id), p, g, 'idle', [], { watched: i % (10 * FPS) < 5 * FPS });
+    const m = motion.step(p.id, p.look, g, 1 / FPS); motion.crowd(1 / FPS);
+    took[act] = (took[act] ?? 0) + 1; if (m.going) walked++; run = act === 'wave' ? run + 1 : 0; longest = Math.max(longest, run);
+    assert.ok(m.col > 2 && m.col < 4, `left the flat, column ${m.col}`);
+  }
+  assert.ok(took.wave > 0 && took.wave < 600 * FPS * 0.07, `waves for ${took.wave / FPS} s`); assert.ok(longest < 4.5 * FPS);
+  for (const k of ['window', 'text', 'listen', 'nervous', 'think']) assert.ok(took[k] > 20 * FPS, `${k}: ${took[k]}`);
+  assert.ok(walked > 20 * FPS, `walked ${walked / FPS} s`);
+  r.next(1, { danger: true }); assert.ok(['listen', 'nervous'].includes(r.next(1, { danger: true, watched: true })));
+  assert.equal(r.next(1, { calling: true }), 'phone');
 });

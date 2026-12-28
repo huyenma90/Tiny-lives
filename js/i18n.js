@@ -37,6 +37,8 @@ const UI = {
   t_bash: ['Chúng đang phá cửa phòng bạn!', 'They are breaking down your door!'], t_braced: ['Cánh cửa chắc hơn rồi.', 'The door is sturdier now.'],
   m_floor: ['tầng', 'floor'], m_zombie: ['đã hóa zombie', 'has turned'], m_stairs: ['đang đi cầu thang', 'on the stairs'], m_run: ['đang chạy', 'running'], m_walk: ['đang đi lại', 'walking'],
   m_locked: ['tự nhốt mình trong phòng', 'locked in'], m_phone: ['đang nói chuyện với bạn', 'talking to you'], m_wave: ['đang vẫy tay với bạn', 'waving at you'], m_build: ['đang chặn cầu thang', 'blocking the stairs'],
+  m_window: ['đang nhìn xuống đường', 'watching the street'], m_text: ['đang nhắn tin', 'texting'], m_listen: ['đang nghe ngóng ngoài cửa', 'listening at the door'],
+  m_nervous: ['đang bồn chồn', 'on edge'], m_think: ['đang suy nghĩ', 'thinking'], m_chat: ['đang nói chuyện với hàng xóm', 'talking to a neighbour'],
   m_fight: ['đang chống trả', 'fighting back'], m_cower: ['đang trốn', 'hiding'], m_idle: ['đang đứng yên', 'standing still'], m_sick: ['trông không ổn', 'looking unwell'],
   tip_window: ['Đây là tòa bên kia. Cầm ống nhòm và rê chuột để nhìn rõ từng tầng.', 'That is the other tower. Use the binoculars and drag to study each floor.'],
   tip_turn: ['Bấm ← → để quay mặt trong phòng.', 'Press ← → to turn around the room.'],

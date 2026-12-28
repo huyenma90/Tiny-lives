@@ -4,7 +4,7 @@
 // Units are metres. The facade is the plane z = 0 and rooms reach back to z = -6.
 import * as THREE from 'three';
 import { FLOORS, UNITS, alive, line } from './sim.js';
-import { Motion, personGoal, zombieGoal, fear, hungerFor, paceOf, doorZ, wx, COL, HALF, FL } from './motion.js';
+import { Motion, personGoal, zombieGoal, fear, hungerFor, paceOf, Routine, doorZ, wx, COL, HALF, FL } from './motion.js';
 import { People, bodyOf } from './people3d.js';
 
 const W = 1600, H = 900, TX = 468, TW = 664, FH = 82, GROUND = 838, S = 82 / 3.2; // the 2D world the interface speaks
@@ -75,7 +75,7 @@ export class Tower3D {
     this.renderer = new THREE.WebGLRenderer({ canvas: el, antialias: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(40, 1, 1, 400);
-    this.motion = new Motion(); this.look = { x: 800, y: 520 }; this.binoculars = false; this.zoom = 0; this.t = 0; this.power = 1; this.slow = 0;
+    this.motion = new Motion(); this.routine = new Routine(); this.look = { x: 800, y: 520 }; this.binoculars = false; this.zoom = 0; this.t = 0; this.power = 1; this.slow = 0;
     this.rooms = Array.from({ length: FLOORS }, (_, f) => Array.from({ length: UNITS + 1 }, (_, u) => ({ on: hash(f * 13 + u * 7 + 3) > 0.36, warm: hash(f * 5 + u * 11) > 0.35, a: -1, color: new THREE.Color() })));
     this.street = Array.from({ length: 8 }, (_, i) => ({ id: -1 - i, x: (hash(i + 60) - 0.5) * 44, z: 5 + hash(i + 7) * 11, seed: i * 7 + 3, dir: i % 2 ? 1 : -1 }));
   }
@@ -335,18 +335,23 @@ export class Tower3D {
     if (Math.abs(now - this.clock) > 1.5) this.motion.all.clear(); // you looked away for a while: they are where they are
     this.clock = now; const goals = new Map();
     const siege = new Set(tower.zombies.filter((z) => z.act === 'bash' && z.door !== undefined).map((z) => z.f * 4 + z.door)); // doors being broken down right now
+    const threat = new Set(tower.zombies.map((z) => z.f)); // floors with a zombie on them
     const acts = new Map(), undead = tower.zombies.map((z) => this.motion.get(z.id)), living = people.map((p) => this.motion.get(p.id));
-    for (const p of people) { const goal = personGoal(p, ctx); const act = fear(this.motion.get(p.id), goal, p.act, undead, living); acts.set(p.id, siege.has(p.f * 4 + p.u) && ['idle', 'look', 'talk'].includes(act) ? 'cower' : act); goals.set(p.id, place(p.id, p.look, goal)); }
+    for (const p of people) { const m = this.motion.get(p.id), goal = personGoal(p, ctx); let act = fear(m, goal, p.act, undead, living);
+      if (siege.has(p.f * 4 + p.u) && ['idle', 'look', 'talk'].includes(act)) act = 'cower';
+      if (p.key === 'duy') act = this.routine.apply(go, m, p, goal, act, living.filter((q) => q?.calm), { watched: this.binoculars, calling, danger: threat.has(p.f), sick: p.state === 'bitten' });
+      acts.set(p.id, act); goals.set(p.id, place(p.id, p.look, goal)); }
     for (const z of tower.zombies) goals.set(z.id, place(z.id, z.look, zombieGoal(z, ctx, paceOf(z, now)), z.was));
     this.motion.crowd(go);
-    this.friend = null; let duy = null; const threat = new Set(tower.zombies.map((z) => z.f));
+    this.friend = null; let duy = null;
     for (const p of people) {
       let act = acts.get(p.id); if (act === 'idle' && p.aware && threat.has(p.f)) act = 'cower';
       const goal = goals.get(p.id), foe = bitten.has(p.id) && this.motion.get(bitten.get(p.id)); if (foe) goal.look ??= foe;
       if (act === 'fight' && !goal.look) act = 'cower';
-      const isDuy = p.key === 'duy'; if (isDuy) { act = calling ? 'phone' : ['idle', 'look', 'talk'].includes(act) ? 'wave' : act; goal.face = 0.3; }
+      const isDuy = p.key === 'duy', m = this.motion.get(p.id);
+      if (m.listens) { if (!isDuy && ['idle', 'look', 'talk'].includes(act)) { goal.look ??= m.listens; act = 'talk'; } m.listens = null; } // answers Duy
       const c = body(p.id, p.look, goal, { act, look: bodyOf(p.look, p.key), sick: p.state === 'bitten' }); if (isDuy) duy = c;
-      if (isDuy) this.mark(this.motion.get(p.id), act);
+      if (isDuy) this.mark(m, act);
     }
     for (const z of tower.zombies) {
       const goal = goals.get(z.id), act = hungerFor(this.motion.get(z.id), goal, z.act, living);

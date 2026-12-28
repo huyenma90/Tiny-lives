@@ -257,8 +257,8 @@ export function hungerFor(m, goal, act, people) {
   goal.look = near.q; goal.act = undefined; return 'attack';
 }
 
-// A fight borrows the stance of 'bash'; people3d.js aims the arms. The 'push' clip turns the chest 70 degrees away, so nobody uses it.
-const STILL = { idle: 'idle', look: 'idle', walk: 'idle', run: 'idle', talk: 'talk', build: 'build', fight: 'bash', wave: 'wave', phone: 'phone', cower: 'cower' };
+// A fight borrows the stance of 'bash'; people3d.js aims the arms. 
+const STILL = { idle: 'idle', look: 'lookout', walk: 'idle', run: 'idle', talk: 'talk', chat: 'worry', window: 'lookout', text: 'text', listen: 'listen', nervous: 'nervous', think: 'think', build: 'build', fight: 'bash', wave: 'wave', phone: 'phone', cower: 'cower' };
 export const GAITS = ['walk', 'walkf', 'run', 'hurt', 'zwalk', 'zwalk2', 'zrun'];
 
 /**
@@ -274,4 +274,45 @@ export function clipOf({ id, zombie, type, woman, sick, v, clip }, act, moving) 
   if (zombie) return act === 'bash' || act === 'attack' ? 'bash' : 'zidle';
   const still = STILL[act] ?? 'idle';
   return sick && still === 'idle' ? 'zidle' : still;
+}
+
+const CALM = ['idle', 'look', 'talk', 'walk'];
+/**
+ * What Duy does while the rules leave them alone: they move around the room from one
+ * thing to the next, and wave only now and then, when you look over or hang up.
+ * One of these per tower view. It changes the picture, never the rules.
+ */
+export class Routine {
+  constructor() { this.what = 'window'; this.left = 0; this.turn = 0; this.wave = 0; this.rest = 0; this.watched = this.called = false; }
+
+  /** Advance `dt` seconds. `s`: watched, calling, danger (a zombie on this floor), sick, company (someone calm in the room). */
+  next(dt, s) {
+    this.rest = Math.max(0, this.rest - dt); this.wave = Math.max(0, this.wave - dt); this.left -= dt;
+    if (((s.watched && !this.watched) || (!s.calling && this.called)) && !this.rest && !s.danger) { this.wave = 3.5; this.rest = 75; }
+    this.watched = !!s.watched; this.called = !!s.calling;
+    if (s.calling) return 'phone';
+    const can = s.danger ? ['listen', 'nervous'] : s.sick ? ['nervous', 'think', 'window'] : ['window', 'text', 'listen', 'nervous', 'think', ...(s.company ? ['chat', 'chat'] : [])];
+    if (this.left <= 0 || !can.includes(this.what)) {
+      const other = can.filter((k) => k !== this.what); this.turn++;
+      this.what = other[Math.floor(hash(this.turn * 4.7 + 3) * other.length)]; this.left = 11 + hash(this.turn * 2.3) * 9;
+    }
+    return this.wave > 0 && !s.danger ? 'wave' : this.what;
+  }
+
+  /** Swap the goal and act of a calm Duy for the next thing they do. `m` is the body, `mates` the calm bodies around. */
+  apply(dt, m, p, goal, act, mates, s) {
+    const r = roomOf({ col: p.x }), stays = p.toX === undefined || p.act !== 'walk' || (p.toX !== STAIR_X && roomOf({ col: p.toX }) === r);
+    if (!m || !CALM.includes(act) || !stays || Math.abs(goal.f - m.f) > 0.05) { this.called = !!s.calling; this.watched = !!s.watched; return s.calling && CALM.includes(act) ? 'phone' : act; }
+    const near = nearest(m, mates, 6), what = this.next(dt, { ...s, company: !!near });
+    if (r === 2) { goal.face = 0; return what === 'listen' || what === 'chat' ? 'nervous' : what; } // on the landing there is no room to wander
+    const a = EDGE[r], b = EDGE[r + 1], exit = r < 2 ? b : a, out = r < 2 ? 1 : -1; // the door is on the side of the stairs
+    const at = { window: [0.7, -1], text: [0.76, -2.4], nervous: [0.6, -1.7], think: [0.66, -2.9], listen: [0, null] }[this.what]; // clear of pillars and curtains, so you can see them
+    if (what === 'phone' || what === 'wave' || what === 'chat') { goal.col = m.col; goal.lane = m.lane; } else { // stay put for these, or go where the next thing is done
+      goal.col = what === 'listen' ? exit - out * 0.4 : a + (b - a) * at[0]; goal.lane = at[1] ?? undefined;
+    }
+    goal.simX = goal.col; goal.pace = s.sick ? 0.8 : 1;
+    goal.face = what === 'listen' ? out * Math.PI / 2 : what === 'text' ? out * -0.7 : what === 'nervous' ? 0.5 : 0;
+    if (what === 'chat' && near) { goal.look = near.q; near.q.listens = m; }
+    return what;
+  }
 }
