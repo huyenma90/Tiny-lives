@@ -90,7 +90,7 @@ const there = (p) => p.f === p.work.f && Math.abs(p.x - p.work.x) < 0.25;
 function prey(g, job, p, reach = 9) {
   const t = g.other, low = lowest(t), taken = new Set([...job.pairs.values()].map((v) => v.q)), lead = leader(g); let best = null, bd = Infinity;
   for (const q of t.people) {
-    if (q === p || q === lead || !able(q) || taken.has(q) || job.seen.has(q.id) || q.f < low || Math.abs(q.f - p.f) > reach || S.zombiesOn(t, q.f).length) continue;
+    if (q === p || q === lead || !able(q) || taken.has(q) || (q.work && job.kind !== 'recruit') || job.seen.has(q.id) || q.f < low || Math.abs(q.f - p.f) > reach || S.zombiesOn(t, q.f).length) continue;
     if (job.kind === 'recruit' && (q.team || q.no > g.now || !q.nerve)) continue;
     if (job.kind === 'gather' && q.team) continue;
     if (job.f !== undefined && q.f !== job.f) continue;

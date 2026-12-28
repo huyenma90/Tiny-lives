@@ -1,4 +1,4 @@
-// Realistic people and zombies for the opposite tower. Thirteen scanned-style
+// Realistic people and zombies for the opposite tower. Fourteen scanned-style
 // bodies (Microsoft Rocketbox, MIT) share one compact set of motion clips.
 import * as THREE from 'three';
 import { GLTFLoader } from '../vendor/three/loaders/GLTFLoader.js';
@@ -9,7 +9,7 @@ import { clone } from '../vendor/three/utils/SkeletonUtils.js';
 const DIR = 'assets/people/';
 const WOMEN = ['f02', 'f05', 'f08', 'f09', 'f14'], MEN = ['m01', 'm02', 'm03', 'm07', 'm08', 'm11', 'm14'];
 const ADULTS = [...WOMEN, ...MEN];
-const LOOKS = [...ADULTS, 'c01'];
+const LOOKS = [...ADULTS, 'c01', 'guard'];
 const DUY = 'm01';
 
 /** The same person keeps the same body, alive or turned. */
@@ -91,7 +91,7 @@ export class People {
     c.grab = o.act === 'attack' ? 1 : o.act === 'fight' && !o.moving ? 0.8 : 0; c.sick = o.sick; c.v = o.v ?? 0; c.seen = this.tick;
     c.holder.position.set(o.x, o.y, o.z);
     const turn = Math.atan2(Math.sin(o.yaw - c.yaw), Math.cos(o.yaw - c.yaw));
-    c.yaw += turn * Math.min(1, o.dt * 6); c.holder.rotation.y = c.yaw;
+    c.yaw += turn * Math.min(1, o.dt * 6); c.holder.rotation.set(-(o.fall ?? 0) * 1.5, c.yaw, 0, 'YXZ');
     const clip = clipOf(c, o.act, o.moving);
     if (clip !== c.clip) { c.from = c.clip ? c.pose.slice() : null; c.mix = c.from ? 0 : 1; c.clip = clip; }
     const stride = this.meta.clips[clip].speed; // feet keep pace with the ground

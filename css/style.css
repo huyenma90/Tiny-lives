@@ -125,6 +125,8 @@ p{margin:0}
 .story .clock{color:var(--lamp);display:block;margin-bottom:10px}
 .story .who{display:flex;gap:16px;align-items:center;margin-bottom:10px}.story .who img{width:92px;height:108px;object-fit:cover;object-position:50% 15%;border-radius:5px}
 .story p{font-size:21px;line-height:1.55;min-height:5.2em;margin-bottom:16px;text-wrap:pretty}
+.story.watch{background:linear-gradient(0deg,rgba(5,8,10,.96) 6%,rgba(5,8,10,.55) 22%,transparent 36%)}.story.watch .in{bottom:calc(14px + var(--safe-b));width:min(980px,calc(100% - 40px));display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:end}.story.watch p{font-size:18px;line-height:1.45;min-height:0;margin:0}.story.watch .clock{margin:0}
+@media (max-width:640px){.story.watch .in{grid-template-columns:1fr;gap:8px}.story.watch p{font-size:17px}}
 .story .skip{position:absolute;top:calc(14px + var(--safe-t));right:14px}
 
 .book{position:absolute;right:0;top:0;bottom:0;width:min(780px,100%);background:var(--paper);color:var(--pencil);font:400 19px/1.32 "Patrick Hand";padding:calc(20px + var(--safe-t)) 28px 28px;overflow:auto;animation:slide .22s;box-shadow:-20px 0 70px #000;background-image:repeating-linear-gradient(transparent 0 30px,rgba(70,100,130,.14) 30px 31px)}
