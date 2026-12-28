@@ -3,8 +3,8 @@
 // tower.js, which stays as the fallback for browsers without WebGL.
 // Units are metres. The facade is the plane z = 0 and rooms reach back to z = -6.
 import * as THREE from 'three';
-import { FLOORS, UNITS, ZOMBIE_TYPES, alive, hunger, line } from './sim.js';
-import { Motion, personGoal, zombieGoal, doorZ, wx, COL, HALF, FL } from './motion.js';
+import { FLOORS, UNITS, alive, line } from './sim.js';
+import { Motion, personGoal, zombieGoal, fear, hungerFor, paceOf, doorZ, wx, COL, HALF, FL } from './motion.js';
 import { People, bodyOf } from './people3d.js';
 
 const W = 1600, H = 900, TX = 468, TW = 664, FH = 82, GROUND = 838, S = 82 / 3.2; // the 2D world the interface speaks
@@ -178,22 +178,22 @@ export class Tower3D {
       }
       // Dog-leg stairs: up and back on the left, forward again on the right.
       const id = `${f}4`, st = 0x8d938e;
-      w.add(id, 0, y + 1.45, -DEEP, COL, 2.95, 0.1, 0xa8b0a6); w.add(id, 0, y - 0.04, -0.62, COL, 0.1, 1.25, st);
-      w.add(id, 0, y + 1.52, -5.3, COL - 0.1, 0.12, 1.2, st);
-      for (let i = 0; i < 9; i++) { const z = -1.35 - i * 0.385; w.add(id, -0.68, y + (i + 0.5) * 0.17, z, 1.25, 0.17, 0.42, st); w.add(id, 0.68, y + 3.1 - (i + 0.5) * 0.17, z, 1.25, 0.17, 0.42, st); }
-      b.add(id, -0.02, y + 1.25, -3, 0.05, 0.05, 3.4, 0x4a5455); b.add(id, 0, y + 2.75, -5.9, 0.5, 0.1, 0.05, 0xffffff, 0, 0, 1);
+      w.add(id, 0, y + 1.45, -DEEP, COL, 2.95, 0.1, 0xa8b0a6); w.add(id, 0, y - 0.04, -1, COL, 0.1, 2, st);
+      w.add(id, 0, y + 1.52, -5.4, COL - 0.1, 0.12, 1.12, st);
+      for (let i = 0; i < 9; i++) { const z = -2.16 - i * 0.32; w.add(id, -0.68, y + (i + 0.5) * 0.17, z, 1.25, 0.17, 0.36, st); w.add(id, 0.68, y + 3.1 - (i + 0.5) * 0.17, z, 1.25, 0.17, 0.36, st); }
+      b.add(id, -0.02, y + 1.25, -3.4, 0.05, 0.05, 2.8, 0x4a5455); b.add(id, 0, y + 2.75, -5.9, 0.5, 0.1, 0.05, 0xffffff, 0, 0, 1);
     }
     w.build(this.scene); fl.build(this.scene); b.build(this.scene);
-    // Barricade: one pool of furniture pieces per floor, shown as the wall grows.
+    // Barricade: barrier f chokes the lower flight that leads up to floor f. Pieces appear as it grows.
     this.heaps = Array.from({ length: FLOORS }, (_, f) => {
       const g = new THREE.Group(), mats = HEAP.map((c) => new THREE.MeshLambertMaterial({ color: c, map: wood })), box = new THREE.BoxGeometry(1, 1, 1);
       for (let i = 0; i < 14; i++) {
         const row = Math.floor(i / 3), m = new THREE.Mesh(box, mats[(i + f) % 5]), h = hash(i * 3 + f);
-        m.scale.set(0.75 + hash(i + f * 5) * 0.55, 0.34 + h * 0.3, 0.45 + hash(i * 5) * 0.4); m.position.set(-0.85 + (i % 3) * 0.85 + (row % 2) * 0.16, 0.24 + row * 0.44, -0.75 - hash(i * 9 + f) * 0.35);
+        m.scale.set(0.5 + hash(i + f * 5) * 0.4, 0.34 + h * 0.3, 0.45 + hash(i * 5) * 0.4); m.position.set(-1.0 + (i % 3) * 0.36 + (row % 2) * 0.1, 0.3 + row * 0.42, -2.1 - (i % 3 === 1 ? 0.3 : 0) - hash(i * 9 + f) * 0.3);
         m.rotation.set((hash(i) - 0.5) * 0.3, (hash(i * 7 + f) - 0.5) * 0.8, (hash(i * 11 + f) - 0.5) * 0.45); g.add(m);
         if (i % 4 === 1) for (const [lx, lz] of [[-0.42, -0.4], [0.42, -0.4], [-0.42, 0.4], [0.42, 0.4]]) { const l = new THREE.Mesh(box, mats[0]); l.scale.set(0.08, 1.5, 0.1); l.position.set(lx, 0.9, lz); m.add(l); } // an upturned table
       }
-      g.position.y = f * FL + 0.13; g.userData.mats = mats; this.scene.add(g); return g;
+      g.position.y = (f - 1) * FL + 0.13; g.userData.mats = mats; this.scene.add(g); return g;
     });
   }
 
@@ -316,29 +316,41 @@ export class Tower3D {
     }
     for (const l of this.lamps) { const r = this.rooms[l.f][l.u]; l.s.visible = r.a > 0.03; l.s.material.opacity = r.a * 0.3; l.s.material.color.copy(r.warm ? WARM : COOL); }
     for (const b of this.blood) { b.m.visible = tower.doors[b.f][b.u] <= 0 || (dead[b.f][b.u] > 0 && !folk[b.f][b.u]); if (b.m.visible) b.m.material.color.copy(this.rooms[b.f][b.u].color).multiplyScalar(1.3); }
-    for (let f = 0; f < FLOORS; f++) { const g = this.heaps[f], n = Math.ceil(tower.barrier[f] / 9); g.visible = n > 0; g.children.forEach((m, i) => { m.visible = i < n; }); if (n) g.userData.mats.forEach((m, i) => m.color.set(HEAP[i]).multiply(this.rooms[f][4].color).multiplyScalar(2.6)); }
+    for (let f = 0; f < FLOORS; f++) { const g = this.heaps[f], n = Math.ceil(tower.barrier[f] / 9); g.visible = n > 0 && f > 0; g.children.forEach((m, i) => { m.visible = i < n; }); if (n) g.userData.mats.forEach((m, i) => m.color.set(HEAP[i]).multiply(this.rooms[Math.max(0, f - 1)][4].color).multiplyScalar(1.7)); }
 
-    const passing = [], light = new THREE.Color(), ranks = new Map(), ctx = { ranks, at: (id) => this.motion.get(id) }, bitten = new Map();
+    const passing = [], light = new THREE.Color(), ranks = new Map(), ctx = { ranks, at: (id) => this.motion.get(id), wall: (f) => tower.barrier[f] > 0 }, bitten = new Map();
     for (const z of tower.zombies) if (z.act === 'attack') bitten.set(z.prey, z.id);
-    const body = (id, seed, goal, o, from) => {
-      const p = this.motion.step(id, seed, goal, go, from), u = unitOf(p.col);
+    const place = (id, seed, goal, from) => { this.motion.step(id, seed, goal, go, from); return goal; };
+    const body = (id, seed, goal, o) => {
+      const p = this.motion.get(id), u = unitOf(p.col);
       light.copy(this.rooms[clamp(Math.round(p.f), 0, 8)][u < 0 ? 4 : u].color).multiplyScalar(0.62); light.r += 0.02; light.g += 0.024; light.b += 0.034;
       let yaw = goal.face ?? (hash(seed) - 0.5) * 2.2;
-      if (p.moving && p.yaw !== null) yaw = p.yaw; else if (goal.look) yaw = Math.atan2(goal.look.x - p.x, goal.look.z - p.z);
+      if (p.going && p.yaw !== null) yaw = p.yaw; else if (goal.look) yaw = Math.atan2((goal.look.X ?? goal.look.x) - p.X, (goal.look.Z ?? goal.look.z) - p.Z);
       if (p.moving) passing.push(p);
-      return this.people.show(id, { x: p.x, y: p.y, z: p.z, yaw, moving: p.moving, v: p.v, light, dt: Math.max(dt, 0.001), ...o });
+      if (goal.act) o.act = goal.act;
+      if (goal.look?.id !== undefined && !p.going && ['attack', 'fight'].includes(o.act) && Math.hypot(goal.look.X - p.X, goal.look.y - p.y, goal.look.Z - p.Z) > 1.8) o.act = o.zombie ? 'idle' : 'cower'; // nobody swings at thin air
+      return this.people.show(id, { x: p.X, y: p.y, z: p.Z, yaw, moving: p.going, v: p.speed, light, dt: Math.max(dt, 0.001), ...o });
     };
-    let duy = null; const threat = new Set(tower.zombies.map((z) => z.f));
+    // Everyone takes a step, the crowd sorts itself out, and only then are they drawn.
+    if (Math.abs(now - this.clock) > 1.5) this.motion.all.clear(); // you looked away for a while: they are where they are
+    this.clock = now; const goals = new Map();
+    const acts = new Map(), undead = tower.zombies.map((z) => this.motion.get(z.id)), living = people.map((p) => this.motion.get(p.id));
+    for (const p of people) { const goal = personGoal(p, ctx); acts.set(p.id, fear(this.motion.get(p.id), goal, p.act, undead)); goals.set(p.id, place(p.id, p.look, goal)); }
+    for (const z of tower.zombies) goals.set(z.id, place(z.id, z.look, zombieGoal(z, ctx, paceOf(z, now)), z.was));
+    this.motion.crowd(go);
+    this.friend = null; let duy = null; const threat = new Set(tower.zombies.map((z) => z.f));
     for (const p of people) {
-      let act = p.act; if (act === 'idle' && p.aware && threat.has(p.f)) act = 'cower';
-      const wall = tower.barrier[p.f] > 0, goal = personGoal(p, ctx, wall), foe = bitten.has(p.id) && this.motion.get(bitten.get(p.id)); if (foe) goal.look = foe;
-      if (act === 'build' && (!wall || goal.waits)) act = 'idle'; // out of reach of the wall: they stand by
+      let act = acts.get(p.id); if (act === 'idle' && p.aware && threat.has(p.f)) act = 'cower';
+      const goal = goals.get(p.id), foe = bitten.has(p.id) && this.motion.get(bitten.get(p.id)); if (foe) goal.look ??= foe;
+      if (act === 'fight' && !goal.look) act = 'cower';
       const isDuy = p.key === 'duy'; if (isDuy) { act = calling ? 'phone' : ['idle', 'look', 'talk'].includes(act) ? 'wave' : act; goal.face = 0.3; }
       const c = body(p.id, p.look, goal, { act, look: bodyOf(p.look, p.key), sick: p.state === 'bitten' }); if (isDuy) duy = c;
+      if (isDuy) this.mark(this.motion.get(p.id), act);
     }
     for (const z of tower.zombies) {
-      const k = ZOMBIE_TYPES[z.type], pace = z.type === 'runner' ? 2.2 : Math.max(0.4, k.speed * hunger(now) * COL * 0.28); // a little over what the rules cover per second
-      body(z.id, z.look, zombieGoal(z, ctx, pace), { act: z.act, zombie: true, type: z.type, look: bodyOf(z.look, z.from) }, z.was);
+      const goal = goals.get(z.id), act = hungerFor(this.motion.get(z.id), goal, z.act, living);
+      body(z.id, z.look, goal, { act, zombie: true, type: z.type, look: bodyOf(z.look, z.from) });
+      if (z.from === 'duy') this.mark(this.motion.get(z.id), 'zombie');
     }
     this.candle.visible = !!duy && P < 0.5; if (duy) { this.candle.position.copy(duy.holder.position); this.candle.position.y += 1.25; this.candle.position.z += 0.35; this.candle.material.opacity = 0.34 + Math.sin(t * 3) * 0.04; if (P < 0.5) duy.material.color.addScalar(0.05); }
     for (const z of this.street) {
@@ -346,7 +358,6 @@ export class Tower3D {
       const moving = Math.abs(goal - z.x) > 1; light.setRGB(0.12, 0.125, 0.14).multiplyScalar(0.6 + P * 0.9 + dawn * 2);
       this.people.show(z.id, { x: z.x, y: 0.02, z: z.z, yaw: Math.sign(goal - z.x) * Math.PI / 2, act: 'shamble', moving, v: 0.45, zombie: true, type: 'walker', look: bodyOf(z.seed), light, dt: Math.max(dt, 0.001) });
     }
-    this.motion.sweep();
     this.people.update(go, this.zoom > 0.3 ? (v) => Math.abs(v.x - this.focus.x) < 8 && Math.abs(v.y - this.focus.y) < 7 : null);
 
     for (const d of this.doors) { // swings for whoever passes, lies on the floor once it is broken
@@ -356,6 +367,12 @@ export class Tower3D {
     }
     this.renderer.render(this.scene, this.camera); this.hold = line(tower);
     this.drawLens();
+  }
+
+  /** Remember where the friend is on screen, for the marker drawn over the picture. */
+  mark(p, act) {
+    const v = new THREE.Vector3(p.X, p.y + 2.05, p.Z).project(this.camera);
+    this.friend = { x: (v.x + 1) / 2 * this.vw, y: (1 - v.y) / 2 * this.vh, f: Math.round(p.f), stairs: Math.abs(p.f - Math.round(p.f)) > 0.02, moving: p.going, v: p.speed, act };
   }
 
   drawLens() {

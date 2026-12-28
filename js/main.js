@@ -337,6 +337,24 @@ function frame(t) {
     const src = live ? game : demo;
     tower.draw(src.other, paused ? 0 : dt, { power: src.power, speed: live && (game?.talk || book) ? 0 : speed, now: mode === 'end' && game ? S.END : src.now, friend: !!src.person('duy'), calling: live && game.talk?.src === 'phone' });
   }
+  friendMark();
+}
+/** An arrow over Duy in the other tower. Outside the binoculars' view it waits at the rim and points the way. */
+function friendMark() {
+  const el = $('#mark'), p = mode === 'play' && view === 0 && !book ? tower.friend : null;
+  el.hidden = !p; if (!p) return;
+  let { x, y } = p, turn = 0;
+  if (tower.zoom > 0.5) {
+    const { r, off } = tower.lens(), cx = tower.vw / 2, cy = tower.vh / 2, dx = (x - cx) / (r * (0.84 + off)), dy = (y - cy) / (r * 0.84), d = Math.hypot(dx, dy);
+    if (d > 1) { turn = Math.atan2(y - cy, x - cx) - Math.PI / 2; x = cx + (x - cx) / d; y = cy + (y - cy) / d; }
+  }
+  const d = game.person('duy'), what = p.act === 'zombie' ? 'zombie' : p.stairs ? 'stairs' : p.moving ? (p.v > 1.9 ? 'run' : 'walk') : d?.quarantined ? 'locked' : { phone: 'phone', wave: 'wave', build: 'build', fight: 'fight', cower: 'cower' }[p.act] ?? 'idle';
+  const text = `<b>Duy, ${p.f ? `${T('m_floor')} ${p.f}` : T('ground')}</b><span>${T(`m_${what}`)}${d?.state === 'bitten' ? `, ${T('m_sick')}` : ''}</span>`;
+  if (el.dataset.text !== text) { el.dataset.text = text; el.querySelector('p').innerHTML = text; }
+  el.classList.toggle('bad', what === 'zombie'); el.classList.toggle('far', !!turn);
+  el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; el.querySelector('svg').style.transform = `rotate(${turn.toFixed(3)}rad)`;
+  const tag = el.querySelector('p'), w = tag.offsetWidth / 2 + 8; // keep the words on the screen
+  tag.style.marginLeft = `${Math.max(w - x, Math.min(0, tower.vw - w - x)).toFixed(0)}px`; el.classList.toggle('under', y < 118);
 }
 function demoTower() { const d = new Game(4242); d.advance(16); return d; } // the scene behind the title
 

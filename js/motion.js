@@ -1,24 +1,26 @@
 // How bodies walk through the opposite tower. The simulation only says which
 // column and floor someone belongs on; this turns that into a continuous walk
 // that uses the doorways and the stairs. No THREE and no DOM, so it is tested in Node.
-import { STAIR_X } from './sim.js';
+import { STAIR_X, ZOMBIE_TYPES, hunger } from './sim.js';
 
 export const FL = 3.2, COL = 664 / 9 / (82 / 3.2), HALF = COL * 4.5;
 export const wx = (col) => (col - 4.5) * COL;
 export const DOOR_COL = [2, 4, 5, 7]; // the partition holding each flat's door
-export const doorZ = (col) => (col === 4 || col === 5 ? -0.68 : -2); // the stairs start at z = -1.1, so their doors open in front of them
+export const doorZ = (col) => (col === 4 || col === 5 ? -1.2 : -2); // the stairs start at z = -2, so their doors open in front of them
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const smooth = (v) => v * v * (3 - 2 * v);
 const toward = (v, goal, step) => v + clamp(goal - v, -step, step);
-const WALLS = DOOR_COL.map((c) => ({ c, z: doorZ(c), reach: c === 4 || c === 5 ? 0.8 : 0.55 }));
+const WALLS = DOOR_COL.map((c) => ({ c, z: doorZ(c), reach: c === 4 || c === 5 ? 1.4 : 0.55 })); // a long approach, so nobody charges at the window
+const FOOT = [[-0.95, -1.6], [-0.35, -1.55], [-0.75, -1.05], [0.15, -1.3], [0.75, -1.6], [0.7, -0.95]]; // spots on the landing below a barricade
+const ABOVE = 0.27; // how far up the flight one stands to be just behind it
 const BASE = 0.14; // floor surface above the slab line
 
 /** Corners of one dog-leg flight, starting and ending at this body's own spot on the landing. */
 function flight(p) {
   const l = p.side, a = [p.sx, 0, p.sz], b = [p.sx, FL, p.sz];
-  const pts = [a, [-0.68 + l, 0, -1.1], [-0.68 + l, 1.53, -4.5], [-0.68 + l, 1.58, -5.2], [0.68 + l, 1.58, -5.2], [0.68 + l, 1.7, -4.5], [0.68 + l, 3.1, -1.2], b];
+  const pts = [a, [-0.68 + l, 0, -1.9], [-0.68 + l, 1.53, -4.7], [-0.68 + l, 1.58, -5.35], [0.68 + l, 1.58, -5.35], [0.68 + l, 1.7, -4.7], [0.68 + l, 3.1, -2.05], b];
   const len = []; let total = 0;
   for (let i = 1; i < pts.length; i++) { const d = Math.hypot(...pts[i].map((v, j) => v - pts[i - 1][j])); len.push(d); total += d; }
   return { pts, len, total };
@@ -42,13 +44,35 @@ function onFloor(p, col = p.col) {
 const between = (p) => Math.abs(p.f - Math.round(p.f)) > 1e-4;
 export const pointOf = (p) => (between(p) ? onStairs(p) : onFloor(p));
 
+const GAP = 0.6;
+/** Slow `p` down behind `q`, who is `d` metres away in direction dx,dz. */
+function give(p, q, dx, dz, d) {
+  if (!p.moving || !q.moving || p.hx * dx + p.hz * dz < 0.6) return; // someone who stands is walked around
+  const same = p.hx * q.hx + p.hz * q.hz > 0.2;
+  if (!same && !(atDoor(q) && !atDoor(p))) return; // meeting head on: whoever is in the doorway goes first
+  p.brake = Math.min(p.brake, clamp((d - GAP) / 0.35, 0, 1));
+}
+const atDoor = (p) => !between(p) && DOOR_COL.some((c) => Math.abs(p.col - c) < 0.2);
+
+/** The patch of floor a body may be nudged around in: x0, x1, z0, z1. */
+function room(p) {
+  if (between(p)) return p.z > -4.75 ? [Math.sign(p.x) * 0.68 - 0.34, Math.sign(p.x) * 0.68 + 0.34, p.z, p.z] : [-1, 1, -5.5, -5.1];
+  const i = DOOR_COL.findIndex((c) => p.col < c), a = i === 0 ? 0 : i < 0 ? 7 : DOOR_COL[i - 1], b = i < 0 ? 9 : DOOR_COL[i];
+  let [x0, x1, z0, z1] = a === 4 ? [-1.05, 1.05, -1.7, -0.75] : [wx(a) + 0.4, wx(b) - 0.4, -3.85, -0.9];
+  for (const c of [a, b]) if (c > 0 && c < 9) { // a funnel into each doorway
+    const far = Math.abs(p.col - c) * COL, half = 0.2 + Math.max(0, far - 0.2) * 1.1, z = doorZ(c);
+    x0 = Math.max(x0, p.x - far * 0.8); x1 = Math.min(x1, p.x + far * 0.8); z0 = Math.max(z0, z - half); z1 = Math.min(z1, z + half);
+  }
+  return [Math.min(x0, p.x), Math.max(x1, p.x), Math.min(z0, p.z), Math.max(z1, p.z)];
+}
+
 export class Motion {
   constructor() { this.all = new Map(); }
   get(id) { return this.all.get(id); }
 
   /**
    * Walk one body towards `goal`: col, f (a fraction is a spot on the stairs),
-   * lane and side (optional, where to stand), pace in m/s, simX for how far it lags.
+   * lane, side, sx and sz (optional, where to stand), pace in m/s, simX for how far it lags.
    * `from` is the id of the body it used to be, so a person who turns stays put.
    */
   step(id, seed, goal, dt, from) {
@@ -56,11 +80,12 @@ export class Motion {
     if (!p) {
       const old = this.all.get(from);
       p = old ? { ...old } : {
-        col: goal.col, f: goal.f, lane: goal.lane ?? -1.5 - hash(seed * 3.3 + 1) * 2.1, side: 0, v: 0, moving: false, yaw: null,
-        off: (hash(seed * 5.1) - 0.5) * 1.1, sx: (hash(seed * 2.7 + 4) - 0.5) * 1.4, sz: -0.35 - hash(seed * 7.9 + 2) * 0.6,
+        col: goal.col, f: goal.f, lane: goal.lane ?? -1.9 - hash(seed * 3.3 + 1) * 1.8, side: 0, v: 0, moving: false, yaw: null,
+        off: (hash(seed * 5.1) - 0.5) * 1.1, sx: (hash(seed * 2.7 + 4) - 0.5) * 1.4, sz: -1 - hash(seed * 7.9 + 2) * 0.7,
       };
-      p.home = old?.home ?? -1.5 - hash(seed * 3.3 + 1) * 2.1;
-      this.all.set(id, p); Object.assign(p, pointOf(p));
+      p.home = old?.home ?? -1.9 - hash(seed * 3.3 + 1) * 1.8; p.spot = old?.spot ?? [p.sx, p.sz];
+      p.id = id; this.all.set(id, p); Object.assign(p, pointOf(p));
+      if (!old) Object.assign(p, { fresh: true, ox: 0, oz: 0, X: p.x, Y: p.y, Z: p.z, hx: 0, hz: 0, brake: 1, stuck: 0, push: 0, speed: 0, going: false });
     }
     p.seen = true;
     for (let left = dt; left > 1e-6; left -= 0.05) this.walk(p, goal, Math.min(left, 0.05));
@@ -68,22 +93,23 @@ export class Motion {
   }
 
   walk(p, goal, dt) {
-    if (Math.abs(goal.f - p.f) > 2.5) { p.f = goal.f; p.col = goal.col; Object.assign(p, pointOf(p)); p.v = 0; return; } // rescued across many floors at once
-    const lane = goal.lane ?? p.home, side = goal.side ?? 0, len = flight(p).total, df = goal.f - p.f, climb = Math.abs(df) > 1e-4;
-    const dist = climb ? Math.abs(df) * len + (between(p) ? 0 : Math.abs(STAIR_X - p.col) * COL) : Math.abs(goal.col - p.col) * COL + Math.abs(lane - p.lane);
+    if (Math.abs(goal.f - p.f) > 2.5) { p.f = goal.f; p.col = goal.col; Object.assign(p, pointOf(p)); p.v = 0; p.fresh = true; return; } // rescued across many floors at once
+    const lane = goal.lane ?? p.home, sx = goal.sx ?? p.spot[0], sz = goal.sz ?? p.spot[1], len = flight(p).total, df = goal.f - p.f, climb = Math.abs(df) > 1e-4;
+    const dist = climb ? Math.abs(df) * len + (between(p) ? 0 : Math.abs(STAIR_X - p.col) * COL) : Math.abs(goal.col - p.col) * COL + Math.abs(lane - p.lane) + (Math.abs(goal.col - STAIR_X) < 0.5 ? Math.hypot(sx - p.sx, sz - p.sz) : 0);
     // Setting off needs a real reason, so nobody shuffles on the spot.
-    if (!p.moving && dist > 0.45) p.moving = true; else if (p.moving && dist < 0.02) p.moving = false;
+    if (!p.moving && dist > 0.45) p.moving = true; else if (p.moving && dist < 0.02) { p.moving = false; p.f = goal.f; if (!climb) { p.col = goal.col; p.lane = lane; } Object.assign(p, pointOf(p)); }
     const lag = Math.abs((goal.simX ?? goal.col) - p.col) * COL + Math.abs(df) * len;
-    const want = p.moving ? goal.pace * (1 + clamp((lag - 3) * 0.25, 0, 1.2)) : 0;
-    p.v = toward(p.v, want, dt * 4);
+    let want = p.moving ? goal.pace * (1 + clamp((lag - 3) * 0.25, 0, 1.2)) * clamp(dist / 0.7, 0.4, 1) : 0;
+    if (between(p)) want = Math.min(want, lag > len ? 1.8 : 1.35); // nobody sprints on stairs
+    p.v = Math.min(toward(p.v, want * p.brake, dt * 4), Math.max(p.brake * 3, 0));
     if (!p.moving) return;
     const step = p.v * dt;
-    p.side = toward(p.side, side, dt * 0.4);
+    p.side = toward(p.side, goal.side ?? (climb ? Math.sign(df) * 0.28 : 0), p.v * dt * 0.4); // keep to one side on the stairs
     if (climb && !between(p) && Math.abs(STAIR_X - p.col) > 1e-4) this.along(p, STAIR_X, step);
     else if (climb) { p.col = STAIR_X; p.f = toward(p.f, goal.f, step / len); if (Math.abs(p.f - Math.round(p.f)) < 1e-4) p.f = Math.round(p.f); }
-    else { this.along(p, goal.col, step); p.lane = toward(p.lane, lane, dt * 0.7); }
+    else { this.along(p, goal.col, step); p.lane = toward(p.lane, lane, step * 0.7); p.sx = toward(p.sx, sx, step * 0.7); p.sz = toward(p.sz, sz, step * 0.7); }
     const q = pointOf(p), dx = q.x - p.x, dz = q.z - p.z;
-    if (Math.hypot(dx, dz) > dt * 0.05) p.yaw = Math.atan2(dx, dz); // look where you are going
+    const l = Math.hypot(dx, dz); if (l > 1e-5) { p.hx = dx / l; p.hz = dz / l; }
     p.x = q.x; p.y = q.y; p.z = q.z;
   }
 
@@ -94,37 +120,144 @@ export class Motion {
     p.col = toward(p.col, col, step / slope);
   }
 
-  /** Forget everybody who was not stepped since the last sweep. */
-  sweep() { for (const [id, p] of this.all) { if (!p.seen) this.all.delete(id); p.seen = false; } }
+  /**
+   * Bodies are solid. Call once a frame after everyone has stepped: people keep
+   * `GAP` metres apart, queue behind whoever is ahead and give way at doors.
+   * The result is where they are drawn (X, Z) and whether their legs move (going).
+   */
+  crowd(dt) {
+    for (const [id, p] of this.all) if (!p.seen) this.all.delete(id); else p.seen = false;
+    const all = [...this.all.values()], fresh = all.filter((p) => p.fresh);
+    if (fresh.length) for (let i = 0; i < 60; i++) this.part(all, 0.05, true); // newcomers find their own spot at once
+    for (let left = dt; left > 1e-6; left -= 0.05) this.part(all, Math.min(left, 0.05), false);
+    for (const p of all) {
+      const X = p.x + p.ox, Z = p.z + p.oz;
+      if (p.fresh) { p.fresh = false; p.speed = 0; p.going = false; } else if (dt > 1e-6) {
+        const dx = X - p.X, dz = Z - p.Z, now = Math.hypot(dx, p.y - p.Y, dz) / dt;
+        p.speed += (now - p.speed) * Math.min(1, dt * 9);
+        p.going = p.speed > (p.going ? 0.14 : 0.26);
+        if (p.going && Math.hypot(dx, dz) > dt * 0.1) p.yaw = Math.atan2(dx, dz); // look where you are going
+      }
+      p.X = X; p.Z = Z; p.Y = p.y;
+    }
+  }
+
+  part(all, dt, settle) {
+    for (const p of all) { p.px = p.pz = 0; p.brake = 1; }
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j]; if (Math.abs(a.y - b.y) > 1.3) continue;
+      let dx = b.x + b.ox - a.x - a.ox, dz = b.z + b.oz - a.z - a.oz, d = Math.hypot(dx, dz); if (d > 1.1) continue;
+      if (d < 0.01) { const t = i * 2.4 + j; dx = Math.cos(t); dz = Math.sin(t); d = 1; } else { dx /= d; dz /= d; }
+      if (!settle) { give(a, b, dx, dz, d); give(b, a, -dx, -dz, d); }
+      const over = GAP - Math.hypot(b.x + b.ox - a.x - a.ox, b.z + b.oz - a.z - a.oz); if (over <= 0) continue;
+      // Walkers slip past on their right; those standing make a little room.
+      const side = a.moving !== b.moving || a.hx * b.hx + a.hz * b.hz < 0 ? 0.7 : 0, k = over * 0.55;
+      a.px -= (dx + dz * side) * k; a.pz -= (dz - dx * side) * k; b.px += (dx + dz * side) * k; b.pz += (dz - dx * side) * k;
+    }
+    const most = settle ? 0.2 : dt * 0.9;
+    for (const p of all) {
+      if (settle && !p.fresh) continue;
+      const l = Math.hypot(p.px, p.pz), k = l > most ? most / l : 1; let ox = p.ox + p.px * k, oz = p.oz + p.pz * k;
+      if (p.moving && !l) { ox = toward(ox, 0, dt * 0.25); oz = toward(oz, 0, dt * 0.25); }
+      const [x0, x1, z0, z1] = room(p), cx = clamp(p.x + ox, x0, x1) - p.x, cz = clamp(p.z + oz, z0, z1) - p.z, back = settle ? 9 : dt * 1.6;
+      p.ox = Math.abs(cx - ox) > back ? ox + Math.sign(cx - ox) * back : cx; p.oz = Math.abs(cz - oz) > back ? oz + Math.sign(cz - oz) * back : cz;
+      p.stuck = p.brake < 0.3 ? p.stuck + dt : Math.max(0, p.stuck - dt * 2);
+      if (p.stuck > 4) p.push = 1.5; // nobody waits for ever
+      p.push = Math.max(0, p.push - dt); if (p.push) p.brake = 1;
+    }
+  }
 }
 
-/** Where a zombie belongs right now, and which way it faces once it is there. */
+/** Metres a second for a zombie: a little over what the rules cover, so it keeps up. */
+export const paceOf = (z, now) => (z.type === 'runner' ? 2.2 : Math.max(0.4, ZOMBIE_TYPES[z.type].speed * hunger(now) * COL * 0.28));
+
+/** Where a zombie belongs right now, which way it faces there, and `act` if it cannot reach what it wants. */
 export function zombieGoal(z, ctx, pace) {
   const g = { col: z.toX ?? z.x, f: z.f, simX: z.x, pace };
   const rank = (key) => { const n = ctx.ranks.get(key) ?? 0; ctx.ranks.set(key, n + 1); return n; };
-  if (z.act === 'climb') { g.col = STAIR_X; g.f = z.f + z.dir * Math.min(0.98, z.climbT / z.climbs); }
+  if (z.act === 'climb') { g.col = STAIR_X; g.f = z.f + z.dir * Math.min(0.76 + hash(z.id) * 0.22, z.climbT / z.climbs); }
   else if (z.act === 'stare') { g.col = 8.8 - hash(z.look) * 1.3; g.face = 0.5; }
-  else if (z.act === 'bash' && z.gate !== undefined) { // queue two abreast on the steps, facing the barricade
-    const r = Math.min(13, rank(`g${z.gate}`)), row = Math.floor(r / 2) * 0.06;
-    g.col = STAIR_X; g.f = z.dir > 0 ? z.gate - 0.12 - row : z.f + 0.12 + row; g.side = r % 2 ? 0.28 : -0.28; g.face = 0;
+  else if (z.act === 'bash' && z.gate !== undefined && z.dir > 0) { // crowd the foot of the stairs, backs to the window
+    const r = rank(`g${z.gate}`), spot = FOOT[r];
+    if (spot) { g.col = STAIR_X; [g.sx, g.sz] = spot; g.look = { x: -0.68, z: -2.7 }; } else { const s = r % 2 ? 1 : -1; g.col = STAIR_X + s * (0.7 + 0.2 * Math.min(5, (r - FOOT.length) >> 1)); g.face = -s * Math.PI / 2; }
+    if (r > 2) g.act = 'idle';
+  } else if (z.act === 'bash' && z.gate !== undefined) { // coming down onto it
+    const r = rank(`h${z.gate}`); g.col = STAIR_X; g.f = z.f - 1 + ABOVE + Math.min(6, r >> 1) * 0.07; g.side = r % 2 ? 0.28 : -0.28; g.face = 0; if (r > 1) g.act = 'idle';
   } else if (z.act === 'bash' && z.door !== undefined) { // in front of the door, never through it
-    const out = z.door < 2 ? 1 : -1; g.col = DOOR_COL[z.door] + out * (0.2 + 0.16 * Math.min(4, rank(`d${z.f}${z.door}`))); g.face = -out * Math.PI / 2;
-  } else if (z.act === 'attack') { // close in on the prey, from all sides
-    const v = ctx.at(z.prey);
-    if (v && Math.round(v.f) === z.f && Math.abs(v.col - z.x) < 1.5) {
-      const r = rank(`p${z.prey}`), a = (z.x < v.col ? Math.PI : 0) + [0, 0.8, -0.8, 1.6, -1.6, 2.4][r % 6];
-      g.col = v.col + Math.cos(a) * 0.24; g.lane = clamp(v.lane + Math.sin(a) * 0.6, -3.7, -1.1); g.look = v;
+    const out = z.door < 2 ? 1 : -1, r = rank(`d${z.f}${z.door}`); g.col = DOOR_COL[z.door] + out * (0.27 + 0.2 * Math.min(9, r)); g.face = -out * Math.PI / 2; if (r > 1) g.act = 'idle';
+  } else if (z.act === 'attack') { // close in on the prey, from both sides
+    const v = ctx.at(z.prey); g.act = 'idle';
+    if (v && Math.abs(v.f - z.f) < 0.05 && Math.abs(v.col - z.x) < 1.5) {
+      const r = rank(`p${z.prey}`), a = ((z.x < v.col) !== r > 2 ? Math.PI : 0) + [0, 0.45, -0.45][r % 3], far = r > 5 ? 2 : 1;
+      g.col = clamp(v.col + Math.cos(a) * 0.24 * far, 0.3, 8.7); g.lane = clamp(v.lane + Math.sin(a) * 0.7, -3.7, -1.7); g.look = v; g.act = 'attack';
     }
   }
   return g;
 }
 
-/** The same for a person. `blocked`: a barricade stands on their landing. */
-export function personGoal(p, ctx, blocked = false) {
+/** The same for a person. */
+export function personGoal(p, ctx) {
   const fleeing = p.act === 'run', g = { col: p.toX !== undefined && (p.act === 'walk' || fleeing || Math.abs(p.toX - p.x) < 0.9) ? p.toX : p.x, f: p.f, simX: p.x, pace: fleeing ? 2.3 : p.state === 'bitten' ? 0.8 : 1.15 };
-  if (p.act === 'build') { // reach in from the doorways on both sides of the stairs
-    const s = p.look % 2 ? 1 : -1, key = `b${p.f}${s}`, n = ctx.ranks.get(key) ?? 0; ctx.ranks.set(key, n + 1);
-    g.col = STAIR_X + s * (0.5 + 0.24 * Math.min(5, n)); g.face = -s * Math.PI / 2; g.waits = n > 0; // only the first in line can reach
-  } else if (blocked && Math.abs(g.col - STAIR_X) < 0.55) g.col = STAIR_X + (p.look % 2 ? 0.55 : -0.55); // furniture fills the landing
+  if ((fleeing || p.act === 'walk') && p.toX === STAIR_X) g.f = p.f + clamp((p.moveT - 3) / 4, 0, 0.72 + hash(p.id) * 0.26); // on their way up, not waiting on the landing
+  if (p.act === 'build') { // two at a time work from the steps above the furniture
+    const key = `b${p.f}`, n = ctx.ranks.get(key) ?? 0; ctx.ranks.set(key, n + 1);
+    if (ctx.wall?.(p.f) && n < 2) { g.col = STAIR_X; g.f = p.f - 1 + ABOVE; g.side = n ? 0.28 : -0.28; g.face = 0; } else { // the rest wait in the flats next to the stairs
+      const s = p.look % 2 ? 1 : -1; g.act = 'idle'; g.col = STAIR_X + s * (0.85 + 0.25 * ((n >> 1) % 5)); g.face = -s * Math.PI / 2;
+    }
+  }
   return g;
+}
+
+const roomOf = (p) => { const i = DOOR_COL.findIndex((c) => p.col < c); return i < 0 ? 4 : i; };
+const EDGE = [0, 2, 4, 5, 7, 9];
+/** Closest of `others` that `p` can see: same room, same level, within `reach` metres. */
+function nearest(p, others, reach) {
+  let best = null, bd = reach;
+  for (const q of others) { if (!q || q === p || Math.abs(q.y - p.y) > 1 || roomOf(q) !== roomOf(p)) continue; const d = Math.hypot(q.X - p.X, q.Z - p.Z); if (d < bd) { bd = d; best = q; } }
+  return best && { q: best, d: bd };
+}
+
+/**
+ * Nobody stands calmly beside a zombie. Whatever the rules have a person do, one who
+ * sees a zombie backs into the far corner facing it, and hits out once it is in reach.
+ * Changes the goal and returns what the person is seen doing.
+ */
+export function fear(m, goal, act, zombies) {
+  if (act === 'build' && goal.f % 1) return act; // the furniture is between them
+  const near = m && nearest(m, zombies, 4.5);
+  if (!near) { if (m) m.corner = null; return act; }
+  const { q, d } = near; goal.look = q; goal.act = undefined;
+  const leaving = act === 'run' || Math.abs(goal.f - m.f) > 0.05, stairs = between(m) || roomOf(m) === 2;
+  if (leaving || stairs) goal.pace = Math.max(goal.pace, 2.3);
+  else if (act !== 'fight') {
+    const r = roomOf(m), a = EDGE[r] + 0.35, b = EDGE[r + 1] - 0.35;
+    if (m.corner?.r !== r) m.corner = { r, col: Math.abs(a - q.col) > Math.abs(b - q.col) ? a : b, lane: q.Z > -2.8 ? -3.6 : -2 };
+    goal.col = goal.simX = m.corner.col; goal.lane = m.corner.lane; goal.pace = Math.max(goal.pace, 1.8);
+  }
+  return d < 1.6 ? 'fight' : 'cower';
+}
+
+/** A zombie turns on any living person in reach, unless the flare outside holds its eyes. */
+export function hungerFor(m, goal, act, people) {
+  if (act === 'stare') return act;
+  const near = nearest(m, people, 1.7); if (!near) return goal.act ?? act;
+  goal.look = near.q; goal.act = undefined; return 'attack';
+}
+
+const STILL = { idle: 'idle', look: 'idle', walk: 'idle', run: 'idle', talk: 'talk', build: 'build', fight: 'push', wave: 'wave', phone: 'phone', cower: 'cower' };
+export const GAITS = ['walk', 'walkf', 'run', 'hurt', 'zwalk', 'zwalk2', 'zrun'];
+
+/**
+ * The one place that picks a motion clip. Legs walk exactly when the body travels:
+ * a moving body always gets a gait and a standing one never does.
+ */
+export function clipOf({ id, zombie, type, woman, sick, v, clip }, act, moving) {
+  if (moving) {
+    const fast = v > (clip === 'run' || clip === 'zrun' ? 1.5 : 1.9);
+    if (zombie) return type === 'runner' && fast ? 'zrun' : ['zwalk', 'zwalk2', 'hurt'][Math.abs(id) % 3];
+    return fast ? 'run' : sick ? 'hurt' : woman ? 'walkf' : 'walk';
+  }
+  if (zombie) return act === 'bash' || act === 'attack' ? (id % 2 || type === 'brute' ? 'bash' : 'push') : 'zidle';
+  const still = STILL[act] ?? 'idle';
+  return sick && still === 'idle' ? 'zidle' : still;
 }

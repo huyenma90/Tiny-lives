@@ -237,6 +237,7 @@ export class TowerView {
       const { r: lr, off } = this.lens(), r = lr * d, mx = this.el.width / 2, my = this.el.height / 2;
       g.beginPath(); g.arc(mx - r * off, my, r, 0, 7); g.arc(mx + r * off, my, r, 0, 7); g.clip();
     }
+    this.friend = null; this.shown = { s, cx, cy };
     g.setTransform(d * s, 0, 0, d * s, d * (this.vw / 2 - cx * s), d * (this.vh / 2 - cy * s));
     g.fillStyle = '#070c16'; g.fillRect(-W, -2000, W * 3, 2002); // sky and street beyond the painting
     g.fillStyle = '#0d1114'; g.fillRect(-W, H - 2, W * 3, 1500);
@@ -250,6 +251,12 @@ export class TowerView {
     this.drawLight(g, tower, t, now);
     g.restore();
     if (k > 0.5) this.drawLens(g, k);
+  }
+
+  /** Remember where the friend is on screen, for the marker drawn over the picture. */
+  mark(at, act) {
+    const { s, cx, cy } = this.shown;
+    this.friend = { x: this.vw / 2 + (px(at.x) - cx) * s, y: this.vh / 2 + (floorY(at.f) - 56 - cy) * s, f: Math.round(at.f), stairs: Math.abs(at.f - Math.round(at.f)) > 0.05, moving: at.moving, v: act === 'run' ? 2.5 : 1, act };
   }
 
   drawStreet(g, tower, dt, t) {
@@ -306,10 +313,12 @@ export class TowerView {
       if (p.key === 'duy') act = o.calling ? 'phone' : act === 'idle' ? 'wave' : act;
       if (at.moving && !['run', 'fight'].includes(act)) act = p.act === 'run' ? 'run' : 'walk';
       else if (!at.moving && act === 'walk') act = 'idle';
+      if (p.key === 'duy') this.mark(at, p.act === 'look' ? 'wave' : act);
       figure(g, px(at.x), floorY(at.f) - 1, { t, seed: p.look, dir: at.dir, act, bitten: p.state === 'bitten' });
     }
     for (const z of tower.zombies) {
       const at = this.place(z.id, z.x, z.f, dt, speed);
+      if (z.from === 'duy') this.mark(at, 'zombie');
       figure(g, px(at.x), floorY(at.f) - 1, { t, seed: z.look, dir: at.dir, act: at.moving ? 'shamble' : z.act, z: z.type });
       if (z.type === 'screamer') for (let i = 0; i < 2; i++) { // the scream, as rings
         const r = ((t * 0.6 + i / 2 + hash(z.id)) % 1) * 30; g.strokeStyle = `rgba(230,225,200,${0.4 * (1 - r / 30)})`; g.lineWidth = 1; g.beginPath(); g.arc(px(at.x) + at.dir * 3, floorY(at.f) - 40, r, 0, 7); g.stroke();

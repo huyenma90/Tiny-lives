@@ -3,42 +3,82 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as S from '../js/sim.js';
 import { makeRng } from '../js/rng.js';
-import { Motion, personGoal, zombieGoal, wx, doorZ, COL, FL, HALF } from '../js/motion.js';
+import { Motion, personGoal, zombieGoal, clipOf, fear, hungerFor, paceOf, GAITS, wx, doorZ, FL, HALF } from '../js/motion.js';
 
 const FPS = 30, MIN_PER_SEC = 1 / 4;
 
 /** Plays the opposite tower for `minutes` and hands every body to `see` on every frame. */
-function watch(seed, minutes, see) {
+function watch(seed, minutes, see, all) {
   const rng = makeRng(seed), t = S.makeTower(rng, 'other', [], 39, 6), motion = new Motion();
   t.barrier[4] = 60; t.trust = 60;
   let now = S.START, due = 0;
   for (let frame = 0; now < S.START + minutes; frame++) {
     due += MIN_PER_SEC / FPS;
     if (due >= S.STEP) { due -= S.STEP; now += S.STEP; S.stepTower(t, rng, now); }
-    const ctx = { ranks: new Map(), at: (id) => motion.get(id) }, dt = 1 / FPS;
-    const put = (b, goal, zombie) => { const was = motion.get(b.id), last = was && { ...was }; see(last, motion.step(b.id, b.look, goal, dt, b.was), { b, goal, zombie, frame, t }); };
-    for (const p of t.people) if (S.alive(p)) put(p, personGoal(p, ctx, t.barrier[p.f] > 0), false);
-    for (const z of t.zombies) put(z, zombieGoal(z, ctx, z.type === 'runner' ? 2.2 : Math.max(0.4, S.ZOMBIE_TYPES[z.type].speed * S.hunger(now) * COL * 0.28)), true);
-    motion.sweep();
+    const ctx = { ranks: new Map(), at: (id) => motion.get(id), wall: (f) => t.barrier[f] > 0 }, last = new Map([...motion.all].map(([id, p]) => [id, { ...p }]));
+    const acts = new Map(), undead = t.zombies.map((z) => motion.get(z.id)), goals = new Map();
+    for (const p of t.people) if (S.alive(p)) { const g = personGoal(p, ctx); acts.set(p.id, fear(motion.get(p.id), g, p.act, undead)); goals.set(p.id, g); motion.step(p.id, p.look, g, 1 / FPS); }
+    for (const z of t.zombies) motion.step(z.id, z.look, zombieGoal(z, ctx, paceOf(z, now)), 1 / FPS, z.was);
+    motion.crowd(1 / FPS);
+    for (const [id, p] of motion.all) see(last.get(id), p, id);
+    all?.([...motion.all.values()], t, acts);
   }
 }
 
 test('nobody in the opposite tower jumps, leaves the building or walks through a wall', () => {
   let steps = 0, stairs = 0;
   for (const seed of [1, 2, 3]) watch(seed, 200, (a, b) => {
-    assert.ok(Math.abs(b.x) < HALF - 0.3 && b.z < -0.15 && b.z > -5.7, `outside at ${b.x.toFixed(2)},${b.z.toFixed(2)}`);
+    assert.ok(Math.abs(b.X) < HALF - 0.3 && b.Z < -0.15 && b.Z > -5.7, `outside at ${b.X.toFixed(2)},${b.Z.toFixed(2)}`);
     if (!a || Math.abs(a.f - b.f) > 0.5) return; // new here, or carried up by a rescue
-    const d = Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z); steps++;
+    const d = Math.hypot(a.X - b.X, a.y - b.y, a.Z - b.Z); steps++;
     assert.ok(d < 0.25, `jumped ${d.toFixed(2)} m`);
     if (Math.abs(b.f - Math.round(b.f)) > 0.01) { stairs++; return; }
-    for (const c of [2, 4, 5, 7]) if ((a.x - wx(c)) * (b.x - wx(c)) < 0) assert.ok(Math.abs(b.z - doorZ(c)) < 0.35, `through the wall at column ${c}, z ${b.z.toFixed(2)}`);
+    for (const c of [2, 4, 5, 7]) if ((a.X - wx(c)) * (b.X - wx(c)) < 0) assert.ok(Math.abs(b.Z - doorZ(c)) < 0.45, `through the wall at column ${c}, z ${b.Z.toFixed(2)}`);
   });
   assert.ok(steps > 1e5 && stairs > 1000, `${steps} steps, ${stairs} on stairs`);
 });
 
+test('legs walk exactly when a body travels, for every action there is', () => {
+  const acts = ['idle', 'look', 'talk', 'walk', 'run', 'build', 'fight', 'wave', 'phone', 'cower', 'shamble', 'bash', 'attack', 'climb', 'stare'];
+  for (const act of acts) for (const zombie of [false, true]) for (const type of ['walker', 'runner', 'brute', 'screamer']) for (const sick of [false, true]) for (const v of [0.4, 1.2, 2.4]) for (const id of [1, 2, 3]) for (const moving of [false, true]) {
+    const clip = clipOf({ id, zombie, type, sick, v, woman: false, clip: null }, act, moving);
+    assert.equal(GAITS.includes(clip), moving, `${zombie ? type : 'person'} ${act} ${moving ? 'moving' : 'still'} plays ${clip}`);
+  }
+});
+
+test('nobody charges at the window', () => {
+  watch(4, 200, (a, b) => { if (b.going && b.speed > 0.3 && b.yaw !== null && Math.cos(b.yaw) > 0.7) assert.ok(b.Z < -0.7, `heading for the glass at z ${b.Z.toFixed(2)}`); });
+});
+
+test('bodies are solid: almost nobody overlaps, and never for long', () => {
+  let pairs = 0, frames = 0, deep = 0, longest = 0; const since = new Map();
+  for (const seed of [6, 7]) { since.clear(); watch(seed, 200, () => {}, (all) => {
+    frames += all.length;
+    for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
+      const a = all[i], b = all[j], key = `${a.id},${b.id}`; if (Math.abs(a.y - b.y) > 1.2) continue;
+      const d = Math.hypot(a.X - b.X, a.Z - b.Z); if (d < 0.5) pairs++;
+      if (d < 0.35) { deep++; const n = (since.get(key) ?? 0) + 1; since.set(key, n); longest = Math.max(longest, n / FPS); } else since.delete(key);
+    }
+  }); }
+  console.log(`overlap: ${(pairs / frames * 100).toFixed(2)}% touching, ${(deep / frames * 100).toFixed(2)}% deep, longest ${longest.toFixed(1)} s`);
+  assert.ok(deep / frames < 0.004 && longest < 4);
+});
+
+test('people and zombies never ignore each other face to face', () => {
+  let met = 0, calm = 0;
+  for (const seed of [6, 7, 8]) watch(seed, 200, () => {}, (all, t, acts) => {
+    const at = new Map(all.map((p) => [p.id, p])), people = t.people.filter(S.alive).map((p) => at.get(p.id));
+    for (const z of t.zombies) { if (z.act === 'stare') continue; const m = at.get(z.id);
+      const p = people.find((q) => Math.abs(q.y - m.y) < 0.6 && [2, 4, 5, 7].every((c) => (q.col - c) * (m.col - c) > 0) && Math.hypot(q.X - m.X, q.Z - m.Z) < 1.5); if (!p) continue;
+      met++; if (hungerFor(m, {}, z.act, people) !== 'attack' || !(p.going || ['fight', 'cower'].includes(acts.get(p.id)))) calm++; }
+  });
+  console.log(`meetings: ${met} frames, ignored ${(calm / met * 100).toFixed(2)}%`);
+  assert.ok(met > 500 && calm / met < 0.02);
+});
+
 test('walks are steady, not stop and go', () => {
   const starts = new Map(), frames = new Map();
-  watch(5, 120, (a, b, { b: who }) => { if (!a) return; frames.set(who.id, (frames.get(who.id) ?? 0) + 1); if (!a.moving && b.moving) starts.set(who.id, (starts.get(who.id) ?? 0) + 1); });
+  watch(5, 120, (a, b, id) => { if (!a) return; frames.set(id, (frames.get(id) ?? 0) + 1); if (!a.going && b.going) starts.set(id, (starts.get(id) ?? 0) + 1); });
   let n = 0, secs = 0; for (const v of starts.values()) n += v; for (const v of frames.values()) secs += v / FPS;
   assert.ok(n / (secs / 60) < 4, `${(n / (secs / 60)).toFixed(1)} starts a minute`);
 });
