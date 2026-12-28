@@ -328,14 +328,15 @@ export class Tower3D {
       if (p.going && p.yaw !== null) yaw = p.yaw; else if (goal.look) yaw = Math.atan2((goal.look.X ?? goal.look.x) - p.X, (goal.look.Z ?? goal.look.z) - p.Z);
       if (p.moving) passing.push(p);
       if (goal.act) o.act = goal.act;
-      if (goal.look?.id !== undefined && !p.going && ['attack', 'fight'].includes(o.act) && Math.hypot(goal.look.X - p.X, goal.look.y - p.y, goal.look.Z - p.Z) > 1.8) o.act = o.zombie ? 'idle' : 'cower'; // nobody swings at thin air
+      if (goal.look?.id !== undefined && !p.going && ['attack', 'fight'].includes(o.act) && Math.hypot(goal.look.X - p.X, goal.look.y - p.y, goal.look.Z - p.Z) > (o.zombie ? 3.2 : 1.8)) o.act = o.zombie ? 'idle' : 'cower'; // nobody swings at thin air
       return this.people.show(id, { x: p.X, y: p.y, z: p.Z, yaw, moving: p.going, v: p.speed, light, dt: Math.max(dt, 0.001), ...o });
     };
     // Everyone takes a step, the crowd sorts itself out, and only then are they drawn.
     if (Math.abs(now - this.clock) > 1.5) this.motion.all.clear(); // you looked away for a while: they are where they are
     this.clock = now; const goals = new Map();
+    const siege = new Set(tower.zombies.filter((z) => z.act === 'bash' && z.door !== undefined).map((z) => z.f * 4 + z.door)); // doors being broken down right now
     const acts = new Map(), undead = tower.zombies.map((z) => this.motion.get(z.id)), living = people.map((p) => this.motion.get(p.id));
-    for (const p of people) { const goal = personGoal(p, ctx); acts.set(p.id, fear(this.motion.get(p.id), goal, p.act, undead, living)); goals.set(p.id, place(p.id, p.look, goal)); }
+    for (const p of people) { const goal = personGoal(p, ctx); const act = fear(this.motion.get(p.id), goal, p.act, undead, living); acts.set(p.id, siege.has(p.f * 4 + p.u) && ['idle', 'look', 'talk'].includes(act) ? 'cower' : act); goals.set(p.id, place(p.id, p.look, goal)); }
     for (const z of tower.zombies) goals.set(z.id, place(z.id, z.look, zombieGoal(z, ctx, paceOf(z, now)), z.was));
     this.motion.crowd(go);
     this.friend = null; let duy = null; const threat = new Set(tower.zombies.map((z) => z.f));
@@ -362,7 +363,8 @@ export class Tower3D {
 
     for (const d of this.doors) { // swings for whoever passes, lies on the floor once it is broken
       const broken = tower.doors[d.f][d.u] <= 0, pass = passing.some((p) => Math.abs(p.f - d.f) < 0.05 && Math.abs(p.col - d.col) < 0.45);
-      d.open += ((broken || pass ? 1 : 0) - d.open) * Math.min(1, dt * 6); d.hinge.rotation.set(0, (d.u < 2 ? 1 : -1) * d.open * 1.45, broken ? (d.u < 2 ? 1 : -1) * d.open * 1.35 : 0);
+      d.open += ((broken || pass ? 1 : 0) - d.open) * Math.min(1, dt * 6); const jolt = !broken && siege.has(d.f * 4 + d.u) ? Math.max(0, Math.sin(t * 9 + d.f)) ** 6 * 0.09 : 0; // it jumps in its frame at every blow
+      const side = d.u < 2 ? 1 : -1; if (broken) d.hinge.rotation.set(0, 0, side * d.open * 1.52); /* flat on the floor of the flat */ else d.hinge.rotation.set(0, side * (d.open * 1.45 + jolt), 0);
       d.leaf.material.color.set(0x6e5b4b).multiply(this.rooms[d.f][d.u].color).multiplyScalar(0.75);
     }
     this.renderer.render(this.scene, this.camera); this.hold = line(tower);

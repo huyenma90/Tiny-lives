@@ -1,11 +1,11 @@
 // How bodies walk through the opposite tower. The simulation only says which
 // column and floor someone belongs on; this turns that into a continuous walk
 // that uses the doorways and the stairs. No THREE and no DOM, so it is tested in Node.
-import { STAIR_X, ZOMBIE_TYPES, hunger } from './sim.js';
+import { STAIR_X, DOOR_X, ZOMBIE_TYPES, hunger } from './sim.js';
 
 export const FL = 3.2, COL = 664 / 9 / (82 / 3.2), HALF = COL * 4.5;
 export const wx = (col) => (col - 4.5) * COL;
-export const DOOR_COL = [2, 4, 5, 7]; // the partition holding each flat's door
+export const DOOR_COL = DOOR_X; // the partition holding each flat's door
 export const doorZ = (col) => (col === 4 || col === 5 ? -1.2 : -2); // the stairs start at z = -2, so their doors open in front of them
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
@@ -47,6 +47,9 @@ export const pointOf = (p) => (between(p) ? onStairs(p) : onFloor(p));
 const GAP = 0.6, ROOMY = 1.15;
 /** Slow `p` down behind `q`, who is `d` metres away in direction dx,dz. */
 function give(p, q, dx, dz, d) {
+  if (p.moving && between(p) && between(q) && p.way !== -q.way && d < GAP) { // side by side on narrow steps: one goes first
+    const lead = (q.f - p.f) * p.way; if (lead > 1e-6 || (Math.abs(lead) <= 1e-6 && q.id < p.id)) p.brake = 0; return;
+  }
   if (!p.moving || !q.moving || p.hx * dx + p.hz * dz < 0.6) return; // someone who stands is walked around
   const same = p.hx * q.hx + p.hz * q.hz > 0.2;
   if (!same && !(atDoor(q) && !atDoor(p))) return; // meeting head on: whoever is in the doorway goes first
@@ -88,6 +91,7 @@ export class Motion {
       if (!old) Object.assign(p, { fresh: true, ox: 0, oz: 0, X: p.x, Y: p.y, Z: p.z, hx: 0, hz: 0, brake: 1, stuck: 0, push: 0, speed: 0, going: false, calm: false });
     }
     p.seen = true;
+    const sill = DOOR_COL.find((c) => Math.abs(goal.col - c) < 0.27); if (sill) goal.col = sill + (goal.col < sill ? -0.27 : 0.27); // doorways are for passing through
     for (let left = dt; left > 1e-6; left -= 0.05) this.walk(p, goal, Math.min(left, 0.05));
     return p;
   }
@@ -96,6 +100,7 @@ export class Motion {
     if (Math.abs(goal.f - p.f) > 2.5) { p.f = goal.f; p.col = goal.col; Object.assign(p, pointOf(p)); p.v = 0; p.fresh = true; return; } // rescued across many floors at once
     const lane = goal.lane ?? p.home, sx = goal.sx ?? p.spot[0], sz = goal.sz ?? p.spot[1], len = flight(p).total, df = goal.f - p.f, climb = Math.abs(df) > 1e-4;
     const dist = climb ? Math.abs(df) * len + (between(p) ? 0 : Math.abs(STAIR_X - p.col) * COL) : Math.abs(goal.col - p.col) * COL + Math.abs(lane - p.lane) + (Math.abs(goal.col - STAIR_X) < 0.5 ? Math.hypot(sx - p.sx, sz - p.sz) : 0);
+    p.way = Math.sign(df);
     // Setting off needs a real reason, so nobody shuffles on the spot.
     if (!p.moving && dist > 0.45) p.moving = true; else if (p.moving && dist < 0.02) { p.moving = false; p.f = goal.f; if (!climb) { p.col = goal.col; p.lane = lane; } Object.assign(p, pointOf(p)); }
     const lag = Math.abs((goal.simX ?? goal.col) - p.col) * COL + Math.abs(df) * len;
@@ -160,7 +165,7 @@ export class Motion {
       if (settle && !p.fresh) continue;
       const l = Math.hypot(p.px, p.pz), k = l > most ? most / l : 1; let ox = p.ox + p.px * k, oz = p.oz + p.pz * k;
       if (p.moving && !l) { ox = toward(ox, 0, dt * 0.25); oz = toward(oz, 0, dt * 0.25); }
-      const [x0, x1, z0, z1] = room(p), cx = clamp(p.x + ox, x0, x1) - p.x, cz = clamp(p.z + oz, z0, z1) - p.z, back = settle ? 9 : dt * 1.6;
+      const [x0, x1, z0, z1] = room(p), cx = clamp(p.x + ox, x0, x1) - p.x, cz = clamp(p.z + oz, z0, z1) - p.z, back = settle ? 9 : dt * 2.6;
       p.ox = Math.abs(cx - ox) > back ? ox + Math.sign(cx - ox) * back : cx; p.oz = Math.abs(cz - oz) > back ? oz + Math.sign(cz - oz) * back : cz;
       p.stuck = p.brake < 0.3 ? p.stuck + dt : Math.max(0, p.stuck - dt * 2);
       if (p.stuck > 4) p.push = 1.5; // nobody waits for ever
@@ -175,6 +180,7 @@ export const paceOf = (z, now) => (z.type === 'runner' ? 2.2 : Math.max(0.4, ZOM
 /** Where a zombie belongs right now, which way it faces there, and `act` if it cannot reach what it wants. */
 export function zombieGoal(z, ctx, pace) {
   const g = { col: z.toX ?? z.x, f: z.f, simX: z.x, pace };
+  if (z.toX !== undefined && Math.abs(z.toX - z.x) > 0.05) g.face = Math.sign(z.toX - z.x) * Math.PI / 2; // eyes on where it is headed
   const rank = (key) => { const n = ctx.ranks.get(key) ?? 0; ctx.ranks.set(key, n + 1); return n; };
   if (z.act === 'climb') { g.col = STAIR_X; g.f = z.f + z.dir * Math.min(0.76 + hash(z.id) * 0.22, z.climbT / z.climbs); }
   else if (z.act === 'stare') { g.col = 8.8 - hash(z.look) * 1.3; g.face = 0.5; }
@@ -185,12 +191,13 @@ export function zombieGoal(z, ctx, pace) {
   } else if (z.act === 'bash' && z.gate !== undefined) { // coming down onto it
     const r = rank(`h${z.gate}`); g.col = STAIR_X; g.f = z.f - 1 + ABOVE + Math.min(6, r >> 1) * 0.07; g.side = r % 2 ? 0.28 : -0.28; g.face = 0; if (r > 1) g.act = 'idle';
   } else if (z.act === 'bash' && z.door !== undefined) { // in front of the door, never through it
-    const out = z.door < 2 ? 1 : -1, r = rank(`d${z.f}${z.door}`); g.col = DOOR_COL[z.door] + out * (0.27 + 0.2 * Math.min(9, r)); g.face = -out * Math.PI / 2; if (r > 1) g.act = 'idle';
+const out = z.x > DOOR_COL[z.door] ? 1 : -1, r = rank(`d${z.f}${z.door}${out}`); g.col = DOOR_COL[z.door] + out * (0.27 + 0.2 * Math.min(9, r)); g.face = -out * Math.PI / 2; if (r > 3) g.act = 'idle';
   } else if (z.act === 'attack') { // close in on the prey, from both sides
-    const v = ctx.at(z.prey); g.act = 'idle';
+    const v = ctx.at(z.prey); if (v) g.col = v.col;
     if (v && Math.abs(v.f - z.f) < 0.05 && Math.abs(v.col - z.x) < 1.5) {
-      const r = rank(`p${z.prey}`), a = ((z.x < v.col) !== r > 2 ? Math.PI : 0) + [0, 0.45, -0.45][r % 3], far = r > 5 ? 2 : 1;
-      g.col = clamp(v.col + Math.cos(a) * 0.24 * far, 0.3, 8.7); g.lane = clamp(v.lane + Math.sin(a) * 0.7, -3.7, -1.7); g.look = v; g.act = 'attack';
+      const r = rank(`p${z.prey}`), a = ((z.x < v.col) !== r > 2 ? Math.PI : 0) + [0, 0.45, -0.45][r % 3];
+      if (r < 6) { g.col = v.col + Math.cos(a) * 0.24; g.lane = clamp(v.lane + Math.sin(a) * 0.7, -3.7, -1.7); } else g.col = v.col + (r % 2 ? 1 : -1) * (0.5 + 0.2 * ((r - 6) >> 1)); // no room left: press in from behind
+      g.col = clamp(g.col, 0.3, 8.7); g.look = v; g.act = 'attack';
     }
   }
   return g;
