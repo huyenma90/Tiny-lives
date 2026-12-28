@@ -3,18 +3,16 @@
 // tower.js, which stays as the fallback for browsers without WebGL.
 // Units are metres. The facade is the plane z = 0 and rooms reach back to z = -6.
 import * as THREE from 'three';
-import { FLOORS, UNITS, STAIR_X, UNIT_X, alive, line } from './sim.js';
+import { FLOORS, UNITS, ZOMBIE_TYPES, alive, hunger, line } from './sim.js';
+import { Motion, personGoal, zombieGoal, doorZ, wx, COL, HALF, FL } from './motion.js';
 import { People, bodyOf } from './people3d.js';
 
 const W = 1600, H = 900, TX = 468, TW = 664, FH = 82, GROUND = 838, S = 82 / 3.2; // the 2D world the interface speaks
-const FL = 3.2, COL = TW / 9 / S, HALF = COL * 4.5, DEEP = 6, TOP = FLOORS * FL;
+const DEEP = 6, TOP = FLOORS * FL;
 const EYE = new THREE.Vector3(15, 18.5, 46);
-const wx = (col) => (col - 4.5) * COL;
 const hash = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 const unitOf = (x) => (x < 2 ? 0 : x < 4 ? 1 : x < 5 ? -1 : x < 7 ? 2 : 3);
-const WALLS = [2, 4, 5, 7]; // partitions, in columns; people pass them through a door at z = -2
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const smooth = (v) => v * v * (3 - 2 * v);
 const UNLIT = new THREE.Color(0.018, 0.024, 0.034), MOON = new THREE.Color(0.05, 0.068, 0.095);
 const HEAP = [0x94775c, 0x7b6a5c, 0xaa9f8a, 0x7b8a92, 0x8a6a5c]; // furniture in a barricade
 const WARM = new THREE.Color(1, 0.76, 0.47), COOL = new THREE.Color(0.78, 0.92, 0.95), STAIRLIGHT = new THREE.Color(0.42, 0.55, 0.5);
@@ -77,7 +75,7 @@ export class Tower3D {
     this.renderer = new THREE.WebGLRenderer({ canvas: el, antialias: true, powerPreference: 'high-performance' });
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(40, 1, 1, 400);
-    this.pos = new Map(); this.look = { x: 800, y: 520 }; this.binoculars = false; this.zoom = 0; this.t = 0; this.power = 1; this.slow = 0;
+    this.motion = new Motion(); this.look = { x: 800, y: 520 }; this.binoculars = false; this.zoom = 0; this.t = 0; this.power = 1; this.slow = 0;
     this.rooms = Array.from({ length: FLOORS }, (_, f) => Array.from({ length: UNITS + 1 }, (_, u) => ({ on: hash(f * 13 + u * 7 + 3) > 0.36, warm: hash(f * 5 + u * 11) > 0.35, a: -1, color: new THREE.Color() })));
     this.street = Array.from({ length: 8 }, (_, i) => ({ id: -1 - i, x: (hash(i + 60) - 0.5) * 44, z: 5 + hash(i + 7) * 11, seed: i * 7 + 3, dir: i % 2 ? 1 : -1 }));
   }
@@ -167,7 +165,8 @@ export class Tower3D {
         fl.add(id, cx, y - 0.04, -DEEP / 2, wide, 0.08, DEEP, 0xb48f6d); w.add(id, cx, y + 1.45, -DEEP, wide, 2.95, 0.1, paper); w.add(id, cx, y + 2.98, -DEEP / 2, wide, 0.06, DEEP, 0xcfcabd);
         for (const [x, inner] of [[x0 + 0.05, u === 1 || u === 3 ? 1 : u === 2], [x1 - 0.05, u === 0 || u === 2 ? 1 : u === 1]]) {
           if (!inner) { w.add(id, x, y + 1.45, -DEEP / 2, 0.08, 2.95, DEEP, paper); continue; }
-          w.add(id, x, y + 1.45, -4.3, 0.08, 2.95, 3.5, paper); w.add(id, x, y + 1.45, -0.72, 0.08, 2.95, 1.45, paper); w.add(id, x, y + 2.6, -2, 0.08, 0.7, 1.12, paper); // a doorway at z = -2
+          const dz = doorZ(a + (x < cx ? 0 : 2)), back = dz - 0.55, front = dz + 0.53; // a doorway around dz
+          w.add(id, x, y + 1.45, (back - DEEP) / 2, 0.08, 2.95, DEEP + back, paper); w.add(id, x, y + 1.45, front / 2, 0.08, 2.95, -front, paper); w.add(id, x, y + 2.6, dz, 0.08, 0.7, 1.12, paper);
         }
         this.furnish(b, id, x0, x1, y, s, u);
         const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
@@ -175,7 +174,7 @@ export class Tower3D {
         const stainMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: stain, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
         stainMesh.position.set(cx + (hash(s + 3) - 0.5) * 2.2, y + 1.3, -DEEP + 0.07); stainMesh.visible = false; this.scene.add(stainMesh); this.blood.push({ f, u, m: stainMesh });
         const side = u < 2 ? a + 2 : a, hinge = new THREE.Group(), leaf = new THREE.Mesh(panel, new THREE.MeshLambertMaterial({ color: 0x6e5b4b })); // the door towards the stairs
-        hinge.position.set(wx(side), y, -1.47); hinge.add(leaf); this.scene.add(hinge); this.doors.push({ f, u, col: side, hinge, leaf, open: 0 });
+        hinge.position.set(wx(side), y, doorZ(side) + 0.53); hinge.add(leaf); this.scene.add(hinge); this.doors.push({ f, u, col: side, hinge, leaf, open: 0 });
       }
       // Dog-leg stairs: up and back on the left, forward again on the right.
       const id = `${f}4`, st = 0x8d938e;
@@ -279,33 +278,6 @@ export class Tower3D {
   }
 
   // ---------------------------------------------------------------------- live
-  place(id, x, f, dt, speed) {
-    let p = this.pos.get(id);
-    if (!p) { p = { x, f, dir: 1, seen: 0 }; this.pos.set(id, p); }
-    if (Math.abs(x - p.x) > 0.04) p.dir = Math.sign(x - p.x);
-    p.moving = Math.abs(x - p.x) > 0.06 || Math.abs(f - p.f) > 0.03;
-    const step = dt * 1.05 * speed; // nobody glides faster than they could walk
-    p.climbing = Math.abs(f - p.f) > 0.03;
-    if (p.climbing) {
-      const off = STAIR_X - p.x;
-      if (Math.abs(off) > 0.05 && Math.abs(p.f - Math.round(p.f)) < 0.02) { p.x += clamp(off, -step, step); p.dir = Math.sign(off); p.toStairs = true; } else { p.toStairs = false; p.x = STAIR_X; p.f += clamp(f - p.f, -dt * 0.3 * speed, dt * 0.3 * speed); }
-      if (Math.abs(f - p.f) > 2.5) p.f = f; // rescued across many floors at once
-    } else { p.f = f; p.toStairs = false; p.x += clamp(x - p.x, -step, step); }
-    p.seen = this.t; return p;
-  }
-
-  /** Where a body stands, given its column, floor and how far back it likes to be. */
-  stand(p, seed) {
-    if (p.climbing && !p.toStairs) {
-      const up = Math.floor(p.f + 1e-6), k = p.f - up, first = k < 0.5, q = first ? k * 2 : (k - 0.5) * 2, z = first ? -1.1 - q * 3.9 : -5 + q * 3.9;
-      return { x: first ? -0.68 : 0.68, y: up * FL + 0.14 + k * FL, z, back: first };
-    }
-    const lane = -1.5 - hash(seed * 3.3 + 1) * 2.1; let near = 9;
-    for (const c of WALLS) near = Math.min(near, Math.abs(p.x - c));
-    const k = smooth(clamp(1.4 - near / 0.42, 0, 1)), stair = clamp(1 - Math.abs(p.x - STAIR_X) / 0.5, 0, 1);
-    return { x: wx(p.x) + (hash(seed * 5.1) - 0.5) * 1.1 * (1 - k) * (1 - stair), y: p.f * FL + 0.14, z: (lane + (-2 - lane) * k) * (1 - stair) - 0.8 * stair };
-  }
-
   draw(tower, dt, { power = true, speed = 1, now = 1320, friend = true, calling = false } = {}) {
     if (dt > 0.05) this.slow++; else this.slow = Math.max(0, this.slow - 0.1);
     if (this.slow > 40 && this.d > 1) this.resize(); // a weak graphics card gets fewer pixels
@@ -346,33 +318,39 @@ export class Tower3D {
     for (const b of this.blood) { b.m.visible = tower.doors[b.f][b.u] <= 0 || (dead[b.f][b.u] > 0 && !folk[b.f][b.u]); if (b.m.visible) b.m.material.color.copy(this.rooms[b.f][b.u].color).multiplyScalar(1.3); }
     for (let f = 0; f < FLOORS; f++) { const g = this.heaps[f], n = Math.ceil(tower.barrier[f] / 9); g.visible = n > 0; g.children.forEach((m, i) => { m.visible = i < n; }); if (n) g.userData.mats.forEach((m, i) => m.color.set(HEAP[i]).multiply(this.rooms[f][4].color).multiplyScalar(2.6)); }
 
-    const at = [], light = new THREE.Color();
-    const body = (id, col, f, seed, o) => {
-      const p = this.place(id, col, f, go, 1), s = this.stand(p, seed), u = unitOf(p.x), moving = p.moving && go > 0;
+    const passing = [], light = new THREE.Color(), ranks = new Map(), ctx = { ranks, at: (id) => this.motion.get(id) }, bitten = new Map();
+    for (const z of tower.zombies) if (z.act === 'attack') bitten.set(z.prey, z.id);
+    const body = (id, seed, goal, o, from) => {
+      const p = this.motion.step(id, seed, goal, go, from), u = unitOf(p.col);
       light.copy(this.rooms[clamp(Math.round(p.f), 0, 8)][u < 0 ? 4 : u].color).multiplyScalar(0.62); light.r += 0.02; light.g += 0.024; light.b += 0.034;
-      let yaw = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
-      if (p.climbing && !p.toStairs) yaw = (f > p.f) === s.back ? Math.PI : 0; else if (!p.moving) yaw = o.face ?? (hash(seed) - 0.5) * 2.2;
-      at.push([p.x, p.f]);
-      return { p, c: this.people.show(id, { ...s, yaw, moving: p.moving, light, dt: Math.max(dt, 0.001), ...o }) };
+      let yaw = goal.face ?? (hash(seed) - 0.5) * 2.2;
+      if (p.moving && p.yaw !== null) yaw = p.yaw; else if (goal.look) yaw = Math.atan2(goal.look.x - p.x, goal.look.z - p.z);
+      if (p.moving) passing.push(p);
+      return this.people.show(id, { x: p.x, y: p.y, z: p.z, yaw, moving: p.moving, v: p.v, light, dt: Math.max(dt, 0.001), ...o });
     };
     let duy = null; const threat = new Set(tower.zombies.map((z) => z.f));
     for (const p of people) {
       let act = p.act; if (act === 'idle' && p.aware && threat.has(p.f)) act = 'cower';
-      const isDuy = p.key === 'duy'; if (isDuy) act = calling ? 'phone' : ['idle', 'look', 'talk'].includes(act) ? 'wave' : act;
-      const b = body(p.id, p.x, p.f, p.look, { act, look: bodyOf(p.look, p.key), sick: p.state === 'bitten', face: isDuy ? 0.3 : undefined }); if (isDuy) duy = b.c;
+      const wall = tower.barrier[p.f] > 0, goal = personGoal(p, ctx, wall), foe = bitten.has(p.id) && this.motion.get(bitten.get(p.id)); if (foe) goal.look = foe;
+      if (act === 'build' && (!wall || goal.waits)) act = 'idle'; // out of reach of the wall: they stand by
+      const isDuy = p.key === 'duy'; if (isDuy) { act = calling ? 'phone' : ['idle', 'look', 'talk'].includes(act) ? 'wave' : act; goal.face = 0.3; }
+      const c = body(p.id, p.look, goal, { act, look: bodyOf(p.look, p.key), sick: p.state === 'bitten' }); if (isDuy) duy = c;
     }
-    for (const z of tower.zombies) body(z.id, z.x, z.f, z.look, { act: z.act, zombie: true, type: z.type, look: bodyOf(z.look, z.from), face: z.act === 'stare' ? 0.5 : z.act === 'bash' ? (z.x < STAIR_X ? 1.3 : -1.3) : undefined });
+    for (const z of tower.zombies) {
+      const k = ZOMBIE_TYPES[z.type], pace = z.type === 'runner' ? 2.2 : Math.max(0.4, k.speed * hunger(now) * COL * 0.28); // a little over what the rules cover per second
+      body(z.id, z.look, zombieGoal(z, ctx, pace), { act: z.act, zombie: true, type: z.type, look: bodyOf(z.look, z.from) }, z.was);
+    }
     this.candle.visible = !!duy && P < 0.5; if (duy) { this.candle.position.copy(duy.holder.position); this.candle.position.y += 1.25; this.candle.position.z += 0.35; this.candle.material.opacity = 0.34 + Math.sin(t * 3) * 0.04; if (P < 0.5) duy.material.color.addScalar(0.05); }
     for (const z of this.street) {
       const goal = lure ? 15 : z.dir * 99; z.x += Math.sign(goal - z.x) * (Math.abs(goal - z.x) > 1 ? 1 : 0) * go * 0.45; if (Math.abs(z.x) > 26) z.dir = -Math.sign(z.x);
       const moving = Math.abs(goal - z.x) > 1; light.setRGB(0.12, 0.125, 0.14).multiplyScalar(0.6 + P * 0.9 + dawn * 2);
-      this.people.show(z.id, { x: z.x, y: 0.02, z: z.z, yaw: Math.sign(goal - z.x) * Math.PI / 2, act: 'shamble', moving, zombie: true, type: 'walker', look: bodyOf(z.seed), light, dt: Math.max(dt, 0.001) });
+      this.people.show(z.id, { x: z.x, y: 0.02, z: z.z, yaw: Math.sign(goal - z.x) * Math.PI / 2, act: 'shamble', moving, v: 0.45, zombie: true, type: 'walker', look: bodyOf(z.seed), light, dt: Math.max(dt, 0.001) });
     }
-    for (const [id, p] of this.pos) if (p.seen < t - 1) this.pos.delete(id);
+    this.motion.sweep();
     this.people.update(go, this.zoom > 0.3 ? (v) => Math.abs(v.x - this.focus.x) < 8 && Math.abs(v.y - this.focus.y) < 7 : null);
 
     for (const d of this.doors) { // swings for whoever passes, lies on the floor once it is broken
-      const broken = tower.doors[d.f][d.u] <= 0, pass = at.some(([x, f]) => Math.abs(f - d.f) < 0.1 && Math.abs(x - d.col) < 0.5);
+      const broken = tower.doors[d.f][d.u] <= 0, pass = passing.some((p) => Math.abs(p.f - d.f) < 0.05 && Math.abs(p.col - d.col) < 0.45);
       d.open += ((broken || pass ? 1 : 0) - d.open) * Math.min(1, dt * 6); d.hinge.rotation.set(0, (d.u < 2 ? 1 : -1) * d.open * 1.45, broken ? (d.u < 2 ? 1 : -1) * d.open * 1.35 : 0);
       d.leaf.material.color.set(0x6e5b4b).multiply(this.rooms[d.f][d.u].color).multiplyScalar(0.75);
     }

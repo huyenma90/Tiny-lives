@@ -29,12 +29,33 @@ export class People {
     const tex = new THREE.TextureLoader();
     const paint = async (n) => { const t = await tex.loadAsync(`${DIR}${n}.webp`); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; return t; };
     const [meta, bin] = await Promise.all([fetch(`${DIR}clips.json`).then((r) => r.json()), fetch(`${DIR}clips.bin`).then((r) => r.arrayBuffer())]);
-    this.meta = meta; this.data = new Int16Array(bin); this.size = meta.bones.length * 4 + 3;
+    this.meta = meta; this.data = new Int16Array(bin); this.size = meta.bones.length * 4 + 3; this.settle();
     await Promise.all(LOOKS.map(async (k) => {
       const [hi, lo, map, dead] = await Promise.all([loader.loadAsync(`${DIR}${k}.glb`), loader.loadAsync(`${DIR}${k}-lo.glb`), paint(k), paint(`${k}-z`)]);
       let low; lo.scene.traverse((o) => { if (o.isSkinnedMesh) low = o; });
       this.bodies[k] = { root: hi.scene, low, map, dead };
     }));
+  }
+
+  /**
+   * The recorded walks travel forward and would snap back on every loop, so that
+   * travel is taken out here: where a body is, is up to motion.js. Clips that stand
+   * still end in a slightly different pose than they start, so their tail is eased into the start.
+   */
+  settle() {
+    const n = this.data, W = this.size, TAIL = 8;
+    for (const { frames, offset, speed } of Object.values(this.meta.clips)) {
+      if (speed) { for (let i = 0; i < frames; i++) n[offset + i * W + 2] -= Math.round((i / this.meta.fps) * speed * 100 * 50); continue; }
+      for (let i = Math.max(1, frames - TAIL); i < frames; i++) {
+        const k = 1 - (frames - i) / (TAIL + 1), e = k * k * (3 - 2 * k), at = offset + i * W;
+        for (let j = 0; j < 3; j++) n[at + j] += (n[offset + j] - n[at + j]) * e;
+        for (let j = 3; j < W; j += 4) {
+          let d = 0; for (let q = 0; q < 4; q++) d += n[at + j + q] * n[offset + j + q];
+          const v = [0, 1, 2, 3].map((q) => n[at + j + q] * (1 - e) + n[offset + j + q] * e * (d < 0 ? -1 : 1)), l = 32767 / (Math.hypot(...v) || 1);
+          for (let q = 0; q < 4; q++) n[at + j + q] = v[q] * l;
+        }
+      }
+    }
   }
 
   make(id, look, zombie, type) {
@@ -62,12 +83,12 @@ export class People {
 
   clipFor(c, act, moving) {
     if (c.zombie) {
-      if (act === 'bash') return c.look.charCodeAt(1) % 2 || c.type === 'brute' ? 'bash' : 'push';
-      if (act === 'attack') return 'push';
+      if (act === 'bash' && !moving) return c.look.charCodeAt(1) % 2 || c.type === 'brute' ? 'bash' : 'push';
+      if (act === 'attack' && !moving) return 'push';
       if (c.type === 'runner') return moving ? 'zrun' : 'zidle';
       return moving ? ['zwalk', 'zwalk2', 'hurt'][Math.abs(c.id) % 3] : 'zidle';
     }
-    if (moving) return act === 'run' ? 'run' : c.sick ? 'hurt' : WOMEN.includes(c.look) ? 'walkf' : 'walk';
+    if (moving) return act === 'run' || c.v > 1.9 ? 'run' : c.sick ? 'hurt' : WOMEN.includes(c.look) ? 'walkf' : 'walk';
     if (c.sick && act === 'idle') return 'zidle';
     return CLIP[act] ?? 'idle';
   }
@@ -76,13 +97,14 @@ export class People {
   show(id, o) {
     let c = this.all.get(id);
     if (!c) { c = this.make(id, o.look, o.zombie, o.type); c.light.copy(o.light); c.yaw = o.yaw; }
-    c.sick = o.sick; c.seen = this.tick;
+    c.sick = o.sick; c.v = o.v ?? 0; c.seen = this.tick;
     c.holder.position.set(o.x, o.y, o.z);
     const turn = Math.atan2(Math.sin(o.yaw - c.yaw), Math.cos(o.yaw - c.yaw));
     c.yaw += turn * Math.min(1, o.dt * 6); c.holder.rotation.y = c.yaw;
     const clip = this.clipFor(c, o.act, o.moving);
     if (clip !== c.clip) { c.from = c.clip ? c.pose.slice() : null; c.mix = c.from ? 0 : 1; c.clip = clip; }
-    c.rate = c.zombie && c.type === 'brute' ? 0.7 : 1;
+    const stride = this.meta.clips[clip].speed; // feet keep pace with the ground
+    c.rate = stride && o.moving ? Math.max(0.35, Math.min(1.8, c.v / (stride * c.hip * 0.96))) : c.type === 'brute' ? 0.7 : 1;
     c.light.lerp(o.light, Math.min(1, o.dt * 6)); c.material.color.copy(c.light);
     return c;
   }
