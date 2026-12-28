@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { Game } from '../js/game.js';
+import * as S from '../js/sim.js';
+import { CAST, hint } from '../js/cast.js';
+import { EVENTS, ORDERS, NEWS, FACTS } from '../js/events.js';
+import { play, policies } from '../tools/autoplay.js';
+
+const pair = (p, at) => {
+  assert.ok(Array.isArray(p) && p.length === 2, `${at} needs Vietnamese and English`);
+  p.forEach((s) => { assert.ok(s.trim(), `${at} is empty`); assert.ok(!s.includes('—'), `${at} has an em dash`); });
+};
+
+test('every line exists in both languages', () => {
+  for (const e of EVENTS) {
+    pair(e.t, e.id);
+    for (const [i, c] of e.c.entries()) {
+      pair(c.l, `${e.id}[${i}].l`); pair(c.r, `${e.id}[${i}].r`); pair(c.ok, `${e.id}[${i}].ok`);
+      if (!c.sure) pair(c.no, `${e.id}[${i}].no`);
+      if (c.fact) assert.ok(FACTS[c.fact] , `${e.id}[${i}] uses unknown fact ${c.fact}`);
+    }
+  }
+  for (const o of [...ORDERS.mine, ...ORDERS.other]) { pair(o.l, o.id); pair(o.ok, o.id); if (!o.sure) pair(o.no, o.id); }
+  for (const n of NEWS) { pair(n.t, 'news'); assert.ok(FACTS[n.fact]); }
+  Object.entries(FACTS).forEach(([k, v]) => pair(v, k));
+});
+
+test('the night starts at 22:00 with zombies already on the ground floor of both towers', () => {
+  const g = new Game(1);
+  assert.equal(g.now, 22 * 60);
+  for (const t of [g.mine, g.other]) { assert.ok(t.zombies.length > 0); assert.ok(t.zombies.every((z) => z.f === 0)); }
+});
+
+test('the aunt knocks first and leaves if nobody opens', () => {
+  const g = new Game(3);
+  g.advance(6);
+  assert.equal(g.door.who, 'hanh');
+  g.advance(18);
+  assert.equal(g.door, null);
+  assert.ok(g.log.some((l) => l.kind === 'missed' && l.who === 'hanh'));
+});
+
+test('results reach the player only through a visit or a call', () => {
+  const g = new Game(5);
+  g.advance(6); g.openDoor(); g.choose(0); g.nextStage();
+  assert.equal(g.tasks.length, 1);
+  assert.ok(g.notes.mine.every((n) => n === null));
+  g.advance(20);
+  assert.ok(g.notes.mine.every((n) => n === null), 'the notebook stays empty until someone reports');
+  for (let i = 0; i < 60 && !g.door; i++) g.advance(0.5);
+  g.openDoor();
+  assert.equal(g.talk.stage, 'report');
+  assert.ok(g.notes.mine.some((n) => n !== null));
+});
+
+test('knowing more improves the odds', () => {
+  const g = new Game(5), ch = EVENTS.find((e) => e.id === 'guns').c[0];
+  g.mine.intel = 10; const blind = g.chance(ch, 'mine', 'linh');
+  g.mine.intel = 80; g.fact('gun_route');
+  assert.ok(g.chance(ch, 'mine', 'linh') > blind + 0.3);
+  assert.ok(g.chance(ch, 'mine', 'linh') > g.chance(ch, 'mine', 'khang'), 'the runner beats the bragger');
+});
+
+test('what people say matches their ability, unless they bluff', () => {
+  for (const c of CAST.filter((x) => !x.child && !x.bluff)) for (const k of ['str', 'spd', 'talk', 'tech']) {
+    if (c.stats[k] <= 0.4) assert.equal(hint(c.key, k), c.no);
+    if (c.stats[k] >= 0.68) assert.equal(hint(c.key, k), c.yes);
+  }
+  assert.equal(hint('khang', 'nerve'), CAST.find((c) => c.key === 'khang').yes);
+});
+
+test('a bitten person turns where they stand unless isolated', () => {
+  const g = new Game(9), t = g.mine, [a, b] = t.people.filter((p) => p.f === 6);
+  for (const p of [a, b]) { p.state = 'bitten'; p.turnAt = g.now + 1; }
+  b.quarantined = true;
+  const f = a.f, before = t.zombies.length;
+  S.stepTower(t, { ...g.rng, rate: () => false, chance: () => false }, g.now + 2, 0.5);
+  assert.equal(a.state, 'zombie'); assert.equal(b.state, 'dead');
+  assert.equal(t.zombies.length, before + 1); assert.equal(t.zombies.at(-1).f, f);
+});
+
+test('survival thresholds pick the ending', () => {
+  const end = (share) => {
+    const g = new Game(2); let i = 0;
+    for (const t of [g.mine, g.other]) t.people.forEach((p) => { p.state = i++ / 80 < share ? 'ok' : 'dead'; });
+    g.finish('dawn'); return g.result.type;
+  };
+  assert.equal(end(0.1), 'sad'); assert.equal(end(0.3), 'good'); assert.equal(end(0.7), 'best');
+});
+
+test('dying leaves the other tower to its own fate', () => {
+  const g = new Game(2); g.now = S.END - 1; g.other.people.forEach((p) => { p.f = 8; }); g.finish('dead');
+  assert.equal(g.result.type, 'light');
+  const h = new Game(2); h.other.people.forEach((p) => { p.state = 'dead'; }); h.finish('dead');
+  assert.equal(h.result.type, 'dark');
+});
+
+test('whole nights finish, and playing well beats ignoring everyone', () => {
+  const run = (p) => Array.from({ length: 12 }, (_, i) => play(policies[p], i * 31 + 5).result);
+  const share = (rs) => rs.reduce((s, r) => s + r.pct, 0) / rs.length;
+  const ignore = run('ignore'), careful = run('careful'); run('random');
+  assert.ok(ignore.filter((r) => r.how === 'dead').length >= 8);
+  assert.ok(share(careful) > share(ignore) + 0.15);
+});
+
+test('every picture the game asks for exists', () => {
+  for (const c of CAST) for (const s of c.child ? [''] : ['', '-bitten', '-zombie']) assert.ok(existsSync(new URL(`../assets/portraits/${c.key}${s}.jpg`, import.meta.url)), c.key + s);
+  for (const f of ['duy', 'stranger-zombie']) assert.ok(existsSync(new URL(`../assets/portraits/${f}.jpg`, import.meta.url)), f);
+  const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
+  for (const [, u] of css.matchAll(/url\(([^)]+)\)/g)) assert.ok(existsSync(new URL(u, new URL('../css/', import.meta.url))), u);
+});
