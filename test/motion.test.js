@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as S from '../js/sim.js';
+import { Game } from '../js/game.js';
 import { makeRng } from '../js/rng.js';
 import { Motion, personGoal, zombieGoal, clipOf, fear, hungerFor, paceOf, Routine, GAITS, wx, doorZ, FL, HALF } from '../js/motion.js';
 
@@ -129,4 +130,24 @@ test('Duy waves now and then and otherwise gets on with things', () => {
   assert.ok(walked > 20 * FPS, `walked ${walked / FPS} s`);
   r.next(1, { danger: true }); assert.ok(['listen', 'nervous'].includes(r.next(1, { danger: true, watched: true })));
   assert.equal(r.next(1, { calling: true }), 'phone');
+});
+
+test('a team on an errand is drawn where the rules say, without jumps or anyone walking through walls', () => {
+  for (const id of ['p_check', 'p_bar', 'p_team']) {
+    const g = new Game(4), t = g.other, motion = new Motion(); t.zombies = []; t.inflow = 0; t.trust = 60; g.nextPhone = Infinity; let lag = 0, n = 0, late = 0;
+    t.people.filter((p) => p.key !== 'duy' && p.f > 5).slice(0, 3).forEach((p) => { p.team = true; });
+    g.callFriend(); g.choose(g.talk.choices.findIndex((c) => c.id === id)); g.talk = null;
+    for (let frame = 0, due = 0; frame < 120 * FPS && t.jobs.length; frame++) {
+      due += MIN_PER_SEC / FPS; if (due >= S.STEP) { due -= S.STEP; g.advance(S.STEP); }
+      const ctx = { ranks: new Map(), at: (i) => motion.get(i), wall: (f) => t.barrier[f] > 0 }, last = new Map([...motion.all].map(([i, p]) => [i, { ...p }]));
+      for (const p of t.people) if (S.alive(p)) motion.step(p.id, p.look, personGoal(p, ctx), 1 / FPS);
+      motion.crowd(1 / FPS);
+      for (const p of t.people.filter((q) => q.work)) {
+        const a = last.get(p.id), b = motion.get(p.id); if (!a) continue;
+        assert.ok(Math.hypot(a.X - b.X, a.y - b.y, a.Z - b.Z) < 0.25, `${id}: jumped`); assert.ok(b.Z < -0.15 && b.Z > -5.7);
+        const off = Math.abs(b.f - p.f - (p.work.dir ?? 0) * p.moveT / S.CLIMB); n++; lag += off; if (p.act !== 'go' && p.act !== 'build' && off > 0.3) late++;
+      }
+    }
+    assert.ok(n > 1000 && lag / n < 0.4, `${id}: ${(lag / n).toFixed(2)} floors behind`); assert.ok(late / n < 0.1, `${id}: at work before arriving ${(late / n * 100).toFixed(0)}%`);
+  }
 });

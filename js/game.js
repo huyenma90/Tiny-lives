@@ -3,6 +3,7 @@
 import { makeRng } from './rng.js';
 import * as S from './sim.js';
 import { CAST, DUY, byKey, hint } from './cast.js';
+import * as C from './crew.js';
 import { EVENTS, ORDERS, NEWS } from './events.js';
 
 export const DOOR_PATIENCE = 17;
@@ -124,6 +125,7 @@ export class Game {
     this.now += dt;
     S.stepTower(this.mine, this.rng, this.now, dt);
     S.stepTower(this.other, this.rng, this.now, dt);
+    C.stepJobs(this, dt);
     this.mine.intel = Math.max(5, this.mine.intel - 0.045 * dt);
     this.other.intel = Math.max(5, this.other.intel - 0.06 * dt);
     if (this.power && this.now >= this.powerCutAt) { this.power = false; this.cues.push({ type: 'power' }); }
@@ -306,6 +308,12 @@ export class Game {
     } else {
       this.tasks.push(task);
       k.reply = ch.r ?? (k.src === 'phone' ? ['Ok. Xong tao gọi lại.', 'Okay. I\'ll call you back when it\'s done.'] : ['Được, có gì sẽ lên báo lại.', 'All right. We\'ll come back with news.']);
+      if (ch.job && !ch.r && k.who === 'duy') {
+        const t = this.other;
+        if (t.jobs.some((j) => !j.own)) k.reply = ['Ok, tao làm cái này trước rồi quay lại việc kia.', 'Okay, this first, then back to the other thing.'];
+        else if (ch.job !== 'recruit' && !C.team(t).length) k.reply = ['Ok, mà có mình tao thôi, chắc lâu lắm đó. Có thêm người thì nhanh hơn.', 'Okay, but it\'s just me, so it will take ages. More people would be quicker.'];
+      }
+      if (ch.job && k.src === 'phone') C.assign(this, task);
       if (k.who === 'vy' && !ch.r) k.reply = ['Dạ, xong em gọi lại liền.', 'Okay. I\'ll call right back when it\'s done.'];
     }
     k.stage = 'reply';
@@ -338,6 +346,7 @@ export class Game {
     if (ch.tr) p += ch.tr * (t.trust / 100 - 0.4);
     if (ch.fact && this.facts.has(ch.fact)) p += 0.22;
     if (ch.out) p -= 0.06 * (S.hasMutant(t, 'screamer') + S.hasMutant(t, 'runner')) + (t.zombies.length > 16 ? 0.08 : 0);
+    if (tower === 'other' && ch.job) p += C.handsBonus(t, ch.job);
     if (ch.brute && S.hasMutant(t, 'brute')) p -= 0.14;
     if (this.person(who)?.state === 'bitten') p -= 0.12;
     return clamp(p, 0.05, 0.95);
@@ -348,7 +357,7 @@ export class Game {
     const t = this[task.tower];
     const p = task.busy ? this.person(who) : null;
     const lost = task.busy && !p; // turned or died while away
-    const ok = !lost && this.rng.chance(this.chance(ch, task.tower, who));
+    const ok = !lost && ch.done ? ch.done(task.job) : !lost && this.rng.chance(this.chance(ch, task.tower, who));
     const f = S.line(t);
     this.capture = { shots: [], facts: [] };
     if (p) p.busy = false;
@@ -364,8 +373,8 @@ export class Game {
       }
     } else if (lost) tail = ['{a} không trở về.', '{a} did not come back.'];
     for (const q of this.mine.people) if (q.guest) q.busy = true;
-    const vars = { a: byKey[who]?.name ?? '', f: f === 0 ? ['trệt', 'ground'] : String(f) };
-    let text = fill(ok ? ch.ok : ch.no ?? ch.ok, vars);
+    const vars = { a: byKey[who]?.name ?? '', f: f === 0 ? ['trệt', 'ground'] : String(f), n: String(task.job?.joined || task.job?.found || 0), m: String(C.team(this.other).length) };
+    let text = fill(ch.tell?.(task.job) ?? (ok ? ch.ok : ch.no ?? ch.ok), vars);
     if (task.src === 'phone' && this.friend() === 'vy') {
       text = ok ? ['Dạ, tụi em làm xong rồi. Mọi người gửi lời cảm ơn.', 'It\'s done. Everyone says thank you.'] : ['Dạ... không được. Tụi em cố hết sức rồi.', 'It didn\'t work. We really tried.'];
       const by = task.evId === 'duy_last' ? fill(ch.ok, vars) : null;
@@ -419,6 +428,7 @@ export class Game {
   // ------------------------------------------------------------- ending
   finish(how) {
     const at = this.now;
+    C.disband(this.other);
     if (how === 'dead') { // let the other tower live out the night with what it was given
       for (let n = this.now; n < S.END; n += S.STEP) S.stepTower(this.other, this.rng, n, S.STEP);
     }

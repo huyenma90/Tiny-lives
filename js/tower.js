@@ -311,13 +311,15 @@ export class TowerView {
     for (const p of people) {
       const at = this.place(p.id, p.x, p.f, dt, speed);
       let act = p.act === 'look' ? 'idle' : p.act, does = null;
-      if (p.key === 'duy' && ['idle', 'talk'].includes(act) && !at.moving) {
+      if (p.work) { does = act; act = { fetch: 'build', care: 'build', build: 'build', go: 'walk', cower: 'cower', fight: 'fight', run: 'run', window: 'idle', nervous: 'idle', think: 'idle', idle: 'idle' }[act] ?? 'talk'; if (p.key === 'duy' && o.calling) does = act = 'phone'; }
+      else if (p.key === 'duy' && ['idle', 'talk'].includes(act) && !at.moving) {
         does = this.routine.next(dt * o.speed, { watched: this.binoculars, calling: o.calling, danger: tower.zombies.some((z) => z.f === p.f), sick: p.state === 'bitten', company: people.some((q) => q !== p && q.f === p.f && q.u === p.u) });
         act = { phone: 'phone', text: 'phone', wave: 'wave', chat: 'talk' }[does] ?? 'idle';
       }
       if (at.moving && !['run', 'fight'].includes(act)) act = p.act === 'run' ? 'run' : 'walk';
       else if (!at.moving && act === 'walk') act = 'idle';
       if (p.key === 'duy') this.mark(at, does ?? act);
+      if (p.team && p.key !== 'duy' && this.zoom > 0.3) { g.fillStyle = '#f2b04a'; g.beginPath(); g.arc(px(at.x), floorY(at.f) - 46, 2.2, 0, 7); g.fill(); }
       figure(g, px(at.x), floorY(at.f) - 1, { t, seed: p.look, dir: at.dir, act, bitten: p.state === 'bitten' });
     }
     for (const z of tower.zombies) {

@@ -1,6 +1,7 @@
 // Plays whole nights without a browser to check difficulty.
 //   node tools/autoplay.js [nights per policy]
 import { Game } from '../js/game.js';
+import { team } from '../js/crew.js';
 import * as S from '../js/sim.js';
 
 const policies = {
@@ -45,7 +46,7 @@ export function play(policy, seed) {
         });
         if (k.orders && policy.orders) { // rotate news, walls, checks
           const n = Math.floor(g.now / 30) % 3;
-          const want = k.choices[[0, 1, 2][n] + (k.src === 'phone' ? 1 : 0)];
+          const want = k.src === 'phone' && team(g.other).length < 4 ? k.choices.at(-1) : k.choices[[0, 1, 2][n] + (k.src === 'phone' ? 1 : 0)];
           const only = list.filter((o) => k.choices[o.i] === want);
           if (only.length) list.splice(0, list.length, ...only);
         }

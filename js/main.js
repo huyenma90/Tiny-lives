@@ -1,5 +1,6 @@
 // Interface: the four views of the room, conversations, the notebook, the ending.
 import { Game, DOOR_PATIENCE, PHONE_PATIENCE } from './game.js';
+import { team } from './crew.js';
 import * as S from './sim.js';
 import { CAST, byKey } from './cast.js';
 import { FACTS } from './events.js';
@@ -151,9 +152,10 @@ function talkHtml() {
     body = `<p class="line ${r.ok ? 'good' : 'badn'}">${esc(L(r.text))}</p>`;
     foot = `<button class="btn main" data-a="next">${T('next')}</button>`;
   } else if (k.stage === 'ask') {
-    body = `<p class="line">${esc(k.orders ? T('whatNow') : L(k.ev.t))}</p>` + choices(k.choices.map((c, i) => {
+    const n = team(g.other).length, crew = k.src === 'phone' && k.who === 'duy' ? `<p class="crew">${n ? T('crew').replace('{n}', n) : T('crewNone')}</p>` : '';
+    body = `<p class="line">${esc(k.orders ? T('whatNow') : L(k.ev.t))}</p>${crew}` + choices(k.choices.map((c, i) => {
       const off = !g.usable(c) || (c.pick && !g.candidates(c).length);
-      const why = !g.usable(c) ? T(c.pick === 'aim' ? 'needGuns' : 'needMeds') : off ? T('nobodyFree') : '';
+      const why = !g.usable(c) ? T(k.src === 'phone' && c.done ? 'atIt' :c.pick === 'aim' ? 'needGuns' : 'needMeds') : off ? T('nobodyFree') : '';
       return `<button class="choice" data-a="choose" data-n="${i}" ${off ? 'disabled' : ''}><kbd>${i + 1}</kbd><span>${esc(L(c.l))}${why ? `<small>${why}</small>` : ''}</span></button>`;
     }).join(''));
     if (k.who) foot = `<button class="btn" data-a="hang">${T(k.orders ? 'endTalk' : 'leave')}</button>`;
@@ -349,7 +351,10 @@ function friendMark() {
     if (d > 1) { turn = Math.atan2(y - cy, x - cx) - Math.PI / 2; x = cx + (x - cx) / d; y = cy + (y - cy) / d; }
   }
   const d = game.person('duy'), what = p.act === 'zombie' ? 'zombie' : p.stairs ? 'stairs' : p.moving ? (p.v > 1.9 ? 'run' : 'walk') : d?.quarantined ? 'locked' : ['phone', 'wave', 'build', 'fight', 'cower', 'window', 'text', 'listen', 'nervous', 'think', 'chat'].includes(p.act) ? p.act : 'idle';
-  const text = `<b>Duy, ${p.f ? `${T('m_floor')} ${p.f}` : T('ground')}</b><span>${T(`m_${what}`)}${d?.state === 'bitten' ? `, ${T('m_sick')}` : ''}</span>`;
+  const job = d?.work && game.other.jobs[0], told = job && !['zombie', 'fight', 'phone', 'run'].includes(p.act) && (p.act !== 'cower' || job.kind === 'hide'); // on an errand: say which, and with how many
+  const mates = told ? Math.min(team(game.other).length, job.kind === 'rest' || job.kind === 'hide' ? 0 : 9) : 0;
+  const doing = told ? `${T(`j_${job.kind}`)}, ${mates ? T('m_with').replace('{n}', mates) : T('m_alone')}` : T(`m_${what}`);
+  const text = `<b>Duy, ${p.f ? `${T('m_floor')} ${p.f}` : T('ground')}</b><span>${doing}${d?.state === 'bitten' ? `, ${T('m_sick')}` : ''}</span>`;
   if (el.dataset.text !== text) { el.dataset.text = text; el.querySelector('p').innerHTML = text; }
   el.classList.toggle('bad', what === 'zombie'); el.classList.toggle('far', !!turn);
   el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; el.querySelector('svg').style.transform = `rotate(${turn.toFixed(3)}rad)`;

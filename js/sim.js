@@ -7,6 +7,7 @@ export const END = 30 * 60; // 06:00 the next day
 export const STAIR_X = 4.5;
 export const UNIT_X = [1, 3, 6, 8]; // centre of each flat, in window columns (0..9)
 export const PLAYER_UNIT = 3;
+export const CLIMB = 1.8; // minutes a person on an errand needs for one flight of stairs
 export const STEP = 0.5; // minutes per simulation step
 
 export const ZOMBIE_TYPES = {
@@ -54,6 +55,7 @@ export function makeTower(rng, id, cast, anonymous, zombies) {
     trust: 25, intel: 10, supplies: 40, meds: 2, guns: 0,
     lure: 0, gateOpen: true, inflow: 1 / 12, safeFloor: 0, dead: 0, playerDoor: 34,
     breached: false, mutants: { runner: 0, brute: 0, screamer: 0 }, log: [],
+    jobs: [], nextAsk: START + 14, // what Duy and their team are busy with, see crew.js
   };
   for (const c of cast) t.people.push(makePerson(rng, c.f, c.u, { ...c.stats, key: c.key }));
   for (let i = 0; i < anonymous; i++) {
@@ -164,6 +166,7 @@ function stepPeople(t, rng, now, dt) {
       continue;
     }
     if (p.busy) continue;
+    if (p.held > now) { p.toX = p.x; continue; } // somebody is talking to them
     if (now > p.actUntil) {
       p.act = rng.chance(p.aware ? 0.35 : 0.12) ? rng.pick(['talk', 'walk', 'walk', 'look']) : 'idle';
       p.actUntil = now + rng.range(2, 7);
@@ -177,6 +180,8 @@ function stepPeople(t, rng, now, dt) {
     if (!p.aware && rng.rate(0.002 + t.trust * 0.00022 + (p.f <= top + 1 ? 0.03 : 0), dt)) p.aware = true;
 
     const danger = occupied.has(p.f);
+    if (p.work && !danger && !p.quarantined) { errand(p, dt); continue; }
+    if (p.work && p.act !== 'fight') { p.act = 'idle'; p.moveT = 0; p.toX = undefined; }
     const below = p.f < t.safeFloor || p.f <= top + 1;
     const trapped = danger && Math.abs(p.x - STAIR_X) > 0.5 && t.zombies.some((z) => z.f === p.f && (z.x - p.x) * (z.x - STAIR_X) < 0.6); // one stands between them and the stairs
     if (trapped && p.aware && !p.quarantined && p.act !== 'fight') {
@@ -200,6 +205,16 @@ function stepPeople(t, rng, now, dt) {
       setAct(p, 'build', now, 2);
     }
   }
+}
+
+/** One step of somebody with a place to be: along the corridor, up or down the stairs, then to work. */
+function errand(p, dt) {
+  const w = p.work, dir = Math.sign(w.f - p.f), x = dir ? STAIR_X : w.x, d = x - p.x;
+  w.dir = 0;
+  if (Math.abs(d) > 0.02) { p.x += Math.sign(d) * Math.min(2.2 * dt, Math.abs(d)); p.toX = x; p.act = 'go'; p.moveT = 0; if (dir) return; }
+  if (!dir) { p.toX = x; p.act = Math.abs(x - p.x) > 0.25 ? 'go' : w.act; return; }
+  p.act = 'go'; p.moveT += dt; w.dir = dir;
+  if (p.moveT >= CLIMB) { p.moveT = 0; p.f += dir; w.dir = 0; if (p.f === w.f) p.u = w.x < 2 ? 0 : w.x < 4.5 ? 1 : w.x < 7 ? 2 : 3; }
 }
 
 function stepZombies(t, rng, now, dt) {
