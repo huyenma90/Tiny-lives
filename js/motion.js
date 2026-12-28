@@ -208,6 +208,42 @@ export function personGoal(p, ctx) {
   return g;
 }
 
+const roomOf = (p) => { const i = DOOR_COL.findIndex((c) => p.col < c); return i < 0 ? 4 : i; };
+const EDGE = [0, 2, 4, 5, 7, 9];
+/** Closest of `others` that `p` can see: same room, same level, within `reach` metres. */
+function nearest(p, others, reach) {
+  let best = null, bd = reach;
+  for (const q of others) { if (!q || q === p || Math.abs(q.y - p.y) > 1 || roomOf(q) !== roomOf(p)) continue; const d = Math.hypot(q.X - p.X, q.Z - p.Z); if (d < bd) { bd = d; best = q; } }
+  return best && { q: best, d: bd };
+}
+
+/**
+ * Nobody stands calmly beside a zombie. Whatever the rules have a person do, one who
+ * sees a zombie backs into the far corner facing it, and hits out once it is in reach.
+ * Changes the goal and returns what the person is seen doing.
+ */
+export function fear(m, goal, act, zombies) {
+  if (act === 'build' && goal.f % 1) return act; // the furniture is between them
+  const near = m && nearest(m, zombies, 4.5);
+  if (!near) { if (m) m.corner = null; return act; }
+  const { q, d } = near; goal.look = q; goal.act = undefined;
+  const leaving = act === 'run' || Math.abs(goal.f - m.f) > 0.05, stairs = between(m) || roomOf(m) === 2;
+  if (leaving || stairs) goal.pace = Math.max(goal.pace, 2.3);
+  else if (act !== 'fight') {
+    const r = roomOf(m), a = EDGE[r] + 0.35, b = EDGE[r + 1] - 0.35;
+    if (m.corner?.r !== r) m.corner = { r, col: Math.abs(a - q.col) > Math.abs(b - q.col) ? a : b, lane: q.Z > -2.8 ? -3.6 : -2 };
+    goal.col = goal.simX = m.corner.col; goal.lane = m.corner.lane; goal.pace = Math.max(goal.pace, 1.8);
+  }
+  return d < 1.6 ? 'fight' : 'cower';
+}
+
+/** A zombie turns on any living person in reach, unless the flare outside holds its eyes. */
+export function hungerFor(m, goal, act, people) {
+  if (act === 'stare') return act;
+  const near = nearest(m, people, 1.7); if (!near) return goal.act ?? act;
+  goal.look = near.q; goal.act = undefined; return 'attack';
+}
+
 const STILL = { idle: 'idle', look: 'idle', walk: 'idle', run: 'idle', talk: 'talk', build: 'build', fight: 'push', wave: 'wave', phone: 'phone', cower: 'cower' };
 export const GAITS = ['walk', 'walkf', 'run', 'hurt', 'zwalk', 'zwalk2', 'zrun'];
 
@@ -221,7 +257,7 @@ export function clipOf({ id, zombie, type, woman, sick, v, clip }, act, moving) 
     if (zombie) return type === 'runner' && fast ? 'zrun' : ['zwalk', 'zwalk2', 'hurt'][Math.abs(id) % 3];
     return fast ? 'run' : sick ? 'hurt' : woman ? 'walkf' : 'walk';
   }
-  if (zombie) return act === 'bash' ? (id % 2 || type === 'brute' ? 'bash' : 'push') : act === 'attack' ? 'push' : 'zidle';
+  if (zombie) return act === 'bash' || act === 'attack' ? (id % 2 || type === 'brute' ? 'bash' : 'push') : 'zidle';
   const still = STILL[act] ?? 'idle';
   return sick && still === 'idle' ? 'zidle' : still;
 }

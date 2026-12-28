@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as S from '../js/sim.js';
 import { makeRng } from '../js/rng.js';
-import { Motion, personGoal, zombieGoal, clipOf, paceOf, GAITS, wx, doorZ, FL, HALF } from '../js/motion.js';
+import { Motion, personGoal, zombieGoal, clipOf, fear, hungerFor, paceOf, GAITS, wx, doorZ, FL, HALF } from '../js/motion.js';
 
 const FPS = 30, MIN_PER_SEC = 1 / 4;
 
@@ -16,11 +16,12 @@ function watch(seed, minutes, see, all) {
     due += MIN_PER_SEC / FPS;
     if (due >= S.STEP) { due -= S.STEP; now += S.STEP; S.stepTower(t, rng, now); }
     const ctx = { ranks: new Map(), at: (id) => motion.get(id), wall: (f) => t.barrier[f] > 0 }, last = new Map([...motion.all].map(([id, p]) => [id, { ...p }]));
-    for (const p of t.people) if (S.alive(p)) motion.step(p.id, p.look, personGoal(p, ctx), 1 / FPS);
+    const acts = new Map(), undead = t.zombies.map((z) => motion.get(z.id)), goals = new Map();
+    for (const p of t.people) if (S.alive(p)) { const g = personGoal(p, ctx); acts.set(p.id, fear(motion.get(p.id), g, p.act, undead)); goals.set(p.id, g); motion.step(p.id, p.look, g, 1 / FPS); }
     for (const z of t.zombies) motion.step(z.id, z.look, zombieGoal(z, ctx, paceOf(z, now)), 1 / FPS, z.was);
     motion.crowd(1 / FPS);
     for (const [id, p] of motion.all) see(last.get(id), p, id);
-    all?.([...motion.all.values()]);
+    all?.([...motion.all.values()], t, acts);
   }
 }
 
@@ -61,6 +62,18 @@ test('bodies are solid: almost nobody overlaps, and never for long', () => {
   }); }
   console.log(`overlap: ${(pairs / frames * 100).toFixed(2)}% touching, ${(deep / frames * 100).toFixed(2)}% deep, longest ${longest.toFixed(1)} s`);
   assert.ok(deep / frames < 0.004 && longest < 4);
+});
+
+test('people and zombies never ignore each other face to face', () => {
+  let met = 0, calm = 0;
+  for (const seed of [6, 7, 8]) watch(seed, 200, () => {}, (all, t, acts) => {
+    const at = new Map(all.map((p) => [p.id, p])), people = t.people.filter(S.alive).map((p) => at.get(p.id));
+    for (const z of t.zombies) { if (z.act === 'stare') continue; const m = at.get(z.id);
+      const p = people.find((q) => Math.abs(q.y - m.y) < 0.6 && [2, 4, 5, 7].every((c) => (q.col - c) * (m.col - c) > 0) && Math.hypot(q.X - m.X, q.Z - m.Z) < 1.5); if (!p) continue;
+      met++; if (hungerFor(m, {}, z.act, people) !== 'attack' || !(p.going || ['fight', 'cower'].includes(acts.get(p.id)))) calm++; }
+  });
+  console.log(`meetings: ${met} frames, ignored ${(calm / met * 100).toFixed(2)}%`);
+  assert.ok(met > 500 && calm / met < 0.02);
 });
 
 test('walks are steady, not stop and go', () => {
