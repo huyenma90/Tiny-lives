@@ -3,7 +3,7 @@ import { Game, DOOR_PATIENCE, PHONE_PATIENCE } from './game.js';
 import { team } from './crew.js';
 import * as S from './sim.js';
 import { CAST, byKey } from './cast.js';
-import { FACTS } from './events.js';
+import { FACTS, NEWS } from './events.js';
 import { L, T, getLang, setLang, PROLOGUE, FATE, ENDINGS } from './i18n.js';
 import * as A from './audio.js';
 
@@ -13,6 +13,7 @@ const VIEWS = ['window', 'desk', 'tv', 'door']; // turning right walks this list
 const MIN_PER_SEC = 1 / 4; // one night is thirty-two minutes at normal speed, not counting conversations
 const VY = { name: ['Vy', 'Vy'], role: ['Cô bé tầng 8, tòa đối diện', 'The girl from floor 8, opposite tower'] };
 const FOCUS = { desk: 0.72, tv: 0.66, door: 0.44 }; // what must stay in frame on a narrow screen
+const HEADS = { na: [55.6, 7.6], sau: [53.6, 7.8], phong: [52.2, 10.3] }; // top of the head, in percent of the seat
 const SEATS = { na: [755, 325, 320, 395], sau: [244, 273, 211, 385], phong: [435, 410, 250, 292] }; // where guests sit in assets/rooms/tv.jpg: x, y, w, h
 const TV_BOX = { left: 700, top: 291, width: 174, height: 127 }; // the screen in assets/rooms/tv.jpg
 const I = {
@@ -23,6 +24,7 @@ const I = {
 };
 
 let game = null, tower = null, mode = 'load', view = 0, speed = 1, paused = false, book = false, peep = false, scene = 0;
+let aired = null; // {news, until}: a bulletin that stays readable for a while after it ends
 let storyT = 0; // seconds into the scene at the entrance
 let last = 0, hudKey = null, layerKey = null, heartAt = 0, groanAt = 0, ringAt = 0, bashAt = 0, demo = null;
 const tips = new Set();
@@ -54,7 +56,7 @@ function tip(k) { if (!tips.has(k)) { tips.add(k); toast(T(k), '', 6500); } }
 // ------------------------------------------------------------------- views
 function showView(dir = 0) {
   const v = VIEWS[view], room = $('#room');
-  tower.binoculars = false; peep = false;
+  tower.binoculars = false; peep = false; aired = null; $('#folk').innerHTML = '';
   $('#frame').classList.toggle('off', v !== 'window');
   if (v === 'window') { room.classList.remove('on'); } else {
     room.className = dir ? (dir > 0 ? 'turnL' : 'turnR') : '';
@@ -77,7 +79,7 @@ function placeTv() { // keep the screen glued to the painted television under ba
   const el = $('#room .tv'); if (!el) return;
   const s = Math.max(innerWidth / 1216, innerHeight / 704), ox = (innerWidth - 1216 * s) * focus('tv'), oy = (innerHeight - 704 * s) / 2;
   Object.assign(el.style, { left: `${ox + TV_BOX.left * s}px`, top: `${oy + TV_BOX.top * s}px`, width: `${TV_BOX.width * s}px`, height: `${TV_BOX.height * s}px` });
-  for (const g of $('#room').querySelectorAll('.guest')) { const [x, y, w, h] = SEATS[g.dataset.k]; Object.assign(g.style, { left: `${ox + x * s}px`, top: `${oy + y * s}px`, width: `${w * s}px`, height: `${h * s}px` }); }
+  for (const g of document.querySelectorAll('.guest, .wants')) { const [x, y, w, h] = SEATS[g.dataset.k]; Object.assign(g.style, { left: `${ox + x * s}px`, top: `${oy + y * s}px`, width: `${w * s}px`, height: `${h * s}px` }); }
 }
 function turn(d) {
   if (mode !== 'play' || paused || game.talk || book) return;
@@ -88,11 +90,13 @@ function turn(d) {
 // ------------------------------------------------------------- HUD, buttons
 const pan = (at) => { const i = VIEWS.indexOf(at), d = (i - view + 4) % 4; return d === 1 ? 0.8 : d === 3 ? -0.8 : 0; };
 
+const onAir = (a) => (game.now - a.start) / (a.end - a.start); // how far into a bulletin, 0 to 1
+const AFTER = 14000;
 function hud() {
   const g = game, a = g.action, v = VIEWS[view];
   const left = VIEWS[(view + 3) % 4], right = VIEWS[(view + 1) % 4], back = VIEWS[(view + 2) % 4];
   const alert = (n) => (n === 'door' && g.door) || (n === 'desk' && g.phone) || (n === 'tv' && g.room);
-  const key = [mode, getLang(), v, speed, paused, book, peep, A.isMuted(), !!g.door, !!g.phone, g.room?.who, g.guests().join('+'), !!g.talk, a?.type, tower.binoculars, g.power, g.canCall(), g.canOrder(), g.canReinforce(), !!g.bulletin(), g.reinforced].join();
+  const key = [mode, getLang(), v, speed, paused, book, peep, A.isMuted(), !!g.door, !!g.phone, g.room?.who, g.guests().join('+'), !!g.talk, a?.type, tower.binoculars, g.power, g.canCall(), g.canOrder(), g.canReinforce(), !!g.bulletin(), g.reinforced, aired?.news.fact, a?.type === 'news' && onAir(a) > 0.4].join();
   if (key !== hudKey) {
     hudKey = key;
     $('#hud').innerHTML = `<div class="clock" id="clk"></div><div class="night"><i id="bar"></i></div><div class="sp"></div>
@@ -103,19 +107,29 @@ function hud() {
     const busy = g.talk || peep;
     const arrow = (n, c, ic, label) => `<button class="turn ${c} ${alert(n) || (alert(back) && c === 'r') ? 'alert' : ''}" data-a="turn" data-n="${c === 'l' ? -1 : 1}" aria-label="${label}: ${T(`v_${n}`)}">${ic}<span>${T(`v_${n}`)}</span></button>`;
     $('#turns').innerHTML = busy ? '' : arrow(left, 'l', I.l, T('left')) + arrow(right, 'r', I.r, T('right'));
+    const show = v === 'tv' && !busy ? (a?.type === 'news' ? a.news : aired?.news) : null;
     let h = '';
     if (!busy) {
       const b = (act, label, main, off) => `<button class="btn ${main ? 'main' : ''}" data-a="${act}" ${off ? 'disabled' : ''}>${label}</button>`;
       if (v === 'window') h = b('bino', T(tower.binoculars ? 'binoOff' : 'binoOn'), !tower.binoculars);
       if (v === 'desk') h = g.phone ? `<div class="wait"><i><b id="wait"></b></i></div>${b('answer', T('answer'), true)}` : b('callD', T(!g.friend() ? 'noFriend' : g.friend() === 'vy' ? 'callV' : 'callD'), false, !g.canCall());
-      if (v === 'tv') h = (g.room ? b('inside', `${T('talkTo')} ${g.room.who ? nameOf(g.room.who) : ''}`, true) : '') + (a?.type === 'news' ? `<span class="say">${T('tvBusy')}</span>` : b('news', T(!g.power ? 'tvDead' : g.bulletin() ? 'tvOn' : 'tvWait'), !!g.bulletin() && !g.room, !g.bulletin()));
+      if (v === 'tv') h = (g.room && !SEATS[g.room.who] ? b('inside', T('hearNews'), true) : '') + (show ? `<div class="caption" aria-live="polite"><b>${T('tvTag')}</b><p id="said"></p></div>` : !g.bulletin() && g.power && g.newsSeen.size ? b('rerun', T('tvAgain')) : b('news', T(!g.power ? 'tvDead' : g.bulletin() ? 'tvOn' : 'tvWait'), !!g.bulletin() && !g.room, !g.bulletin()));
       if (v === 'door') {
         h = g.door ? `<div class="wait"><i><b id="wait"></b></i></div>${b('open', T('open'), true)}${b('peep', T('peep'))}` : b('callN', T(g.deputy() ? 'callN' : 'noNeighbour'), false, !g.canOrder());
         h += a?.type === 'reinforce' ? `<button class="btn" disabled>${T('reinforcing')}<i class="bar" id="act"></i></button>` : b('brace', T(g.reinforced >= 3 ? 'braced' : 'reinforce'), false, !g.canReinforce());
       }
     }
     $('#actions').innerHTML = h;
-    const tv = $('#room .tv'); if (tv) { tv.classList.toggle('on', a?.type === 'news'); tv.lastChild.textContent = a?.type === 'news' ? L(['TIN KHẨN CẤP', 'EMERGENCY BROADCAST']) : ''; }
+    // A guest who has something to say: three dots over their head, and you click the person.
+    const asks = !busy && !paused && !book && v === 'tv' && SEATS[g.room?.who] ? g.room.who : null, label = asks && `${T('talkTo')} ${nameOf(asks)}`;
+    $('#folk').innerHTML = asks ? `<button class="wants" data-a="inside" data-k="${asks}" aria-label="${label}" title="${label} (E)"><span class="dots" style="left:${HEADS[asks][0]}%;top:${HEADS[asks][1]}%"><i></i><i></i><i></i></span></button>` : '';
+    for (const el of $('#room').querySelectorAll('.guest')) el.classList.toggle('asks', el.dataset.k === asks);
+    if (asks) placeTv();
+    const tv = $('#room .tv');
+    if (tv) { // the newsreader first, then pictures of what they are talking about
+      tv.classList.toggle('on', !!show); tv.lastChild.textContent = show ? T('tvTag') : '';
+      tv.firstChild.style.backgroundImage = show ? `url(assets/news/${a?.type === 'news' && onAir(a) < 0.4 ? 'anchor' : show.pic}.jpg)` : '';
+    }
     $('#tower').classList.toggle('drag', v === 'window' && tower.binoculars);
   }
   $('#frame').classList.toggle('off', v !== 'window' || tower.binoculars);
@@ -124,6 +138,12 @@ function hud() {
   $('#bar').style.width = `${(g.now - S.START) / (S.END - S.START) * 100}%`;
   const w = $('#wait'), who = v === 'door' ? g.door : g.phone;
   if (w && who) w.style.width = `${Math.max(0, (who.until - g.now) / (v === 'door' ? DOOR_PATIENCE : PHONE_PATIENCE)) * 100}%`;
+  if (aired && performance.now() > aired.until) { aired = null; hudKey = ''; }
+  const said = $('#said'), on = a?.type === 'news' ? a.news : aired?.news;
+  if (said && on) { // the words appear as they are spoken; the rest is there but unseen, so nothing jumps
+    const text = L(on.t), n = a?.type === 'news' ? text.lastIndexOf(' ', Math.ceil(text.length * Math.min(1, onAir(a) * 1.15 + 0.06))) : -1, cut = n < 0 || a?.type === 'news' && onAir(a) > 0.82 ? text.length : n;
+    if (said.dataset.cut !== `${cut}${text.length}`) { said.dataset.cut = `${cut}${text.length}`; said.innerHTML = `${esc(text.slice(0, cut))}<span>${esc(text.slice(cut))}</span>`; }
+  }
   if ($('#act') && a) $('#act').style.width = `${(g.now - a.start) / (a.end - a.start) * 100}%`;
 }
 
@@ -248,11 +268,11 @@ const act = {
   bino() { tower.binoculars = !tower.binoculars; tips.add('tip_window'); A.play('tick'); },
   open() { if (!game.door) return; peep = false; A.play('door'); game.openDoor(); }, peep() { peep = !peep; A.play('tick'); }, answer() { A.play('tick'); game.answer(); }, inside() { A.play('tick'); game.talkInside(); },
   callN() { A.play('knock'); game.callNeighbour(); }, callD() { A.play('tick'); game.callFriend(); },
-  brace() { game.reinforce(); }, news() { game.watchNews(); },
+  brace() { game.reinforce(); }, news() { aired = null; A.play('tick'); game.watchNews(); }, rerun() { A.play('tick'); aired = { news: [...game.newsSeen].at(-1), until: performance.now() + AFTER }; hudKey = ''; },
   next() { game.nextStage(); }, choose(d) { A.play('tick'); game.choose(+d.n); }, send(d) { A.play('tick'); const k = game.talk; game.choose(k.picking, d.k); }, back() { game.backToAsk(); },
   hang() { game.hangUp(); },
 };
-const needsTime = new Set(['turn', 'bino', 'open', 'peep', 'answer', 'inside', 'callN', 'callD', 'brace', 'news', 'next', 'choose', 'send', 'back', 'hang']);
+const needsTime = new Set(['turn', 'bino', 'open', 'peep', 'answer', 'inside', 'callN', 'callD', 'brace', 'news', 'rerun', 'next', 'choose', 'send', 'back', 'hang']);
 function run(name, data = {}) {
   A.unlock();
   if (needsTime.has(name) && (paused || !game)) return;
@@ -312,7 +332,7 @@ function cues(t) {
     else if (c.type === 'missed') toast(T(c.at === 'door' ? 'missedDoor' : 'missedPhone'), 'bad');
     else if (c.type === 'power') { A.play('power'); toast(T('t_power'), 'bad', 5000); $('#room').classList.add('dark'); tip('tip_dark'); }
     else if (c.type === 'done' && c.action === 'reinforce') toast(T('t_braced'));
-    else if (c.type === 'done' && c.action === 'news') { const n = [...g.newsSeen].at(-1); toast(L(n.t), '', 9000); }
+    else if (c.type === 'done' && c.action === 'news') { aired = { news: [...g.newsSeen].at(-1), until: performance.now() + AFTER }; hudKey = ''; }
     else if (c.type === 'bash' && t > bashAt) { bashAt = t + 1700; A.play('bash', pan('door')); if (VIEWS[view] === 'door') shake(); if (!tips.has('bash')) { tips.add('bash'); toast(T('t_bash'), 'bad', 6000); } }
   }
   g.cues.push(...later);
@@ -376,6 +396,7 @@ async function boot() {
     await Promise.race([Promise.all(['window', 'desk', 'tv', 'door'].slice(1).map((r) => preload(`assets/rooms/${r}.jpg`)).concat(document.fonts.ready)), new Promise((r) => setTimeout(r, 6000))]);
     title(); requestAnimationFrame(frame);
     for (const c of CAST) preload(img(c.key)); preload(img('duy'));
+    for (const k of ['anchor', ...NEWS.map((n) => n.pic)]) preload(`assets/news/${k}.jpg`);
     for (const k of Object.keys(SEATS)) { preload(`assets/rooms/guest-${k}.webp`); preload(img(k, 'room')); }
   } catch (err) { console.error(err); setLayer(`<div class="center"><p>${T('error')}</p></div>`, 'err'); }
 }

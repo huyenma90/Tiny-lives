@@ -346,7 +346,7 @@ export class Tower3D {
     }
     for (const l of this.lamps) { const r = this.rooms[l.f][l.u]; l.s.visible = r.a > 0.03; l.s.material.opacity = r.a * 0.3; l.s.material.color.copy(r.warm ? WARM : COOL); }
     for (const b of this.blood) { b.m.visible = tower.doors[b.f][b.u] <= 0 || (dead[b.f][b.u] > 0 && !folk[b.f][b.u]); if (b.m.visible) b.m.material.color.copy(this.rooms[b.f][b.u].color).multiplyScalar(1.3); }
-    for (let f = 0; f < FLOORS; f++) { const g = this.heaps[f], n = Math.ceil(tower.barrier[f] / 9); g.visible = n > 0 && f > 0; g.children.forEach((m, i) => { m.visible = i < n; }); if (n) g.userData.mats.forEach((m, i) => m.color.set(HEAP[i]).multiply(this.rooms[Math.max(0, f - 1)][4].color).multiplyScalar(1.7)); }
+    for (let f = 0; f < FLOORS; f++) { const g = this.heaps[f], n = Math.ceil(tower.barrier[f] / 9); g.visible = n > 0 && f > 0; const hit = tower.zombies.some((z) => z.act === 'bash' && z.gate === f) ? Math.max(0, Math.sin(this.people.tick * 0.12 + f)) ** 6 : 0; g.position.x = hit * 0.035; g.rotation.z = -hit * 0.012; g.children.forEach((m, i) => { m.visible = i < n; }); if (n) g.userData.mats.forEach((m, i) => m.color.set(HEAP[i]).multiply(this.rooms[Math.max(0, f - 1)][4].color).multiplyScalar(1.7)); }
 
     const passing = [], light = new THREE.Color(), ranks = new Map(), ctx = { ranks, at: (id) => this.motion.get(id), wall: (f) => tower.barrier[f] > 0 }, bitten = new Map();
     for (const z of tower.zombies) if (z.act === 'attack') bitten.set(z.prey, z.id);

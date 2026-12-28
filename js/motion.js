@@ -187,11 +187,11 @@ export function zombieGoal(z, ctx, pace) {
   else if (z.act === 'bash' && z.gate !== undefined && z.dir > 0) { // crowd the foot of the stairs, backs to the window
     const r = rank(`g${z.gate}`), spot = FOOT[r];
     if (spot) { g.col = STAIR_X; [g.sx, g.sz] = spot; g.look = { x: -0.68, z: -2.7 }; } else { const s = r % 2 ? 1 : -1; g.col = STAIR_X + s * (0.7 + 0.2 * Math.min(5, (r - FOOT.length) >> 1)); g.face = -s * Math.PI / 2; }
-    if (r > 2) g.act = 'idle';
+    if (r > 2) g.act = spot ? 'reach' : 'idle'; // the second row claws over the shoulders of the first
   } else if (z.act === 'bash' && z.gate !== undefined) { // coming down onto it
-    const r = rank(`h${z.gate}`); g.col = STAIR_X; g.f = z.f - 1 + ABOVE + Math.min(6, r >> 1) * 0.07; g.side = r % 2 ? 0.28 : -0.28; g.face = 0; if (r > 1) g.act = 'idle';
+    const r = rank(`h${z.gate}`); g.col = STAIR_X; g.f = z.f - 1 + ABOVE + Math.min(6, r >> 1) * 0.07; g.side = r % 2 ? 0.28 : -0.28; g.face = 0; if (r > 1) g.act = 'reach';
   } else if (z.act === 'bash' && z.door !== undefined) { // in front of the door, never through it
-const out = z.x > DOOR_COL[z.door] ? 1 : -1, r = rank(`d${z.f}${z.door}${out}`); g.col = DOOR_COL[z.door] + out * (0.27 + 0.2 * Math.min(9, r)); g.face = -out * Math.PI / 2; if (r > 3) g.act = 'idle';
+    const out = z.x > DOOR_COL[z.door] ? 1 : -1, r = rank(`d${z.f}${z.door}${out}`); g.col = DOOR_COL[z.door] + out * (0.27 + 0.2 * Math.min(9, r)); g.face = -out * Math.PI / 2; if (r > 0) g.act = r > 3 ? 'idle' : 'reach';
   } else if (z.act === 'attack') { // close in on the prey, from both sides
     const v = ctx.at(z.prey); if (v) g.col = v.col;
     if (v && Math.abs(v.f - z.f) < 0.05 && Math.abs(v.col - z.x) < 1.5) {
@@ -275,7 +275,7 @@ export function clipOf({ id, zombie, type, woman, sick, v, clip }, act, moving) 
     return fast ? 'run' : sick ? 'hurt' : woman ? 'walkf' : 'walk';
   }
   if (zombie && act === 'feed') return 'cower'; // crouched over somebody
-  if (zombie) return act === 'bash' || act === 'attack' ? 'bash' : 'zidle';
+  if (zombie) return act === 'attack' ? 'bash' : 'zidle'; // 'bash' and 'reach' are posed in people3d.js: the recorded clip is a polite knock on a door
   const still = STILL[act] ?? 'idle';
   return sick && still === 'idle' ? 'zidle' : still;
 }

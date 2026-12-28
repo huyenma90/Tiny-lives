@@ -97,7 +97,7 @@ test('every clip in use faces the way its body faces', () => {
   const turn = (i) => { const [x, y, z, w] = data.subarray(i * size + at, i * size + at + 4); return [x, y, z, w].map((v) => v / 32767); };
   const used = new Set();
   for (const zombie of [false, true]) for (const type of ['walker', 'runner']) for (const woman of [false, true]) for (const sick of [false, true]) for (const id of [1, 2, 3]) for (const moving of [false, true]) for (const v of [1, 2.5])
-    for (const act of ['idle', 'talk', 'build', 'fight', 'wave', 'phone', 'cower', 'bash', 'attack', 'look', 'window', 'text', 'listen', 'nervous', 'think', 'chat']) used.add(clipOf({ id, zombie, type, woman, sick, v, clip: null }, act, moving));
+    for (const act of ['reach', 'feed', 'idle', 'talk', 'build', 'fight', 'wave', 'phone', 'cower', 'bash', 'attack', 'look', 'window', 'text', 'listen', 'nervous', 'think', 'chat']) used.add(clipOf({ id, zombie, type, woman, sick, v, clip: null }, act, moving));
   const heading = ([x, y, z, w], [a, b, c, d]) => { // turn about the vertical between a pose and the plain standing one
     const q = [-w * a + x * d - y * c + z * b, -w * b + y * d - z * a + x * c, -w * c + z * d - x * b + y * a, w * d + x * a + y * b + z * c];
     return Math.abs(Math.atan2(2 * (q[0] * q[2] + q[3] * q[1]), 1 - 2 * (q[0] ** 2 + q[1] ** 2))) * 57.3;

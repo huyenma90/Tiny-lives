@@ -395,7 +395,7 @@ export class Game {
   bulletin() { return this.power ? NEWS.find((n) => n.at <= this.now && !this.newsSeen.has(n)) ?? null : null; }
   watchNews() {
     const n = this.bulletin();
-    if (n && !this.action && !this.talk) this.action = { type: 'news', news: n, start: this.now, end: this.now + 5 };
+    if (n && !this.action && !this.talk) this.action = { type: 'news', news: n, start: this.now, end: this.now + 4 };
   }
   cancelAction() { this.action = null; }
   finishAction() {
