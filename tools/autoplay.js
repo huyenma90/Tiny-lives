@@ -29,6 +29,7 @@ export function play(policy, seed) {
       if (g.bulletin()) g.watchNews();
       else if (g.reinforced < 3 && g.now > 25 * 60 && !g.door) g.reinforce();
     }
+    if (g.room && !g.talk) g.talkInside();
     if (g.phone && !g.talk) g.answer(); else if (g.door && !g.talk) g.openDoor();
     else if (policy.orders && g.now % 30 === 0) g.callNeighbour();
     else if (policy.orders && g.now % 30 === 15) g.callFriend();
@@ -48,11 +49,11 @@ export function play(policy, seed) {
           const only = list.filter((o) => k.choices[o.i] === want);
           if (only.length) list.splice(0, list.length, ...only);
         }
-        const o = policy.choose(g, k, list);
-        g.choose(o.i, o.actor ?? null);
+        const o = list.length ? policy.choose(g, k, list) : null; // everyone may be out on a job
+        if (o) g.choose(o.i, o.actor ?? null);
       }
       if (g.talk) g.hangUp();
-      g.advance(2); // reading takes a little time
+      g.advance(0.5); // the clock stands still while people talk
     }
   }
   return g;

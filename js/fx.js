@@ -15,7 +15,7 @@ export const aware = (g, t, share, from = 0) => {
 export const evac = (t, floor) => { t.safeFloor = Math.max(t.safeFloor, Math.min(7, floor)); };
 /** Move up to n people straight up to a floor, slowest left behind last. */
 export const rescue = (g, t, from, n, to) => {
-  const list = t.people.filter((p) => S.alive(p) && p.f <= from).slice(0, n);
+  const list = t.people.filter((p) => S.alive(p) && !p.guest && p.f <= from).slice(0, n);
   for (const p of list) { p.f = Math.min(8, to); p.u = g.rng.int(0, 2); p.x = S.UNIT_X[p.u]; p.aware = true; }
   return list.length;
 };
@@ -31,7 +31,7 @@ export const killSome = (g, t, n, pred = () => true) => {
 };
 export const isolate = (t, all = true) => {
   let n = 0;
-  for (const p of t.people) if (p.state === 'bitten' && !p.quarantined && (all || !p.hidden)) { p.quarantined = true; p.hidden = false; n++; }
+  for (const p of t.people) if (p.state === 'bitten' && !p.quarantined && !p.guest && (all || !p.hidden)) { p.quarantined = true; p.hidden = false; n++; }
   return n;
 };
 export const cure = (t, p) => { if (p && p.state === 'bitten') p.turnAt += 60; };

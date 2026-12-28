@@ -13,7 +13,7 @@ Game chiến thuật sinh tồn trong một đêm. Bạn ở căn hộ cao và x
 | ← → | Quay mặt giữa cửa sổ, bàn điện thoại, tivi, cửa phòng · Turn around the room |
 | Space | Tạm dừng · Pause |
 | 1 2 3 4 | Chọn câu trả lời · Pick an answer |
-| E | Mở cửa hoặc nhấc máy · Open the door or pick up |
+| E | Mở cửa, nhấc máy, nói chuyện với người trong phòng · Open, pick up, talk to a guest |
 | B, kéo chuột / drag, W A S D | Ống nhòm · Binoculars |
 | N / M | Sổ tay / tắt tiếng · Notebook / mute |
 
@@ -39,7 +39,9 @@ npm run balance  # cho máy chơi hàng trăm đêm để xem độ khó
 | `js/game.js` | Đồng hồ, gõ cửa, điện thoại, nhiệm vụ, sổ tay, ending · The night |
 | `js/events.js` | Mọi sự kiện, lựa chọn và lời thoại · All events and dialogue |
 | `js/cast.js` | Cư dân có tên và năng lực của họ · Named residents |
-| `js/tower.js` | Vẽ tòa đối diện · Draws the opposite tower |
+| `js/events-more.js` | Sự kiện trong phòng bạn và sự kiện bổ sung · Guests and extra events |
+| `js/tower3d.js`, `js/people3d.js` | Tòa đối diện và cư dân 3D · The opposite tower in 3D |
+| `js/tower.js` | Bản 2D dự phòng, mở bằng `?flat` · Flat fallback |
 | `js/main.js` | Giao diện · Interface |
 | `docs/DECISIONS.md` | Các quyết định thiết kế · Design decisions |
 
@@ -48,3 +50,5 @@ Mỗi lần merge vào `main`, GitHub Actions chạy test rồi deploy lên GitH
 ## Nguồn hình và phông chữ · Credits
 
 Chân dung và phòng được tạo bằng AI (SDXL-Lightning, giấy phép CreativeML Open RAIL++-M), không dựa trên người thật nào. Phông chữ Be Vietnam Pro, Saira Extra Condensed và Patrick Hand dùng giấy phép SIL OFL, xem `assets/fonts/LICENSES.txt`. *Portraits and rooms are AI-generated and depict no real person.*
+
+Người trong tòa đối diện dùng [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT, xem `assets/people/LICENSE.txt`), đã giảm chi tiết và vẽ lại da, tóc, vết máu. Đồ họa 3D dùng [Three.js](https://threejs.org) (MIT, xem `vendor/three/LICENSE`). *People in the opposite tower are adapted from Microsoft Rocketbox; 3D uses Three.js. Both are MIT.*

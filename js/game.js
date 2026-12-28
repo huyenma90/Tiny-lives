@@ -6,7 +6,9 @@ import { CAST, DUY, byKey, hint } from './cast.js';
 import { EVENTS, ORDERS, NEWS } from './events.js';
 
 export const DOOR_PATIENCE = 17;
-export const PHONE_PATIENCE = 11;
+export const PHONE_PATIENCE = 13;
+export const ROOM_PATIENCE = 45; // a guest is in no hurry
+const PATIENCE = { door: DOOR_PATIENCE, phone: PHONE_PATIENCE, room: ROOM_PATIENCE };
 const CAUTIOUS = new Set(['hanh_first', 'duy_first', 'luc_line', 'duy_line', 'guns']); // worth a second try
 
 const fill = (pair, vars) => pair.map((s, i) => s.replace(/\{(\w)\}/g, (_, k) => [].concat(vars[k] ?? '')[i] ?? [].concat(vars[k] ?? '')[0]));
@@ -23,13 +25,15 @@ export class Game {
     this.done = new Map(); // event id -> time it last happened
     this.retry = new Map(); // event id -> earliest time it may come back
     this.tasks = [];
-    this.pending = { door: [], phone: [] };
+    this.pending = { door: [], phone: [], room: [] };
     this.door = null; // {ev, who, until} while somebody is waiting
     this.phone = null;
+    this.room = null; // a guest inside the flat who wants to talk
     this.talk = null;
     this.action = null; // reinforcing the door, watching the news
     this.nextDoor = S.START + 4;
     this.nextPhone = S.START + 24;
+    this.nextRoom = 0;
     this.notes = { mine: Array(S.FLOORS).fill(null), other: Array(S.FLOORS).fill(null) };
     this.gazeT = Array(S.FLOORS).fill(0);
     this.gazeAt = Array(S.FLOORS).fill(-99);
@@ -55,6 +59,22 @@ export class Game {
   }
   person(key) { return [...this.mine.people, ...this.other.people].find((p) => p.key === key && S.alive(p)); }
   friendBitten() { const d = this.person('duy'); return !!d && d.state === 'bitten' && !d.quarantined; }
+  guests() { return this.mine.people.filter((p) => p.guest && S.alive(p)).map((p) => p.key); }
+  /** Somebody steps inside. From now on they are met in the room, never at the door. */
+  admit(key) {
+    const p = this.person(key);
+    if (!p || p.guest) return;
+    Object.assign(p, { guest: true, busy: true, aware: true, f: 8, u: S.PLAYER_UNIT, x: S.UNIT_X[S.PLAYER_UNIT] });
+    this.nextRoom = Math.max(this.nextRoom, this.now + this.rng.range(16, 24));
+    this.cues.push({ type: 'guest', key });
+  }
+  leave(key, f = 8, u = 2) {
+    const p = this.person(key);
+    if (p) Object.assign(p, { guest: false, busy: false, f, u, x: S.UNIT_X[u] });
+    if (this.room?.who === key) this.room = null;
+    this.cues.push({ type: 'guest', key });
+  }
+  dropTask(evId) { this.tasks = this.tasks.filter((x) => x.evId !== evId); }
   phase() { return this.now < 24.5 * 60 ? 1 : this.now < 28 * 60 ? 2 : 3; }
   dawn() { return this.has('signal') ? S.END - 30 : S.END; }
   requeue(id, delay) { this.done.delete(id); this.retry.set(id, this.now + delay); }
@@ -115,8 +135,10 @@ export class Game {
     if (this.action && this.now >= this.action.end) this.finishAction();
     if (this.door && this.now > this.door.until && this.talk?.src !== 'door') this.miss('door');
     if (this.phone && this.now > this.phone.until && this.talk?.src !== 'phone') this.miss('phone');
+    if (this.room && this.now > this.room.until && this.talk?.src !== 'room') this.miss('room');
     if (!this.door && this.talk?.src !== 'door') this.schedule('door');
     if (!this.phone && this.talk?.src !== 'phone') this.schedule('phone');
+    if (!this.room && !this.talk) this.schedule('room');
 
     if (this.mine.breached) this.finish('dead');
     else if (this.now >= this.dawn()) this.finish('dawn');
@@ -129,7 +151,7 @@ export class Game {
     for (const key of [ev.who, ev.alt]) {
       const p = key && this.person(key);
       if (!p || p.quarantined) continue;
-      if (p.busy && !p.safe) continue;
+      if (ev.at === 'room' ? !p.guest : p.guest || p.busy) continue; // guests never knock
       if (ev.bitten ? p.state === 'bitten' : p.state === 'ok' || p.hidden) return key;
     }
     return null;
@@ -148,9 +170,9 @@ export class Game {
       && this.now >= Math.max(S.START + e.minute, this.retry.get(e.id) ?? 0) && this.speaker(e) !== null);
     if (fixed) return this.arrive(at, fixed);
     const urgent = this.eligible(at).find((e) => (e.weight ?? 1) >= 6);
-    if (urgent && this.now > (at === 'door' ? this.nextDoor - 8 : 0)) return this.arrive(at, urgent);
-    if (this.pending[at].length && this.now - this.pending[at][0].at > 4) return this.arrive(at, null);
-    if (this.now < (at === 'door' ? this.nextDoor : this.nextPhone)) return undefined;
+    if (urgent && this.now > (at === 'door' ? this.nextDoor - 6 : at === 'room' ? this.nextRoom - 8 : 0)) return this.arrive(at, urgent);
+    if (this.pending[at].length && (at === 'room' || this.now - this.pending[at][0].at > 4)) return this.arrive(at, null);
+    if (this.now < { door: this.nextDoor, phone: this.nextPhone, room: this.nextRoom }[at]) return undefined;
     const list = this.eligible(at);
     if (!list.length) return undefined;
     let roll = this.rng.range(0, list.reduce((s, e) => s + (e.weight ?? 1), 0));
@@ -162,27 +184,33 @@ export class Game {
     let who;
     if (ev) { who = this.speaker(ev); this.done.set(ev.id, this.now); } else {
       const r = this.pending[at][0];
-      who = at === 'phone' ? this.friend() : this.person(r.who) && !this.person(r.who).quarantined ? r.who : this.deputy();
-      if (!who) { this.pending[at] = []; return; }
+      const p = this.person(r.who);
+      if (at === 'room') { // the guest who said it, or nobody at all once they are gone
+        who = p?.guest ? r.who : null;
+      } else who = at === 'phone' ? this.friend() : p && !p.quarantined && !p.guest ? r.who : this.deputy();
+      if (!who && at !== 'room') { this.pending[at] = []; return; }
     }
     // The thing scratching at the door is, when possible, somebody the player knew.
-    const turned = ev?.who === null ? this.mine.zombies.find((z) => z.f >= 6 && z.from)?.from ?? null : null;
-    this[at] = { ev, who, turned, until: this.now + (at === 'door' ? DOOR_PATIENCE : PHONE_PATIENCE) };
+    const turned = ev?.who === null ? this.mine.zombies.find((z) => z.f >= 6 && z.from)?.from ?? null : at === 'room' && !ev ? this.pending.room[0].turned ?? null : null;
+    this[at] = { ev, who, turned, until: this.now + PATIENCE[at] };
     this.setNext(at);
-    this.cues.push({ type: at === 'door' ? (ev?.sound ?? 'knock') : 'ring' });
+    this.cues.push({ type: at === 'door' ? (ev?.sound ?? 'knock') : at === 'phone' ? 'ring' : 'room', turned });
+    if (at === 'room' && turned) this.start('room'); // nobody waits politely for this one
   }
 
   setNext(at) {
-    if (at === 'door') this.nextDoor = this.now + this.rng.range(15, 24);
-    else this.nextPhone = this.now + this.rng.range(22, 34);
+    if (at === 'door') this.nextDoor = this.now + this.rng.range(12, 19);
+    else if (at === 'room') this.nextRoom = this.now + this.rng.range(20, 34);
+    else this.nextPhone = this.now + this.rng.range(18, 28);
   }
 
   carriesNews(ev) { return !ev || ev.who !== null; }
   miss(at) {
     const { ev } = this[at];
     this[at] = null;
+    if (at === 'room') { this.pending.room = []; this.setNext(at); return; } // they can always ask again later
     if (this.carriesNews(ev)) this.pending[at] = []; // the news they carried is lost
-    const t = at === 'door' ? this.mine : this.other;
+    const t = at === 'phone' ? this.other : this.mine;
     if (ev && this.carriesNews(ev)) {
       t.trust = Math.max(0, t.trust - 5);
       if (CAUTIOUS.has(ev.id) && !this.has('missed_' + ev.id)) { this.set('missed_' + ev.id); this.requeue(ev.id, 14); }
@@ -206,6 +234,7 @@ export class Game {
   }
   openDoor() { this.cancelAction(); this.start('door'); }
   answer() { this.start('phone'); }
+  talkInside() { this.cancelAction(); this.start('room'); }
 
   nextStage() {
     const k = this.talk;
@@ -240,7 +269,7 @@ export class Game {
     if (!k.pool.has(choice)) {
       const free = CAST.filter((c) => !c.child).filter((c) => {
         const p = this.person(c.key);
-        return p && !p.busy && !p.quarantined && (p.state === 'ok' || p.hidden) && !(k.ev?.bitten && c.key === k.who);
+        return p && !p.busy && !p.guest && !p.quarantined && (p.state === 'ok' || p.hidden) && !(k.ev?.bitten && c.key === k.who);
       }).map((c) => ({ c, r: this.rng.next() + (this.met.has(c.key) ? 0.25 : 0) }))
         .sort((a, b) => b.r - a.r).slice(0, 4).map((x) => x.c.key);
       k.pool.set(choice, free);
@@ -261,14 +290,17 @@ export class Game {
     }
     const tower = k.src === 'phone' ? 'other' : 'mine';
     const who = ch.pick ? actorKey : k.who;
-    const task = { ch, evId: k.ev?.id ?? ch.id, tower, who, src: k.src, by: k.who, start: this.now, end: this.now + this.duration(ch, who) };
+    if (ch.admit) this.admit(ch.admit);
+    // What a guest brings back is told inside the room, not at the door.
+    const src = this.person(k.who)?.guest && (!ch.pick || k.src === 'room' && !ch.out) ? 'room' : k.src === 'room' ? 'door' : k.src;
+    const task = { ch, evId: k.ev?.id ?? ch.id, tower, who, src, by: k.who, start: this.now, end: this.now + this.duration(ch, who) };
     const p = ch.pick ? this.person(who) : null;
     if (p) p.busy = true;
     task.busy = !!p;
     this.log.push({ at: this.now, kind: 'choice', label: ch.l, who: ch.pick ? who : null, src: k.src, task });
     if (ch.now) {
       this.resolve(task);
-      k.reports = this.pending[k.src].splice(0);
+      k.reports = this.pending[src].splice(0);
       for (const r of k.reports) { this.writeNotes(r.shots); r.facts.forEach((f) => this.fact(f)); }
       k.reply = k.reports.shift().text; k.reports = [];
     } else {
@@ -284,7 +316,7 @@ export class Game {
   hangUp() { // walking away mid-conversation counts as ignoring them
     const k = this.talk;
     if (!k) return;
-    if (k.stage !== 'reply' && k.ev && k.who) { const t = k.src === 'phone' ? this.other : this.mine; t.trust = Math.max(0, t.trust - 4); }
+    if (k.stage !== 'reply' && k.ev && k.who && k.src !== 'room') { const t = k.src === 'phone' ? this.other : this.mine; t.trust = Math.max(0, t.trust - 4); }
     this.talk = null;
   }
 
@@ -331,7 +363,7 @@ export class Game {
         tail = p.hidden ? ['{a} nói mình không sao, chỉ trầy tay một chút.', '{a} says it\'s nothing, just a scratch on the hand.'] : ['{a} đã bị cắn.', '{a} was bitten.'];
       }
     } else if (lost) tail = ['{a} không trở về.', '{a} did not come back.'];
-    for (const q of this.mine.people) if (q.safe) q.busy = true;
+    for (const q of this.mine.people) if (q.guest) q.busy = true;
     const vars = { a: byKey[who]?.name ?? '', f: f === 0 ? ['trệt', 'ground'] : String(f) };
     let text = fill(ok ? ch.ok : ch.no ?? ch.ok, vars);
     if (task.src === 'phone' && this.friend() === 'vy') {
@@ -343,7 +375,7 @@ export class Game {
     const { shots, facts } = this.capture;
     this.capture = null;
     const back = this.person(who);
-    this.pending[task.src].push({ at: this.now, text, ok, who: task.src === 'door' ? (back && !back.quarantined ? who : task.by) : null, shots, facts });
+    this.pending[task.src].push({ at: this.now, text, ok, who: task.src === 'phone' ? null : back && !back.quarantined ? who : task.by, turned: ch.turns ?? null, shots, facts });
     const entry = this.log.find((e) => e.task === task);
     if (entry) { entry.ok = ok; entry.text = text; entry.doneAt = this.now; }
   }

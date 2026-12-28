@@ -1,0 +1,126 @@
+// Realistic people and zombies for the opposite tower. Thirteen scanned-style
+// bodies (Microsoft Rocketbox, MIT) share one compact set of motion clips.
+import * as THREE from 'three';
+import { GLTFLoader } from '../vendor/three/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from '../vendor/three/libs/meshopt_decoder.module.js';
+import { clone } from '../vendor/three/utils/SkeletonUtils.js';
+
+const DIR = 'assets/people/';
+const WOMEN = ['f02', 'f05', 'f08', 'f09', 'f14'], MEN = ['m01', 'm02', 'm03', 'm07', 'm08', 'm11', 'm14'];
+const ADULTS = [...WOMEN, ...MEN];
+const LOOKS = [...ADULTS, 'c01'];
+const DUY = 'm01';
+
+/** The same person keeps the same body, alive or turned. */
+export const bodyOf = (seed, key) => (key === 'duy' ? DUY : seed % 11 === 0 ? 'c01' : ADULTS[seed % ADULTS.length]);
+
+const CLIP = {
+  idle: 'idle', look: 'idle', talk: 'talk', walk: 'walk', run: 'run', build: 'build', fight: 'push', wave: 'wave', phone: 'phone', cower: 'cower',
+};
+const Q = (x, y, z) => new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z));
+
+export class People {
+  constructor(scene) {
+    this.scene = scene; this.bodies = {}; this.all = new Map(); this.tick = 0;
+  }
+
+  async load() {
+    const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
+    const tex = new THREE.TextureLoader();
+    const paint = async (n) => { const t = await tex.loadAsync(`${DIR}${n}.webp`); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 2; return t; };
+    const [meta, bin] = await Promise.all([fetch(`${DIR}clips.json`).then((r) => r.json()), fetch(`${DIR}clips.bin`).then((r) => r.arrayBuffer())]);
+    this.meta = meta; this.data = new Int16Array(bin); this.size = meta.bones.length * 4 + 3;
+    await Promise.all(LOOKS.map(async (k) => {
+      const [hi, lo, map, dead] = await Promise.all([loader.loadAsync(`${DIR}${k}.glb`), loader.loadAsync(`${DIR}${k}-lo.glb`), paint(k), paint(`${k}-z`)]);
+      let low; lo.scene.traverse((o) => { if (o.isSkinnedMesh) low = o; });
+      this.bodies[k] = { root: hi.scene, low, map, dead };
+    }));
+  }
+
+  make(id, look, zombie, type) {
+    const src = this.bodies[look], root = clone(src.root), holder = new THREE.Group();
+    let mesh; root.traverse((o) => { if (o.isSkinnedMesh) mesh = o; });
+    const material = new THREE.MeshLambertMaterial({ map: zombie ? src.dead : src.map, alphaTest: 0.42, side: THREE.DoubleSide });
+    mesh.material = material; mesh.frustumCulled = false;
+    // The simple version is worn by the same bones, for when the tower is far away.
+    const by = new Map(); root.traverse((o) => by.set(o.name.replace('Bip02', 'Bip01'), o)); // the child's skeleton is numbered differently
+    const low = new THREE.SkinnedMesh(src.low.geometry, material);
+    low.frustumCulled = false; mesh.parent.add(low);
+    low.position.copy(src.low.position); low.quaternion.copy(src.low.quaternion); low.scale.copy(src.low.scale);
+    low.bindMode = mesh.bindMode;
+    low.bind(new THREE.Skeleton(src.low.skeleton.bones.map((b) => by.get(b.name.replace('Bip02', 'Bip01'))), src.low.skeleton.boneInverses), new THREE.Matrix4());
+    const s = 0.01 * (type === 'brute' ? 1.27 : look === 'c01' ? 0.92 : 0.96);
+    root.scale.set(s * (type === 'brute' ? 1.35 : 1), s, s * (type === 'brute' ? 1.3 : 1));
+    holder.add(root); this.scene.add(holder);
+    const c = {
+      id, look, zombie, type, holder, material, mesh, low, bones: this.meta.bones.map((n) => by.get(n)), head: by.get('Bip01_Head'), neck: by.get('Bip01_Neck'), spine: by.get('Bip01_Spine1'),
+      arms: [by.get('Bip01_L_UpperArm'), by.get('Bip01_R_UpperArm')], clip: null, from: null, mix: 1, time: Math.random() * 20, yaw: 0, hip: by.get('Bip01').position.y / 90, light: new THREE.Color(0.2, 0.2, 0.2), pose: new Float32Array(this.size), seen: 0,
+    };
+    this.all.set(id, c);
+    return c;
+  }
+
+  clipFor(c, act, moving) {
+    if (c.zombie) {
+      if (act === 'bash') return c.look.charCodeAt(1) % 2 || c.type === 'brute' ? 'bash' : 'push';
+      if (act === 'attack') return 'push';
+      if (c.type === 'runner') return moving ? 'zrun' : 'zidle';
+      return moving ? ['zwalk', 'zwalk2', 'hurt'][Math.abs(c.id) % 3] : 'zidle';
+    }
+    if (moving) return act === 'run' ? 'run' : c.sick ? 'hurt' : WOMEN.includes(c.look) ? 'walkf' : 'walk';
+    if (c.sick && act === 'idle') return 'zidle';
+    return CLIP[act] ?? 'idle';
+  }
+
+  /** Place one body for this frame. `o`: x,y,z,yaw,act,moving,zombie,type,look,sick,light */
+  show(id, o) {
+    let c = this.all.get(id);
+    if (!c) { c = this.make(id, o.look, o.zombie, o.type); c.light.copy(o.light); c.yaw = o.yaw; }
+    c.sick = o.sick; c.seen = this.tick;
+    c.holder.position.set(o.x, o.y, o.z);
+    const turn = Math.atan2(Math.sin(o.yaw - c.yaw), Math.cos(o.yaw - c.yaw));
+    c.yaw += turn * Math.min(1, o.dt * 6); c.holder.rotation.y = c.yaw;
+    const clip = this.clipFor(c, o.act, o.moving);
+    if (clip !== c.clip) { c.from = c.clip ? c.pose.slice() : null; c.mix = c.from ? 0 : 1; c.clip = clip; }
+    c.rate = c.zombie && c.type === 'brute' ? 0.7 : 1;
+    c.light.lerp(o.light, Math.min(1, o.dt * 6)); c.material.color.copy(c.light);
+    return c;
+  }
+
+  /** Advance motion. Far away, each body is posed every third frame. */
+  update(dt, near) {
+    const n = this.data, W = this.size;
+    for (const [id, c] of this.all) {
+      if (c.seen !== this.tick) { this.scene.remove(c.holder); c.material.dispose(); c.mesh.skeleton.dispose(); c.low.skeleton.dispose(); this.all.delete(id); continue; }
+      const close = near ? near(c.holder.position) : false;
+      c.mesh.visible = close; c.low.visible = !close;
+      c.time += dt * c.rate; c.wait = (c.wait ?? 0) + dt;
+      if (!close && (this.tick + c.id) % 3 && c.posed === c.clip) continue;
+      const { frames, offset } = this.meta.clips[c.clip];
+      const f = (c.time * this.meta.fps) % frames, i = Math.floor(f), k = f - i, a = offset + i * W, b = offset + ((i + 1) % frames) * W, p = c.pose;
+      if (c.mix < 1) c.mix = Math.min(1, c.mix + c.wait / 0.3);
+      const m = c.mix, ease = m * m * (3 - 2 * m);
+      for (let j = 0; j < 3; j++) { let v = (n[a + j] + (n[b + j] - n[a + j]) * k) / 50; if (m < 1) v = c.from[j] + (v - c.from[j]) * ease; p[j] = v; }
+      for (let j = 3; j < W; j += 4) {
+        const s = n[a + j] * n[b + j] + n[a + j + 1] * n[b + j + 1] + n[a + j + 2] * n[b + j + 2] + n[a + j + 3] * n[b + j + 3] < 0 ? -1 : 1;
+        let l = 0, d = 0; const v = [0, 0, 0, 0];
+        for (let q = 0; q < 4; q++) { v[q] = (n[a + j + q] * (1 - k) + n[b + j + q] * k * s) / 32767; if (m < 1) d += v[q] * c.from[j + q]; }
+        for (let q = 0; q < 4; q++) { if (m < 1) v[q] = c.from[j + q] * (1 - ease) * (d < 0 ? -1 : 1) + v[q] * ease; l += v[q] * v[q]; }
+        l = 1 / Math.sqrt(l || 1); for (let q = 0; q < 4; q++) p[j + q] = v[q] * l;
+      }
+      c.bones[0].position.set(p[0] * c.hip, p[1] * c.hip, p[2] * c.hip);
+      for (let q = 0; q < c.bones.length; q++) c.bones[q].quaternion.set(p[3 + q * 4], p[4 + q * 4], p[5 + q * 4], p[6 + q * 4]);
+      if (c.zombie) this.haunt(c);
+      c.wait = 0; c.posed = c.clip;
+    }
+    this.tick++;
+  }
+
+  /** What makes a body read as wrong: a dropped, tilted head and a forward hunch. */
+  haunt(c) {
+    const s = (c.id % 7) / 7 - 0.5, w = Math.sin(c.time * 1.3 + c.id) * 0.12;
+    if (c.type === 'screamer') { c.neck.quaternion.multiply(Q(0, 0, -0.5)); c.head.quaternion.multiply(Q(0, w, -0.45)); return; }
+    c.spine.quaternion.multiply(Q(0, 0, 0.16 + w * 0.4));
+    c.head.quaternion.multiply(Q(s * 0.4, s * 1.1 + w, 0.22));
+  }
+}

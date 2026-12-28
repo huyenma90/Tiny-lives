@@ -96,6 +96,42 @@ test('dying leaves the other tower to its own fate', () => {
   assert.equal(h.result.type, 'dark');
 });
 
+const until = (g, done, max = 400) => { for (let i = 0; i < max && !done(); i++) g.advance(0.5); };
+const letIn = (g, id, choice) => { const ev = EVENTS.find((e) => e.id === id); g.door = { ev, who: ev.who, turned: null, until: g.now + 9 }; g.openDoor(); g.choose(choice); g.nextStage(); };
+
+test('a guest talks inside the room and never knocks again', () => {
+  for (let seed = 1; seed < 9; seed++) {
+    const g = new Game(seed);
+    letIn(g, 'na_lost', 0);
+    assert.deepEqual(g.guests(), ['na']);
+    let inside = 0;
+    until(g, () => {
+      assert.notEqual(g.door?.who, 'na');
+      if (g.room) { assert.equal(g.room.who, 'na'); g.talkInside(); assert.equal(g.talk.src, 'room'); inside++; while (g.talk?.stage === 'report') g.nextStage(); if (g.talk) { g.choose(0); g.hangUp(); } }
+      return g.result || inside > 3;
+    }, 900);
+    assert.ok(inside >= 2, `seed ${seed}: ${inside} talks inside`);
+  }
+});
+
+test('a guest is safe from the corridor and is never sent on errands', () => {
+  const g = new Game(4);
+  letIn(g, 'na_lost', 0); g.admit('sau');
+  g.talk = { src: 'door', stage: 'ask', choices: [] };
+  assert.ok(!g.candidates({ pick: 'med' }).includes('sau'));
+});
+
+test('a bitten guest turns inside the room unless you act', () => {
+  const g = new Game(6), p = g.person('phong');
+  p.state = 'bitten'; p.turnAt = g.now + 20; p.hidden = true;
+  letIn(g, 'phong_fever', 1);
+  assert.deepEqual(g.guests(), ['phong']);
+  const door = g.mine.playerDoor;
+  until(g, () => { if (g.room && !g.room.turned) g.room = null; return g.talk; }, 200);
+  assert.equal(g.talk.src, 'room'); assert.equal(g.talk.turned, 'phong'); assert.equal(g.talk.who, null);
+  assert.equal(p.state, 'zombie'); assert.ok(g.mine.playerDoor < door);
+});
+
 test('whole nights finish, and playing well beats ignoring everyone', () => {
   const run = (p) => Array.from({ length: 12 }, (_, i) => play(policies[p], i * 31 + 5).result);
   const share = (rs) => rs.reduce((s, r) => s + r.pct, 0) / rs.length;
@@ -106,7 +142,9 @@ test('whole nights finish, and playing well beats ignoring everyone', () => {
 
 test('every picture the game asks for exists', () => {
   for (const c of CAST) for (const s of c.unharmed ? [''] : ['', '-bitten', '-zombie']) assert.ok(existsSync(new URL(`../assets/portraits/${c.key}${s}.jpg`, import.meta.url)), c.key + s);
-  for (const f of ['duy', 'stranger-zombie']) assert.ok(existsSync(new URL(`../assets/portraits/${f}.jpg`, import.meta.url)), f);
+  for (const c of CAST) assert.ok(existsSync(new URL(`../assets/portraits/${c.key}-dark.jpg`, import.meta.url)), `${c.key} in the dark`);
+  for (const k of ['na', 'sau', 'phong']) { assert.ok(existsSync(new URL(`../assets/portraits/${k}-room.jpg`, import.meta.url))); assert.ok(existsSync(new URL(`../assets/rooms/guest-${k}.webp`, import.meta.url))); }
+  for (const f of ['duy', 'stranger-zombie', 'stranger-dark', 'phong-room-zombie']) assert.ok(existsSync(new URL(`../assets/portraits/${f}.jpg`, import.meta.url)), f);
   const css = readFileSync(new URL('../css/style.css', import.meta.url), 'utf8');
   for (const [, u] of css.matchAll(/url\(([^)]+)\)/g)) assert.ok(existsSync(new URL(u, new URL('../css/', import.meta.url))), u);
 });

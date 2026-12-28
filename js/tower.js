@@ -242,9 +242,11 @@ export class TowerView {
     g.fillStyle = '#0d1114'; g.fillRect(-W, H - 2, W * 3, 1500);
     g.drawImage(this.back, 0, 0); // the far city stays soft, as it would in a lens
     for (const x of [0, W * 2]) { g.save(); g.translate(x, 0); g.scale(-1, 1); g.drawImage(this.back, 0, 0); g.restore(); }
+    if (!power) { g.fillStyle = 'rgba(6,9,14,.72)'; g.fillRect(-W, -2000, W * 3, 5000); } // the whole city is out
     this.drawStreet(g, tower, dt * speed, t);
     this.drawInside(g, tower, dt, t, { power, speed, friend, calling, now });
     g.drawImage(this.front.c, this.front.x, 0, this.front.w, this.front.h);
+    if (!power) { g.fillStyle = 'rgba(5,8,13,.55)'; g.fillRect(TX - 20, -100, TW + 40, H + 100); }
     this.drawLight(g, tower, t, now);
     g.restore();
     if (k > 0.5) this.drawLens(g, k);
@@ -273,8 +275,8 @@ export class TowerView {
         const L = this.lit[f][u], [a, b] = unitSpan(u), x0 = px(a), w = px(b) - x0;
         const duy = o.friend && f === 7 && u === 1;
         let want = L.on && !(dead[f][u] && !folk[f][u]) ? 1 : 0;
-        if (!o.power) want = folk[f][u] && hash(f * 3 + u) > 0.45 ? 0.32 : 0;
         if (duy) want = 1;
+        if (!o.power) want = 0; // no power, no lamps anywhere
         if (dead[f][u] && folk[f][u]) want *= hash(Math.floor(t * 9) + f * 4 + u) > 0.45 ? 1 : 0.25; // struggle knocks the lamp about
         L.a += (want - L.a) * Math.min(1, dt * 7);
         g.fillStyle = '#141c21'; g.fillRect(x0, y - FH, w, FH);
@@ -296,11 +298,6 @@ export class TowerView {
       g.fillStyle = 'rgba(12,18,20,.75)'; g.beginPath();
       for (let i = 0; i < 8; i++) { const h = (i + 1) * FH / 8, xx = f % 2 ? sx + CELL - 7 - (i + 1) * (CELL - 14) / 8 : sx + 7 + i * (CELL - 14) / 8; g.rect(xx, y - h, (CELL - 14) / 8, 5); } g.fill();
       if (tower.barrier[f] > 0) this.barricade(g, sx, y, tower.barrier[f], f);
-    }
-    // Candles once the power is gone.
-    if (!o.power) for (let f = 0; f < FLOORS; f++) for (let u = 0; u < UNITS; u++) if (this.lit[f][u].a > 0.2) {
-      const x = px(UNIT_X[u]), y = floorY(f) - 24, r = 34 + Math.sin(t * 8 + f + u * 3) * 3, gl = g.createRadialGradient(x, y, 1, x, y, r);
-      gl.addColorStop(0, 'rgba(255,190,90,.6)'); gl.addColorStop(1, 'rgba(255,150,60,0)'); g.fillStyle = gl; g.fillRect(x - r, y - r, r * 2, r * 2);
     }
     const speed = Math.max(0.0001, o.speed);
     for (const p of people) {
