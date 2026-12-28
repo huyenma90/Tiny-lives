@@ -4,12 +4,12 @@
 // Units are metres. The facade is the plane z = 0 and rooms reach back to z = -6.
 import * as THREE from 'three';
 import { FLOORS, UNITS, alive, line } from './sim.js';
-import { Motion, personGoal, zombieGoal, fear, hungerFor, paceOf, Routine, pairUp, hosted, doorZ, wx, COL, HALF, FL } from './motion.js';
+import { Motion, personGoal, zombieGoal, fear, hungerFor, paceOf, Routine, pairUp, hosted, doorZ, wx, colOf, COL, WELL, HALF, FL, DEEP, STEPS, FLIGHT } from './motion.js';
 import { intro, BOOTH, BREAK, FALL } from './intro.js';
 import { People, bodyOf } from './people3d.js';
 
-const W = 1600, H = 900, TX = 468, TW = 664, FH = 82, GROUND = 838, S = 82 / 3.2; // the 2D world the interface speaks
-const DEEP = 6, TOP = FLOORS * FL;
+const W = 1600, H = 900, FH = 82, GROUND = 838, S = 82 / 3.2; // the 2D world the interface speaks
+const TOP = FLOORS * FL;
 const EYE = new THREE.Vector3(15, 18.5, 46);
 const hash = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
 const unitOf = (x) => (x < 2 ? 0 : x < 4 ? 1 : x < 5 ? -1 : x < 7 ? 2 : 3);
@@ -110,17 +110,17 @@ export class Tower3D {
       put(0, y - 0.02, 0.06, HALF * 2 + 0.5, 0.3, 0.42, trim); // floor band
       for (let c = 0; c <= 9; c++) put(wx(c), y + FL / 2, 0, c === 0 || c === 9 ? 0.7 : 0.42, FL, 0.34);
       for (let c = 0; c < 9; c++) {
-        const x = wx(c + 0.5), balcony = c === 0 || c === 8, stair = c === 4;
-        put(x, y + 2.86, 0, COL, 0.44, 0.3);
+        const x = wx(c + 0.5), balcony = c === 0 || c === 8, stair = c === 4, pane = COL / 2 - 0.23;
+        put(x, y + 2.86, 0, stair ? WELL : COL, 0.44, 0.3);
         if (!balcony && !stair) {
           put(x, y + 0.32, 0, COL, 0.42, 0.3); put(x, y + 0.56, 0.12, COL - 0.3, 0.07, 0.34, 0xb9bdb4);
-          for (const dx of [-1.21, 0, 1.21]) frame.add('out', x + dx, y + 1.6, 0.02, dx ? 0.07 : 0.05, 2.1, 0.08, 0x3b4547);
-          frame.add('out', x, y + 2.61, 0.02, 2.46, 0.07, 0.08, 0x3b4547); frame.add('out', x, y + 2.08, 0.02, 2.46, 0.04, 0.05, 0x3b4547);
+          for (const dx of [-pane, 0, pane]) frame.add('out', x + dx, y + 1.6, 0.02, dx ? 0.07 : 0.05, 2.1, 0.08, 0x3b4547);
+          frame.add('out', x, y + 2.61, 0.02, pane * 2 + 0.04, 0.07, 0.08, 0x3b4547); frame.add('out', x, y + 2.08, 0.02, pane * 2 + 0.04, 0.04, 0.05, 0x3b4547);
           if (hash(f * 17 + c * 5) > 0.55) { // air conditioner, rust below it
             frame.add('out', x + 0.45, y + 0.2, 0.5, 0.95, 0.62, 0.42, 0xb4b8b2); frame.add('out', x + 0.3, y + 0.2, 0.72, 0.5, 0.5, 0.02, 0x59605f); frame.add('out', x + 0.45, y - 0.55, 0.19, 0.08, 0.85, 0.01, 0x6b4630);
           }
         }
-        if (stair) for (const dx of [-0.48, 0.48]) frame.add('out', x + dx, y + 1.4, 0.05, 0.05, 2.6, 0.05, 0x4a5455);
+        if (stair) for (const dx of [-WELL / 6, WELL / 6]) frame.add('out', x + dx, y + 1.4, 0.05, 0.05, 2.6, 0.05, 0x4a5455);
         if (balcony) {
           put(x, y - 0.05, 0.85, COL + 0.3, 0.2, 1.5, trim);
           frame.add('out', x, y + 1.02, 1.55, COL + 0.24, 0.06, 0.06, 0x566163);
@@ -141,10 +141,10 @@ export class Tower3D {
     put(0, TOP + 0.1, -DEEP / 2, HALF * 2 + 0.7, 0.4, DEEP + 0.7, trim); put(0, TOP + 0.7, 0.1, HALF * 2 + 0.7, 0.9, 0.22);
     for (const e of [-1, 1]) put(e * (HALF + 0.24), TOP + 0.7, -DEEP / 2, 0.22, 0.9, DEEP + 0.5);
     put(0, TOP + 1.7, -3.6, 4.6, 2.6, 3.4, 0x858c87); // stair head
-    put(0, 3.0, 1.3, COL * 1.9, 0.18, 2.4, trim);
+    put(0, 3.0, 1.3, WELL + 0.6, 0.18, 2.4, trim);
     const steel = new THREE.MeshLambertMaterial({ color: 0x2b3238 }), cyl = new THREE.CylinderGeometry(1, 1, 1, 24); this.outdoor = [steel];
-    for (const [x, r, h] of [[-8.2, 1.15, 2.3], [-5.5, 0.95, 1.9], [8.4, 1.05, 2.1]]) { const m = new THREE.Mesh(cyl, steel); m.scale.set(r, h, r); m.position.set(x, TOP + 1.3 + h / 2, -2.6); this.scene.add(m); for (const s of [-1, 1]) put(x + s * r * 0.6, TOP + 0.7, -2.6, 0.12, 1.3, 1.4, 0x3a4143); }
-    for (const [x, h] of [[4.4, 3.4], [5.1, 2.4], [-10.6, 2.8]]) { frame.add('out', x, TOP + h / 2, -1.4, 0.05, h, 0.05, 0x3a4143); for (let i = 0; i < 4; i++) frame.add('out', x, TOP + h - 0.2 - i * 0.26, -1.4, 1.05 - i * 0.16, 0.03, 0.03, 0x3a4143); }
+    for (const [x, r, h] of [[-10.4, 1.15, 2.3], [-7.5, 0.95, 1.9], [10.6, 1.05, 2.1]]) { const m = new THREE.Mesh(cyl, steel); m.scale.set(r, h, r); m.position.set(x, TOP + 1.3 + h / 2, -2.6); this.scene.add(m); for (const s of [-1, 1]) put(x + s * r * 0.6, TOP + 0.7, -2.6, 0.12, 1.3, 1.4, 0x3a4143); }
+    for (const [x, h] of [[4.4, 3.4], [5.1, 2.4], [-13.4, 2.8]]) { frame.add('out', x, TOP + h / 2, -1.4, 0.05, h, 0.05, 0x3a4143); for (let i = 0; i < 4; i++) frame.add('out', x, TOP + h - 0.2 - i * 0.26, -1.4, 1.05 - i * 0.16, 0.03, 0.03, 0x3a4143); }
     // Low houses around the tower fill the ground between it and the skyline.
     for (let i = 0; i < 46; i++) {
       const left = i % 2 ? 1 : -1, w = 5 + hash(i) * 7, h = 3 + hash(i + 3) * 8, z = -7 - hash(i + 5) * 24, x = left * (HALF + 5 + hash(i + 8) * 46), d = 5 + hash(i + 11) * 5;
@@ -171,7 +171,7 @@ export class Tower3D {
         }
         this.furnish(b, id, x0, x1, y, s, u);
         const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0 }));
-        lamp.position.set(cx, y + 2.5, -2.7); lamp.scale.set(5.2, 4.2, 1); this.scene.add(lamp); this.lamps.push({ f, u, s: lamp });
+        lamp.position.set(cx, y + 2.5, -3.3); lamp.scale.set(5.2, 4.2, 1); this.scene.add(lamp); this.lamps.push({ f, u, s: lamp });
         const stainMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: stain, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }));
         stainMesh.position.set(cx + (hash(s + 3) - 0.5) * 2.2, y + 1.3, -DEEP + 0.07); stainMesh.visible = false; this.scene.add(stainMesh); this.blood.push({ f, u, m: stainMesh });
         const side = u < 2 ? a + 2 : a, hinge = new THREE.Group(), leaf = new THREE.Mesh(panel, new THREE.MeshLambertMaterial({ color: 0x6e5b4b })); // the door towards the stairs
@@ -179,18 +179,18 @@ export class Tower3D {
       }
       // Dog-leg stairs: up and back on the left, forward again on the right.
       const id = `${f}4`, st = 0x8d938e;
-      w.add(id, 0, y + 1.45, -DEEP, COL, 2.95, 0.1, 0xa8b0a6); w.add(id, 0, y - 0.04, -1, COL, 0.1, 2, st);
-      w.add(id, 0, y + 1.52, -5.4, COL - 0.1, 0.12, 1.12, st);
-      for (let i = 0; i < 9; i++) { const z = -2.16 - i * 0.32; w.add(id, -0.68, y + (i + 0.5) * 0.17, z, 1.25, 0.17, 0.36, st); w.add(id, 0.68, y + 3.1 - (i + 0.5) * 0.17, z, 1.25, 0.17, 0.36, st); }
-      b.add(id, -0.02, y + 1.25, -3.4, 0.05, 0.05, 2.8, 0x4a5455); b.add(id, 0, y + 2.75, -5.9, 0.5, 0.1, 0.05, 0xffffff, 0, 0, 1);
+      w.add(id, 0, y + 1.45, -DEEP, WELL, 2.95, 0.1, 0xa8b0a6); w.add(id, 0, y - 0.04, STEPS / 2, WELL, 0.1, -STEPS, st);
+      w.add(id, 0, y + 1.52, (STEPS - 2.84 - DEEP) / 2, WELL - 0.1, 0.12, DEEP + STEPS - 2.84, st);
+      for (let i = 0; i < 9; i++) { const z = STEPS - 0.16 - i * 0.32; w.add(id, -FLIGHT, y + (i + 0.5) * 0.17, z, WELL / 2 - 0.1, 0.17, 0.36, st); w.add(id, FLIGHT, y + 3.1 - (i + 0.5) * 0.17, z, WELL / 2 - 0.1, 0.17, 0.36, st); }
+      b.add(id, -0.02, y + 1.25, STEPS - 1.4, 0.05, 0.05, 2.8, 0x4a5455); b.add(id, 0, y + 2.75, 0.1 - DEEP, 0.5, 0.1, 0.05, 0xffffff, 0, 0, 1);
     }
     w.build(this.scene); fl.build(this.scene); b.build(this.scene);
     // Barricade: barrier f chokes the lower flight that leads up to floor f. Pieces appear as it grows.
     this.heaps = Array.from({ length: FLOORS }, (_, f) => {
       const g = new THREE.Group(), mats = HEAP.map((c) => new THREE.MeshLambertMaterial({ color: c, map: wood })), box = new THREE.BoxGeometry(1, 1, 1);
-      for (let i = 0; i < 14; i++) {
-        const row = Math.floor(i / 3), m = new THREE.Mesh(box, mats[(i + f) % 5]), h = hash(i * 3 + f);
-        m.scale.set(0.5 + hash(i + f * 5) * 0.4, 0.34 + h * 0.3, 0.45 + hash(i * 5) * 0.4); m.position.set(-1.0 + (i % 3) * 0.36 + (row % 2) * 0.1, 0.3 + row * 0.42, -2.1 - (i % 3 === 1 ? 0.3 : 0) - hash(i * 9 + f) * 0.3);
+      for (let i = 0; i < 26; i++) {
+        const row = Math.floor(i / 4), m = new THREE.Mesh(box, mats[(i + f) % 5]), h = hash(i * 3 + f);
+        m.scale.set(0.5 + hash(i + f * 5) * 0.4, 0.34 + h * 0.3, 0.45 + hash(i * 5) * 0.4); m.position.set(-2.25 + (i % 4) * 0.58 + (row % 2) * 0.12, 0.3 + row * 0.42, STEPS - 0.1 - (i % 3 === 1 ? 0.3 : 0) - hash(i * 9 + f) * 0.3);
         m.rotation.set((hash(i) - 0.5) * 0.3, (hash(i * 7 + f) - 0.5) * 0.8, (hash(i * 11 + f) - 0.5) * 0.45); g.add(m);
         if (i % 4 === 1) for (const [lx, lz] of [[-0.42, -0.4], [0.42, -0.4], [-0.42, 0.4], [0.42, 0.4]]) { const l = new THREE.Mesh(box, mats[0]); l.scale.set(0.08, 1.5, 0.1); l.position.set(lx, 0.9, lz); m.add(l); } // an upturned table
       }
@@ -199,7 +199,7 @@ export class Tower3D {
   }
 
   furnish(b, id, x0, x1, y, s, u) {
-    const add = (x, h, z, w, t, d, c, ry = 0, glow = 0) => b.add(id, x, y + h, z, w, t, d, new THREE.Color(c).offsetHSL(0, -0.1, 0), ry, 0, glow), wide = x1 - x0;
+    const back = 6 - DEEP, add = (x, h, z, w, t, d, c, ry = 0, glow = 0) => b.add(id, x, y + h, z < -4 ? z + back : z, w, t, d, new THREE.Color(c).offsetHSL(0, -0.1, 0), ry, 0, glow), wide = x1 - x0;
     const cloth = [0x6f7f8c, 0x94614f, 0x6f8060, 0x8b7a5a, 0x7b6480][Math.floor(hash(s + 1) * 5)], woodC = [0x7d573a, 0x5d4331, 0x97734e][Math.floor(hash(s + 2) * 3)], flip = hash(s + 4) > 0.5;
     const X = (v) => (flip ? x1 - v : x0 + v);
     // Bed or sofa, along the back wall.
@@ -222,10 +222,10 @@ export class Tower3D {
       add(tx - 0.2, 0.8, tz, 0.22, 0.07, 0.22, 0xe5e0d2); add(tx + 0.25, 0.86, tz + 0.1, 0.09, 0.2, 0.09, 0x6fa0a0);
     } else { const tx = X(3.1); add(tx, 0.24, -5.65, 1.4, 0.42, 0.45, woodC); add(tx, 0.86, -5.7, 1.05, 0.64, 0.07, 0x101416); add(tx, 0.86, -5.65, 0.98, 0.56, 0.02, 0x86b6c8, 0, hash(s + 9) > 0.4 ? 1 : 0); }
     for (let k = 0; k < 2; k++) { const px = X(1.2 + k * 1.5), pw = 0.45 + hash(s + k) * 0.35; add(px, 1.85, -5.93, pw + 0.08, 0.5, 0.04, 0x3a2b20); add(px, 1.85, -5.9, pw, 0.42, 0.02, [0xb7a27c, 0x7d95a0, 0xa57262][(s + k) % 3]); }
-    add((x0 + x1) / 2, 2.72, -2.7, 0.03, 0.45, 0.03, 0x222222); add((x0 + x1) / 2, 2.46, -2.7, 0.34, 0.16, 0.34, 0xffe2b0, 0, 1);
-    add((x0 + x1) / 2, 0.02, -3.2, 2.3, 0.02, 1.5, new THREE.Color(cloth).multiplyScalar(0.8)); // rug
+    add((x0 + x1) / 2, 2.72, -3.3, 0.03, 0.45, 0.03, 0x222222); add((x0 + x1) / 2, 2.46, -3.3, 0.34, 0.16, 0.34, 0xffe2b0, 0, 1);
+    add((x0 + x1) / 2, 0.02, -3.9, 3, 0.02, 1.9, new THREE.Color(cloth).multiplyScalar(0.8)); // rug
     const windows = u === 0 ? [1] : u === 3 ? [0] : [0, 1];
-    for (const c of windows) if (hash(s + c * 3 + 7) > 0.35) for (const e of hash(s + c) > 0.5 ? [-1, 1] : [-1]) for (let k = 0; k < 5; k++) add(x0 + COL * (c + 0.5) + e * (1.08 - k * 0.1), 1.45, -0.3 - (k % 2) * 0.05, 0.11, 2.35, 0.04, new THREE.Color(cloth).offsetHSL(0.05, -0.1, 0.14 - (k % 2) * 0.1));
+    for (const c of windows) if (hash(s + c * 3 + 7) > 0.35) for (const e of hash(s + c) > 0.5 ? [-1, 1] : [-1]) for (let k = 0; k < 5; k++) add(x0 + COL * (c + 0.5) + e * (COL / 2 - 0.36 - k * 0.1), 1.45, -0.3 - (k % 2) * 0.05, 0.11, 2.35, 0.04, new THREE.Color(cloth).offsetHSL(0.05, -0.1, 0.14 - (k % 2) * 0.1));
   }
 
   ground(concrete) {
@@ -292,11 +292,11 @@ export class Tower3D {
     this.renderer.setPixelRatio(d); this.renderer.setSize(this.vw, this.vh, false);
     this.lensEl.width = Math.round(this.vw * d); this.lensEl.height = Math.round(this.vh * d); this.lensDrawn = false;
   }
-  baseScale() { return Math.min(this.vw / (TW + 90), this.vh / H); }
+  baseScale() { return Math.min(this.vw / (HALF * 2 * S + 90), this.vh / H); }
   lens() { const r = Math.min(this.vh * 0.4, this.vw * 0.36); return { r, off: Math.min(0.62, (this.vw / 2 - r) / r) }; }
   scale() { const a = this.baseScale(), b = this.lens().r / 84; return a + (b - a) * this.zoom; }
-  target() { return { f: Math.floor((GROUND - this.look.y) / FH), x: (this.look.x - TX) / (TW / 9) }; }
-  move(dx, dy) { this.look.x = clamp(this.look.x + dx, TX - 120, TX + TW + 120); this.look.y = clamp(this.look.y + dy, 90, GROUND + 10); }
+  target() { return { f: Math.floor((GROUND - this.look.y) / FH), x: colOf((this.look.x - W / 2) / S) }; }
+  move(dx, dy) { this.look.x = clamp(this.look.x + dx, W / 2 - HALF * S - 120, W / 2 + HALF * S + 120); this.look.y = clamp(this.look.y + dy, 90, GROUND + 10); }
 
   aim() {
     const k = this.zoom, s = this.scale(), rest = 455;
@@ -346,7 +346,7 @@ export class Tower3D {
     }
     for (const l of this.lamps) { const r = this.rooms[l.f][l.u]; l.s.visible = r.a > 0.03; l.s.material.opacity = r.a * 0.3; l.s.material.color.copy(r.warm ? WARM : COOL); }
     for (const b of this.blood) { b.m.visible = tower.doors[b.f][b.u] <= 0 || (dead[b.f][b.u] > 0 && !folk[b.f][b.u]); if (b.m.visible) b.m.material.color.copy(this.rooms[b.f][b.u].color).multiplyScalar(1.3); }
-    for (let f = 0; f < FLOORS; f++) { const g = this.heaps[f], n = Math.ceil(tower.barrier[f] / 9); g.visible = n > 0 && f > 0; const hit = tower.zombies.some((z) => z.act === 'bash' && z.gate === f) ? Math.max(0, Math.sin(this.people.tick * 0.12 + f)) ** 6 : 0; g.position.x = hit * 0.035; g.rotation.z = -hit * 0.012; g.children.forEach((m, i) => { m.visible = i < n; }); if (n) g.userData.mats.forEach((m, i) => m.color.set(HEAP[i]).multiply(this.rooms[Math.max(0, f - 1)][4].color).multiplyScalar(1.7)); }
+    for (let f = 0; f < FLOORS; f++) { const g = this.heaps[f], n = Math.ceil(tower.barrier[f] / 9); g.visible = n > 0 && f > 0; const hit = tower.zombies.some((z) => z.act === 'bash' && z.gate === f) ? Math.max(0, Math.sin(this.people.tick * 0.12 + f)) ** 6 : 0; g.position.x = hit * 0.035; g.rotation.z = -hit * 0.012; g.children.forEach((m, i) => { m.visible = i < n * 2; }); if (n) g.userData.mats.forEach((m, i) => m.color.set(HEAP[i]).multiply(this.rooms[Math.max(0, f - 1)][4].color).multiplyScalar(1.7)); }
 
     const passing = [], light = new THREE.Color(), ranks = new Map(), ctx = { ranks, at: (id) => this.motion.get(id), wall: (f) => tower.barrier[f] > 0 }, bitten = new Map();
     for (const z of tower.zombies) if (z.act === 'attack') bitten.set(z.prey, z.id);
@@ -376,7 +376,7 @@ export class Tower3D {
     this.motion.crowd(go);
     this.friend = null; let duy = null, badges = 0;
     for (const p of people) {
-      let act = acts.get(p.id); if (act === 'idle' && p.aware && threat.has(p.f)) act = 'cower';
+      let act = acts.get(p.id); if (['idle', 'look', 'talk'].includes(act) && threat.has(p.f)) act = 'cower';
       const goal = goals.get(p.id), foe = bitten.has(p.id) && this.motion.get(bitten.get(p.id)); if (foe) goal.look ??= foe;
       if (act === 'fight' && !goal.look) act = 'cower';
       const isDuy = p.key === 'duy', m = this.motion.get(p.id);

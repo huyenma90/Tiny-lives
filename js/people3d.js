@@ -88,7 +88,7 @@ export class People {
   show(id, o) {
     let c = this.all.get(id);
     if (!c) { c = this.make(id, o.look, o.zombie, o.type); c.light.copy(o.light); c.yaw = o.yaw; }
-    c.grab = o.act === 'attack' ? 1 : o.act === 'fight' && !o.moving ? 0.8 : 0; c.raid = o.zombie && !o.moving && ['bash', 'reach'].includes(o.act) ? o.act : null; c.sick = o.sick; c.v = o.v ?? 0; c.seen = this.tick;
+    c.grab = o.act === 'attack' ? 1 : o.act === 'fight' && !o.moving ? 0.8 : 0; c.raid = o.zombie && !o.moving && ['bash', 'reach'].includes(o.act) ? o.act : null; c.alarm = !o.zombie && o.moving && ['fight', 'cower'].includes(o.act) ? 1 : 0; c.sick = o.sick; c.v = o.v ?? 0; c.seen = this.tick;
     c.holder.position.set(o.x, o.y, o.z);
     const turn = Math.atan2(Math.sin(o.yaw - c.yaw), Math.cos(o.yaw - c.yaw));
     c.yaw += turn * Math.min(1, o.dt * 6); c.holder.rotation.set(-(o.fall ?? 0) * 1.5, c.yaw, 0, 'YXZ');
@@ -125,7 +125,7 @@ export class People {
       c.bones[0].position.set(p[0] * c.hip, p[1] * c.hip, p[2] * c.hip);
       for (let q = 0; q < c.bones.length; q++) c.bones[q].quaternion.set(p[3 + q * 4], p[4 + q * 4], p[5 + q * 4], p[6 + q * 4]);
       if (c.zombie) this.haunt(c);
-      c.reach += (c.grab - c.reach) * Math.min(1, c.wait * 6); if (c.reach > 0.02) this.grapple(c); if (c.fury > 0.02) this.assault(c);
+      c.reach += (c.grab - c.reach) * Math.min(1, c.wait * 6); if (c.reach > 0.02) this.grapple(c); if (c.fury > 0.02) this.assault(c); c.flight = (c.flight ?? 0) + ((c.alarm ?? 0) - (c.flight ?? 0)) * Math.min(1, c.wait * 6); if (c.flight > 0.02) this.dash(c);
       c.wait = 0; c.posed = c.clip;
     }
     this.tick++;
@@ -143,12 +143,23 @@ export class People {
 
   /** The whole body thrown at a barricade or a door. `blow` is 1 at the moment it lands. */
   lunge(c, dt) {
-    c.fury = Math.max(0, Math.min(1, (c.fury ?? 0) + (c.raid ? dt : -dt) * 4)); c.rage = (c.rage ?? c.id * 0.37) + dt * (c.type === 'brute' ? 0.75 : 1.05 + (c.id % 5) * 0.09);
+    c.fury = Math.max(0, Math.min(1, (c.fury ?? 0) + (c.raid ? dt : -dt) * 4)); c.rage = (c.rage ?? Math.abs(c.id) * 0.37) + dt * (c.type === 'brute' ? 0.75 : 1.05 + (Math.abs(c.id) % 5) * 0.09);
     const k = c.rage % 1, wind = k < 0.55 ? k / 0.55 : 1; // slow to wind up, sudden to strike
     c.blow = k < 0.55 ? 0 : k < 0.68 ? (k - 0.55) / 0.13 : 1 - (k - 0.68) / 0.32; c.wind = k < 0.55 ? wind * wind * (3 - 2 * wind) : Math.max(0, 1 - (k - 0.55) / 0.1);
     const near = c.raid === 'reach' ? 0.3 : 1, go = (c.blow * 0.2 - c.wind * 0.12) * near * c.fury;
     c.holder.position.x += Math.sin(c.yaw) * go; c.holder.position.z += Math.cos(c.yaw) * go;
     c.holder.rotation.set((0.1 + c.blow * 0.2 - c.wind * 0.1) * c.fury, c.yaw, 0, 'YXZ');
+  }
+
+  /** Running for their life: bent low, one arm over the head, the other shoving whoever is in the way. */
+  dash(c) {
+    const keep = c.reach, beat = Math.sin(c.time * 6 + c.id), up = Math.abs(c.id) % 2; c.reach = c.flight;
+    c.spine.quaternion.multiply(Q(0, 0, 0.3 * c.flight)); c.head.quaternion.multiply(Q(0, beat * 0.5 * c.flight, 0.12 * c.flight));
+    for (const i of [0, 1]) {
+      const side = i ? -1 : 1;
+      if (i === up) { this.point(c, c.arms[i], side * 0.35, 0.45, 0.7); this.point(c, c.fore[i], -side * 0.7, 0.75, -0.1); } else { this.point(c, c.arms[i], side * 0.35, -0.15 + beat * 0.2, 0.8); this.point(c, c.fore[i], side * 0.1, 0.35 + beat * 0.3, 0.9); }
+    }
+    c.reach = keep;
   }
 
   /** What the arms do meanwhile: hammer with both fists, tear with alternate hands, or shove. */

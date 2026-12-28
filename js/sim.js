@@ -157,7 +157,7 @@ export function stepTower(t, rng, now, dt = STEP) {
 function stepPeople(t, rng, now, dt) {
   const top = hordeTop(t);
   const def = line(t);
-  const occupied = new Set(t.zombies.map((z) => z.f));
+  const occupied = new Set(t.zombies.map((z) => z.f)), landing = new Set(t.zombies.filter((z) => Math.abs(z.x - STAIR_X) < 1.2).map((z) => z.f)); // stairs with a zombie at the top
   for (const p of t.people) {
     if (!alive(p) || p.guest) continue;
     if (p.state === 'bitten' && now >= p.turnAt) {
@@ -177,6 +177,7 @@ function stepPeople(t, rng, now, dt) {
       p.x += Math.max(-0.25, Math.min(0.25, p.goalX - p.x));
     }
     // Word spreads through a building that trusts itself, and through screams.
+    if (!p.aware && occupied.has(p.f) && rng.chance(0.4)) p.aware = true; // screams on the landing
     if (!p.aware && rng.rate(0.002 + t.trust * 0.00022 + (p.f <= top + 1 ? 0.03 : 0), dt)) p.aware = true;
 
     const danger = occupied.has(p.f);
@@ -184,12 +185,13 @@ function stepPeople(t, rng, now, dt) {
     if (p.work && p.act !== 'fight') { p.act = 'idle'; p.moveT = 0; p.toX = undefined; }
     const below = p.f < t.safeFloor || p.f <= top + 1;
     const trapped = danger && Math.abs(p.x - STAIR_X) > 0.5 && t.zombies.some((z) => z.f === p.f && (z.x - p.x) * (z.x - STAIR_X) < 0.6); // one stands between them and the stairs
-    if (trapped && p.aware && !p.quarantined && p.act !== 'fight') {
+    const blocked = !danger && landing.has(p.f + 1); // nobody climbs into a pack they can hear up there
+    if ((trapped || (blocked && below)) && p.aware && !p.quarantined && p.act !== 'fight') {
       // Nobody runs into its arms: they keep to the back of the room they are in.
       const r = p.x < 2 ? 0 : p.x < 4 ? 1 : p.x < 7 ? 2 : 3, back = UNIT_X[r] + (r < 2 ? -0.6 : 0.6) * ((p.look % 100) / 50 - 0.7);
       setAct(p, 'cower', now, 1); p.toX = back; p.x += Math.max(-0.25, Math.min(0.25, back - p.x));
     } else if (p.aware && !p.quarantined && below && p.f < FLOORS - 1 && p.f < Math.max(def, t.safeFloor)) {
-      p.moveT += dt * (0.4 + p.spd) * (danger ? 1.15 : 1);
+      p.moveT += dt * (0.4 + p.spd) * (p.grabbed > now ? 0.5 : danger ? 1.15 : 1); // hands on them slow them down
       setAct(p, danger ? 'run' : 'walk', now, 1);
       p.x += Math.sign(STAIR_X - p.x) * Math.min(0.5, Math.abs(STAIR_X - p.x)); p.toX = STAIR_X;
       if (p.moveT > 7) {
@@ -221,7 +223,7 @@ function stepZombies(t, rng, now, dt) {
   const player = t.id === 'mine';
   const byFloor = Array.from({ length: FLOORS }, () => []);
   for (const p of t.people) if (alive(p) && !p.busy && !p.quarantined) byFloor[p.f].push(p);
-  const atBarrier = Array(FLOORS).fill(0);
+  const atBarrier = Array(FLOORS).fill(0), hunted = new Map(); // how many are already after each person
 
   for (const z of t.zombies) {
     const k = ZOMBIE_TYPES[z.type];
@@ -237,9 +239,10 @@ function stepZombies(t, rng, now, dt) {
       // Go for whoever is easiest to reach: a shut door counts as a long way round.
       let best = null, bd = 99, score = 99, door = -1;
       for (const p of prey) {
-        const d = Math.abs(p.x - z.x), shut = shutBetween(t, z.f, z.x, p.x), s = d + shut.length * 3;
+        const d = Math.abs(p.x - z.x), shut = shutBetween(t, z.f, z.x, p.x), s = d + shut.length * 3 + Math.min(3, hunted.get(p.id) ?? 0) * 0.45; // a pack spreads out over everyone in reach
         if (s < score) { score = s; bd = d; best = p; door = shut[0] ?? -1; }
       }
+      hunted.set(best.id, (hunted.get(best.id) ?? 0) + 1);
       if (door >= 0) { // walk up to the door in the way, then break it down
         const at = DOOR_X[door] + (z.x > DOOR_X[door] ? 0.25 : -0.25);
         if (Math.abs(at - z.x) > 0.3) { z.toX = at; z.x += Math.sign(at - z.x) * Math.min(k.speed * dt, Math.abs(at - z.x)); continue; }
@@ -247,7 +250,7 @@ function stepZombies(t, rng, now, dt) {
         continue;
       }
       if (bd > 0.5) { z.toX = best.x; z.x += Math.sign(best.x - z.x) * Math.min(k.speed * dt, bd); continue; }
-      z.act = 'attack'; z.prey = best.id;
+      z.act = 'attack'; z.prey = best.id; best.grabbed = now + 1;
       setAct(best, 'fight', now, 1);
       const friends = prey.filter((p) => p.u === best.u && p.state === 'ok').length;
       const power = best.str * best.nerve * (1 + 0.25 * (friends - 1)) * (t.guns > 0 ? 2.6 : 1);
