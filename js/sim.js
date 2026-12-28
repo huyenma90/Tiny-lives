@@ -16,10 +16,17 @@ export const ZOMBIE_TYPES = {
   screamer: { speed: 0.6, climb: 5, dmg: 0.2, hp: 1.5, bite: 0.045 },
 };
 
-const DOOR_HP = 9;
+export const DOOR_X = [2, 4, 5, 7]; // each flat's door, in the partition towards the stairs
+const DOOR_HP = 5;
 const CREW = 0.01; // kills per minute, per defender, per zombie at the wall
 const HUNGER = [0.65, 1.25];
 let nextId = 1;
+
+/** Shut doors between two places on a floor, nearest to `from` first. */
+export function shutBetween(t, f, from, to) {
+  const order = from < to ? [0, 1, 2, 3] : [3, 2, 1, 0];
+  return order.filter((u) => t.doors[f][u] > 0 && (from - DOOR_X[u]) * (to - DOOR_X[u]) < 0);
+}
 
 export function makePerson(rng, f, u, extra = {}) {
   return {
@@ -171,7 +178,12 @@ function stepPeople(t, rng, now, dt) {
 
     const danger = occupied.has(p.f);
     const below = p.f < t.safeFloor || p.f <= top + 1;
-    if (p.aware && !p.quarantined && below && p.f < FLOORS - 1 && p.f < Math.max(def, t.safeFloor)) {
+    const trapped = danger && Math.abs(p.x - STAIR_X) > 0.5 && t.zombies.some((z) => z.f === p.f && (z.x - p.x) * (z.x - STAIR_X) < 0.6); // one stands between them and the stairs
+    if (trapped && p.aware && !p.quarantined && p.act !== 'fight') {
+      // Nobody runs into its arms: they keep to the back of the room they are in.
+      const r = p.x < 2 ? 0 : p.x < 4 ? 1 : p.x < 7 ? 2 : 3, back = UNIT_X[r] + (r < 2 ? -0.6 : 0.6) * ((p.look % 100) / 50 - 0.7);
+      setAct(p, 'cower', now, 1); p.toX = back; p.x += Math.max(-0.25, Math.min(0.25, back - p.x));
+    } else if (p.aware && !p.quarantined && below && p.f < FLOORS - 1 && p.f < Math.max(def, t.safeFloor)) {
       p.moveT += dt * (0.4 + p.spd) * (danger ? 1.15 : 1);
       setAct(p, danger ? 'run' : 'walk', now, 1);
       p.x += Math.sign(STAIR_X - p.x) * Math.min(0.5, Math.abs(STAIR_X - p.x)); p.toX = STAIR_X;
@@ -207,15 +219,19 @@ function stepZombies(t, rng, now, dt) {
     z.act = 'shamble'; z.gate = z.door = z.prey = z.toX = undefined; // what it is busy with, for the drawing
     const prey = byFloor[z.f];
     if (prey.length) {
-      let best = null, bd = 99;
-      for (const p of prey) { const d = Math.abs(p.x - z.x); if (d < bd) { bd = d; best = p; } }
-      if (bd > 0.9) { z.toX = best.x; z.x += Math.sign(best.x - z.x) * Math.min(k.speed * dt, bd); continue; }
-      const inStairs = best.act === 'run' || Math.abs(best.x - STAIR_X) < 0.8;
-      if (!inStairs && t.doors[z.f][best.u] > 0) {
-        t.doors[z.f][best.u] -= k.dmg * dt;
-        z.act = 'bash'; z.door = best.u;
+      // Go for whoever is easiest to reach: a shut door counts as a long way round.
+      let best = null, bd = 99, score = 99, door = -1;
+      for (const p of prey) {
+        const d = Math.abs(p.x - z.x), shut = shutBetween(t, z.f, z.x, p.x), s = d + shut.length * 3;
+        if (s < score) { score = s; bd = d; best = p; door = shut[0] ?? -1; }
+      }
+      if (door >= 0) { // walk up to the door in the way, then break it down
+        const at = DOOR_X[door] + (z.x > DOOR_X[door] ? 0.25 : -0.25);
+        if (Math.abs(at - z.x) > 0.3) { z.toX = at; z.x += Math.sign(at - z.x) * Math.min(k.speed * dt, Math.abs(at - z.x)); continue; }
+        t.doors[z.f][door] -= k.dmg * dt; z.act = 'bash'; z.door = door;
         continue;
       }
+      if (bd > 0.5) { z.toX = best.x; z.x += Math.sign(best.x - z.x) * Math.min(k.speed * dt, bd); continue; }
       z.act = 'attack'; z.prey = best.id;
       setAct(best, 'fight', now, 1);
       const friends = prey.filter((p) => p.u === best.u && p.state === 'ok').length;

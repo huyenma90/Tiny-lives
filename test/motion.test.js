@@ -51,16 +51,16 @@ test('nobody charges at the window', () => {
 });
 
 test('bodies are solid: almost nobody overlaps, and never for long', () => {
-  let pairs = 0, frames = 0, deep = 0, longest = 0; const since = new Map();
+  let pairs = 0, frames = 0, deep = 0, longest = 0, worst = ''; const since = new Map();
   for (const seed of [6, 7]) { since.clear(); watch(seed, 200, () => {}, (all) => {
     frames += all.length;
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) {
       const a = all[i], b = all[j], key = `${a.id},${b.id}`; if (Math.abs(a.y - b.y) > 1.2) continue;
       const d = Math.hypot(a.X - b.X, a.Z - b.Z); if (d < 0.5) pairs++;
-      if (d < 0.35) { deep++; const n = (since.get(key) ?? 0) + 1; since.set(key, n); longest = Math.max(longest, n / FPS); } else since.delete(key);
+      if (d < 0.35) { deep++; const n = (since.get(key) ?? 0) + 1; since.set(key, n); if (n / FPS > longest) { longest = n / FPS; worst = [a, b].map((p) => `${p.f.toFixed(2)}/${p.col.toFixed(2)}${p.moving ? ' moving' : ''}`).join(' and '); } } else since.delete(key);
     }
   }); }
-  console.log(`overlap: ${(pairs / frames * 100).toFixed(2)}% touching, ${(deep / frames * 100).toFixed(2)}% deep, longest ${longest.toFixed(1)} s`);
+  console.log(`overlap: ${(pairs / frames * 100).toFixed(2)}% touching, ${(deep / frames * 100).toFixed(2)}% deep, longest ${longest.toFixed(1)} s at ${worst}`);
   assert.ok(deep / frames < 0.004 && longest < 4);
 });
 
@@ -102,4 +102,15 @@ test('every clip in use faces the way its body faces', () => {
   };
   const rest = turn(clips.idle.offset / size);
   for (const k of used) for (let i = 0; i < clips[k].frames; i++) { const h = heading(turn(clips[k].offset / size + i), rest); assert.ok(h < 40, `${k} turns ${h.toFixed(0)} degrees away`); }
+});
+
+test('zombies on the landing go for the people next door', () => {
+  const rng = makeRng(3), t = S.makeTower(rng, 'other', [], 0, 0); t.inflow = 0;
+  const p = S.makePerson(rng, 2, 1); p.x = 3; t.people.push(p); for (let i = 0; i < 3; i++) t.zombies.push(S.makeZombie(rng, 2, 4.5));
+  const seen = new Set(); let inside = 0;
+  for (let now = S.START; now < S.START + 40 && S.alive(p) && p.state === 'ok'; now += S.STEP) {
+    p.x = 3; S.stepTower(t, rng, now);
+    for (const z of t.zombies) { seen.add(z.act); if (z.x < 4 && t.doors[2][1] > 0) assert.fail('walked through a shut door'); if (z.act === 'bash') assert.ok(z.x > 4, 'bashes the door from inside'); if (z.x < 4) inside++; }
+  }
+  assert.ok(seen.has('bash') && seen.has('attack') && inside > 0, [...seen].join());
 });
