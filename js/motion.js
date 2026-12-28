@@ -274,9 +274,38 @@ export function clipOf({ id, zombie, type, woman, sick, v, clip }, act, moving) 
     if (zombie) return type === 'runner' && fast ? 'zrun' : ['zwalk', 'zwalk2', 'hurt'][Math.abs(id) % 3];
     return fast ? 'run' : sick ? 'hurt' : woman ? 'walkf' : 'walk';
   }
+  if (zombie && act === 'feed') return 'cower'; // crouched over somebody
   if (zombie) return act === 'bash' || act === 'attack' ? 'bash' : 'zidle';
   const still = STILL[act] ?? 'idle';
   return sick && still === 'idle' ? 'zidle' : still;
+}
+
+const FACING = ['check', 'inspect', 'recruit', 'meet', 'care', 'gather'];
+/** Two places in a room, a step apart, where neither the pillars nor the curtains hide anyone. `n` counts the pairs already there. */
+function pairSpots(r, n) {
+  const a = EDGE[r], w = EDGE[r + 1] - a, [l, k] = r < 2 ? [0.6, 0.82] : [0.36, 0.58];
+  return [a + w * l, a + w * k, [-1.3, -2.5, -3.5][n % 3]];
+}
+const together = (a, b) => !a.going && !b.going && Math.hypot(a.X - b.X, a.Z - b.Z) < 1.7;
+/** Stand `m` and the person they talk to side by side in view. The other one goes along with it through `hosted`. */
+function face(m, v, goal, r, n) {
+  const [a, b, lane] = pairSpots(r, n), first = m.col < v.col;
+  goal.col = goal.simX = first ? a : b; goal.lane = lane; goal.look = v; v.host = { col: first ? b : a, lane, by: m, r };
+  const near = (q, col) => Math.abs(q.col - col) * COL + Math.abs(q.lane - lane) < 0.46; // close enough not to set off again
+  return near(m, goal.col) && near(v, v.host.col);
+}
+/** Somebody on an errand meets the person they came for. Returns what they are seen doing. */
+export function pairUp(m, p, goal, act, ctx) {
+  m.host = null; if (!FACING.includes(act)) return act;
+  const v = ctx.at(p.work.who), r = roomOf(m); let ready = true; if (!v) return 'idle';
+  if (r !== 2 && !v.busy && roomOf(v) === r && Math.abs(v.f - m.f) < 0.05) { const key = `t${Math.round(m.f)}${r}`, n = ctx.ranks.get(key) ?? 0; ctx.ranks.set(key, n + 1); ready = face(m, v, goal, r, n); }
+  return ready && together(m, v) ? act : 'idle';
+}
+/** The one who is spoken to comes and stands where the talk is. */
+export function hosted(m, goal, act) {
+  const h = m.host; m.host = null;
+  if (!h || !CALM.includes(act) || roomOf(m) !== h.r || Math.abs(goal.f - m.f) > 0.05) return act;
+  goal.col = goal.simX = h.col; goal.lane = h.lane; goal.look = h.by; goal.pace = 1.15; return together(m, h.by) ? 'talk' : 'idle';
 }
 
 const CALM = ['idle', 'look', 'talk', 'walk'];
@@ -306,16 +335,17 @@ export class Routine {
   apply(dt, m, p, goal, act, mates, s) {
     const r = roomOf({ col: p.x }), stays = p.toX === undefined || p.act !== 'walk' || (p.toX !== STAIR_X && roomOf({ col: p.toX }) === r);
     if (!m || !CALM.includes(act) || !stays || Math.abs(goal.f - m.f) > 0.05) { this.called = !!s.calling; this.watched = !!s.watched; return s.calling && CALM.includes(act) ? 'phone' : act; }
-    const near = nearest(m, mates, 6), what = this.next(dt, { ...s, company: !!near });
-    if (r === 2) { goal.face = 0; return what === 'listen' || what === 'chat' ? 'nervous' : what; } // on the landing there is no room to wander
+    const near = nearest(m, mates.filter((q) => !q.moving || q.host || q === this.mate), 6), what = this.next(dt, { ...s, company: !!near });
+    if (r === 2) { goal.face = 0; return what === 'listen' || what === 'chat' ? 'nervous' : what; }
+    if (what === 'chat') { this.mate = near.q; const ready = face(m, near.q, goal, r, 0); goal.pace = 1; return ready && together(m, near.q) ? 'chat' : 'idle'; } // never to thin air
+    this.mate = null; // on the landing there is no room to wander
     const a = EDGE[r], b = EDGE[r + 1], exit = r < 2 ? b : a, out = r < 2 ? 1 : -1; // the door is on the side of the stairs
     const at = { window: [0.7, -1], text: [0.76, -2.4], nervous: [0.6, -1.7], think: [0.66, -2.9], listen: [0, null] }[this.what]; // clear of pillars and curtains, so you can see them
-    if (what === 'phone' || what === 'wave' || what === 'chat') { goal.col = m.col; goal.lane = m.lane; } else { // stay put for these, or go where the next thing is done
+    if (what === 'phone' || what === 'wave') { goal.col = m.col; goal.lane = m.lane; } else { // stay put for these, or go where the next thing is done
       goal.col = what === 'listen' ? exit - out * 0.4 : a + (b - a) * at[0]; goal.lane = at[1] ?? undefined;
     }
     goal.simX = goal.col; goal.pace = s.sick ? 0.8 : 1;
     goal.face = what === 'listen' ? out * Math.PI / 2 : what === 'text' ? out * -0.7 : what === 'nervous' ? 0.5 : 0;
-    if (what === 'chat' && near) { goal.look = near.q; near.q.listens = m; }
     return what;
   }
 }

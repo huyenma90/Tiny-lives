@@ -4,9 +4,9 @@
 // Units are metres. The facade is the plane z = 0 and rooms reach back to z = -6.
 import * as THREE from 'three';
 import { FLOORS, UNITS, alive, line } from './sim.js';
-import { Motion, personGoal, zombieGoal, fear, hungerFor, paceOf, Routine, doorZ, wx, COL, HALF, FL } from './motion.js';
+import { Motion, personGoal, zombieGoal, fear, hungerFor, paceOf, Routine, pairUp, hosted, doorZ, wx, COL, HALF, FL } from './motion.js';
+import { intro, BOOTH, BREAK, FALL } from './intro.js';
 import { People, bodyOf } from './people3d.js';
-const STAY = ['check', 'inspect', 'gather', 'recruit', 'meet', 'care']; // acts done face to face with somebody
 
 const W = 1600, H = 900, TX = 468, TW = 664, FH = 82, GROUND = 838, S = 82 / 3.2; // the 2D world the interface speaks
 const DEEP = 6, TOP = FLOORS * FL;
@@ -250,11 +250,39 @@ export class Tower3D {
       for (const wx2 of [-1.35, 1.35]) for (const wz of [0, 1.55]) { const t = new THREE.Mesh(wheel, tyre); t.position.set(wx2, 0.33, wz); g.add(t); }
       g.position.set(x, 0, z); g.rotation.y = r; this.scene.add(g);
     }
+    this.booth();
     for (const m of this.outdoor) m.userData.base = m.color.clone();
     this.flare = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: 0xff4a34, blending: THREE.AdditiveBlending, depthWrite: false })); this.flare.position.set(17, 0.8, 7); this.flare.visible = false; this.scene.add(this.flare);
     this.flareLight = new THREE.PointLight(0xff3a28, 0, 60, 1.4); this.flareLight.position.set(17, 1.4, 7); this.scene.add(this.flareLight);
     this.badges = []; { const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = 32; g.fillStyle = '#fff'; g.arc(16, 16, 13, 0, 7); g.fill(); g.lineWidth = 3; g.strokeStyle = '#1a1206'; g.stroke(); this.dot = new THREE.CanvasTexture(c); }
     this.candle = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glow, color: 0x9fc4d8, blending: THREE.AdditiveBlending, depthWrite: false })); this.candle.scale.set(0.9, 0.9, 1); this.scene.add(this.candle); // Duy's phone, once the power is gone
+  }
+
+  /** The guard's room beside the entrance: a small lit cabin with glass on three sides. */
+  booth() {
+    const { x, z, w, d, h } = BOOTH, g = new THREE.Group(), box = (bx, by, bz, bw, bh, bd, c, lit) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), lit ? new THREE.MeshBasicMaterial({ color: c }) : new THREE.MeshLambertMaterial({ color: c })); m.position.set(bx, by, bz); g.add(m); if (!lit) this.outdoor.push(m.material); return m;
+    };
+    box(0, 0.45, -d / 2, w, 0.9, 0.08, 0x5f7f86); box(0, h / 2, -d / 2, w, h, 0.05, 0x86938f); box(0, 0.45, d / 2, w, 0.9, 0.08, 0x5f7f86); box(-w / 2, 0.45, 0, 0.08, 0.9, d, 0x5f7f86); // low walls
+    for (const cx of [-1, 1]) for (const cz of [-1, 1]) box(cx * w / 2, h / 2, cz * d / 2, 0.1, h, 0.1, 0xb9c2bd);
+    box(0, h, 0, w + 0.4, 0.12, d + 0.4, 0x7a8a8a); box(-0.55, 0.8, 0.45, 0.9, 0.06, 0.6, 0x6d5138);
+    this.boothLamp = box(0, h - 0.1, 0, 0.8, 0.05, 0.3, 0xffe9b8, true);
+    this.boothDoor = new THREE.Group(); const leaf = new THREE.Mesh(new THREE.BoxGeometry(0.06, h - 0.15, d - 0.15), new THREE.MeshLambertMaterial({ color: 0x9fb4b6, transparent: true, opacity: 0.55 })); leaf.position.y = (h - 0.15) / 2; this.boothDoor.add(leaf); this.boothDoor.position.set(w / 2, 0, 0); g.add(this.boothDoor); this.outdoor.push(leaf.material);
+    const c = document.createElement('canvas'), k = c.getContext('2d'); c.width = 256; c.height = 64; k.fillStyle = '#1d3f6b'; k.fillRect(0, 0, 256, 64); k.fillStyle = '#fff'; k.font = 'bold 44px sans-serif'; k.textAlign = 'center'; k.fillText('BẢO VỆ', 128, 48);
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.375), new THREE.MeshLambertMaterial({ map })); sign.position.set(0, h + 0.27, d / 2 + 0.15); g.add(sign); this.outdoor.push(sign.material);
+    g.position.set(x, 0.05, z); this.scene.add(g);
+    const pool = (px, pz, r, col, add) => { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ map: this.glow, color: col, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending })); m.rotation.x = -Math.PI / 2; m.position.set(px, 0.09, pz); this.scene.add(m); return m; };
+    this.boothPool = pool(x + 1.6, z + 1.2, 5.5, 0x9a7a48, true); this.guardBlood = pool(-3.6, 4.1, 1.3, 0x4a0505, false);
+  }
+
+  /** The night begins: they come down the street and take the guard. */
+  stage(t, dt) {
+    const light = new THREE.Color(0.86, 0.78, 0.66), broke = t > BREAK;
+    for (const a of intro(t)) this.people.show(a.id, { ...a, y: 0.06 + (a.fall ?? 0) * 0.16, type: 'walker', look: a.guard ? 'guard' : bodyOf(a.seed), light, dt: Math.max(dt, 0.001) });
+    const hit = t > 5.2 && !broke ? Math.max(0, Math.sin(t * 9)) ** 6 * 0.1 : 0;
+    this.boothDoor.rotation.z = broke ? -Math.min(1.53, (t - BREAK) * 6) : -hit;
+    this.boothLamp.material.color.set(broke && hash(Math.floor(t * 9)) > 0.6 ? 0x5a4a30 : 0xffe9b8);
+    this.guardBlood.visible = t > FALL; this.guardBlood.scale.setScalar(Math.min(1, 0.25 + (t - FALL) * 0.14));
   }
 
   // -------------------------------------------------------------------- camera
@@ -280,7 +308,7 @@ export class Tower3D {
   }
 
   // ---------------------------------------------------------------------- live
-  draw(tower, dt, { power = true, speed = 1, now = 1320, friend = true, calling = false } = {}) {
+  draw(tower, dt, { power = true, speed = 1, now = 1320, friend = true, calling = false, story = null } = {}) {
     if (dt > 0.05) this.slow++; else this.slow = Math.max(0, this.slow - 0.1);
     if (this.slow > 40 && this.d > 1) this.resize(); // a weak graphics card gets fewer pixels
     this.t += dt; const t = this.t, go = dt * (speed || 0);
@@ -339,20 +367,19 @@ export class Tower3D {
     const siege = new Set(tower.zombies.filter((z) => z.act === 'bash' && z.door !== undefined).map((z) => z.f * 4 + z.door)); // doors being broken down right now
     const threat = new Set(tower.zombies.map((z) => z.f)); // floors with a zombie on them
     const acts = new Map(), undead = tower.zombies.map((z) => this.motion.get(z.id)), living = people.map((p) => this.motion.get(p.id));
-    for (const p of people) { const m = this.motion.get(p.id), goal = personGoal(p, ctx); let act = fear(m, goal, p.act, undead, living);
+    for (const p of people) { const m = this.motion.get(p.id), goal = personGoal(p, ctx); if (m) m.busy = !!p.work; let act = fear(m, goal, p.act, undead, living);
+      if (m) act = p.work ? pairUp(m, p, goal, act, ctx) : hosted(m, goal, act);
       if (siege.has(p.f * 4 + p.u) && ['idle', 'look', 'talk'].includes(act)) act = 'cower';
       if (p.key === 'duy' && p.work) { if (calling && !m?.going && !['fight', 'cower'].includes(act)) act = 'phone'; } else if (p.key === 'duy') act = this.routine.apply(go, m, p, goal, act, living.filter((q) => q?.calm), { watched: this.binoculars, calling, danger: threat.has(p.f), sick: p.state === 'bitten' });
       acts.set(p.id, act); goals.set(p.id, place(p.id, p.look, goal)); }
     for (const z of tower.zombies) goals.set(z.id, place(z.id, z.look, zombieGoal(z, ctx, paceOf(z, now)), z.was));
     this.motion.crowd(go);
-    for (const p of people) if (p.work?.who && STAY.includes(acts.get(p.id))) { const v = this.motion.get(p.work.who); if (v) v.listens = this.motion.get(p.id); } // they turn to whoever came to see them
     this.friend = null; let duy = null, badges = 0;
     for (const p of people) {
       let act = acts.get(p.id); if (act === 'idle' && p.aware && threat.has(p.f)) act = 'cower';
       const goal = goals.get(p.id), foe = bitten.has(p.id) && this.motion.get(bitten.get(p.id)); if (foe) goal.look ??= foe;
       if (act === 'fight' && !goal.look) act = 'cower';
       const isDuy = p.key === 'duy', m = this.motion.get(p.id);
-      if (m.listens) { if (!isDuy && ['idle', 'look', 'talk'].includes(act)) { goal.look ??= m.listens; act = 'talk'; } m.listens = null; } // answers Duy
       const c = body(p.id, p.look, goal, { act, look: bodyOf(p.look, p.key), sick: p.state === 'bitten' }); if (isDuy) duy = c;
       if (isDuy) this.mark(m, act);
       if (p.team && !isDuy && this.zoom > 0.3) this.badge(m, badges++);
@@ -364,10 +391,13 @@ export class Tower3D {
     }
     this.badges.forEach((b, i) => { b.visible = i < badges; });
     this.candle.visible = !!duy && P < 0.5; if (duy) { this.candle.position.copy(duy.holder.position); this.candle.position.y += 1.25; this.candle.position.z += 0.35; this.candle.material.opacity = 0.34 + Math.sin(t * 3) * 0.04; if (P < 0.5) duy.material.color.addScalar(0.05); }
+    if (story !== null) this.stage(story, dt); else { this.boothDoor.rotation.z = -1.53; this.boothLamp.material.color.set(P > 0.5 ? 0xffe9b8 : 0x15120c); this.guardBlood.visible = true; this.guardBlood.scale.setScalar(1); }
+    this.boothPool.material.opacity = P * (story !== null ? 1 : 0.45);
     for (const z of this.street) {
+      if (story !== null) break; // the street is still empty when it starts
       const goal = lure ? 15 : z.dir * 99; z.x += Math.sign(goal - z.x) * (Math.abs(goal - z.x) > 1 ? 1 : 0) * go * 0.45; if (Math.abs(z.x) > 26) z.dir = -Math.sign(z.x);
       const moving = Math.abs(goal - z.x) > 1; light.setRGB(0.12, 0.125, 0.14).multiplyScalar(0.6 + P * 0.9 + dawn * 2);
-      this.people.show(z.id, { x: z.x, y: 0.02, z: z.z, yaw: Math.sign(goal - z.x) * Math.PI / 2, act: 'shamble', moving, v: 0.45, zombie: true, type: 'walker', look: bodyOf(z.seed), light, dt: Math.max(dt, 0.001) });
+      this.people.show(z.id, { x: z.x, y: 0.02, z: z.z, yaw: Math.sign(goal - z.x) * Math.PI / 2, act: 'shamble', moving, v: 0.45, zombie: true, type: 'walker', look: z.id === -8 ? 'guard' : bodyOf(z.seed), light, dt: Math.max(dt, 0.001) });
     }
     this.people.update(go, this.zoom > 0.3 ? (v) => Math.abs(v.x - this.focus.x) < 8 && Math.abs(v.y - this.focus.y) < 7 : null);
 

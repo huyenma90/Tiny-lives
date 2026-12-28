@@ -23,6 +23,7 @@ const I = {
 };
 
 let game = null, tower = null, mode = 'load', view = 0, speed = 1, paused = false, book = false, peep = false, scene = 0;
+let storyT = 0; // seconds into the scene at the entrance
 let last = 0, hudKey = null, layerKey = null, heartAt = 0, groanAt = 0, ringAt = 0, bashAt = 0, demo = null;
 const tips = new Set();
 const portraits = {};
@@ -201,10 +202,13 @@ function title() {
 function prologue() {
   mode = 'story';
   const s = PROLOGUE[scene]; view = VIEWS.indexOf(s.bg); showView();
-  tower.binoculars = !!s.zoom; if (s.zoom) $('#frame').classList.add('off'); if (s.zoom) { tower.look.x = 800; tower.look.y = 815; }
-  if (s.zoom) A.play('groan'); if (s.ring) A.play('ring'); if (s.bg === 'door') { A.play('bash', -0.4); setTimeout(() => A.play('bash', 0.4), 500); }
+  tower.binoculars = !!s.zoom; if (s.zoom) $('#frame').classList.add('off'); if (s.zoom) { tower.look.x = 715; tower.look.y = 835; storyT = 0; }
+  if (s.zoom) { // what you hear through the glass, in step with js/intro.js
+    A.play('groan'); const here = scene; for (const [at, name] of [[5.3, 'bash'], [6.2, 'bash'], [7.2, 'bash'], [8.6, 'groan'], [11.4, 'bash']]) setTimeout(() => { if (mode === 'story' && scene === here) A.play(name); }, at * 1000);
+  }
+  if (s.ring) A.play('ring'); if (s.bg === 'door') { A.play('bash', -0.4); setTimeout(() => A.play('bash', 0.4), 500); }
   const tv = $('#room .tv'); if (tv && s.on) { tv.classList.add('on'); tv.lastChild.textContent = L(['ĐẠI DỊCH TOÀN CẦU', 'GLOBAL PANDEMIC']); }
-  setLayer(`<div class="story">${s.choice ? '' : `<button class="btn skip" data-a="skip">${T('skip')}</button>`}<div class="in"><span class="clock">${s.clock}</span>${s.who ? `<div class="who"><img src="${img(s.who)}" alt=""><h2>${nameOf(s.who)}</h2></div>` : ''}<p>${esc(L(s.t))}</p>
+  setLayer(`<div class="story ${s.zoom ? 'watch' : ''}">${s.choice ? '' : `<button class="btn skip" data-a="skip">${T('skip')}</button>`}<div class="in"><span class="clock">${s.clock}</span>${s.who ? `<div class="who"><img src="${img(s.who)}" alt=""><h2>${nameOf(s.who)}</h2></div>` : ''}<p>${esc(L(s.t))}</p>
     ${s.choice ? `<div class="choices"><button class="choice" data-a="fate"><kbd>1</kbd><span>${esc(L(FATE.a))}</span></button><button class="choice" data-a="live"><kbd>2</kbd><span>${esc(L(FATE.b))}</span></button></div>` : `<button class="btn main" data-a="story">${T('next')}</button>`}</div></div>`, `story${scene}${getLang()}`);
 }
 function begin() {
@@ -337,7 +341,8 @@ function frame(t) {
     const live = mode === 'play' || (mode === 'end' && game);
     if (!live && !paused) demo.advance(dt * 0.35);
     const src = live ? game : demo;
-    tower.draw(src.other, paused ? 0 : dt, { power: src.power, speed: live && (game?.talk || book) ? 0 : speed, now: mode === 'end' && game ? S.END : src.now, friend: !!src.person('duy'), calling: live && game.talk?.src === 'phone' });
+    const watch = mode === 'story' && PROLOGUE[scene].zoom; if (watch) storyT += dt; // nobody is inside yet when it starts
+    tower.draw(watch ? Object.assign(Object.create(src.other), { zombies: [] }) : src.other, paused ? 0 : dt, { power: src.power, story: watch ? storyT : null, speed: live && (game?.talk || book) ? 0 : speed, now: mode === 'end' && game ? S.END : src.now, friend: !!src.person('duy'), calling: live && game.talk?.src === 'phone' });
   }
   friendMark();
 }

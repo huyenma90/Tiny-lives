@@ -1,6 +1,7 @@
 // Draws the opposite tower, live, from the simulation. The world is 1600x900;
 // the facade is painted once at 3x so it stays sharp through the binoculars.
 import { Routine } from './motion.js';
+import { intro, BOOTH, BREAK } from './intro.js';
 import { FLOORS, UNITS, STAIR_X, UNIT_X, alive, line } from './sim.js';
 
 export const W = 1600, H = 900;
@@ -226,7 +227,7 @@ export class TowerView {
     return p;
   }
 
-  draw(tower, dt, { power = true, speed = 1, now = 1320, friend = true, calling = false } = {}) {
+  draw(tower, dt, { power = true, speed = 1, now = 1320, friend = true, calling = false, story = null } = {}) {
     this.t += dt;
     const { g, d, t } = this;
     this.zoom += ((this.binoculars ? 1 : 0) - this.zoom) * Math.min(1, dt * 9);
@@ -245,10 +246,11 @@ export class TowerView {
     g.drawImage(this.back, 0, 0); // the far city stays soft, as it would in a lens
     for (const x of [0, W * 2]) { g.save(); g.translate(x, 0); g.scale(-1, 1); g.drawImage(this.back, 0, 0); g.restore(); }
     if (!power) { g.fillStyle = 'rgba(6,9,14,.72)'; g.fillRect(-W, -2000, W * 3, 5000); } // the whole city is out
-    this.drawStreet(g, tower, dt * speed, t);
+    if (story === null) this.drawStreet(g, tower, dt * speed, t);
     this.drawInside(g, tower, dt, t, { power, speed, friend, calling, now });
     g.drawImage(this.front.c, this.front.x, 0, this.front.w, this.front.h);
     if (!power) { g.fillStyle = 'rgba(5,8,13,.55)'; g.fillRect(TX - 20, -100, TW + 40, H + 100); }
+    if (story !== null) this.stage(g, story, t);
     this.drawLight(g, tower, t, now);
     g.restore();
     if (k > 0.5) this.drawLens(g, k);
@@ -258,6 +260,18 @@ export class TowerView {
   mark(at, act) {
     const { s, cx, cy } = this.shown;
     this.friend = { x: this.vw / 2 + (px(at.x) - cx) * s, y: this.vh / 2 + (floorY(at.f) - 56 - cy) * s, f: Math.round(at.f), stairs: Math.abs(at.f - Math.round(at.f)) > 0.05, moving: at.moving, v: act === 'run' ? 2.5 : 1, act };
+  }
+
+  /** The guard's last stand, in front of the entrance. */
+  stage(g, s, t) {
+    const at = (x) => 800 + x * 25.6, y = GROUND + 6, w = BOOTH.w * 25.6, h = BOOTH.h * 25.6, x0 = at(BOOTH.x) - w / 2;
+    g.fillStyle = '#5f7f86'; g.fillRect(x0, y - h, w, h); g.fillStyle = s > BREAK && hash(Math.floor(t * 9)) > 0.6 ? '#4a4030' : '#ffe2a6'; g.fillRect(x0 + 5, y - h + 8, w - 10, h * 0.5);
+    g.fillStyle = '#1d3f6b'; g.fillRect(x0 + 6, y - h - 11, w - 12, 11); g.fillStyle = '#fff'; g.font = 'bold 9px sans-serif'; g.textAlign = 'center'; g.fillText('BẢO VỆ', x0 + w / 2, y - h - 2.5);
+    for (const a of intro(s).sort((p, q) => p.z - q.z)) {
+      const dir = Math.sin(a.yaw) < 0 ? -1 : 1, act = a.moving ? (a.zombie ? 'shamble' : 'walk') : a.act === 'feed' ? 'cower' : a.act;
+      g.save(); g.translate(at(a.x), y + a.z * 3); g.rotate(-(a.fall ?? 0) * 1.5 * dir); figure(g, 0, 0, { t, seed: a.guard ? 5 : a.seed, dir, act, z: a.zombie ? 'walker' : undefined });
+      if (a.guard) { g.fillStyle = '#16233a'; g.fillRect(-5, -43, 10, 4); } g.restore();
+    }
   }
 
   drawStreet(g, tower, dt, t) {

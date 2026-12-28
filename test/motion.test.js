@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as S from '../js/sim.js';
 import { Game } from '../js/game.js';
+import { intro, BREAK } from '../js/intro.js';
 import { makeRng } from '../js/rng.js';
-import { Motion, personGoal, zombieGoal, clipOf, fear, hungerFor, paceOf, Routine, GAITS, wx, doorZ, FL, HALF } from '../js/motion.js';
+import { Motion, personGoal, zombieGoal, clipOf, fear, hungerFor, paceOf, Routine, hosted, GAITS, wx, doorZ, FL, HALF } from '../js/motion.js';
 
 const FPS = 30, MIN_PER_SEC = 1 / 4;
 
@@ -150,4 +151,31 @@ test('a team on an errand is drawn where the rules say, without jumps or anyone 
     }
     assert.ok(n > 1000 && lag / n < 0.4, `${id}: ${(lag / n).toFixed(2)} floors behind`); assert.ok(late / n < 0.1, `${id}: at work before arriving ${(late / n * 100).toFixed(0)}%`);
   }
+});
+
+test('Duy never talks to thin air: there is always somebody a step away who came to talk', () => {
+  const t = S.makeTower(makeRng(3), 'other', [], 0, 0), duy = S.makePerson(makeRng(3), 7, 1, { key: 'duy' }), pal = S.makePerson(makeRng(8), 7, 1), motion = new Motion(), r = new Routine(); let chats = 0;
+  duy.x = 2.4; pal.x = 3.9; t.people.push(duy, pal);
+  for (let i = 0; i < 400 * FPS; i++) {
+    const ctx = { ranks: new Map(), at: (id) => motion.get(id) }, acts = {};
+    if (i % (60 * FPS) === 0) pal.x = 2.3 + (i / FPS % 7) * 0.2; // the neighbour moves about between talks
+    for (const p of t.people) {
+      const m = motion.get(p.id), g = personGoal(p, ctx); let act = 'idle'; if (m) { m.calm = true; act = hosted(m, g, act); }
+      if (p === duy) act = r.apply(1 / FPS, m, p, g, act, [motion.get(pal.id)].filter(Boolean), {});
+      acts[p.key ?? 'pal'] = act; motion.step(p.id, p.look, g, 1 / FPS);
+    }
+    motion.crowd(1 / FPS); if (acts.duy !== 'chat') continue;
+    const a = motion.get(duy.id), b = motion.get(pal.id); chats++;
+    assert.ok(Math.hypot(a.X - b.X, a.Z - b.Z) < 1.8, 'too far apart'); assert.ok(!b.going, 'the other one is walking off');
+    assert.ok(Math.min(a.col, b.col) > 3 && Math.max(a.col, b.col) < 3.8, `behind a pillar at ${a.col.toFixed(2)} and ${b.col.toFixed(2)}`);
+  }
+  assert.ok(chats > 20 * FPS, `${chats} frames of talk`);
+});
+
+test('the guard is on stage from the start, fights back and goes down under the pack', () => {
+  const near = (c) => { const g = c.find((a) => a.guard); return c.filter((a) => a.zombie && Math.hypot(a.x - g.x, a.z - g.z) < 1.6).length; };
+  assert.equal(intro(0).filter((a) => a.guard).length, 1); assert.equal(near(intro(0)), 0);
+  assert.equal(intro(BREAK + 1).find((a) => a.guard).act, 'fight'); assert.equal(intro(BREAK).find((a) => a.guard).fall, 0);
+  const end = intro(60); assert.equal(end.find((a) => a.guard).fall, 1); assert.ok(near(end) >= 2); assert.ok(end.every((a) => !a.moving));
+  for (let t = 0, last = null; t < 25; t += 1 / 30) { const c = intro(t); if (last) c.forEach((a, i) => assert.ok(Math.hypot(a.x - last[i].x, a.z - last[i].z) < 0.1, 'jumped')); last = c; }
 });
