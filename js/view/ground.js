@@ -104,7 +104,7 @@ export class Ground {
   }
   /** Call after craters change the height grid. */
   changed() { this.touched = true; }
-  flush(renderer) { if (this.touched) { this.height.needsUpdate = true; this.touched = false; } this.scar.flush(renderer); }
+  flush(renderer) { if (this.touched) { this.height.needsUpdate = this.cover.needsUpdate = true; this.touched = false; } this.scar.flush(renderer); }
 }
 
 /** Marks that stay: scorched earth and spilt blood, painted into a texture that is never cleared during a night. */

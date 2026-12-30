@@ -46,11 +46,17 @@ export function buildMap(seed = 1944) {
     H[at(i, j)] = y;
   }
   const map = {
-    H, L, hard, W, D, seed, statics: [], lamps: [], trenches: [], posts: [], walls: [], blocks: [], version: 0,
+    H, L, hard, W, D, seed, statics: [], lamps: [], trenches: [], posts: [], walls: [], blocks: [], pits: [], version: 0,
     height(x, z) { const a = clamp(x - X0, 0, W - 1.001), b = clamp(z - Z0, 0, D - 1.001), i = a | 0, j = b | 0, f = a - i, g = b - j, k = j * W + i; return (H[k] * (1 - f) + H[k + 1] * f) * (1 - g) + (H[k + W] * (1 - f) + H[k + W + 1] * f) * g; },
     slope(x, z) { return Math.hypot(this.height(x + 1, z) - this.height(x - 1, z), this.height(x, z + 1) - this.height(x, z - 1)) / 2; },
     inside: (x, z) => x > X0 + 2 && x < X1 - 2 && z > Z0 + 2 && z < Z1 - 2,
     surface(x, z) { if (this.height(x, z) < 0) return 'water'; const i = clamp(Math.round(x - X0), 0, W - 1), j = clamp(Math.round(z - Z0), 0, D - 1), k = (j * W + i) * 4; if (hard[j * W + i]) return 'stone'; const [g, s, r] = [L[k], L[k + 1], L[k + 2]]; return r > 120 ? 'dirt' : g > 120 ? 'dirt' : s > 120 ? 'stone' : 'sand'; },
+    /** A dug hole: flat bottom, steep sides, `depth` under the ground that was there. */
+    dig(x, z, yaw, hw, hd, depth) {
+      const e = Math.hypot(hw, hd) + 1.5, i0 = Math.max(0, Math.floor(x - e - X0)), i1 = Math.min(W - 1, Math.ceil(x + e - X0)), j0 = Math.max(0, Math.floor(z - e - Z0)), j1 = Math.min(D - 1, Math.ceil(z + e - Z0)), c = Math.cos(yaw), s = Math.sin(yaw);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = at(i, j); if (hard[k]) continue; const dx = X0 + i - x, dz = Z0 + j - z, out = Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - hw), Math.max(0, Math.abs(dx * s + dz * c) - hd)); const f = 1 - smooth(0.05, 0.95, out); if (!f) continue; H[k] -= depth * f; L[k * 4] *= 1 - f; L[k * 4 + 2] = Math.max(L[k * 4 + 2], 235 * f); }
+      this.pits.push({ x, z, yaw, hw: hw + 1.1, hd: hd + 1.1 }); this.version++;
+    },
     /** A shell hole: a bowl with a low rim. Returns the touched area in samples. */
     crater(x, z, r, depth) {
       const e = r * 1.7, i0 = Math.max(0, Math.floor(x - e - X0)), i1 = Math.min(W - 1, Math.ceil(x + e - X0)), j0 = Math.max(0, Math.floor(z - e - Z0)), j1 = Math.min(D - 1, Math.ceil(z + e - Z0));
@@ -128,6 +134,6 @@ export function buildMap(seed = 1944) {
   for (let i = 0; i < 11; i++) { const z = -140 + i * 27 + R.range(-4, 4), x = -103 + R.range(-6, 6); if (map.blocks.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + 3) || map.roadDist(x, z) < 1) continue; map.posts.push({ x, z, cover: 0.2, high: 0, role: 0, pair: i + 1 }, { x: x + 0.25, z: z - 1.15, cover: 0.2, high: 0, role: 1, pair: i + 1 }); }
   for (const s of map.statics) s.y = map.height(s.x, s.z) + (s.dy || 0);
   for (const l of map.lamps) l.y = map.height(l.x, l.z) + 4.7;
-  const whole = H.slice(); map.heal = () => { H.set(whole); for (const l of map.lamps) { l.out = false; } map.version++; };
+  const whole = H.slice(), paint = L.slice(); map.heal = () => { H.set(whole); L.set(paint); map.pits.length = 0; for (const l of map.lamps) { l.out = false; } map.version++; };
   return map;
 }

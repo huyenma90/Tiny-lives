@@ -46,5 +46,9 @@ export const CREDITS = [
   ["Mud Material", "KINXZ", "CC BY 4.0", "https://sketchfab.com/3d-models/8f6c45d163b24b02a845dd47561a6efe"],
   ["Gravel Path Material", "RBG_illustrations", "CC BY 4.0", "https://sketchfab.com/3d-models/269cff4e65324b43a65f6afc8ee867cf"],
   ["Rocketbox avatars (motion)", "Microsoft", "MIT", "https://github.com/microsoft/Microsoft-Rocketbox"],
+  ["VieNeu-TTS (Vietnamese voices)", "pnnbao-ump", "Apache 2.0", "https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo"],
+  ["Kokoro-82M (English voices)", "hexgrad", "Apache 2.0", "https://huggingface.co/hexgrad/Kokoro-82M"],
+  ["Beach Ocean Waves", "jasinski", "CC0", "https://opengameart.org/content/beach-ocean-waves"],
+  ["Water Waves", "transitking", "CC0", "https://opengameart.org/content/water-waves"],
   ["three.js", "three.js authors", "MIT", "https://threejs.org"],
 ];

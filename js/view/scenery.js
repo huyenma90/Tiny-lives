@@ -5,6 +5,7 @@ import { build, BUILDS } from './kit.js';
 import { model, texture } from './assets.js';
 import { rng, fbm } from '../sim/util.js';
 import { coast, X0, X1, Z0, Z1, W } from '../sim/map.js';
+import { inBox } from '../sim/nav.js';
 import { dress } from './shade.js';
 
 const FAR = { oak: [70, 420], house: [120, 900], church: [160, 1200], barn: [120, 900], lamp: [45, 500], crate: [999, 160], barrel: [999, 140], grave: [999, 170], sign: [999, 260], opel: [60, 500], stake: [999, 420], ramp: [999, 420], gate: [999, 420], hedgehog: [40, 420], wall: [999, 600], tent: [999, 500], ruin: [999, 900] };
@@ -47,6 +48,6 @@ export class Scenery {
   update(camera, lampsOn = () => 1) {
     this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const cp = camera.position; let li = 0;
     for (const s of this.sets) { s.prop.begin(); for (const i of s.items) { const d = Math.hypot(i.x - cp.x, i.y - cp.y, i.z - cp.z), glow = s.k === 'lamp' ? lampsOn(li++) : 0; if (d > s.far) continue; this.sphere.center.set(i.x, i.y + s.r * 0.6, i.z); this.sphere.radius = s.r * (i.s || 1) * 1.2 + 4; if (!this.frustum.intersectsSphere(this.sphere)) continue; s.prop.push(d < s.near ? 0 : 1, i.x, i.y, i.z, i.s || 1, i.q.x, i.q.y, i.q.z, i.q.w, 0, 0, 0, 1, i.shade, 0, i.burnt || 0, glow); } s.prop.end(); }
-    this.grass.begin(); let n = 0; if (cp.y < 90) { const R = 48; for (const t of this.tufts) { const dx = t.x - cp.x, dz = t.z - cp.z, dy = t.y - cp.y; if (Math.abs(dx) > R || Math.abs(dz) > R || dx * dx + dz * dz + dy * dy > R * R) continue; this.sphere.center.set(t.x, t.y + 0.5, t.z); this.sphere.radius = 3; if (!this.frustum.intersectsSphere(this.sphere)) continue; if (n++ > 185) break; this.grass.push(0, t.x, t.y - 0.05, t.z, t.s, t.q.x, t.q.y, t.q.z, t.q.w, 0, 0, 0, 1, t.shade, 0, 0, 0); } } this.grass.end();
+    this.grass.begin(); if (this.seen !== this.map.version) { this.seen = this.map.version; for (const t of this.tufts) { t.y = this.map.height(t.x, t.z); t.cut = this.map.pits.some((p) => inBox(p, t.x, t.z, 0.5)); } } let n = 0; if (cp.y < 90) { const R = 48; for (const t of this.tufts) { if (t.cut) continue; const dx = t.x - cp.x, dz = t.z - cp.z, dy = t.y - cp.y; if (Math.abs(dx) > R || Math.abs(dz) > R || dx * dx + dz * dz + dy * dy > R * R) continue; this.sphere.center.set(t.x, t.y + 0.5, t.z); this.sphere.radius = 3; if (!this.frustum.intersectsSphere(this.sphere)) continue; if (n++ > 185) break; this.grass.push(0, t.x, t.y - 0.05, t.z, t.s, t.q.x, t.q.y, t.q.z, t.q.w, 0, 0, 0, 1, t.shade, 0, 0, 0); } } this.grass.end();
   }
 }

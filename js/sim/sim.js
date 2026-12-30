@@ -3,9 +3,11 @@ import { rng, clamp, lerp, angDiff, turnTo, TAU } from './util.js';
 import { buildMap, coast, HQ, X0, X1, Z0, Z1 } from './map.js';
 import { Nav, inBox } from './nav.js';
 import { LightGrid } from './light.js';
-import { UNITS, STRUCTS, MONSTERS, WEAPONS, SUPPORT, SKIES, TECH, START, PREP, nightPlan } from './data.js';
-import { stepSoldier, newSoldier, stepVehicle, newVehicle } from './soldiers.js';
+import { UNITS, STRUCTS, MONSTERS, WEAPONS, SUPPORT, flightOf, SKIES, TECH, START, PREP, nightPlan } from './data.js';
+import { stepSoldier, newSoldier, stepVehicle, newVehicle, callGunner, leaveCar } from './soldiers.js';
 import { stepMonsters, spawnMonster } from './monsters.js';
+import { speak, nearest } from './speak.js';
+import { shelterOf, thrownAt } from './shelter.js';
 
 export const DT = 0.05;
 export const HQ_YAW = Math.PI / 2;
@@ -38,8 +40,9 @@ export class Sim {
   }
   _put(k, x, z, yaw, built = 0) {
     const def = STRUCTS[k], s = { id: this.id++, k, def, x, z, y: this.map.height(x, z), yaw, hp: 1, max: 1, built, builders: 0, dead: false, turret: 0, pitch: 0, recoil: 0, crew: [], flash: 0, aim: null, cool: 0, burn: 0 };
-    s.max = this._maxHp(k); s.hp = s.max * Math.max(0.12, built); if (def.light) { s.sweep = this.R() * TAU; s.beam = yaw; } if (k === 'mines') this._layMines(s); this.structs.push(s); return s;
+    s.max = this._maxHp(k); s.hp = s.max * Math.max(0.12, built); if (def.light) { s.sweep = this.R() * TAU; s.beam = yaw; } if (k === 'mines') this._layMines(s); this.structs.push(s); if (def.dig && built >= 1) this._dig(s); return s;
   }
+  _dig(s) { if (s.dug) return; s.dug = true; this.map.dig(s.x, s.z, s.yaw, s.def.box[0] - 0.35, s.def.box[1] - 0.45, s.def.dig); this.emit('ground', {}); }
   _maxHp(k) { return STRUCTS[k].hp * (k === 'hq' ? 1 + 0.45 * this.lvl('hq') : 1 + 0.35 * this.lvl('walls')); }
   _layMines(s) { s.mines = []; const R = rng(Math.round(s.x * 31 + s.z * 17) + 9999); for (let i = 0; i < s.def.count; i++) { const a = R.range(0, TAU), r = Math.sqrt(R()) * s.def.spread; const x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r; s.mines.push({ x, z, y: this.map.height(x, z), live: true }); } }
   _soldier(k, x, z, o = {}) { const s = newSoldier(this, k, x, z, o); this.soldiers.push(s); return s; }
@@ -48,7 +51,7 @@ export class Sim {
   _restruct() {
     this.nav.setStructures(this.structs); if (!this.nav.ready) { for (let i = 0; i < 4; i++) this.nav.flow(i); this.nav.ready = true; this._lanes(); } else this.nav.renew(); const old = new Map(this.posts.map((p) => [p.key, p])), out = []; const add = (p) => { const o = old.get(p.key); if (o) { o.ok = 1; p.by = o.by; Object.assign(o, p); out.push(o); } else out.push(p); };
     this.map.posts.forEach((q, i) => add({ key: `m${i}`, x: q.x, z: q.z, y: this.map.height(q.x, q.z), yaw: Math.PI / 2, stance: q.stand ? 'aim' : 'kneel', cover: q.cover, high: q.high, by: 0, s: null, crew: -1, ...(q.role != null ? { role: q.role, pair: q.pair } : {}) }));
-    for (const s of this.structs) { if (s.dead || s.built < 1) continue; (s.def.posts || []).forEach((p, i) => { const [x, z] = place(s, p[0], p[1]); add({ key: `s${s.id}-${i}`, x, z, y: s.y + p[4], h: p[4], yaw: s.yaw + (p[5] || 0), stance: p[2], cover: p[3], high: p[4] > 2 ? 1 : 0, by: 0, s, crew: i < (s.def.crew || 0) ? i : -1 }); }); }
+    for (const s of this.structs) { if (s.dead || s.built < 1) continue; (s.def.posts || []).forEach((p, i) => { const [x, z] = place(s, p[0], p[1]); add({ key: `s${s.id}-${i}`, x, z, y: s.def.dig ? this.map.height(x, z) : s.y + p[4], h: p[4], yaw: s.yaw + (p[5] || 0), stance: p[2], cover: p[3], high: p[4] > 2 ? 1 : 0, by: 0, s, crew: i < (s.def.crew || 0) ? i : -1 }); }); }
     const live = new Set(out); for (const m of this.soldiers) if (m.post && !live.has(m.post)) { m.post = null; m.at = false; m.busy = 0; m.thinkT = 0; } this.posts = out; for (const s of this.structs) if (s.def.crew) { s.crew = out.filter((p) => p.s === s && p.crew >= 0); }
     for (const p of out) p.val ??= this._postValue(p);
   }
@@ -61,8 +64,8 @@ export class Sim {
 
   // --- what the player does -------------------------------------------------------------------------------------
   cap() { return 36 + 18 * this.lvl('hq'); }
-  men() { let n = this.queue.length; for (const s of this.soldiers) if (!s.dead) n++; return n + this.vehicles.filter((v) => !v.dead).length * 2; }
-  canHire(k) { const u = UNITS[k]; if (u.tech && !this.lvl(u.tech)) return 'locked'; if (this.gold < u.gold) return 'gold'; if (this.men() + (u.vehicle ? 2 : u.n) > this.cap()) return 'cap'; return ''; }
+  men() { let n = this.queue.length; for (const s of this.soldiers) if (!s.dead) n++; return n + this.vehicles.reduce((a, v) => a + (v.dead ? 0 : v.k === 'halftrack' ? 1 : 2), 0); }
+  canHire(k) { const u = UNITS[k]; if (u.tech && !this.lvl(u.tech)) return 'locked'; if (this.gold < u.gold) return 'gold'; if (this.men() + (u.vehicle ? (k === 'halftrack' ? 1 : 2) : u.n) > this.cap()) return 'cap'; return ''; }
   hire(k) { const why = this.canHire(k); if (why) return why; const u = UNITS[k]; this.gold -= u.gold; const team = u.n > 1 ? this.id++ : 0; for (let i = 0; i < (u.n || 1); i++) this.queue.push({ k, team, role: i }); this.emit('hire', { k }); return ''; }
   /** Why something cannot stand there, or '' if it can. */
   canPlace(k, x, z, yaw = HQ_YAW) {
@@ -72,7 +75,9 @@ export class Sim {
   }
   build(k, x, z, yaw = HQ_YAW) { const why = this.canPlace(k, x, z, yaw); if (why) return why; this.gold -= STRUCTS[k].gold; const s = this._put(k, x, z, yaw, 0); s.paid = STRUCTS[k].gold; this.emit('plan', { k, x, z }); return ''; }
   cancel(s) { if (s.def.fixed || s.dead) return; const back = s.built < 1 ? s.paid || 0 : Math.round((s.def.gold || 0) * 0.4 * (s.hp / s.max)); this.gold += back; s.dead = true; s.gone = true; this.structs.splice(this.structs.indexOf(s), 1); this._restruct(); this.emit('cancel', { x: s.x, z: s.z, back }); }
-  order(men, x, z) { const n = men.length, w = Math.ceil(Math.sqrt(n)); men.forEach((m, i) => { const ox = ((i % w) - (w - 1) / 2) * 1.7, oz = (Math.floor(i / w) - (w - 1) / 2) * 1.7; m.order = { x: x + ox, z: z + oz, cx: x, cz: z }; this._release(m); m.path = null; m.thinkT = 0; m.job = null; }); this.emit('order', { x, z }); }
+  /** Sends the nearest of these men up onto a half-track to work its gun. */
+  board(men, v) { const m = men.filter((q) => !q.hero && q.k !== 'mortar').sort((a, b) => Math.hypot(a.x - v.x, a.z - v.z) - Math.hypot(b.x - v.x, b.z - v.z))[0]; if (!m || v.dead || v.k !== 'halftrack' || v.gunner?.up) return false; if (v.gunner) v.gunner.ride = null; callGunner(this, v, m); return true; }
+  order(men, x, z) { const n = men.length, w = Math.ceil(Math.sqrt(n)); men.forEach((m, i) => { const ox = ((i % w) - (w - 1) / 2) * 1.7, oz = (Math.floor(i / w) - (w - 1) / 2) * 1.7; m.order = { x: x + ox, z: z + oz, cx: x, cz: z }; leaveCar(this, m); this._release(m); m.path = null; m.thinkT = 0; m.job = null; }); this.emit('order', { x, z }); for (const m of men) if (speak(this, m, 'order')) break; }
   free(men) { for (const m of men) { m.order = null; this._release(m); m.thinkT = 0; } }
   _release(m) { if (m.post) { if (m.post.by === m.id) m.post.by = 0; m.post = null; } m.at = false; }
   supportLeft(k) { const d = SUPPORT[k]; if (d.tech && !this.lvl(d.tech)) return -1; return (this.support[k]?.left ?? 0); }
@@ -82,7 +87,7 @@ export class Sim {
     if (k === 'flare') { const f = { x, z, y: this.map.height(x, z) + 42, t: -1.6, last: d.last, r: d.r }; this.flares.push(f); this.emit('flareup', { x, z }); }
     if (k === 'barrage') for (let i = 0; i < d.shells + 4 * (this.lvl('barrage') - 1); i++) { const a = this.R.range(0, TAU), r = Math.sqrt(this.R()) * d.r; this.shells.push({ k: 'arty', x0: X0, z0: z, y0: 90, x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, t: -1.8 - i * 0.42, T: 1.3, dmg: d.dmg, blast: d.blast, crater: 3, side: 0, h: 60 }); }
     if (k === 'stuka') { this.emit('stuka', { x, z }); this.shells.push({ k: 'bomb', x0: x - 30, z0: z, y0: 60, x, z, t: -4.6, T: 1.5, dmg: d.dmg, blast: d.blast, crater: 5, side: 0, h: 0 }); }
-    if (k === 'para') { this.emit('ju52', { x, z }); for (let i = 0; i < d.men; i++) { const px = x + (i - d.men / 2) * 3.2 + this.R.range(-1, 1), pz = z + this.R.range(-4, 4); this.queue.push({ k: i % 4 === 3 ? 'smg' : 'rifle', drop: [px, pz], wait: 4.2 + i * 0.35 }); } }
+    if (k === 'para') { const top = this.map.height(x, z) + d.alt; this.emit('ju52', { x, z, y: top }); for (let i = 0; i < d.men; i++) { const t = d.lead + i * d.gap; this.queue.push({ k: i % 4 === 3 ? 'smg' : 'rifle', drop: [x + this.R.range(-0.5, 0.5), clamp(z + flightOf(t) - 6, Z0 + 6, Z1 - 6), top - 1.6], wait: t }); } } // one after another through the door as the plane passes over
     return '';
   }
   canLearn(k) { const t = TECH[k], l = this.lvl(k); if (l >= t.cost.length) return 'max'; if (t.need && !this.lvl(t.need)) return 'need'; if (this.merit < t.cost[l]) return 'merit'; return ''; }
@@ -106,11 +111,16 @@ export class Sim {
     if (this.phase === 'night') { this._spawn(dt); if (this.phaseT <= 0) this._dawn(); } else if (this.phase === 'dawn' && this.phaseT <= 0) this._win();
     for (const s of Object.values(this.support)) if (s.cd > 0) s.cd -= dt;
     this._queue(dt); this.alive = this.soldiers.filter((s) => !s.dead); this.mb.fill(this.monsters); this.sb.fill(this.alive); if (this.tick % 5 === 1) this._lights(); if (this.nav.tick()) { this._lanes(); this.valI = 0; } if (this.valI < this.posts.length) for (let i = 0; i < 12 && this.valI < this.posts.length; i++, this.valI++) this.posts[this.valI].val = this._postValue(this.posts[this.valI]);
-    this._structs(dt); for (const m of this.alive) if (!m.dead) stepSoldier(this, m, dt); for (const v of this.vehicles) stepVehicle(this, v, dt); stepMonsters(this, dt); this._shells(dt); this._hazards(dt);
+    this._calls(dt); this._structs(dt); for (const m of this.alive) if (!m.dead) stepSoldier(this, m, dt); for (const v of this.vehicles) stepVehicle(this, v, dt); stepMonsters(this, dt); this._shells(dt); this._hazards(dt);
     this.soldiers = this.soldiers.filter((s) => !s.dead); this.vehicles = this.vehicles.filter((v) => !v.gone); if (this.pending) { this.pending = false; this._restruct(); }
   }
-  _queue(dt) { this.qT = (this.qT || 0) - dt; for (let i = 0; i < this.queue.length; i++) { const q = this.queue[i]; if (q.drop) { q.wait -= dt; if (q.wait <= 0) { this.queue.splice(i--, 1); const s = this._soldier(q.k, q.drop[0], q.drop[1]); s.fall = 38; s.order = null; } continue; } if (this.qT > 0) continue; this.queue.splice(i--, 1); this.qT = 0.55; const [x, z] = place(this.hq, 5.6, 10.6); if (UNITS[q.k].vehicle) { const v = newVehicle(this, q.k, HQ.x - 2, HQ.z - 19); this.vehicles.push(v); } else { const s = this._soldier(q.k, x + this.R.range(-0.4, 0.4), z + this.R.range(-0.5, 0.5), { team: q.team, role: q.role }); s.yaw = HQ_YAW; } } }
-  _dawn() { this.phase = 'dawn'; this.phaseT = 7; this.emit('dawn', {}); for (const m of this.monsters) { m.burnT = this.R.range(0.3, 5.5); } }
+  /** What nobody decides alone: the alarm at the command post, and daybreak. */
+  _calls(dt) {
+    if (this.phase === 'night' && this.tick % 20 === 7) { let n = 0; this.mb.each(HQ.x, HQ.z, 40, () => { n++; }); if (n >= 3) nearest(this, HQ.x, HQ.z, 'hq', 220); }
+    if (this.cheerT > 0 && this.alive.length) { const was = this.cheerT; this.cheerT -= dt; if (Math.floor(was / 0.8) !== Math.floor(this.cheerT / 0.8)) speak(this, this.alive[(this.tick * 7) % this.alive.length], 'dawn'); }
+  }
+  _queue(dt) { this.qT = (this.qT || 0) - dt; for (let i = 0; i < this.queue.length; i++) { const q = this.queue[i]; if (q.drop) { q.wait -= dt; if (q.wait <= 0) { this.queue.splice(i--, 1); const s = this._soldier(q.k, q.drop[0], q.drop[1]); s.fall = s.drop = Math.max(6, q.drop[2] - s.y); s.yaw = 0; s.order = null; } continue; } if (this.qT > 0) continue; this.queue.splice(i--, 1); this.qT = 0.55; const [x, z] = place(this.hq, 5.6, 10.6); if (UNITS[q.k].vehicle) { const v = newVehicle(this, q.k, HQ.x - 2, HQ.z - 19); this.vehicles.push(v); } else { const s = this._soldier(q.k, x + this.R.range(-0.4, 0.4), z + this.R.range(-0.5, 0.5), { team: q.team, role: q.role }); s.yaw = HQ_YAW; speak(this, s, 'ready'); } } }
+  _dawn() { this.phase = 'dawn'; this.phaseT = 7; this.emit('dawn', {}); for (const m of this.monsters) { m.burnT = this.R.range(0.3, 5.5); } this.cheerT = 1.6; }
   _win() { this.phase = 'won'; const n = this.night, hp = this.hq.hp / this.hq.max; this.reward = { gold: START.grant(n) + this.structs.filter((s) => s.k === 'workshop' && s.built >= 1 && !s.dead).length * STRUCTS.workshop.income, merit: 2 + (hp > 0.75 ? 1 : 0) + (this.stats.lost <= 4 ? 1 : 0), hp }; this.total.nights++; this.emit('won', {}); }
   /** Moves on to the next evening. */
   nextNight() { if (this.phase !== 'won') return; this.gold += this.reward.gold; this.merit += this.reward.merit; this.night++; this.hq.hp = Math.min(this.hq.max, this.hq.hp + this.hq.max * 0.35); for (const s of this.structs) if (s !== this.hq && !s.dead) { s.hp = Math.min(s.max, s.hp + s.max * 0.25); if (s.mines) s.mines = s.mines.filter((m) => m.live); } this.structs = this.structs.filter((s) => !s.dead && !(s.mines && !s.mines.length)); this.corpses.length = 0; this.reward = null; this._restruct(); this.beginPrep(); }
@@ -140,28 +150,28 @@ export class Sim {
     if (m.dead) return; m.dead = true; m.anim = 'die'; m.animT = 0; const g = Math.round(m.def.gold * (by?.hero ? 1.5 : 1)); if (this.phase !== 'dawn') { this.gold += g; this.stats.gold += g; this.stats.kills++; this.total.kills++; this.stats.by[m.k] = (this.stats.by[m.k] || 0) + 1; if (by) by.kills = (by.kills || 0) + 1; } this.emit('die', { m, x: m.x, y: m.y, z: m.z, k: m.k });
     if (m.def.burst) { this.blast(m.x, m.y + 0.6, m.z, m.def.blast, m.def.burst, { k: 'gas', hurtsAll: 1 }); this.gas.push({ x: m.x, z: m.z, r: 5, t: 6 }); m.gone = true; } else { this.corpses.push(m); if (this.corpses.length > 420) this.corpses.shift(); }
   }
-  hitMan(s, dmg, { x = null, z = null, blast = 0 } = {}) { if (s.dead || s.fall > 0) return; const cov = s.at && s.post ? s.post.cover : 0; dmg *= 1 - cov * (blast ? 0.75 : 0.35); s.hp -= dmg; s.flash = 1; s.fear = Math.min(1, s.fear + dmg / 90); if (s.hp <= 0) { s.dead = true; this._release(s); this.stats.lost++; this.total.lost++; this.emit('mandown', { s, x: s.x, y: s.y, z: s.z, from: x == null ? s.yaw : Math.atan2(x - s.x, z - s.z), hero: s === this.hero }); } else if (this.R() < 0.3) this.emit('cry', { x: s.x, y: s.y, z: s.z }); }
+  hitMan(s, dmg, { x = null, z = null, blast = 0, open = 0 } = {}) { if (s.dead || s.fall > 0) return; const cov = open ? 0 : s.at && s.post ? s.post.cover : s.up ? 0.5 : 0; dmg *= 1 - cov * (blast ? 0.75 : 0.35); s.hp -= dmg; s.flash = 1; s.fear = Math.min(1, s.fear + dmg / 90); if (s.hp <= 0) { s.dead = true; this._release(s); this.stats.lost++; this.total.lost++; this.emit('mandown', { s, x: s.x, y: s.y, z: s.z, from: x == null ? s.yaw : Math.atan2(x - s.x, z - s.z), hero: s === this.hero }); nearest(this, s.x, s.z, 'down', 22, s); } else if (dmg > 6 || s.hp < s.max * 0.5) speak(this, s, 'hurt', 0.6); }
   hitStruct(s, dmg) { if (s.dead) return; if (s.k === 'hq' && this.phase === 'dawn') return; s.hp -= dmg; s.flash = 1; if (s.hp <= 0) this.wreck(s); }
   wreck(s) {
     if (s.dead) return; if (s.k === 'hq') { this._lose(); return; } s.dead = true; s.hp = 0; this.emit('wreck', { k: s.k, x: s.x, y: s.y, z: s.z, yaw: s.yaw }); for (const m of this.soldiers) if (m.post?.s === s) { this._release(m); m.at = false; m.y = this.map.height(m.x, m.z); if (s.k === 'casemate' || s.k === 'tower') this.hitMan(m, 55, { blast: 1 }); } const i = this.structs.indexOf(s); if (i >= 0) this.structs.splice(i, 1); this.pending = true;
   }
   _lose() { this.phase = 'lost'; this.hq.dead = true; this.hq.hp = 0; this.pending = true; this.emit('fall', { x: HQ.x, z: HQ.z }); for (const m of this.soldiers) if (!m.dead && m.at && m.post?.s === this.hq) this.hitMan(m, 9999, { blast: 1 }); }
   /** An explosion: hurts monsters fully, men and works a little unless it is the enemy's. */
-  blast(x, y, z, r, dmg, { crater = 0, k = 'shell', hurtsAll = 0, by = null, foe = 0 } = {}) {
+  blast(x, y, z, r, dmg, { crater = 0, k = 'shell', hurtsAll = 0, by = null, foe = 0, from = null } = {}) {
     if (k === 'gas' || !foe) this.mb.each(x, z, r + 3, (m) => { if (m.under) return; const d = Math.max(0, Math.hypot(m.x - x, m.z - z) - m.r); if (d < r && !(m.air > r)) this.hurt(m, dmg * (k === 'gas' ? 0.35 : 1) * (1 - 0.7 * (d / r)), { x, z, by }); });
-    const men = foe || hurtsAll ? 1 : 0.18; for (const s of this.soldiers) { const d = Math.hypot(s.x - x, s.z - z); if (d < r && !s.dead) this.hitMan(s, dmg * men * (1 - 0.75 * (d / r)) * (foe || hurtsAll ? 0.6 : 0.35), { x, z, blast: 1 }); }
+    const men = foe || hurtsAll ? 1 : 0.18, memo = new Map(); for (const s of this.soldiers) { const d = Math.hypot(s.x - x, s.z - z); if (d >= r || s.dead) continue; const w = foe || hurtsAll ? shelterOf(s) : null, left = w ? thrownAt(this, w, k, from, memo) : 1; if (left) this.hitMan(s, dmg * men * left * (1 - 0.75 * (d / r)) * (foe || hurtsAll ? 0.6 : 0.35), { x, z, blast: 1, open: w?.def.roof && k === 'spit' }); }
     if (foe || hurtsAll) for (const s of [...this.structs]) { if (!s.def.box) continue; const d = Math.max(0, Math.hypot(s.x - x, s.z - z) - Math.max(...s.def.box)); if (d < r) this.hitStruct(s, dmg * 1.4 * (1 - 0.6 * (d / r))); } for (const v of this.vehicles) { const d = Math.hypot(v.x - x, v.z - z); if (!v.dead && d < r + 2 && (foe || hurtsAll)) this.hitVehicle(v, dmg); }
     const surf = this.map.surface(x, z), box = crater && surf !== 'stone' && surf !== 'water' && y - this.map.height(x, z) < 1.2 && !this.structs.some((s) => s.def.box && Math.hypot(s.x - x, s.z - z) < Math.max(...s.def.box) + crater) ? this.map.crater(x, z, crater, crater * 0.32) : null; this.emit('blast', { x, y, z, r, k, surf, crater: box ? crater : 0, box });
   }
   hitVehicle(v, dmg) { if (v.dead) return; v.hp -= dmg; v.flash = 1; if (v.hp <= 0) { v.dead = true; v.deadT = 0; this.emit('wreck', { k: v.k, x: v.x, y: v.y, z: v.z, yaw: v.yaw }); this.fires.push({ x: v.x, z: v.z, t: 25 }); } }
   _shells(dt) {
-    for (let i = this.shells.length - 1; i >= 0; i--) { const s = this.shells[i], was = s.t; s.t += dt; if (was < 0 && s.t >= 0) this.emit('incoming', { k: s.k, x: s.x, z: s.z, T: s.T }); if (s.t < s.T) continue; this.shells.splice(i, 1); let y = s.y1 ?? this.map.height(s.x, s.z); if (y < 0 && this.map.height(s.x, s.z) < 0) y = 0; this.blast(s.x, y, s.z, s.blast, s.dmg, { crater: s.crater, k: s.k, by: s.by, foe: s.side }); if (s.stun) this.stun(s.x, s.z, s.blast * 1.6, 1.2); }
+    for (let i = this.shells.length - 1; i >= 0; i--) { const s = this.shells[i], was = s.t; s.t += dt; if (was < 0 && s.t >= 0) this.emit('incoming', { k: s.k, x: s.x, z: s.z, T: s.T }); if (s.t < s.T) continue; this.shells.splice(i, 1); let y = s.y1 ?? this.map.height(s.x, s.z); if (y < 0 && this.map.height(s.x, s.z) < 0) y = 0; this.blast(s.x, y, s.z, s.blast, s.dmg, { crater: s.crater, k: s.k, by: s.by, foe: s.side, from: [s.x0, s.z0] }); if (s.stun) this.stun(s.x, s.z, s.blast * 1.6, 1.2); }
   }
   /** Machine-gun fire and near misses slow the pack down. */
   stun(x, z, r, t) { this.mb.each(x, z, r, (m) => { if (!m.def.boss && !m.def.crush && Math.hypot(m.x - x, m.z - z) < r) m.stun = Math.max(m.stun, t); }); }
   _hazards(dt) {
     for (let i = this.flares.length - 1; i >= 0; i--) { const f = this.flares[i]; f.t += dt; if (f.t > 0) f.y -= dt * 1.05; if (f.t > f.last) this.flares.splice(i, 1); } for (let i = this.fires.length - 1; i >= 0; i--) if ((this.fires[i].t -= dt) <= 0) this.fires.splice(i, 1);
-    for (let i = this.gas.length - 1; i >= 0; i--) { const g = this.gas[i]; g.t -= dt; if (this.tick % 10 === 0) this.sb.each(g.x, g.z, g.r, (s) => { if (Math.hypot(s.x - g.x, s.z - g.z) < g.r) this.hitMan(s, 4, {}); }); if (g.t <= 0) this.gas.splice(i, 1); }
+    for (let i = this.gas.length - 1; i >= 0; i--) { const g = this.gas[i]; g.t -= dt; if (this.tick % 10 === 0) this.sb.each(g.x, g.z, g.r, (s) => { if (Math.hypot(s.x - g.x, s.z - g.z) < g.r) this.hitMan(s, shelterOf(s)?.def.roof ? 0.8 : 4, {}); }); if (g.t <= 0) this.gas.splice(i, 1); }
   }
 
   // --- keeping a campaign ---------------------------------------------------------------------------------------------

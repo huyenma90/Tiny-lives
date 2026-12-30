@@ -14,12 +14,12 @@ const wave = (s, n, x0, x1, z0, z1, k = 'drowned') => { for (let i = 0; i < n; i
 
 /** Each shot: length, camera from and to [x, z, distance, yaw, tilt], the line that is spoken, what happens. */
 const PRO = [
-  { d: 5, open: 1, a: [96, 26, 34, E + 0.16, 0.05], b: [104, 20, 34, E + 0.1, 0.05], s: 1, on: (g) => g.sound.ui('static') },
+  { d: 5, open: 1, a: [96, 26, 34, E + 0.16, 0.05], b: [104, 20, 34, E + 0.1, 0.05], s: 1 },
   { d: 7, a: [0, -40, 210, E + 0.5, 0.42], b: [10, 10, 150, E + 0.1, 0.34], s: 2 },
-  { d: 7.5, a: [-166, 6, 46, E + 2.5, 0.22], b: [-168, 2, 34, E + 2.9, 0.3], s: 3, on: (g) => g.sound.ui('static') },
+  { d: 7.5, a: [-166, 6, 46, E + 2.5, 0.22], b: [-168, 2, 34, E + 2.9, 0.3], s: 3 },
   { d: 6.5, a: [-6, -2, 9, E - 2.5, 0.1], b: [-6, 5, 8, E - 2.2, 0.12], s: 4 },
   { d: 5, a: [66, 0, 26, E, 0.07], b: [78, 0, 22, E, 0.05], s: 0, on: (g, s) => { wave(s, 90, 86, 118, -44, 44); wave(s, 26, 90, 112, -26, 26, 'runner'); for (const m of s.monsters) m.speed = m.def.speed * 0.7; } },
-  { d: 6.5, a: [84, 3, 13, E, 0.07], b: [82, -2, 10, E - 0.3, 0.09], s: 5, on: (g) => g.sound.event({ t: 'roar', k: 'brute', x: 0, z: 0 }, g.cam(), g.sim) },
+  { d: 6.5, a: [84, 3, 13, E, 0.07], b: [82, -2, 10, E - 0.3, 0.09], s: 5 },
   { d: 6, a: [44, 0, 34, E + 2.7, 0.2], b: [30, 0, 40, E + 3.0, 0.26], s: 6, on: (g, s) => { wave(s, 60, 40, 80, -50, 50); s.phase = 'night'; s.len = 1e9; s.phaseT = 5e8; } },
   { d: 7, a: [10, 0, 90, E + 0.2, 0.5], b: [20, 0, 190, E, 0.62], s: 7 },
 ];
@@ -31,7 +31,7 @@ const END = [
   { d: 9, a: [HQ.x, 0, 90, E + 3, 0.5], b: [HQ.x + 30, 0, 300, E + 2.8, 0.75], s: 4, fade: 1 },
 ];
 const WIN = [
-  { d: 6, a: [40, -30, 60, E + 0.3, 0.14], b: [50, 10, 50, E, 0.12], s: 0 }, { d: 9, a: [-160, 6, 44, E + 2.6, 0.22], b: [-166, 2, 34, E + 2.9, 0.26], s: 1, on: (g) => g.sound.ui('static') }, { d: 7, a: [90, 0, 60, E, 0.09], b: [120, 0, 40, E, 0.07], s: 2 }, { d: 7, a: [-30, 0, 60, E + 0.4, 0.3], b: [-10, 0, 190, E, 0.5], s: 3, fade: 1 },
+  { d: 6, a: [40, -30, 60, E + 0.3, 0.14], b: [50, 10, 50, E, 0.12], s: 0 }, { d: 9, a: [-160, 6, 44, E + 2.6, 0.22], b: [-166, 2, 34, E + 2.9, 0.26], s: 1 }, { d: 7, a: [90, 0, 60, E, 0.09], b: [120, 0, 40, E, 0.07], s: 2 }, { d: 7, a: [-30, 0, 60, E + 0.4, 0.3], b: [-10, 0, 190, E, 0.5], s: 3, fade: 1 },
 ];
 export class Film {
   constructor(game, kind, onEnd) { this.g = game; this.shots = { pro: PRO, end: END, win: WIN }[kind]; this.lines = STORY[kind]; this.onEnd = onEnd; this.i = -1; this.t = 0; this.say = game.ui.story(() => this.stop()); this._next(); }
