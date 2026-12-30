@@ -1,9 +1,9 @@
 // The numbers of the game. Lengths in metres, times in seconds.
 
 export const WEAPONS = {
-  g43: { dmg: 34, rate: 1.55, mag: 25, mags: 3, range: 78, acc: 0.72, reload: 2.4, spread: 0.012, snd: 'rifle', model: 'gewehr' },
-  mp40: { dmg: 19, rate: 8, mag: 50, mags: 2, range: 40, acc: 0.6, reload: 2.2, spread: 0.035, burst: 6, rest: 0.45, snd: 'smg', model: 'mp40' },
-  mg42: { dmg: 25, rate: 14, mag: 150, mags: 2, range: 105, acc: 0.52, reload: 4.6, spread: 0.022, burst: 18, rest: 0.55, stun: 2.6, snd: 'mg', model: 'mg42' },
+  g43: { dmg: 34, rate: 0.95, mag: 25, mags: 3, range: 78, acc: 0.72, reload: 2.4, spread: 0.012, snd: 'rifle', model: 'gewehr' },
+  mp40: { dmg: 17, rate: 8, mag: 50, mags: 2, range: 40, acc: 0.6, reload: 2.2, spread: 0.035, burst: 6, rest: 0.45, snd: 'smg', model: 'mp40' },
+  mg42: { dmg: 22, rate: 12, mag: 150, mags: 2, range: 105, acc: 0.52, reload: 4.6, spread: 0.022, burst: 18, rest: 0.55, stun: 2.6, snd: 'mg', model: 'mg42' },
   mortar: { shell: 1, dmg: 190, blast: 6.6, rate: 0.27, mag: 1, mags: 26, range: 175, min: 26, crater: 2.3, snd: 'mortar' },
   pak: { shell: 1, direct: 1, dmg: 620, blast: 3.2, rate: 0.27, mag: 1, mags: 40, range: 150, crater: 1.6, snd: 'pak' },
   flak: { shell: 1, direct: 1, dmg: 900, blast: 5.2, rate: 0.24, mag: 1, mags: 40, range: 190, crater: 2.4, snd: 'flak' },
@@ -62,22 +62,22 @@ export const SUPPORT = {
  * gold: bounty, armour: share of small-arms damage it shrugs off.
  */
 export const MONSTERS = {
-  drowned: { hp: 62, speed: 1.55, r: 0.42, h: 1.78, reach: 1.35, dmg: 13, cd: 1.5, hit: 0.5, aggro: 13, gold: 2, look: ['drowned', 'husk'] },
-  runner: { hp: 44, speed: 5.0, r: 0.4, h: 1.72, reach: 1.3, dmg: 10, cd: 1.1, hit: 0.5, aggro: 22, gold: 3, look: ['husk'] },
-  crawler: { hp: 40, speed: 2.7, r: 0.5, h: 0.75, reach: 1.5, dmg: 15, cd: 1.3, hit: 0.55, aggro: 12, gold: 3, low: 1, underwire: 1, look: ['crawler'] },
-  bloater: { hp: 330, speed: 1.2, r: 0.75, h: 2.3, reach: 1.7, dmg: 0, cd: 9, hit: 0.2, aggro: 9, gold: 9, blast: 6, burst: 170, look: ['bloater'] },
-  stalker: { hp: 135, speed: 4.6, r: 0.48, h: 1.9, reach: 1.5, dmg: 34, cd: 1.3, hit: 0.5, aggro: 34, gold: 10, hide: 1, look: ['stalker'] },
-  ripper: { hp: 260, speed: 2.6, r: 0.5, h: 2.05, reach: 1.9, dmg: 42, cd: 1.0, hit: 0.5, aggro: 15, gold: 12, regen: 9, look: ['ripper'] },
-  brute: { hp: 2300, speed: 2.7, r: 1.25, h: 3.6, reach: 3.0, dmg: 130, cd: 2.0, hit: 0.5, aggro: 9, gold: 45, armour: 0.35, crush: 2.2, charge: 6.2, look: ['brute'] },
-  mantis: { hp: 150, speed: 7.5, r: 0.7, h: 1.7, reach: 2.0, dmg: 28, cd: 1.2, hit: 0.5, aggro: 200, gold: 14, fly: 7, look: ['mantis'] },
-  goonch: { hp: 1500, speed: 1.75, r: 0.95, h: 2.9, reach: 2.4, dmg: 70, cd: 2.0, hit: 0.5, aggro: 9, gold: 50, armour: 0.5, spit: { range: 46, dmg: 75, blast: 3.4, cd: 6.5 }, look: ['goonch'] },
-  worm: { hp: 9000, speed: 6, r: 2.4, h: 3.4, reach: 7, dmg: 260, cd: 3.2, hit: 0.5, aggro: 60, gold: 350, armour: 0.45, burrow: 1, boss: 1, look: ['worm'] },
+  drowned: { hp: 84, speed: 2.05, r: 0.42, h: 1.78, reach: 1.35, dmg: 13, cd: 1.5, hit: 0.5, aggro: 14, gold: 1, look: ['drowned', 'husk'] },
+  runner: { hp: 56, speed: 5.0, r: 0.4, h: 1.72, reach: 1.3, dmg: 10, cd: 1.1, hit: 0.5, aggro: 22, gold: 2, look: ['husk'] },
+  crawler: { hp: 58, speed: 3.1, r: 0.5, h: 0.75, reach: 1.5, dmg: 15, cd: 1.3, hit: 0.55, aggro: 12, gold: 2, low: 1, underwire: 1, look: ['crawler'] },
+  bloater: { hp: 420, speed: 1.6, r: 0.75, h: 2.3, reach: 1.7, dmg: 0, cd: 9, hit: 0.2, aggro: 9, gold: 6, blast: 6, burst: 170, look: ['bloater'] },
+  stalker: { hp: 190, speed: 4.6, r: 0.48, h: 1.9, reach: 1.5, dmg: 34, cd: 1.3, hit: 0.5, aggro: 34, gold: 6, hide: 1, look: ['stalker'] },
+  ripper: { hp: 420, speed: 3.1, r: 0.5, h: 2.05, reach: 1.9, dmg: 42, cd: 1.0, hit: 0.5, aggro: 15, gold: 7, regen: 9, look: ['ripper'] },
+  brute: { hp: 2300, speed: 3.1, r: 1.25, h: 3.6, reach: 3.0, dmg: 130, cd: 2.0, hit: 0.5, aggro: 9, gold: 30, armour: 0.35, crush: 2.2, charge: 6.2, look: ['brute'] },
+  mantis: { hp: 150, speed: 7.5, r: 0.7, h: 1.7, reach: 2.0, dmg: 28, cd: 1.2, hit: 0.5, aggro: 200, gold: 8, fly: 7, look: ['mantis'] },
+  goonch: { hp: 1500, speed: 2.2, r: 0.95, h: 2.9, reach: 2.4, dmg: 70, cd: 2.0, hit: 0.5, aggro: 9, gold: 30, armour: 0.5, spit: { range: 46, dmg: 75, blast: 3.4, cd: 6.5 }, look: ['goonch'] },
+  worm: { hp: 9000, speed: 6, r: 2.4, h: 3.4, reach: 7, dmg: 260, cd: 3.2, hit: 0.5, aggro: 60, gold: 200, armour: 0.45, burrow: 1, boss: 1, look: ['worm'] },
   leviathan: { hp: 42000, speed: 1.9, r: 5.5, h: 13, reach: 11, dmg: 420, cd: 3.4, hit: 0.5, aggro: 14, gold: 1500, armour: 0.55, crush: 5, spit: { range: 95, dmg: 150, blast: 7, cd: 7, n: 3 }, brood: 14, boss: 1, look: ['leviathan'] },
 };
 
 /** Each night: length, sky, and what comes out of the water. [type, count, from, to, lanes] with times as shares of the night. */
 export const NIGHTS = [
-  { len: 200, sky: 'clear', new: ['drowned'], w: [['drowned', 45, 0, 0.18, 'n'], ['drowned', 55, 0.22, 0.42, 's'], ['drowned', 90, 0.5, 0.78, 'a']] },
+  { len: 200, sky: 'clear', new: ['drowned'], w: [['drowned', 50, 0, 0.18, 'n'], ['drowned', 65, 0.22, 0.42, 's'], ['drowned', 110, 0.5, 0.78, 'a']] },
   { len: 220, sky: 'fog', new: ['crawler'], w: [['drowned', 90, 0, 0.3, 'a'], ['crawler', 35, 0.2, 0.42, 's'], ['drowned', 80, 0.42, 0.62, 'n'], ['crawler', 35, 0.55, 0.78, 'a'], ['drowned', 70, 0.65, 0.82, 'c']] },
   { len: 240, sky: 'rain', new: ['bloater', 'runner'], w: [['drowned', 110, 0, 0.3, 'a'], ['runner', 40, 0.22, 0.4, 'n'], ['bloater', 7, 0.3, 0.6, 'a'], ['crawler', 50, 0.4, 0.6, 's'], ['drowned', 120, 0.5, 0.8, 'a'], ['runner', 45, 0.66, 0.82, 's']] },
   { len: 250, sky: 'clear', new: ['stalker'], w: [['drowned', 140, 0, 0.35, 'a'], ['stalker', 12, 0.15, 0.4, 's'], ['crawler', 60, 0.3, 0.55, 'n'], ['bloater', 10, 0.35, 0.7, 'a'], ['stalker', 18, 0.55, 0.8, 'a'], ['drowned', 130, 0.5, 0.82, 'a']] },
@@ -89,8 +89,9 @@ export const NIGHTS = [
   { len: 330, sky: 'storm', new: ['leviathan'], w: [['drowned', 300, 0, 0.36, 'a'], ['crawler', 150, 0.1, 0.4, 'a'], ['brute', 8, 0.2, 0.45, 'a'], ['leviathan', 1, 0.38, 0.4, 'c'], ['stalker', 60, 0.4, 0.75, 'a'], ['ripper', 60, 0.45, 0.8, 'a'], ['goonch', 8, 0.45, 0.8, 'a'], ['mantis', 40, 0.45, 0.8, 'a'], ['runner', 160, 0.5, 0.82, 'a'], ['drowned', 280, 0.45, 0.84, 'a']] },
 ];
 /** After the tenth night it goes on, worse each time. */
+const CROWD = [1.5, 1.95, 2.0, 2.15, 1.9, 1.7, 1.6, 1.55, 1.6, 1.75], TOUGH = 0.05;
 export function nightPlan(n) {
-  if (n < NIGHTS.length) return NIGHTS[n]; const k = 1 + (n - NIGHTS.length + 1) * 0.16, b = NIGHTS[7 + (n % 3)]; return { ...b, new: [], len: b.len, w: b.w.map(([t, c, a, e, l]) => [t, MONSTERS[t].boss ? Math.max(1, Math.round(c * (0.6 + k * 0.4))) : Math.round(c * k), a, e, l]), hard: k };
+  if (n < NIGHTS.length) { const b = NIGHTS[n], k = CROWD[n]; return { ...b, hard: 1 + n * TOUGH, w: b.w.map(([t, c, a, e, l]) => [t, MONSTERS[t].hp > 1000 ? c : Math.round(c * k), a, e, l]) }; } const k = 1.75 + (n - NIGHTS.length + 1) * 0.16, b = NIGHTS[7 + (n % 3)]; return { ...b, new: [], len: b.len, w: b.w.map(([t, c, a, e, l]) => [t, MONSTERS[t].boss ? Math.max(1, Math.round(c * (0.6 + k * 0.4))) : Math.round(c * k), a, e, l]), hard: 1 + n * TOUGH + (n - NIGHTS.length + 1) * 0.08 };
 }
 export const SKIES = {
   clear: { rain: 0, fog: 0.0011, low: 0.0, moon: 1, cloud: 0.18, wind: 0.35, sight: 1 },

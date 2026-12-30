@@ -18,7 +18,7 @@ export function boneTexture(meta) {
 }
 
 const PARS = /* glsl */`
-uniform sampler2D uBones; uniform vec3 uLo, uSpan; uniform float uRigid;
+uniform sampler2D uBones; uniform vec3 uLo, uSpan; uniform float uRigid, uHead;
 attribute vec4 iA, iB, iC, iD; attribute vec4 aMat;
 #ifndef RIGID
 attribute vec4 aSI, aSW;
@@ -49,7 +49,11 @@ function patchVertex(s) {
       float aP = iD.x * smoothstep(iD.y - 0.18, iD.y + 0.14, posed.y); vec3 objectNormal = normalize(vec3(dot(qR0.xyz, normal), dot(qR1.xyz, normal), dot(qR2.xyz, normal)));
       objectNormal = vec3(objectNormal.x, objectNormal.y * cos(aP) - objectNormal.z * sin(aP), objectNormal.y * sin(aP) + objectNormal.z * cos(aP));
       objectNormal = vec3(objectNormal.x * cos(iA.w) + objectNormal.z * sin(iA.w), objectNormal.y, -objectNormal.x * sin(iA.w) + objectNormal.z * cos(iA.w));`)
-    .replace('#include <begin_vertex>', 'vec3 transformed = qPlace(posed, 1.); vMat = aMat; vI = vec4(iC.z, iC.w, 0., 0.);');
+    .replace('#include <begin_vertex>', `vec3 transformed = qPlace(posed, 1.); vMat = aMat; vI = vec4(iC.z, max(0., iC.w), 0., 0.);
+      #ifndef RIGID
+      if (iC.w < -.5 && dot(vec4(equal(ivec4(aSI + .5), ivec4(int(uHead)))), aSW) > .1) vI.z = 1.;
+      #endif
+`);
 }
 function patchDepth(s) {
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}`)
@@ -60,12 +64,12 @@ function patchDepth(s) {
 export class Crowd {
   constructor(meta, { map, normalMap = null, bones = null, rigidTo = -1, capacity = 256, shadow = true, params = {}, emissive = null }) {
     this.meta = meta; this.group = new THREE.Group(); this.lods = [];
-    const rigid = rigidTo >= 0, uniforms = { uBones: { value: bones || boneTexture(meta) }, uLo: { value: new THREE.Vector3(...meta.bbox[0]) }, uSpan: { value: new THREE.Vector3(...meta.bbox[1]).sub(new THREE.Vector3(...meta.bbox[0])) }, uRigid: { value: rigidTo } };
+    const rigid = rigidTo >= 0, uniforms = { uBones: { value: bones || boneTexture(meta) }, uLo: { value: new THREE.Vector3(...meta.bbox[0]) }, uSpan: { value: new THREE.Vector3(...meta.bbox[1]).sub(new THREE.Vector3(...meta.bbox[0])) }, uRigid: { value: rigidTo }, uHead: { value: meta.head ?? -9 } };
     this.bones = uniforms.uBones.value;
     const mat = new THREE.MeshStandardMaterial({ map, normalMap, side: rigid ? THREE.DoubleSide : THREE.FrontSide, ...params }); if (rigid) mat.defines = { ...mat.defines, RIGID: '' };
     dress(mat, { uniforms, key: `crowd${rigid ? 'r' : ''}${emissive ? 'e' : ''}`, vertex: patchVertex, fragment: (s) => {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMat; varying vec4 vI;')
-        .replace('#include <map_fragment>', '#include <map_fragment>\n diffuseColor.rgb *= mix(vec3(1.), vec3(0.74 + 0.5 * fract(vI.x * 7.13), 0.76 + 0.46 * fract(vI.x * 7.13 + 0.06 * fract(vI.x * 3.7)), 0.72 + 0.5 * fract(vI.x * 7.13 + 0.1 * fract(vI.x * 5.1))), vMat.z);')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n if (vI.z > .001) discard; diffuseColor.rgb *= mix(vec3(1.), vec3(0.74 + 0.5 * fract(vI.x * 7.13), 0.76 + 0.46 * fract(vI.x * 7.13 + 0.06 * fract(vI.x * 3.7)), 0.72 + 0.5 * fract(vI.x * 7.13 + 0.1 * fract(vI.x * 5.1))), vMat.z);')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vMat.x, vMat.x * 0.55, uWet);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;')
         .replace('#include <opaque_fragment>', `${emissive || ''} outgoingLight += vec3(1.0, 0.72, 0.5) * vI.y * diffuseColor.rgb; outgoingLight += (uSkyC * 1.1 + dynAt(vW.xz) * .12) * pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.5) * ${rigid ? '.25' : '.8'}; \n#include <opaque_fragment>`);
     } });

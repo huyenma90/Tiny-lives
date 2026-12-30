@@ -29,7 +29,7 @@ const LAMP = { r: 1.9, g: 1.25, b: 0.62 };
 export class Battle {
   constructor(stage, ground, lights, scenery) {
     Object.assign(this, { stage, ground, lights, scenery }); this.group = new THREE.Group(); this.fx = new FX(); this.rain = new Rain(); this.beams = new Beams(ground.u); this.group.add(this.beams.mesh, this.fx.mesh, this.rain.mesh); stage.scene.add(this.group); this.crowds = {}; this.props = {}; this.frustum = new THREE.Frustum(); this.m4 = new THREE.Matrix4();
-    this.flash = []; this.fallen = []; this.bits = []; this.planes = []; this.sky = { ...SKIES.clear }; this.day = 0; this.wet = 0; this.bolt = 0; this.boltT = 8; this.ghost = null; this.shakeAt = null; this.sound = null; this.hide = null;
+    this.flash = []; this.fallen = []; this.bits = []; this.planes = []; this.sky = { ...SKIES.clear }; this.day = 0; this.wet = 0; this.bolt = 0; this.boltT = 8; this.ghost = null; this.shakeAt = null; this.sound = null; this.hide = null; this.bare = null;
   }
   /** Fetches what this night will need, reporting progress 0 to 1. */
   async prepare(sim, onStep = () => {}) {
@@ -116,8 +116,8 @@ export class Battle {
     for (const m of sim.monsters) draw(m, false); for (const m of sim.corpses) if (!m.gone) { m.flash = 0; draw(m, true); }
   }
 
-  _man(m, x, y, z, yaw, name, t, dt, cp, { pitch = 0, arm = null, tilt = null } = {}) {
-    const d = Math.hypot(x - cp.x, y - cp.y, z - cp.z); if (!this._vis(x, y + 0.9, z, 2.4)) return; const M = this.men.meta, s = this._pose(m, M, name, t, dt); let l = this._lod(d, 1.8, 4); if (l === 0 && d > 5 && this.budget[0]-- <= 0) l = 1; const a = [x, y, z, yaw, out[0], out[1], out[2], s.p, s.m, 1, m.shade, (m.flash || 0) * 0.25, -pitch, 1.05, tilt ? tilt[0] : 0, tilt ? tilt[1] : 0]; this.men.push(l, ...a); if (arm && this.arms[arm]) this.arms[arm].push(l, ...a);
+  _man(m, x, y, z, yaw, name, t, dt, cp, { pitch = 0, arm = null, tilt = null, headless = false } = {}) {
+    const d = Math.hypot(x - cp.x, y - cp.y, z - cp.z); if (!this._vis(x, y + 0.9, z, 2.4)) return; const M = this.men.meta, s = this._pose(m, M, name, t, dt); let l = this._lod(d, 1.8, 4); if (l === 0 && d > 5 && this.budget[0]-- <= 0) l = 1; const a = [x, y, z, yaw, out[0], out[1], out[2], s.p, s.m, 1, m.shade, headless ? -1 : (m.flash || 0) * 0.25, -pitch, 1.05, tilt ? tilt[0] : 0, tilt ? tilt[1] : 0]; this.men.push(l, ...a); if (arm && this.arms[arm]) this.arms[arm].push(l, ...a);
   }
   _people(sim, dt, k, cp) {
     if (!this.men) return; const M = this.men.meta;
@@ -127,7 +127,7 @@ export class Battle {
       const S = m.at && m.post?.crew === 0 && m.post.s?.def.gun ? m.post.s : null, aim = ['aim', 'fire', 'kneel', 'kfire'].includes(name); let arm = m.arm.d.model || null;
       if (name === 'gunner') { const w = S ? S.yaw + S.turret : yaw; if (S) { const g = S.def.gunAt, [px, pz] = place(S, g[0], g[2]); x = px - Math.sin(w) * 0.28; z = pz - Math.cos(w) * 0.28; y = S.y + g[1] - 0.03; yaw = w; } else { this._tripod(x + Math.sin(w) * 0.28, sim.map.height(x, z), z + Math.cos(w) * 0.28, w, m.pitch, sim.t - (m.shotT || 0) < 0.09 ? 0.02 : 0, cp); } arm = null; }
       if (m.k === 'mortar' && m.role === 0) { arm = name === 'crew' ? null : 'gewehr'; if (name === 'crew' && !S && m.at) { const w = yaw, p = this.props.mortar; q.setFromEuler(e.set(0, w, 0)); p?.push(0, x + Math.sin(w) * 0.62, sim.map.height(x, z), z + Math.cos(w) * 0.62, 1, q.x, q.y, q.z, q.w); } } if (['crew', 'loader', 'build'].includes(name)) arm = null;
-      this._man(m, x, y, z, yaw, name, t, dt, cp, { pitch: aim ? m.pitch : 0, arm });
+      this._man(m, x, y, z, yaw, name, t, dt, cp, { pitch: aim ? m.pitch : 0, arm, headless: m === this.bare });
     }
     for (const f of this.fallen) { f.t += dt; if (f.t > 240) continue; const h = (a, b) => sim.map.height(a, b), g = 0.6; f._v = f._v || f.m._v || null; f.flash = 0; this._man(f, f.x, Math.max(h(f.x, f.z), f.y - f.t * 5), f.z, f.yaw, f.clip, f.t, dt, cp, { arm: f.t < 200 ? f.arm : null, tilt: [clamp((h(f.x + g, f.z) - h(f.x - g, f.z)) / (2 * g), -0.8, 0.8), clamp((h(f.x, f.z + g) - h(f.x, f.z - g)) / (2 * g), -0.8, 0.8)] }); }
   }
@@ -141,9 +141,9 @@ export class Battle {
   }
   _works(sim, dt, cp) {
     for (const s of sim.structs) { if (s.mines) { const p = this.props['@mine']; if (Math.hypot(s.x - cp.x, s.z - cp.z) + cp.y < 110) for (const m of s.mines) if (m.live && s.built > 0.3) p?.push(0, m.x, sim.map.height(m.x, m.z), m.z, 1, 0, 0, 0, 1); continue; } this._struct(s, cp, { burnt: s.k === 'hq' ? clamp((0.7 - s.hp / s.max) * 1.2, 0, 0.8) : 0 });
-      if (s.k === 'hq' && s.hp < s.max * 0.5 && Math.random() < dt * 22) { const [x, z] = place(s, -6 + Math.random() * 11, -4 + Math.random() * 7); this.fx.fire(x, s.y + 4 + Math.random() * 1.6, z, 1.2 + (1 - s.hp / s.max)); } if (s.def.light && s.built >= 1 && s.def.gun == null) { const T = s.aim, dl = s.def.light; const top = s.y + dl.y, d = T ? Math.hypot(T.x - s.x, T.z - s.z) : dl.len * 0.62, ty = T ? Math.max(0, T.y) + 1 : Math.max(0, sim.map.height(s.x + Math.sin(s.beam) * d, s.z + Math.cos(s.beam) * d)), want = Math.atan2(ty - top, d); s.tip = lerp(s.tip ?? want, want, Math.min(1, dt * 2)); } }
+      if (s.k === 'hq' && s.hp < s.max * 0.5 && Math.random() < dt * 60) { const [x, z] = place(s, -6 + Math.random() * 11, -4 + Math.random() * 7); this.fx.fire(x, s.y + 4 + Math.random() * 1.6, z, 1.2 + (1 - s.hp / s.max)); } if (s.def.light && s.built >= 1 && s.def.gun == null) { const T = s.aim, dl = s.def.light; const top = s.y + dl.y, d = T ? Math.hypot(T.x - s.x, T.z - s.z) : dl.len * 0.62, ty = T ? Math.max(0, T.y) + 1 : Math.max(0, sim.map.height(s.x + Math.sin(s.beam) * d, s.z + Math.cos(s.beam) * d)), want = Math.atan2(ty - top, d); s.tip = lerp(s.tip ?? want, want, Math.min(1, dt * 2)); } }
     if (sim.phase === 'lost' && !sim.structs.includes(sim.hq)) this._struct(sim.hq, cp, { burnt: 1 }); if (this.ghost) this._struct({ ...this.ghost, built: 1, turret: 0, pitch: 0, recoil: 0, flash: 0, hp: 1, max: 1, id: 1 }, cp, { ghost: this.ghost.ok ? 0.5 : 0.12 });
-    for (const f of sim.fires) if (Math.random() < dt * 24) this.fx.fire(f.x + (Math.random() - 0.5) * 2, sim.map.height(f.x, f.z) + 1, f.z + (Math.random() - 0.5) * 2, 1.4); for (const g of sim.gas) if (Math.random() < dt * 8) this.fx.add(g.x + (Math.random() - 0.5) * g.r, sim.map.height(g.x, g.z) + 0.6, g.z + (Math.random() - 0.5) * g.r, 0, 0.3, 0, { s: 1, g: 0.7, life: 2.4, c: [0.42, 0.62, 0.16], a: 0.3, lit: 1 });
+    for (const f of sim.fires) if (Math.random() < dt * 45) this.fx.fire(f.x + (Math.random() - 0.5) * 2, sim.map.height(f.x, f.z) + 1, f.z + (Math.random() - 0.5) * 2, 1.4); for (const g of sim.gas) if (Math.random() < dt * 8) this.fx.add(g.x + (Math.random() - 0.5) * g.r, sim.map.height(g.x, g.z) + 0.6, g.z + (Math.random() - 0.5) * g.r, 0, 0.3, 0, { s: 1, g: 0.7, life: 2.4, c: [0.42, 0.62, 0.16], a: 0.3, lit: 1 });
   }
   _cars(sim, k, cp) { for (const v of sim.vehicles) { const p = this.props[v.k]; if (!p) continue; const x = lerp(v.px ?? v.x, v.x, k), z = lerp(v.pz ?? v.z, v.z, k), y = lerp(v.py ?? v.y, v.y, k); if (!this._vis(x, y + 1, z, 6)) continue; q.setFromEuler(e.set(v.tx, v.yaw, v.tz, 'YXZ')); const d = Math.hypot(x - cp.x, y - cp.y, z - cp.z); p.push(d < 40 ? 0 : 1, x, y, z, 1, q.x, q.y, q.z, q.w, v.turret, v.pitch, v.recoil * 0.7, 1, 0.5, v.flash * 0.1, v.dead ? 1 : 0); if (v.k === 'halftrack' && !v.dead) { const w = v.yaw + v.turret, [gx, gz] = place(v, 0, 0.25); q.setFromEuler(e.set(-v.pitch, w, 0, 'YXZ')); this.props.mg42?.push(d < 14 ? 0 : 1, gx, y + 2.18, gz, 1, q.x, q.y, q.z, q.w); } } }
   _planes(sim, dt) {

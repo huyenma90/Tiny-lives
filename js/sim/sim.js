@@ -46,11 +46,11 @@ export class Sim {
 
   /** Rebuilds paths and the list of places to fight from whenever the works change. */
   _restruct() {
-    this.nav.setStructures(this.structs); if (!this.nav.ready) { for (let i = 1; i < 4; i++) this.nav.flow(i); this.nav.ready = true; } const old = new Map(this.posts.map((p) => [p.key, p])), out = []; const add = (p) => { const o = old.get(p.key); if (o) { o.ok = 1; p.by = o.by; Object.assign(o, p); out.push(o); } else out.push(p); };
+    this.nav.setStructures(this.structs); if (!this.nav.ready) { for (let i = 0; i < 4; i++) this.nav.flow(i); this.nav.ready = true; this._lanes(); } else this.nav.renew(); const old = new Map(this.posts.map((p) => [p.key, p])), out = []; const add = (p) => { const o = old.get(p.key); if (o) { o.ok = 1; p.by = o.by; Object.assign(o, p); out.push(o); } else out.push(p); };
     this.map.posts.forEach((q, i) => add({ key: `m${i}`, x: q.x, z: q.z, y: this.map.height(q.x, q.z), yaw: Math.PI / 2, stance: q.stand ? 'aim' : 'kneel', cover: q.cover, high: q.high, by: 0, s: null, crew: -1, ...(q.role != null ? { role: q.role, pair: q.pair } : {}) }));
     for (const s of this.structs) { if (s.dead || s.built < 1) continue; (s.def.posts || []).forEach((p, i) => { const [x, z] = place(s, p[0], p[1]); add({ key: `s${s.id}-${i}`, x, z, y: s.y + p[4], h: p[4], yaw: s.yaw + (p[5] || 0), stance: p[2], cover: p[3], high: p[4] > 2 ? 1 : 0, by: 0, s, crew: i < (s.def.crew || 0) ? i : -1 }); }); }
     const live = new Set(out); for (const m of this.soldiers) if (m.post && !live.has(m.post)) { m.post = null; m.busy = 0; } this.posts = out; for (const s of this.structs) if (s.def.crew) { s.crew = out.filter((p) => p.s === s && p.crew >= 0); }
-    this.nav.flow(); this._lanes(); for (const p of out) p.val = this._postValue(p);
+    for (const p of out) p.val ??= this._postValue(p);
   }
   /** Sample points along the ways monsters will probably come. */
   _lanes() { const L = [], d = [0, 0]; for (let z = -140; z <= 140; z += 20) { const lane = [0, 1, 2, 3][((z + 140) / 20) % 4]; let x = coast(z) + 95, q = z; for (let i = 0; i < 150; i++) { this.nav.dir(x, q, d, this.nav.ready ? lane : 0); x += d[0] * 3; q += d[1] * 3; if (i % 5 === 0) L.push([x, q, this.map.height(x, q) + 0.9]); if (Math.hypot(x - HQ.x, q - HQ.z) < 20) break; } } this.lane = L; }
@@ -60,7 +60,7 @@ export class Sim {
   lightAt(x, z) { return this.light.at(x, z); }
 
   // --- what the player does -------------------------------------------------------------------------------------
-  cap() { return 32 + 14 * this.lvl('hq'); }
+  cap() { return 36 + 18 * this.lvl('hq'); }
   men() { let n = this.queue.length; for (const s of this.soldiers) if (!s.dead) n++; return n + this.vehicles.filter((v) => !v.dead).length * 2; }
   canHire(k) { const u = UNITS[k]; if (u.tech && !this.lvl(u.tech)) return 'locked'; if (this.gold < u.gold) return 'gold'; if (this.men() + (u.vehicle ? 2 : u.n) > this.cap()) return 'cap'; return ''; }
   hire(k) { const why = this.canHire(k); if (why) return why; const u = UNITS[k]; this.gold -= u.gold; const team = u.n > 1 ? this.id++ : 0; for (let i = 0; i < (u.n || 1); i++) this.queue.push({ k, team, role: i }); this.emit('hire', { k }); return ''; }
@@ -98,14 +98,14 @@ export class Sim {
   /** Share of the night gone by, 0 to 1. */
   progress() { return this.phase === 'night' ? 1 - this.phaseT / this.len : this.phase === 'prep' ? 0 : 1; }
   _spawn(dt) {
-    const p = this.progress(), next = p + dt / this.len; for (const w of this.waves) { if (p < w.a || w.out >= w.n) continue; const due = Math.min(w.n, Math.ceil(w.n * clamp((next - w.a) / (w.b - w.a)))); while (w.out < due) { if (this.monsters.length > 1400) return; w.out++; let z; const R = this.R; const pick = w.lane === 'a' ? ['n', 'c', 's'][Math.floor((w.out / 14 + w.a * 10) % 3)] : w.lane; z = pick === 'n' ? R.range(-150, -40) : pick === 's' ? R.range(40, 150) : R.range(-45, 45); spawnMonster(this, w.type, coast(z) + R.range(112, 150), z, this.plan().hard || 1); if (w.out === 1 && MONSTERS[w.type].boss) this.emit('boss', { k: w.type, z }); } }
+    const p = this.progress(), next = p + dt / this.len; for (const w of this.waves) { if (p < w.a || w.out >= w.n) continue; const due = Math.min(w.n, Math.ceil(w.n * clamp((next - w.a) / (w.b - w.a)))); while (w.out < due) { if (this.monsters.length > 1400) return; w.out++; let z; const R = this.R; const pick = w.lane === 'a' ? ['n', 'c', 's'][Math.floor((w.out / 14 + w.a * 10) % 3)] : w.lane; z = pick === 'n' ? R.range(-150, -40) : pick === 's' ? R.range(40, 150) : R.range(-45, 45); spawnMonster(this, w.type, coast(z) + R.range(124, 142), z, this.plan().hard || 1); if (w.out === 1 && MONSTERS[w.type].boss) this.emit('boss', { k: w.type, z }); } }
   }
   step(dt = DT) {
     if (this.phase === 'won' || this.phase === 'lost') { this.t += dt; this._shells(dt); return; }
     this.t += dt; this.tick++; this.phaseT -= dt; if (this.phase === 'prep' && this.phaseT <= 0) this.startNight();
     if (this.phase === 'night') { this._spawn(dt); if (this.phaseT <= 0) this._dawn(); } else if (this.phase === 'dawn' && this.phaseT <= 0) this._win();
     for (const s of Object.values(this.support)) if (s.cd > 0) s.cd -= dt;
-    this._queue(dt); this.alive = this.soldiers.filter((s) => !s.dead); this.mb.fill(this.monsters); this.sb.fill(this.alive); if (this.tick % 5 === 1) this._lights(); if (this.nav.todo?.length) this.nav.flow(this.nav.todo.shift());
+    this._queue(dt); this.alive = this.soldiers.filter((s) => !s.dead); this.mb.fill(this.monsters); this.sb.fill(this.alive); if (this.tick % 5 === 1) this._lights(); if (this.nav.tick()) { this._lanes(); this.valI = 0; } if (this.valI < this.posts.length) for (let i = 0; i < 12 && this.valI < this.posts.length; i++, this.valI++) this.posts[this.valI].val = this._postValue(this.posts[this.valI]);
     this._structs(dt); for (const m of this.alive) if (!m.dead) stepSoldier(this, m, dt); for (const v of this.vehicles) stepVehicle(this, v, dt); stepMonsters(this, dt); this._shells(dt); this._hazards(dt);
     this.soldiers = this.soldiers.filter((s) => !s.dead); this.vehicles = this.vehicles.filter((v) => !v.gone); if (this.pending) { this.pending = false; this._restruct(); }
   }

@@ -11,7 +11,8 @@ export const U = {
 const HEAD = /* glsl */`
 uniform sampler2D uDyn; uniform vec4 uArea; uniform vec3 uFogC; uniform float uFogD; uniform vec2 uFogH; uniform float uWet; uniform float uTime; uniform vec3 uSkyC;
 varying vec3 vW;
-vec3 dynAt(vec2 p) { return texture2D(uDyn, (p - uArea.xy) * uArea.zw).rgb; }
+/** Overlapping lamps add up, but softly, the way an eye would see it. */
+vec3 dynAt(vec2 p) { vec3 c = texture2D(uDyn, (p - uArea.xy) * uArea.zw).rgb; return c * (1.12 / (1. + .42 * max(c.r, max(c.g, c.b)))); }
 /** Light reaching a surface with normal n. The slope of the light map tells roughly where the light stands. */
 vec3 dynLight(vec3 p, vec3 n) {
   vec3 c = dynAt(p.xz); float e = 1.6;

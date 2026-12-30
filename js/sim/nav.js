@@ -32,12 +32,26 @@ export class Nav {
     this.dirty = true;
   }
   near(x, z) { return this.byCell?.get(cellOf(x, z)); }
-  /** Dijkstra outwards from the command post, one lane at a time. */
-  flow(lane = 0) {
-    const { heap, base, solid, extra } = this, { dist, dx, dz, bias } = this.lanes[lane]; dist.fill(1e9); heap.n = 0; if (!lane) this.todo = [1, 2, 3]; this.dirty = false; const g = { x: HQ.x, z: HQ.z, yaw: Math.PI / 2, hw: 11, hd: 9.5 }; this._stamp(g, 1, (c) => { dist[c] = 0; heap.push(c, 0); });
-    const O = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
-    while (heap.n) { const c = heap.pop(), d = dist[c]; if (heap.top > d + 1e-3) continue; const i = c % NX, j = (c / NX) | 0; for (const [a, b, w] of O) { const p = i + a, q = j + b; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const n = q * NX + p; if (solid[n]) continue; if (a && b && (solid[j * NX + p] || solid[q * NX + i])) continue; const nd = d + w * C * base[n] * bias[n] + extra[n] * w; if (nd < dist[n] - 1e-3) { dist[n] = nd; heap.push(n, nd); } } }
-    for (let c = 0; c < N; c++) { const i = c % NX, j = (c / NX) | 0; let bx = 0, bz = 0, best = dist[c]; for (const [a, b] of O) { const p = i + a, q = j + b; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const n = q * NX + p; if (a && b && (solid[j * NX + p] || solid[q * NX + i])) continue; if (dist[n] < best) { best = dist[n]; bx = a; bz = b; } } const l = Math.hypot(bx, bz) || 1; dx[c] = bx / l; dz[c] = bz / l; }
+  /** Works out a lane in one go. */
+  flow(lane = 0) { this._begin(lane); this._spread(1e9); this.dirty = false; }
+  /** The works have changed: redo all four lanes, a slice of work per call, so that no single moment is slow. */
+  renew() { this.todo = [0, 1, 2, 3]; this.job = null; }
+  /** Returns true when the last lane has just been finished. */
+  tick(budget = 9000) { if (!this.job) { if (!this.todo?.length) return false; this._begin(this.todo.shift()); } if (!this._spread(budget)) return false; return !this.todo.length; }
+  /** Dijkstra outwards from the command post, with distances sorted into a ring of quarter-metre buckets. */
+  _begin(lane) {
+    const Q = this.q || (this.q = { head: new Int32Array(RING), next: new Int32Array(N * 6), cell: new Int32Array(N * 6), key: new Float32Array(N * 6) }), dist = this.spare || (this.spare = new Float32Array(N)); Q.head.fill(-1); Q.n = 0; Q.left = 0; Q.at = 0; dist.fill(1e9);
+    this._stamp({ x: HQ.x, z: HQ.z, yaw: Math.PI / 2, hw: 11, hd: 9.5 }, 1, (c) => { dist[c] = 0; this._put(c, 0); }); this.job = { lane, dist };
+  }
+  _put(c, d) { const Q = this.q; if (Q.n >= Q.cell.length) return; const b = Math.floor(d * 4) & (RING - 1), i = Q.n++; Q.cell[i] = c; Q.key[i] = d; Q.next[i] = Q.head[b]; Q.head[b] = i; Q.left++; }
+  _spread(budget) {
+    const { base, solid, extra, job, q: Q } = this, dist = job.dist, L = this.lanes[job.lane], bias = L.bias;
+    while (Q.left > 0) {
+      const b = Q.at & (RING - 1), e = Q.head[b]; if (e < 0) { Q.at++; continue; } Q.head[b] = Q.next[e]; Q.left--; const c = Q.cell[e], d = dist[c]; if (Q.key[e] > d + 1e-3) continue; if (budget-- <= 0) { this._put(c, d); return false; }
+      const i = c % NX, j = (c / NX) | 0; for (let k = 0; k < 8; k++) { const p = i + DI[k], q = j + DJ[k]; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const n = q * NX + p; if (solid[n] || (k > 3 && (solid[j * NX + p] || solid[q * NX + i]))) continue; const w = k > 3 ? 1.414 : 1, nd = d + w * C * base[n] * bias[n] + extra[n] * w; if (nd < dist[n] - 1e-3) { dist[n] = nd; this._put(n, nd); } }
+    }
+    const { dx, dz } = L; for (let c = 0; c < N; c++) { const i = c % NX, j = (c / NX) | 0; let bx = 0, bz = 0, best = dist[c]; for (let k = 0; k < 8; k++) { const p = i + DI[k], q = j + DJ[k]; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const n = q * NX + p; if (dist[n] >= best || (k > 3 && (solid[j * NX + p] || solid[q * NX + i]))) continue; best = dist[n]; bx = DI[k]; bz = DJ[k]; } const l = Math.hypot(bx, bz) || 1; dx[c] = bx / l; dz[c] = bz / l; }
+    this.spare = L.dist; L.dist = dist; this.job = null; return true;
   }
   /** The way downhill at a point, blended between the four nearest cells. */
   dir(x, z, out, lane = 0) {
@@ -59,4 +73,4 @@ export class Nav {
   _clear(a, b) { const x0 = cx(a), z0 = cz(a), x1 = cx(b), z1 = cz(b), n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 1.0); let s = 0; for (let i = 1; i < n; i++) { const c = cellOf(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n); if (!this.walkable(c) || this.men[c] > 2) return false; s = Math.max(s, this.base[c]); } return s < 1.9; }
   _open(c, x, z) { let best = -1, d = 1e9; const i = c % NX, j = (c / NX) | 0; for (let r = 1; r < 7; r++) { for (let q = Math.max(0, j - r); q <= Math.min(NZ - 1, j + r); q++) for (let p = Math.max(0, i - r); p <= Math.min(NX - 1, i + r); p++) { if (Math.max(Math.abs(p - i), Math.abs(q - j)) !== r) continue; const m = q * NX + p; if (!this.walkable(m)) continue; const e = Math.hypot(cx(m) - x, cz(m) - z) * 0.05 + r; if (e < d) { d = e; best = m; } } if (best >= 0) return best; } return -1; }
 }
-const DI = [1, -1, 0, 0, 1, 1, -1, -1], DJ = [0, 0, 1, -1, 1, -1, 1, -1];
+const RING = 4096, DI = [1, -1, 0, 0, 1, 1, -1, -1], DJ = [0, 0, 1, -1, 1, -1, 1, -1];
