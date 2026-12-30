@@ -98,7 +98,7 @@ Quân số tối đa tăng từ 36 lên 64, mỗi lần nâng cấp sở chỉ h
 - Tiếng gào không phát ra âm thanh, vì đêm trong game chỉ có tiếng sóng, súng đạn và tiếng lính. Người chơi thấy nó qua vòng sóng trên mặt đất, đèn tắt và lính kêu lên.
 - *Đã cân nhắc:* chỉ kéo dài lịch cũ bằng cách tăng số lượng. Bỏ, vì đêm 11 tới 20 sẽ không có gì mới để đối phó.
 
-- **Độ khó:** cố ý để rất khó nhưng không bất khả thi. Máu và sức đánh của quái tăng dần tới khoảng 5,5 lần ở đêm 20, số lượng từ 340 con ở đêm đầu lên hơn 3000 con. Một chương trình chơi thử đơn giản vẫn thắng được phần lớn các đêm và thua sát nút ở đêm 10.
+- **Độ khó:** cố ý để rất khó nhưng không bất khả thi. Máu và sức đánh của quái tăng dần tới khoảng 5,5 lần ở đêm 20, số lượng từ 340 con ở đêm đầu lên hơn 3000 con. Một chương trình chơi thử đơn giản vẫn thắng được phần lớn các đêm và thua ở một vài đêm khó nhất.
 
 ## 21. Lính bắn tỉa và tháp phòng không
 - **Lính bắn tỉa:** súng Kar98k có ống ngắm, tầm 150 mét, một phát 250 sát thương, bắn chậm. Tự tìm tháp canh, vách dốc hoặc nóc sở chỉ huy để đứng, và ngắm con nguy hiểm trước.
@@ -114,3 +114,25 @@ Quân số tối đa tăng từ 36 lên 64, mỗi lần nâng cấp sở chỉ h
 
 ## 23. Lựu đạn
 Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi xạ thủ súng máy một quả, cấp 2 là hai quả, phát lại trước mỗi đêm. Họ chỉ ném khi có một bầy từ bốn con trở lên áp sát trong khoảng 6 tới 19 mét và không có đồng đội ở gần chỗ nổ. Xạ thủ súng máy bỏ súng ra để ném rồi bắn tiếp.
+
+## 24. Người ngã xuống và quân y
+- Lính hết máu thì ngã xuống nằm thoi thóp chứ chưa chết. Trạm quân y không còn tự hồi máu cho người đứng gần. Xây trạm xong thì mua được lính quân y, mỗi lần mua là hai người và một chiếc cáng, tối đa ba tổ cho mỗi trạm.
+- **Trước khi ra ngoài,** tổ quân y tính số quái quanh người bị thương và dọc đường chạy, so với số lính đang che cho chỗ đó. Nguy hiểm quá thì họ chờ và nói ra. Nếu còn bom khói thì họ dám đi vào chỗ nguy hiểm hơn, rồi ném khói để che.
+- **Bom khói:** mỗi người một quả, khói rộng 8 mét và kéo dài 15 giây. Quái không thấy ai qua khói nếu ở xa hơn hai mét rưỡi, chúng đi chậm lại và lạc hướng.
+- **Súng lục:** một băng 20 viên, chỉ dùng khi quái tới sát.
+- **Trong lều:** 4 người được chữa cùng lúc, mất 24 giây rồi ra trận với 70% máu. Nâng cấp thì 8 người, 11 giây và đầy máu.
+- **Hết trận:** khi bãi đã sạch quái, các tổ đang ở ngoài có thêm tối đa 45 giây để đưa người về. Ai chưa vào được lều thì chết.
+- *Đã cân nhắc:* cho người bị thương tự chết sau một khoảng thời gian. Bỏ, vì hạn chót là lúc trận kết thúc, nên giữ được phòng tuyến cũng là cứu người.
+
+## 25. Xe tăng cần tổ lái năm người
+- Thiếu một người thì xe đứng yên và súng im. Năm lính rảnh gần nhất tự chạy tới trèo lên từ phía sau, ưu tiên lính súng trường và tiểu liên. Lính bắn tỉa, phun lửa, súng cối và quân y không lên xe. Có thể chọn lính rồi bấm chuột phải vào xe để cử đúng người, hoặc bấm vào xe để cho tổ lái xuống.
+- Người trong xe không bị quái chạm tới. Xe cháy thì họ thoát ra phía sau và ai cũng bị thương.
+- Trưởng xe đứng trong cửa tháp pháo quan sát, có quái tới gần thì thụt xuống.
+- Xe tăng không còn tính vào quân số, vì năm người trong xe đã tính rồi.
+- *Đã cân nhắc:* bán xe kèm sẵn tổ lái. Bỏ, vì như vậy chiếc xe không phải đánh đổi gì với số lính ngoài phòng tuyến.
+
+## 26. Lính phun lửa
+- Tầm phun 17 mét, trúng cả bầy đứng trong luồng lửa. Con nào bén lửa thì cháy thêm 4 giây, chạy xuống nước thì tắt. Mặt đất dưới luồng lửa cũng cháy vài giây.
+- Một bình phun được khoảng 10 giây, hết thì phải chạy về kho đạn. Cấp 2 thêm 50% nhiên liệu và 30% sát thương.
+- Không phun khi có đồng đội đứng trong luồng lửa hoặc có tường chắn. Khi người mang bình ngã xuống, bình xăng đôi khi nổ.
+- Tiếng phun là tiếng gầm trầm, không có tiếng xè xè.

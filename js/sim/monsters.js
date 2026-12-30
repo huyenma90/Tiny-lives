@@ -1,4 +1,5 @@
 // What comes out of the sea. They follow one shared flow towards the command post and turn on whatever lives or stands in reach.
+import { smoulder } from './flame.js';
 import { clamp, angDiff, turnTo, TAU } from './util.js';
 import { HQ, coast, X1 } from './map.js';
 import { inBox, cellOf } from './nav.js';
@@ -27,13 +28,15 @@ export function stepMonsters(sim, dt) {
   for (const c of sim.corpses) c.animT += dt;
 }
 
+/** Nobody is seen through smoke, only bumped into. */
+const hidden = (sim, m, s) => sim.smokes.length > 0 && Math.hypot(s.x - m.x, s.z - m.z) > 2.6 && sim.smoked(m.x, m.z, s.x, s.z) > 0.45;
 function choose(sim, m) {
   const d = m.def; let best = null, bd = 1e9; m.tk = '';
   if (d.siege) { for (const s of sim.structs) if (s.def.box && !s.def.pass && s.k !== 'hq' && s.def.cat !== 'sup' && s.built > 0.3) { const e = Math.hypot(s.x - m.x, s.z - m.z) * (s.def.gun ? 0.6 : 1); if (e < 46 && e < bd) { bd = e; best = s; m.tk = 's'; } } if (best) { m.target = best; return; } } // the guns first, then whatever else is in the way
   if (d.hide && sim.R() < 0.7) for (const s of sim.structs) if (s.def.light && s.built > 0.2) { const e = Math.hypot(s.x - m.x, s.z - m.z); if (e < 60 && e < bd) { bd = e; best = s; m.tk = 's'; } }
-  if (!best) sim.sb.each(m.x, m.z, Math.min(d.aggro, 60), (s) => { const e = Math.hypot(s.x - m.x, s.z - m.z) + (s.y - m.y > 2.5 ? 6 : 0); if (e < d.aggro && e < bd && !(s.fall > 2)) { bd = e; best = s; m.tk = 'm'; } });
-  if (d.aggro > 60 && !best) for (const s of sim.alive) { const e = Math.hypot(s.x - m.x, s.z - m.z) - (d.hover && s.post?.crew >= 0 ? 30 : 0); if (e < bd && !(s.fall > 2)) { bd = e; best = s; m.tk = 'm'; } }
-  if (best && m.tk === 'm') { const p = shelterOf(best); if (best.up) { if (!d.fly) { best = best.ride; m.tk = 'v'; } } else if (shutTo(p, m, best)) { best = p; m.tk = 's'; } } if (!best) for (const v of sim.vehicles) if (!v.dead) { const e = Math.hypot(v.x - m.x, v.z - m.z); if (e < d.aggro + 3 && e < bd) { bd = e; best = v; m.tk = 'v'; } }
+  if (!best) sim.sb.each(m.x, m.z, Math.min(d.aggro, 60), (s) => { const e = Math.hypot(s.x - m.x, s.z - m.z) + (s.y - m.y > 2.5 ? 6 : 0); if (e < d.aggro && e < bd && !(s.fall > 2) && !hidden(sim, m, s)) { bd = e; best = s; m.tk = 'm'; } });
+  if (d.aggro > 60 && !best) for (const s of sim.alive) { const e = Math.hypot(s.x - m.x, s.z - m.z) - (d.hover && s.post?.crew >= 0 ? 30 : 0); if (e < bd && !(s.fall > 2) && !hidden(sim, m, s)) { bd = e; best = s; m.tk = 'm'; } }
+  if (best && m.tk === 'm') { const p = shelterOf(best); if (best.up) { if (!d.fly || best.inside) { best = best.ride; m.tk = 'v'; } } else if (shutTo(p, m, best)) { best = p; m.tk = 's'; } } if (!best) for (const v of sim.vehicles) if (!v.dead) { const e = Math.hypot(v.x - m.x, v.z - m.z); if (e < d.aggro + 3 && e < bd) { bd = e; best = v; m.tk = 'v'; } }
   m.target = best;
 }
 const reachOf = (m, t) => m.def.reach + (m.tk === 's' ? Math.max(0, Math.min(...(t.def.box || [0.3]))) + 0.15 : m.tk === 'v' ? 1.8 : 0.3);
@@ -41,6 +44,7 @@ const gap = (m, t) => { if (m.tk !== 's' || !t.def.box) return Math.hypot(t.x - 
 
 function stepOne(sim, m, dt) {
   const d = m.def, R = sim.R; m.flash = Math.max(0, m.flash - dt * 6); m.animT += dt; if (m.stun > 0) m.stun -= dt; m.cd -= dt; if (d.regen && m.hp < m.max) m.hp = Math.min(m.max, m.hp + d.regen * dt);
+  if (m.burn > 0) { smoulder(sim, m, dt); if (m.dead) return; }
   if (d.burrow) return worm(sim, m, dt); if (m.rise >= 0) { m.rise += dt; m.anim = 'rise'; m.speed = 0; if (m.rise > 1.55) { m.rise = -1; m.out = true; } m.y = sim.map.height(m.x, m.z); return; }
   m.thinkT -= dt; if (m.thinkT <= 0) { m.thinkT = 0.35 + R() * 0.3; if (!(m.atk > 0)) choose(sim, m); if (d.brood && sim.phase === 'night' && (m.broodT -= 0.5) <= 0) { m.broodT = d.brood.cd; if (sim.monsters.length < 1300) for (let i = 0; i < d.brood.n; i++) { const a = R.range(0, TAU), q = spawnMonster(sim, d.brood.k, m.x + Math.sin(a) * (d.r + 1.5), m.z + Math.cos(a) * (d.r + 1.5), m.hard); q.out = true; q.born = 1; } } }
   if (m.target && (m.target.dead || m.target.gone)) { m.target = null; m.atk = 0; }
@@ -51,10 +55,10 @@ function stepOne(sim, m, dt) {
   const T = m.target, hole = T && m.tk === 'm' && !d.fly && !d.crush ? shelterOf(T) : null, round = hole?.def.ward === 'front' && inFront(hole, m.x, m.z) && Math.hypot(T.x - m.x, T.z - m.z) < 9 ? hole : null; m.lap = round ? (m.lap || 0) + dt : Math.max(0, (m.lap || 0) - dt * 2);
   if (T && !d.hover && m.cd <= 0 && (!round || m.lap > 6) && gap(m, T) < d.reach && Math.abs((T.y ?? m.y) - m.y - (m.air || 0)) < (m.tk === 's' ? 30 : 2.6)) { if (d.burst) { sim.kill(m); return; } m.cd = d.cd * R.range(0.85, 1.2); m.atk = Math.min(d.cd * 0.85, 1.5); m.anim = 'attack'; m.animT = 0; m.alt = R() < 0.5; m.speed = 0; if (m.air) m.air = Math.max(0.2, m.air); return; }
   // Where to
-  const g = T ? gap(m, T) : 0; let ux, uz; if (T && (g < 9 || d.fly || m.tk === 'm')) { const l = Math.hypot(T.x - m.x, T.z - m.z) || 1; ux = (T.x - m.x) / l; uz = (T.z - m.z) / l; if (g > 14 && !d.fly) { way(sim, m); ux = ux * 0.5 + D[0] * 0.5; uz = uz * 0.5 + D[1] * 0.5; } } else if (sim.phase === 'lost' && m.x < HQ.x + 34) { const a = (m.sway - Math.PI) * 0.16; ux = -Math.cos(a); uz = Math.sin(a) + (Math.abs(m.z - HQ.z) < 13 && m.x > HQ.x - 9 && !d.crush ? (m.z < HQ.z ? -1.1 : 1.1) : 0); const l = Math.hypot(ux, uz); ux /= l; uz /= l; if (m.x < -228) { m.dead = true; return; } } else { way(sim, m); ux = D[0]; uz = D[1]; if (d.fly) { const l = Math.hypot(HQ.x - m.x, HQ.z - m.z) || 1; ux = (HQ.x - m.x) / l; uz = (HQ.z - m.z) / l; } const w = Math.sin(sim.t * 0.5 + m.sway) * 0.34; const a = ux, b = uz; ux = a - b * w; uz = b + a * w; }
+  const g = T ? gap(m, T) : 0; let ux, uz; if (T && (g < 9 || d.fly || m.tk === 'm')) { const l = Math.hypot(T.x - m.x, T.z - m.z) || 1; ux = (T.x - m.x) / l; uz = (T.z - m.z) / l; if (g > 14 && !d.fly) { way(sim, m); ux = ux * 0.5 + D[0] * 0.5; uz = uz * 0.5 + D[1] * 0.5; } } else if (sim.phase === 'lost' && m.x < HQ.x + 34) { const a = (m.sway - Math.PI) * 0.16; ux = -Math.cos(a); uz = Math.sin(a) + (Math.abs(m.z - HQ.z) < 13 && m.x > HQ.x - 9 && !d.crush ? (m.z < HQ.z ? -1.1 : 1.1) : 0); const l = Math.hypot(ux, uz); ux /= l; uz /= l; if (m.x < -228) { m.dead = true; return; } } else { way(sim, m); ux = D[0]; uz = D[1]; if (d.fly) { const l = Math.hypot(HQ.x - m.x, HQ.z - m.z) || 1; ux = (HQ.x - m.x) / l; uz = (HQ.z - m.z) / l; } const w = Math.sin(sim.t * 0.5 + m.sway) * (sim.smoked(m.x, m.z) > 0.4 ? 1.6 : 0.34); const a = ux, b = uz; ux = a - b * w; uz = b + a * w; }
   if (d.hover && T) { const dx = T.x - m.x, dz = T.z - m.z, l = Math.hypot(dx, dz) || 1, k = clamp((l - d.hover) / 9, -1, 1), w = (1 - Math.abs(k) * 0.75) * (m.id & 1 ? 1 : -1); ux = (dx / l) * k - (dz / l) * w; uz = (dz / l) * k + (dx / l) * w; const q = Math.hypot(ux, uz) || 1; ux /= q; uz /= q; } // circles at a distance
   if (round && m.lap <= 6) { wayRound(round, T, m, E); const l = Math.hypot(E[0] - m.x, E[1] - m.z) || 1; if (sim.tick % 10 === m.id % 10 && m.lap > 0.5) speak(sim, T, 'flank'); ux = (E[0] - m.x) / l; uz = (E[1] - m.z) / l; }
-  let sp = d.speed * m.pace; if (T && g < d.reach * 0.7 && !round) sp = 0; if (m.stun > 0) sp *= 0.45; if (m.y < -0.4) sp *= 0.85; else { const s = sim.map.slope(m.x, m.z); sp *= 1 - 0.35 * clamp(s); }
+  let sp = d.speed * m.pace; if (T && g < d.reach * 0.7 && !round) sp = 0; if (m.stun > 0) sp *= 0.45; if (sim.smokes.length && sim.smoked(m.x, m.z) > 0.4) sp *= 0.55; if (m.y < -0.4) sp *= 0.85; else { const s = sim.map.slope(m.x, m.z); sp *= 1 - 0.35 * clamp(s); }
   if (m.rage > 0) { m.rage -= dt; sp *= 1.3; }
   if (d.charge) { m.charge -= dt; if (m.charge < -7 && T && g > 7 && g < 26) { m.charge = 3; sim.emit('roar', { x: m.x, y: m.y + 3, z: m.z, k: m.k }); } if (m.charge > 0) sp = d.charge; }
   if (d.fly) { const want = T && !d.hover && Math.hypot(T.x - m.x, T.z - m.z) < 11 ? (T.y - m.y) * (T.at ? 1 : 0) + 0.1 : d.fly + (d.hover ? Math.sin(sim.t * 0.9 + m.sway) * 1.3 : 0); m.air += clamp(want - m.air, -dt * 7, dt * 4); if (m.stun > 0) m.air = Math.max(1.5, m.air - dt * 4); }
@@ -78,7 +82,7 @@ function strike(sim, m, T) {
 }
 /** Bile thrown in an arc at guns and huddled men. */
 function spit(sim, m) {
-  const s = m.def.spit, R = sim.R, reach = Math.min(s.range, sim.seeAt(m.x, m.z) * 1.4); m.spitT = s.cd * R.range(0.8, 1.3); let T = null, bs = 0; for (const o of sim.alive) { const r = Math.hypot(o.x - m.x, o.z - m.z); if (r < 9 || r > reach) continue; let n = 1; sim.sb.each(o.x, o.z, 4, () => { n++; }); const v = n + (o.post?.crew >= 0 ? 2 : 0) - r * 0.02 + R(); if (v > bs) { bs = v; T = o; } } if (!T) { const q = sim.structs.find((o) => o.def.box && !o.def.pass && Math.hypot(o.x - m.x, o.z - m.z) < s.range); if (!q) { m.spitT = 1.5; return; } T = q; }
+  const s = m.def.spit, R = sim.R, reach = Math.min(s.range, sim.seeAt(m.x, m.z) * 1.4); m.spitT = s.cd * R.range(0.8, 1.3); let T = null, bs = 0; for (const o of sim.alive) { const r = Math.hypot(o.x - m.x, o.z - m.z); if (r < 9 || r > reach || hidden(sim, m, o)) continue; let n = 1; sim.sb.each(o.x, o.z, 4, () => { n++; }); const v = n + (o.post?.crew >= 0 ? 2 : 0) - r * 0.02 + R(); if (v > bs) { bs = v; T = o; } } if (!T) { const q = sim.structs.find((o) => o.def.box && !o.def.pass && Math.hypot(o.x - m.x, o.z - m.z) < s.range); if (!q) { m.spitT = 1.5; return; } T = q; }
   m.yaw = Math.atan2(T.x - m.x, T.z - m.z); m.spitAnim = 0.9; m.animT = 0; m.anim = 'attack'; const r = Math.hypot(T.x - m.x, T.z - m.z); for (let i = 0; i < (s.n || 1); i++) { const o = i ? 5 : 1.2; sim.shells.push({ k: 'spit', x0: m.x + Math.sin(m.yaw) * m.r, z0: m.z + Math.cos(m.yaw) * m.r, y0: m.y + (m.air || 0) + m.def.h * 0.75, x: T.x + R.range(-o, o), z: T.z + R.range(-o, o), t: -0.45 - i * 0.15, T: 0.9 + r / 34, dmg: s.dmg, blast: s.blast, crater: 0, h: 5 + r * 0.16, side: 1 }); } sim.emit('spit', { x: m.x, y: m.y + (m.air || 0) + m.def.h * 0.7, z: m.z });
 }
 const HOP = 0.62;

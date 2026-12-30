@@ -59,6 +59,8 @@ export class Sound {
     if (!this.ctx || this.ctx.state !== 'running') return; let p; const T = this.ctx.currentTime, at = (kind, gap, reach) => (p = this._at(v.x, v.z, cam, kind, gap, reach)), near = { g: 1, pan: 0.05, dull: 12000, late: 0 };
     switch (v.t) {
       case 'shot': if (v.hero) this.shot(v.w, near); else if (at(v.w, v.w === 'mg42' ? 0.055 : v.w === 'flak38' ? 0.07 : 0.075, v.w === 'flak38' || v.w === 'kar98' ? 85 : 46)) this.shot(v.w, p); break;
+      case 'flame': if (at('flame', 0.16, 48)) { const t = this.ctx.currentTime + p.late, g = this._voice({ ...p, dull: Math.min(1500, p.dull) }); g.gain.value = p.g * 0.75; this._burst(g, t, { buf: this.brown, f0: 700, f1: 240, a: 0.9, dur: 0.5, att: 0.12 }); this._burst(g, t + 0.05, { buf: this.brown, type: 'bandpass', f0: 420, f1: 180, q: 0.6, a: 0.7, dur: 0.45, att: 0.1 }); } break; // a deep roar, nothing that hisses
+      case 'fireball': if (at('blast', 0.07, 90)) this.boom(2, p); break;
       case 'cannon': if (at('cannon', 0.08, 110)) this.boom(v.w === 'mortar' ? 2.6 : 5, p); break;
       case 'blast': if (!['spit', 'slam', 'erupt'].includes(v.k) && at('blast', 0.07, 130)) this.boom(v.k === 'gas' ? 2.5 : v.r, p); break;
       case 'incoming': if (['arty', 'mortar', 'bomb'].includes(v.k) && at('whistle', 0.4, 50)) this.whistle(p, Math.min(1.8, v.T)); break;

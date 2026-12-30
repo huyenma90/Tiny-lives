@@ -16,7 +16,7 @@ const fbm = (x, y) => noise(x, y) * 0.55 + noise(x * 2.1, y * 2.1) * 0.3 + noise
 
 const H = Math.PI / 2;
 export const MODELS = {
-  soldier: { kind: 'soldier', src: 'f85a4ed8', helmet: 'cf1917b2', id: 'soldier', height: 1.8, belt: 1.06, helmetUp: 0.055, helmetFwd: 0.02, helmetYaw: 0, tex: 2048, lods: [16000, 5000, 1500, 420] },
+  soldier: { kind: 'soldier', src: 'f85a4ed8', helmet: 'cf1917b2', id: 'soldier', medic: 1, height: 1.8, belt: 1.06, helmetUp: 0.055, helmetFwd: 0.02, helmetYaw: 0, tex: 2048, lods: [16000, 5000, 1500, 420] },
   trooper: { kind: 'soldier', src: 'f85a4ed8', helmet: '6d7929b1', id: 'trooper', height: 1.8, belt: 1.06, helmetUp: 0.028, helmetFwd: 0.022, helmetSize: 0.315, helmetYaw: 0, helmetOnly: /\/Helm$/, helmetPaint: [60, 69, 46], cloth: [1.0, 0.94, 0.66], only: ['idle', 'run', 'aim', 'fire', 'kneel', 'kfire', 'hang', 'cheer'], tex: 1024, lods: [6000, 1500, 420] },
   drowned: { src: 'f37f43b2', id: 'drowned', height: 1.78, ref: [0, 10], ...DJ, tex: 1024, normal: true, paint: wet(0.45, 0.72, 0.86, 0.84), rough: 0.45, lods: [5200, 1500, 420],
     clips: { idle: { f: [1, 60], loop: 1, fps: 12 }, walk: { f: [878, 909], loop: 1, move: 1 }, run: { f: [556, 577], loop: 1, move: 1 }, attack: { f: [292, 330] }, attack2: { f: [334, 370] }, rise: { f: [500, 548] }, die: { f: [258, 291] } } },
@@ -70,6 +70,9 @@ export const MODELS = {
   gewehr: { kind: 'prop', src: '9d802e02', id: 'gewehr', rot: [0, -H, 0], size: [2, 1.12], grip: [0.10, -0.28], tex: 256, lods: [3000, 700, 150] },
   mp40: { kind: 'prop', src: '2b0a107a', id: 'mp40', rot: [H, 0, Math.PI], size: [2, 0.84], grip: [0.14, -0.15], tex: 256, lods: [3000, 700, 150] },
   mg42: { kind: 'prop', src: 'c63321cd', id: 'mg42', rot: [0, H, 0], only: /body/, size: [2, 1.22], grip: [0.055, -0.27], tex: 512, lods: [3000, 700, 150] },
+  m712: { kind: 'prop', src: 'eda23b09', id: 'm712', only: /Cube\.?004/, rot: [0, 0, 0], size: [2, 0.29], grip: [0.115, -0.06], tex: 256, lods: [2200, 500, 120] },
+  flamer: { kind: 'prop', src: '1795a3b4', id: 'flamer', rot: [0.117, Math.PI, -Math.PI / 2], cut: (c) => c.y < 0.455 && c.x < 0.955, size: [2, 0.76], grip: [0.125, -0.273], tex: 512, lods: [4000, 900, 200] },
+  flamepack: { kind: 'prop', src: '1795a3b4', id: 'flamepack', rot: [0, Math.PI / 2, 0], cut: (c) => c.z > 0.5 && c.z < 0.86 && c.y > 0.042 && c.x > 0.35 && c.x < 0.71, size: [1, 0.62], grip: [-0.93, 0.203], tex: 512, lods: [6000, 1300, 260] },
   kar98: { kind: 'prop', src: 'c383b7ac', id: 'kar98', rot: [0, 0, 0], size: [2, 1.11], grip: [0.09, -0.27], tex: 512, lods: [5000, 1100, 220] },
   mortar: { kind: 'prop', src: '20ff1ac9', id: 'mortar', rot: [0, -H, 0], size: [1, 1.15], tex: 512, lods: [3500, 900] },
   pak40: { kind: 'prop', src: 'cb0bc925', id: 'pak40', skip: /material_0/, cut: (c) => c.x > 0.5, matOf: (o) => ({ rough: 0.6, metal: 0.3, part: /Object_52$/.test(o) ? 2 : 0 }), pivots: [[0, 1.2, 0], [0, 1.3, 0]], size: [2, 6.1], tex: 1024, lods: [9000, 2200] },

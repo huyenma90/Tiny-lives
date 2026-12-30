@@ -25,7 +25,11 @@ Lính tự tìm việc: xây công sự đang dở, tìm chỗ nấp hoặc ch�
 | Tiểu liên | 2 băng, mỗi băng 50 viên |
 | Súng máy | 2 băng, mỗi băng 150 viên, làm choáng nhẹ quái quanh chỗ bắn |
 | Bắn tỉa | 10 băng, mỗi băng 5 viên, bắn rất xa và ngắm con nguy hiểm trước |
+| Phun lửa | Một bình phun được khoảng 10 giây, đốt cả bầy trong tầm 17 mét |
+| Quân y | Mỗi người một súng lục với một băng 20 viên và một quả bom khói |
 | Súng cối | Tổ 2 người, đạn nổ để lại hố trên cát và đất |
+
+Lính hết máu thì ngã xuống chứ chưa chết. Có trạm quân y thì mua được lính quân y, hai người một cáng ra đưa họ về lều. Ai chưa được đưa về lúc trận kết thúc thì chết. Xe tăng phải có đủ năm lính trèo lên mới chạy và bắn được.
 
 ## For developers
 
