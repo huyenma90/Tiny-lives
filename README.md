@@ -11,6 +11,7 @@ Normandie, tháng 6 năm 1944. Một đơn vị Đức bị cắt liên lạc ch
 | | Chuột và bàn phím | Màn hình cảm ứng |
 |---|---|---|
 | Di chuyển bản đồ | WASD, giữ nút giữa và kéo, đưa chuột ra mép | Kéo một ngón |
+| Xoay công trình đang đặt | Giữ chuột phải và kéo, hoặc R | Nút Xoay |
 | Xoay, nghiêng góc nhìn | Giữ chuột phải và kéo, Q và E, Home để trở về | Xoay hai ngón |
 | Thu phóng | Cuộn chuột | Chụm hai ngón |
 | Mua lính, công sự, chi viện | Bấm thẻ rồi bấm lên bản đồ | Chạm thẻ, chạm bản đồ |
