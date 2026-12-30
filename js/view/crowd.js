@@ -18,7 +18,7 @@ export function boneTexture(meta) {
 }
 
 const PARS = /* glsl */`
-uniform sampler2D uBones; uniform vec3 uLo, uSpan; uniform float uRigid, uHead;
+uniform sampler2D uBones; uniform vec3 uLo, uSpan; uniform float uRigid, uHead, uLeg;
 attribute vec4 iA, iB, iC, iD; attribute vec4 aMat;
 #ifndef RIGID
 attribute vec4 aSI, aSW;
@@ -33,12 +33,12 @@ void addRow(float row, float w) {
     addBone(row, aSI.x, aSW.x * w); addBone(row, aSI.y, aSW.y * w); addBone(row, aSI.z, aSW.z * w); addBone(row, aSI.w, aSW.w * w);
   #endif
 }
-// iA: x y z yaw | iB: row, next row, between, previous clip's row | iC: weight of previous, scale, shade, flash | iD: pitch, pitch pivot, tilt x, tilt z
+// iA: x y z yaw | iB: row, next row, between, previous clip's row | iC: weight of previous, scale, shade, flash | iD: pitch, pitch pivot, tilt x, tilt z. A standing body only bends its legs to the slope; with a pivot of 99 all of it lies along the ground
 vec3 qPlace(vec3 p, float w) {
   float a = iD.x * smoothstep(iD.y - 0.18, iD.y + 0.14, p.y), c = cos(a), s = sin(a); vec3 q = p; if (w > .5) q.y -= iD.y;
   q = vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c); if (w > .5) q.y += iD.y;
   q *= mix(1., iC.y, w); float cy = cos(iA.w), sy = sin(iA.w); q = vec3(q.x * cy + q.z * sy, q.y, -q.x * sy + q.z * cy);
-  if (w > .5) { q.y += (q.x * iD.z + q.z * iD.w); q += iA.xyz; } return q;
+  if (w > .5) { q.y += (q.x * iD.z + q.z * iD.w) * (iD.y > 50. ? 1. : 1. - smoothstep(uLeg * .1, uLeg, p.y)); q += iA.xyz; } return q;
 }`;
 
 function patchVertex(s) {
@@ -64,7 +64,7 @@ function patchDepth(s) {
 export class Crowd {
   constructor(meta, { map, normalMap = null, bones = null, rigidTo = -1, capacity = 256, shadow = true, params = {}, emissive = null }) {
     this.meta = meta; this.group = new THREE.Group(); this.lods = [];
-    const rigid = rigidTo >= 0, uniforms = { uBones: { value: bones || boneTexture(meta) }, uLo: { value: new THREE.Vector3(...meta.bbox[0]) }, uSpan: { value: new THREE.Vector3(...meta.bbox[1]).sub(new THREE.Vector3(...meta.bbox[0])) }, uRigid: { value: rigidTo }, uHead: { value: meta.head ?? -9 } };
+    const rigid = rigidTo >= 0, uniforms = { uBones: { value: bones || boneTexture(meta) }, uLo: { value: new THREE.Vector3(...meta.bbox[0]) }, uSpan: { value: new THREE.Vector3(...meta.bbox[1]).sub(new THREE.Vector3(...meta.bbox[0])) }, uRigid: { value: rigidTo }, uHead: { value: meta.head ?? -9 }, uLeg: { value: (meta.height || 1.8) * 0.5 } };
     this.bones = uniforms.uBones.value;
     const mat = new THREE.MeshStandardMaterial({ map, normalMap, side: rigid ? THREE.DoubleSide : THREE.FrontSide, ...params }); if (rigid) mat.defines = { ...mat.defines, RIGID: '' };
     dress(mat, { uniforms, key: `crowd${rigid ? 'r' : ''}${emissive ? 'e' : ''}`, vertex: patchVertex, fragment: (s) => {

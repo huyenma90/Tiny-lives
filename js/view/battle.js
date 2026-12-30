@@ -5,6 +5,7 @@ import { Prop } from './props.js';
 import { build } from './kit.js';
 import { model, texture } from './assets.js';
 import { FX, Rain, Beams, SPR } from './fx.js';
+import { Contacts } from './contact.js';
 import { U } from './shade.js';
 import { clamp, lerp, angDiff } from '../sim/util.js';
 import { HQ, coast } from '../sim/map.js';
@@ -29,7 +30,7 @@ const LAMP = { r: 1.9, g: 1.25, b: 0.62 };
 
 export class Battle {
   constructor(stage, ground, lights, scenery) {
-    Object.assign(this, { stage, ground, lights, scenery }); this.group = new THREE.Group(); this.fx = new FX(); this.rain = new Rain(); this.beams = new Beams(ground.u); this.group.add(this.beams.mesh, this.fx.mesh, this.rain.mesh); stage.scene.add(this.group); this.crowds = {}; this.props = {}; this.frustum = new THREE.Frustum(); this.m4 = new THREE.Matrix4();
+    Object.assign(this, { stage, ground, lights, scenery }); this.group = new THREE.Group(); this.fx = new FX(); this.rain = new Rain(); this.beams = new Beams(ground.u); this.contacts = new Contacts(); this.group.add(this.contacts.mesh, this.beams.mesh, this.fx.mesh, this.rain.mesh); stage.scene.add(this.group); this.crowds = {}; this.props = {}; this.frustum = new THREE.Frustum(); this.m4 = new THREE.Matrix4();
     this.flash = []; this.fallen = []; this.bits = []; this.planes = []; this.sky = { ...SKIES.clear }; this.day = 0; this.wet = 0; this.bolt = 0; this.boltT = 8; this.ghost = null; this.shakeAt = null; this.sound = null; this.hide = null; this.bare = null;
   }
   /** Fetches what this night will need, reporting progress 0 to 1. */
@@ -97,28 +98,28 @@ export class Battle {
   }
   frame(sim, dt, k, { day = null } = {}) {
     this.simRef = sim; const cam = this.stage.camera, cp = cam.position; this.k = k; this.pxk = this.stage.vh / (2 * Math.tan((cam.fov * Math.PI) / 360)); this.frustum.setFromProjectionMatrix(this.m4.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); U.uTime.value += dt; this.time = U.uTime.value; this.fallT = (this.fallT || 0) + dt;
-    this._weather(sim, dt, day); for (const c of Object.values(this.crowds)) c.begin(); this.men?.begin(); for (const c of Object.values(this.arms || {})) c.begin(); for (const p of Object.values(this.props)) p.begin(); this.beams.begin(); this.budget = [36, 170];
+    this._weather(sim, dt, day); for (const c of Object.values(this.crowds)) c.begin(); this.men?.begin(); for (const c of Object.values(this.arms || {})) c.begin(); for (const p of Object.values(this.props)) p.begin(); this.beams.begin(); this.contacts.begin(); this.budget = [36, 170];
     this._monsters(sim, dt, k, cp); this._people(sim, dt, k, cp); this._works(sim, dt, cp); this._cars(sim, k, cp); this._planes(sim, dt); this._pieces(sim, dt); this._shells(sim, dt, k); this._lamps(sim, dt);
-    for (const c of Object.values(this.crowds)) c.end(); this.men?.end(); for (const c of Object.values(this.arms || {})) c.end(); for (const p of Object.values(this.props)) p.end(); this.beams.end(); this.fx.update(dt); this.ground.flush(this.stage.renderer); this.scenery.update(cam, (i) => (!sim.map.lamps[i] || sim.map.lamps[i].out ? 0 : this.lampK(i, sim.map.lamps[i])));
+    for (const c of Object.values(this.crowds)) c.end(); this.men?.end(); for (const c of Object.values(this.arms || {})) c.end(); for (const p of Object.values(this.props)) p.end(); this.beams.end(); this.contacts.end(); this.fx.update(dt); this.ground.flush(this.stage.renderer); this.scenery.update(cam, (i) => (!sim.map.lamps[i] || sim.map.lamps[i].out ? 0 : this.lampK(i, sim.map.lamps[i])));
   }
   lampK(i, l) { if (this.simRef?.phase === 'lost') { const q = this.fallT - 0.6 - Math.hypot(l.x - HQ.x, l.z - HQ.z) * 0.045; if (q > 1.1) return 0; if (q > 0) return Math.sin(q * 41) + Math.sin(q * 67) > 0.2 ? 0.9 : 0.1; } const t = this.time * 7 + i * 13.7; return (i % 5 === 2 && Math.sin(t * 0.7) + Math.sin(t * 1.9) > 1.55 ? 0.25 : 1) * (1 - this.day * 0.9); }
 
   _monsters(sim, dt, k, cp) {
     const draw = (m, dead) => {
       const c = this.crowds[m.look]; if (!c) return; const D = m.def, M = c.meta, S = m.scale; let x = lerp(m.px ?? m.x, m.x, k), z = lerp(m.pz ?? m.z, m.z, k), y = lerp(m.py ?? m.y, m.y, k), yaw = m.yaw, tx = 0, tz = 0;
-      if (m.under) return; if (m.k === 'worm') { const up = dead ? Math.max(0, 1 - m.animT / 5) : clamp(m.up / 0.9) * clamp((m.upFor - m.up) / 1.2); if (up <= 0) return; y += -7 * (1 - up) + 0.4; if (!this._vis(x, y + 4, z, 20)) return; rowsAt(M.clips.idle, this.time * (dead ? 0.2 : 1) + m.id, out); const L = m.lash || 0; c.push(this._lod(Math.hypot(x - cp.x, y - cp.y, z - cp.z), 9, 3), x - Math.sin(yaw) * 6 + Math.sin(yaw) * 4 * L, y, z - Math.cos(yaw) * 6 + Math.cos(yaw) * 4 * L, yaw + Math.sin(this.time * 1.3) * 0.25, out[0], out[1], out[2], out[0], 0, 1, m.shade, m.flash * 0.25, 0, 1, -Math.sin(yaw) * -0.34 * (1 - L), -Math.cos(yaw) * -0.34 * (1 - L)); return; }
+      if (m.under) return; if (m.k === 'worm') { const up = dead ? Math.max(0, 1 - m.animT / 5) : clamp(m.up / 0.9) * clamp((m.upFor - m.up) / 1.2); if (up <= 0) return; y += -7 * (1 - up) + 0.4; if (!this._vis(x, y + 4, z, 20)) return; rowsAt(M.clips.idle, this.time * (dead ? 0.2 : 1) + m.id, out); const L = m.lash || 0; c.push(this._lod(Math.hypot(x - cp.x, y - cp.y, z - cp.z), 9, 3), x - Math.sin(yaw) * 6 + Math.sin(yaw) * 4 * L, y, z - Math.cos(yaw) * 6 + Math.cos(yaw) * 4 * L, yaw + Math.sin(this.time * 1.3) * 0.25, out[0], out[1], out[2], out[0], 0, 1, m.shade, m.flash * 0.25, 0, 99, -Math.sin(yaw) * -0.34 * (1 - L), -Math.cos(yaw) * -0.34 * (1 - L)); return; }
       const wet = y + D.h < 0.12 && !(m.air > 0); if (wet) return; if (dead) { m.dy = m.dy ?? (m.air || 0); m.dy = Math.max(0, m.dy - dt * 9); y += m.dy; const kn = Math.exp(-m.animT * 5) * 0; void kn; if (m.animT > 34) y -= (m.animT - 34) * 0.05 * D.h; if (y < -1.4 || m.animT > 60) return; } else y += m.air || 0; if (!this._vis(x, y + D.h * 0.5, z, D.h * 1.1 + 2)) return; const d = Math.hypot(x - cp.x, y - cp.y, z - cp.z); let l = this._lod(d, D.h * (D.low ? 2 : 1), 3); if (l < 2 && !D.boss) { if (this.budget[l]-- <= 0) l = 2; }
       const L = CLIPS[m.look]; let name, t; const pace = (n) => { const cl = M.clips[n]; return (lerp(m.pp ?? m.phase, m.phase, k) + m.shade * 3) / (cl.speed * S); };
       if (dead) { name = L.die[m.id % L.die.length]; t = m.animT; } else if (m.anim === 'attack') { name = L.attack[(m.alt ? 1 : 0) % L.attack.length]; const cl = M.clips[name], dur = Math.min(D.cd * 0.85, 1.5); t = (m.animT / dur) * ((cl.frames - 1) / cl.fps); if (cl.loop) t = this.time; } else if (m.anim === 'rise' && M.clips.rise) { name = 'rise'; t = m.rise; } else if (m.anim === 'fly') { name = 'fly'; t = this.time + m.shade; } else if (m.anim === 'move') { const fast = L.move[1] && m.speed > (M.clips[L.move[0]].speed + M.clips[L.move[1]].speed) * 0.42 * S; name = L.move[fast ? 1 : 0]; t = pace(name); } else { name = 'idle'; t = this.time + m.shade * 5; }
-      const s = this._pose(m, M, name, t, dt); if (D.low || m.k === 'ripper' || dead) { const h = sim.map.height; const e1 = 0.7; tx = clamp((h.call(sim.map, x + e1, z) - h.call(sim.map, x - e1, z)) / (2 * e1), -0.9, 0.9); tz = clamp((h.call(sim.map, x, z + e1) - h.call(sim.map, x, z - e1)) / (2 * e1), -0.9, 0.9); if (m.air > 0.5) tx = tz = 0; }
-      c.push(l, x, y, z, yaw, out[0], out[1], out[2], s.p, s.m, S, m.shade, m.flash * 0.35, 0, 1, tx, tz);
+      const s = this._pose(m, M, name, t, dt), flat = D.low || dead; if (d < 150) { const h = sim.map.height; const e1 = D.boss ? 3 : 0.5 + D.r * 0.4; tx = clamp((h.call(sim.map, x + e1, z) - h.call(sim.map, x - e1, z)) / (2 * e1), -0.9, 0.9); tz = clamp((h.call(sim.map, x, z + e1) - h.call(sim.map, x, z - e1)) / (2 * e1), -0.9, 0.9); if (m.air > 0.5) tx = tz = 0; const g = sim.map.height(x, z); if (g > 0.03) this.contacts.add(D.boss ? x + Math.sin(yaw) * 2.5 : x, g, D.boss ? z + Math.cos(yaw) * 2.5 : z, yaw, D.r * S * (dead ? 1.7 : 1.35), D.r * S * (D.low ? 2.4 : dead ? 2.4 : 1.6), (D.boss ? 0.4 : 0.62) * Math.max(0, 1 - Math.max(0, y - g) / 3), tx, tz); }
+      c.push(l, x, y, z, yaw, out[0], out[1], out[2], s.p, s.m, S, m.shade, m.flash * 0.35, 0, flat ? 99 : 1, tx, tz);
       if (!dead && y < 0.15 && y > -1.3 && m.speed > 0.4 && d < 130 && Math.random() < dt * 1.6) this.fx.splash(x, z, 0.45 * D.r + 0.25);
     };
     for (const m of sim.monsters) draw(m, false); for (const m of sim.corpses) if (!m.gone) { m.flash = 0; draw(m, true); }
   }
 
   _man(m, x, y, z, yaw, name, t, dt, cp, { pitch = 0, arm = null, tilt = null, headless = false } = {}) {
-    const d = Math.hypot(x - cp.x, y - cp.y, z - cp.z); if (!this._vis(x, y + 0.9, z, 2.4)) return; const M = this.men.meta, s = this._pose(m, M, name, t, dt); let l = this._lod(d, 1.8, 4); if (l === 0 && d > 5 && this.budget[0]-- <= 0) l = 1; const a = [x, y, z, yaw, out[0], out[1], out[2], s.p, s.m, 1, m.shade, headless ? -1 : (m.flash || 0) * 0.25, -pitch, 1.05, tilt ? tilt[0] : 0, tilt ? tilt[1] : 0]; this.men.push(l, ...a); if (arm && this.arms[arm]) this.arms[arm].push(l, ...a);
+    const d = Math.hypot(x - cp.x, y - cp.y, z - cp.z); if (!this._vis(x, y + 0.9, z, 2.4)) return; const M = this.men.meta, s = this._pose(m, M, name, t, dt); let l = this._lod(d, 1.8, 4); if (l === 0 && d > 5 && this.budget[0]-- <= 0) l = 1; let tx = 0, tz = 0; if (tilt) [tx, tz] = tilt; else if (d < 110) { const H = this.simRef.map, g = H.height(x, z), up = y - g; if (up < 0.25) { tx = clamp(H.height(x + 0.5, z) - H.height(x - 0.5, z), -0.8, 0.8); tz = clamp(H.height(x, z + 0.5) - H.height(x, z - 0.5), -0.8, 0.8); } if (up < 3) this.contacts.add(x, g, z, yaw, 0.5, 0.58, 0.6 * (1 - Math.max(0, up) / 3), tx, tz); } if (tilt) this.contacts.add(x, y, z, yaw, 0.6, 1, 0.55, tx, tz); const a = [x, y, z, yaw, out[0], out[1], out[2], s.p, s.m, 1, m.shade, headless ? -1 : (m.flash || 0) * 0.25, -pitch, tilt ? 99 : 1.05, tx, tz]; this.men.push(l, ...a); if (arm && this.arms[arm]) this.arms[arm].push(l, ...a);
   }
   _people(sim, dt, k, cp) {
     if (!this.men) return; const M = this.men.meta;

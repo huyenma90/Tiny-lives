@@ -41,7 +41,7 @@ npm run balance    # a simple bot plays ten nights and prints the result of each
 | `js/sim/` | The battle itself, with no graphics: map, paths, light, soldiers, monsters, nights. Runs at 20 steps a second and is what the tests exercise. `data.js` has every number worth tuning. |
 | `js/view/` | Drawing: crowds, scenery, lamps and beams, craters, particles, rain. Reads the battle and never changes it. |
 | `js/main.js`, `ui.js`, `story.js`, `audio.js`, `i18n.js` | The game around it: input, pages, films, synthesised sound, every line of text in both languages. |
-| `tools/` | Screenshots of the running game (`ui.mjs`), the bot (`play.mjs`), and `bake/`, which turned the downloaded models into the files in `assets/models/`. |
+| `tools/` | Screenshots of the running game (`ui.mjs`), the bot (`play.mjs`), and `bake/`, which turned the downloaded models into the files in `assets/models/` and puts every creature's feet on the ground (`plant.mjs`). |
 
 Why things are the way they are is written down in [docs/DECISIONS.md](docs/DECISIONS.md).
 

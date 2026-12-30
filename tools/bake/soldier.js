@@ -42,10 +42,10 @@ export async function buildSoldier(cfg) {
   const follow = (p) => { let b = 0, d = 1e9; for (const i of cloth) { const e = M[i].distanceToSquared(p); if (e < d) { d = e; b = i; } } return [0, 1, 2, 3].map((q) => [src.si[b * 4 + q], src.sw[b * 4 + q]]); };
   const headPos = bone.head.getWorldPosition(new V3()).applyMatrix4(norm);
   { // helmet: sized to the head it has to cover
-    const h = await load(cfg.helmet); h.scene.updateMatrixWorld(true); const g = gather(h.scene, { world: true }), [a, b] = boundsOf(g.pos), sc = 0.285 / (b[2] - a[2]);
+    const h = await load(cfg.helmet); h.scene.updateMatrixWorld(true); const g = gather(h.scene, { world: true, only: cfg.helmetOnly }), [a, b] = boundsOf(g.pos), sc = (cfg.helmetSize || 0.285) / (b[2] - a[2]);
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(g.pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(g.nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.uv, 2)); geo.setIndex(g.idx);
     geo.applyMatrix4(new M4().makeTranslation(-(a[0] + b[0]) / 2, -a[1], -(a[2] + b[2]) / 2)); geo.applyMatrix4(new M4().makeRotationY(cfg.helmetYaw || 0)); geo.scale(sc * 0.96, sc * 1.02, sc);
-    geo.rotateX(rad(-4)); geo.translate(0, headPos.y + cfg.helmetUp, headPos.z + cfg.helmetFwd); add(geo, to('head'), { rough: 0.55, metal: 0.25, tint: 0.4, k: 2 }); kit[0].map = g.mats[0].map;
+    if (cfg.helmetPaint) geo.attributes.uv?.array.fill(0.5); geo.rotateX(rad(-4)); geo.translate(0, headPos.y + cfg.helmetUp, headPos.z + cfg.helmetFwd); add(geo, to('head'), { rough: 0.55, metal: 0.25, tint: 0.4, k: 2 }); kit[0].map = g.mats[0].map;
   }
   const beltY = cfg.belt, col = (r) => (U, i) => [(r + 0.15 + 0.7 * U.getX(i)) / 8, 0.02 + 0.96 * U.getY(i)]; // the gear cell is eight vertical bands of material
   const LEATHER = 0, TIN = 1, CANVAS = 2, FELT = 3, STEEL = 4, WOOD = 5;
@@ -131,7 +131,7 @@ export async function buildSoldier(cfg) {
     hold(g, tip, { free: { l: { p, f: [-0.55, 0.45, 0.5], n: [-0.35, 0.9, 0.1], pole: [0.75, -0.85, 0.1], grip: 26 } } });
   };
   const T = new M4(); src.bones.push(weapon); pruneBones(src, [weapon]); const S2 = sampler(src, norm), feet = [bone.ball_l, bone.ball_r];
-  const clip = (name, n, fps, loop, pose, o) => S2.add(name, n, fps, loop, (f) => pose(loop ? f / n : f / (n - 1)), o);
+  const clip = (name, n, fps, loop, pose, o) => (!cfg.only || cfg.only.includes(name)) && S2.add(name, n, fps, loop, (f) => pose(loop ? f / n : f / (n - 1)), o);
   const carry = (t, sway = 1) => { const s = Math.sin(t * Math.PI * 4) * sway, c = at(bone.spine_03); hold([c.x - 0.1, c.y - 0.2 + s * 0.012, c.z + 0.23], [20 + s * 2, 46, 6]); };
   clip('idle', 30, 10, true, (t) => { mimic('idle', t); spine(3, 0); head(2, Math.sin(t * Math.PI * 2) * 16); carry(t, 0); });
   clip('walk', 24, 24, true, (t) => { mimic('walk', t); carry(t); }, { foot: feet });
@@ -169,13 +169,13 @@ export async function buildSoldier(cfg) {
       if (l < 0.13 && sat < 26) return [r * 0.95, g * 0.93, b * 0.9]; // boots
       if (r > g * 1.35 && r > 40) return l > 0.2 && l < 0.34 && r - b < 46 ? [r * 0.7, g * 0.62, b * 0.55] : [170 * l + 60, 170 * l + 62, 170 * l + 58]; // piping goes from red to white
       if (g > r * 1.12) return [30 + l * 60, 44 + l * 74, 38 + l * 62]; // shoulder boards
-      const k = l * 255; return [k * 0.88, k * 1.0, k * 0.86]; // field grey
+      const k = l * 255; const C = cfg.cloth || [0.88, 1.0, 0.86]; return [k * C[0], k * C[1], k * C[2]]; // field grey unless told otherwise
     }
     if (name === 'Body') return [r * 0.93, g * 0.86, b * 0.82];
     return [r, g, b];
   };
   // helmet paint: field grey, no insignia
-  { const c = new OffscreenCanvas(512, 512), g = c.getContext('2d'); g.fillStyle = '#4a5248'; g.fillRect(0, 0, 512, 512); const im = kit[0].map.image, t = new OffscreenCanvas(512, 512), tg = t.getContext('2d'); tg.drawImage(im, 0, 0, 512, 512); const d = tg.getImageData(0, 0, 512, 512), p = d.data; for (let i = 0; i < p.length; i += 4) { const L = (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11); const k = Math.min(1.25, Math.max(0.6, L / 84)); const decal = L > 130 || p[i + 2] > p[i] * 1.02 && L > 60 || L < 18; const q = decal ? 1 : k, n = (Math.sin(i * 12.9898) * 43758.5453 % 1) * 5; p[i] = 72 * q + n; p[i + 1] = 79 * q + n; p[i + 2] = 68 * q + n; p[i + 3] = 255; } g.putImageData(d, 0, 0); kit[0].map = { image: c }; }
+  { const c = new OffscreenCanvas(512, 512), g = c.getContext('2d'); const hc = cfg.helmetPaint || [72, 79, 68]; g.fillStyle = '#4a5248'; g.fillRect(0, 0, 512, 512); const im = kit[0].map?.image || c, t = new OffscreenCanvas(512, 512), tg = t.getContext('2d'); tg.drawImage(im, 0, 0, 512, 512); const d = tg.getImageData(0, 0, 512, 512), p = d.data; for (let i = 0; i < p.length; i += 4) { const L = (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11); const k = Math.min(1.25, Math.max(0.6, L / 84)); const decal = L > 130 || p[i + 2] > p[i] * 1.02 && L > 60 || L < 18; const q = decal ? 1 : k, n = (Math.sin(i * 12.9898) * 43758.5453 % 1) * 5; p[i] = hc[0] * q + n; p[i + 1] = hc[1] * q + n; p[i + 2] = hc[2] * q + n; p[i + 3] = 255; } g.putImageData(d, 0, 0); kit[0].map = { image: c }; }
   { const c = new OffscreenCanvas(512, 512), g = c.getContext('2d'); ['#211a14', '#55604f', '#6f6a52', '#5b4632', '#7d7f7a', '#7a5a38', '#8a8578', '#333'].forEach((h, i) => { g.fillStyle = h; g.fillRect(i * 64, 0, 64, 512); }); const d = g.getImageData(0, 0, 512, 512), p = d.data; for (let i = 0; i < p.length; i += 4) { const x = (i / 4) % 512, y = Math.floor(i / 4 / 512), e = Math.min(x % 64, 63 - (x % 64), y, 511 - y), n = 0.86 + ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1) * 0.12 + Math.sin(y * 0.11 + x) * 0.03, k = n * (e < 3 ? 1.35 : 1); for (let q = 0; q < 3; q++) p[i + q] *= k; } g.putImageData(d, 0, 0); kit[1].map = { image: c }; }
   mats.forEach((m) => { m.color = new THREE.Color(1, 1, 1); });
   const bbox = boundsOf(src.pos), lods = cfg.lods.map((n, i) => lod(src, n, { bbox, sloppy: i > 0, error: 0.02 })), data = S2.data;
