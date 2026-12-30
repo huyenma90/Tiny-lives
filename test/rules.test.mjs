@@ -60,7 +60,11 @@ test('a mortar bomb digs a hole in sand and not in stone', () => {
 
 test('lost only when the command post falls, and the field stays alive after it', () => {
   const sim = new Sim({ seed: 3 }); run(sim, 30); sim.startNight(); for (const m of [...sim.soldiers]) sim.hitMan(m, 1e6); run(sim, 2); assert.equal(sim.men(), 0); assert.equal(sim.phase, 'night', 'losing every man is not the end');
-  sim.gold = 900; for (let i = 0; i < 8; i++) sim.hire('rifle'); run(sim, 12); for (let i = 0; i < 30; i++) spawnMonster(sim, 'drowned', HQ.x + 30, i - 15).out = true; sim.hitStruct(sim.hq, 1e6); assert.equal(sim.phase, 'lost'); const near = () => sim.monsters.filter((m) => m.x < HQ.x - 12).length, before = near(); run(sim, 40); assert.equal(sim.phase, 'lost'); assert.ok(near() > before || sim.monsters.length < 30, 'they move on inland');
+  const horde = []; for (let i = 0; i < 30; i++) { const m = spawnMonster(sim, 'drowned', HQ.x + 30, i - 15); m.out = true; horde.push(m); } sim.hitStruct(sim.hq, 1e6); assert.equal(sim.phase, 'lost'); run(sim, 45); assert.equal(sim.phase, 'lost'); assert.ok(horde.filter((m) => m.x < HQ.x - 12).length > 15, 'they move on inland');
+});
+
+test('men who were at the command post when it fell do not break the game', () => {
+  const sim = new Sim({ seed: 3 }); sim.gold = 2000; for (let i = 0; i < 20; i++) sim.hire('rifle'); run(sim, 50); sim.startNight(); for (let i = 0; i < 30; i++) spawnMonster(sim, 'drowned', HQ.x + 30, i - 15).out = true; run(sim, 6); sim.hitStruct(sim.hq, 1e6); run(sim, 30); assert.equal(sim.phase, 'lost'); for (const m of sim.soldiers) assert.ok(!m.at || m.post, 'nobody holds a post that is gone');
 });
 
 test('daylight wins the night and burns what is left', () => {
