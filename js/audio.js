@@ -59,6 +59,8 @@ export class Sound {
     if (!this.ctx || this.ctx.state !== 'running') return; let p; const T = this.ctx.currentTime, at = (kind, gap, reach) => (p = this._at(v.x, v.z, cam, kind, gap, reach)), near = { g: 1, pan: 0.05, dull: 12000, late: 0 };
     switch (v.t) {
       case 'shot': if (v.hero) this.shot(v.w, near); else if (at(v.w, v.w === 'mg42' ? 0.055 : v.w === 'flak38' ? 0.07 : 0.075, v.w === 'flak38' || v.w === 'kar98' ? 85 : 46)) this.shot(v.w, p); break;
+      case 'flame': if (at('flame', 0.16, 48)) { const t = this.ctx.currentTime + p.late, g = this._voice({ ...p, dull: Math.min(1500, p.dull) }); g.gain.value = p.g * 0.75; this._burst(g, t, { buf: this.brown, f0: 700, f1: 240, a: 0.9, dur: 0.5, att: 0.12 }); this._burst(g, t + 0.05, { buf: this.brown, type: 'bandpass', f0: 420, f1: 180, q: 0.6, a: 0.7, dur: 0.45, att: 0.1 }); } break; // a deep roar, nothing that hisses
+      case 'fireball': if (at('blast', 0.07, 90)) this.boom(2, p); break;
       case 'cannon': if (at('cannon', 0.08, 110)) this.boom(v.w === 'mortar' ? 2.6 : 5, p); break;
       case 'blast': if (!['spit', 'slam', 'erupt'].includes(v.k) && at('blast', 0.07, 130)) this.boom(v.k === 'gas' ? 2.5 : v.r, p); break;
       case 'incoming': if (['arty', 'mortar', 'bomb'].includes(v.k) && at('whistle', 0.4, 50)) this.whistle(p, Math.min(1.8, v.T)); break;
@@ -74,6 +76,8 @@ export class Sound {
     }
   }
   /** Propellers coming over: one plane, or a sky full of them. */
+  /** Lets a running sound die away. */
+  hush(g, s = 2) { if (!g || !this.ctx) return; const t = this.ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, s / 3); }
   engines(dur, loud, many) {
     if (!this.ctx) return null; const c = this.ctx, t = c.currentTime, g = c.createGain(), f = c.createBiquadFilter(), end = t + dur; f.type = 'lowpass'; f.frequency.setValueAtTime(220, t); f.frequency.linearRampToValueAtTime(900, t + dur * 0.5); f.frequency.linearRampToValueAtTime(260, end); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + dur * 0.45); g.gain.setValueAtTime(loud, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0008, end); f.connect(g).connect(this.duck);
     for (let i = 0; i < 3 + many * 2; i++) { const o = c.createOscillator(), v = c.createGain(), h = (i % 3 === 2 ? 112 : 56) * (1 + ((i * 7) % 5 - 2) * 0.011); o.type = 'sawtooth'; o.frequency.setValueAtTime(h * 1.03, t); o.frequency.linearRampToValueAtTime(h * 0.96, end); v.gain.value = 0.34 / Math.sqrt(3 + many * 2); o.connect(v).connect(f); o.start(t); o.stop(end); } const n = c.createBufferSource(), k = c.createGain(); n.buffer = this.brown; n.loop = true; k.gain.value = 0.35; n.connect(k).connect(f); n.start(t); n.stop(end); return g;

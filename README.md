@@ -1,8 +1,8 @@
 # Những sinh mạng bé nhỏ · Tiny Lives
 
-Normandie, tháng 6 năm 1944. Một đơn vị Đức bị cắt liên lạc chờ quân Đồng minh đổ bộ, nhưng thứ bước lên từ biển không phải là người. Mỗi đêm bạn có một phút chuẩn bị, rồi phải giữ sở chỉ huy cho tới khi trời sáng. Chiến dịch dài 20 đêm.
+Normandie, tháng 6 năm 1944. Một đơn vị Đức bị cắt liên lạc chờ quân Đồng minh đổ bộ, nhưng thứ bước lên từ biển không phải là người. Mỗi đêm bạn có một phút chuẩn bị, rồi phải giữ sở chỉ huy cho tới khi trời sáng. Chiến dịch dài 20 đêm. Giữ được tới sáng đêm 20 thì hàng trăm máy bay ném bom và lính dù tới cứu.
 
-*Normandy, June 1944. A German unit cut off from its command waits for the Allied landing, but what walks out of the sea is not human. Each night you get one minute to prepare, then hold the command post until daylight. The campaign lasts twenty nights. In Vietnamese and English.*
+*Normandy, June 1944. A German unit cut off from its command waits for the Allied landing, but what walks out of the sea is not human. Each night you get one minute to prepare, then hold the command post until daylight. The campaign lasts twenty nights; hold until the last morning and hundreds of bombers and paratroopers come to the rescue. In Vietnamese and English.*
 
 **Chơi / Play:** https://huyenma90.github.io/Tiny-lives/
 
@@ -25,7 +25,11 @@ Lính tự tìm việc: xây công sự đang dở, tìm chỗ nấp hoặc ch�
 | Tiểu liên | 2 băng, mỗi băng 50 viên |
 | Súng máy | 2 băng, mỗi băng 150 viên, làm choáng nhẹ quái quanh chỗ bắn |
 | Bắn tỉa | 10 băng, mỗi băng 5 viên, bắn rất xa và ngắm con nguy hiểm trước |
+| Phun lửa | Một bình phun được khoảng 10 giây, đốt cả bầy trong tầm 17 mét |
+| Quân y | Mỗi người một súng lục với một băng 20 viên và một quả bom khói |
 | Súng cối | Tổ 2 người, đạn nổ để lại hố trên cát và đất |
+
+Lính hết máu thì ngã xuống chứ chưa chết. Có trạm quân y thì mua được lính quân y, hai người một cáng ra đưa họ về lều. Ai chưa được đưa về lúc trận kết thúc thì chết. Xe tăng phải có đủ năm lính trèo lên mới chạy và bắn được.
 
 ## For developers
 

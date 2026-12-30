@@ -4,13 +4,14 @@ import * as THREE from 'three';
 import { dress, U } from './shade.js';
 
 const PARS = /* glsl */`
-uniform vec3 uLo, uSpan, uPivA, uPivB; uniform float uClock; uniform float uTall, uSway, uGust;
+uniform vec3 uLo, uSpan, uPivA, uPivB; uniform float uClock; uniform float uTall, uSway, uGust, uSlump;
 attribute vec4 iA, iQ, iP, iS; attribute vec4 aMat;
 varying vec4 vMat; varying vec4 vI; varying vec3 vL;
 vec3 qTurn(vec3 v, vec4 q) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 // iA: x y z scale | iQ: rotation | iP: turret yaw, barrel pitch, recoil, share built | iS: shade, flash, burnt, glow
 vec3 qPart(vec3 p, float w) {
   float part = aMat.w * 255.;
+  if (uSlump > 0. && w > 0.) { float k = iP.z, r = length(p.xz), an = atan(p.x, p.z), f = (.5 * sin(an * 2. + iS.x * 40.) + .3 * sin(an * 5. + iS.x * 70.) + .3 * sin(an * 9. + iS.x * 23.)) * smoothstep(.3, 3., r) * k; p.xz *= 1. - .42 * k * smoothstep(0., 1., r) + .22 * f; if (p.y > uSlump) p.y = uSlump + (p.y - uSlump) * (1. - .55 * k) + .5 * f + .35 * k * sin(p.x * 2.1 + iS.x * 9.); return p; } // a canopy with the air going out of it
   if (part > 1.5 && part < 2.5) { float c = cos(-iP.y), s = sin(-iP.y); p -= uPivB * w; p.z -= iP.z * w; p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); p += uPivB * w; }
   if (part > .5 && part < 2.5) { float c = cos(iP.x), s = sin(iP.x); p -= uPivA * w; p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); p += uPivA * w; }
   return p;
@@ -24,10 +25,10 @@ const RAISE = 'float built = floor(vI.x / 4.) / 250.; if (built < 0.995 && (vL.y
 let depthMat = null;
 export class Prop {
   /** `m`: an unpacked bake, or { lods: [BufferGeometry...], bbox } made in code. */
-  constructor(m, { map = null, normalMap = null, capacity = 64, shadow = true, pivots = null, params = {}, emissive = '', sway = 0 } = {}) {
+  constructor(m, { map = null, normalMap = null, capacity = 64, shadow = true, pivots = null, params = {}, emissive = '', sway = 0, slump = 0 } = {}) {
     this.meta = m; this.group = new THREE.Group(); this.lods = [];
     const raw = !!m.lods[0].isBufferGeometry, lo = raw ? [0, 0, 0] : m.bbox[0], sp = raw ? [1, 1, 1] : m.bbox[1].map((x, k) => x - m.bbox[0][k]), pv = pivots || m.pivots || [[0, 0, 0], [0, 0, 0]];
-    const u = { uClock: U.uTime, uGust: U.uGust, uLo: { value: new THREE.Vector3(...lo) }, uSpan: { value: new THREE.Vector3(...sp) }, uPivA: { value: new THREE.Vector3(...pv[0]) }, uPivB: { value: new THREE.Vector3(...pv[1]) }, uTall: { value: (m.bbox[1][1] - m.bbox[0][1]) || 1 }, uSway: { value: sway } };
+    const u = { uClock: U.uTime, uGust: U.uGust, uLo: { value: new THREE.Vector3(...lo) }, uSpan: { value: new THREE.Vector3(...sp) }, uPivA: { value: new THREE.Vector3(...pv[0]) }, uPivB: { value: new THREE.Vector3(...pv[1]) }, uTall: { value: (m.bbox[1][1] - m.bbox[0][1]) || 1 }, uSway: { value: sway }, uSlump: { value: slump } };
     if (raw) u.uTall.value = m.bbox[1][1];
     const mat = this.material = new THREE.MeshStandardMaterial({ map, normalMap, side: THREE.DoubleSide, roughness: 1, metalness: 1, ...params });
     dress(mat, { uniforms: u, key: `prop${emissive.length}${raw ? 'c' : ''}${params.alphaTest ? 'a' : ''}`, vertex: patch, fragment: (s) => {

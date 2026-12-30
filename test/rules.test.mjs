@@ -24,7 +24,7 @@ test('a minute to prepare, then the sea opens in the east', () => {
 
 test('hundreds at first, more than a thousand later, and always more', () => {
   assert.ok(count(0) >= 200 && count(0) < 600, `${count(0)}`); assert.ok(count(9) > 1000, `${count(9)}`); for (let n = 1; n < 10; n++) assert.ok(count(n) > count(0)); assert.ok(count(9) > count(4));
-  assert.ok(nightPlan(12).w.length > 0, 'there is a night after the tenth');
+  assert.ok(nightPlan(12).w.length > 0, 'the thirteenth night is planned');
 });
 
 test('each new creature is announced on the night it first appears', () => {

@@ -2,6 +2,8 @@
 export const CREDITS = [
   ["WW2 Soviet Uniform", "tnnv", "CC BY 4.0", "https://sketchfab.com/3d-models/f85a4ed8c33a43eca1a7caa45f7acf99"],
   ["Stahlhelm M40 Tropical", "Armored Wave", "CC BY 4.0", "https://sketchfab.com/3d-models/cf1917b2774c4fdfbd5787c6e387486e"],
+  ["Flamethrower", "Charlie Tinley", "CC BY 4.0", "https://sketchfab.com/3d-models/1795a3b46ec24d39a0089b5338de894d"],
+  ["Mauser M712", "Viper Art", "CC BY 4.0", "https://sketchfab.com/3d-models/eda23b0953d34b02b10d1fda43d16824"],
   ["Kar98k", "ARIA", "CC BY 4.0", "https://sketchfab.com/3d-models/c383b7ac23854314989773776e6c76ff"],
   ["2cm Flakvierling (4x20mm AA Gun)", "PaintedTarget", "CC BY 4.0", "https://sketchfab.com/3d-models/5f105645388d43e489b3409467d82400"],
   ["Low-Poly Gewehr 43", "TastyTony", "CC BY 4.0", "https://sketchfab.com/3d-models/9d802e0296e04d4c961bace410dcf05f"],
@@ -15,6 +17,9 @@ export const CREDITS = [
   ["SDKFZ 251", "Applepie68905", "CC BY 4.0", "https://sketchfab.com/3d-models/f1ef76c3419e49de9360fdcf4973aab3"],
   ["Ju87", "manilov.ap", "CC BY 4.0", "https://sketchfab.com/3d-models/a03d335e5dd740b0a4e5ba30f2038472"],
   ["Ju52", "manilov.ap", "CC BY 4.0", "https://sketchfab.com/3d-models/1d30f9ae164a428b96ec5df071ed79d1"],
+  ["B17", "manilov.ap", "CC BY 4.0", "https://sketchfab.com/3d-models/15d99f2396f7464cb2fb4098f2c234af"],
+  ["C47", "manilov.ap", "CC BY 4.0", "https://sketchfab.com/3d-models/c4fb0f24d55f4866a9669aa952dceaf3"],
+  ["M1 Helmet", "Melvin Stubbe", "CC BY 4.0", "https://sketchfab.com/3d-models/6d7929b10c994db0b6b39e35b379bfbd"],
   ["Ghoul", "DJMaesen", "CC BY 4.0", "https://sketchfab.com/3d-models/f37f43b23fd541df8a2926571acfce70"],
   ["Monster", "DJMaesen", "CC BY 4.0", "https://sketchfab.com/3d-models/4cb82518b83e4176a4b131273b6294c5"],
   ["ZOMBIE. Animation test for the game", "stasbelyk13", "CC BY 4.0", "https://sketchfab.com/3d-models/093d4624339c43afb277a2abab9b4735"],

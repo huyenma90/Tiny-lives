@@ -48,3 +48,7 @@ test('the gun on a half-track only fires with a man up behind it', () => {
 test('every paratrooper leaves the plane where the plane is', () => {
   const sim = quiet(); sim.tech.para = 1; sim._charges(); const had = new Set(sim.soldiers); assert.equal(sim.call('para', -60, 10), ''); let t = 0, n = 0; run(sim, 8, () => { t += DT; for (const s of sim.soldiers) if (!had.has(s)) { had.add(s); n++; assert.ok(Math.abs(s.x + 60) < 1.5, 'under its path'); assert.ok(Math.abs(s.z - (10 + flightOf(t))) < 9, `${s.z} while the plane is at ${10 + flightOf(t)}`); } }); assert.equal(n, SUPPORT.para.men);
 });
+
+test('a man walled in by works on every side still finds a way out', () => {
+  const sim = quiet(); sim.soldiers.length = 0; for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; sim._put('dump', -86 + Math.sin(a) * 7, 10 + Math.cos(a) * 7, a, 1); } sim._restruct(); const p = sim.nav.path(-86, 10, -130, 6); assert.ok(p, 'there is a way'); assert.ok(Math.hypot(p.at(-2) + 130, p.at(-1) - 6) < 3);
+});

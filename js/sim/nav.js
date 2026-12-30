@@ -62,11 +62,12 @@ export class Nav {
   toHQ(x, z) { return this.lanes[0].dist[cellOf(x, z)]; }
   walkable(c) { return !this.solid[c] && this.men[c] < 50; }
   /** A* for a man. Returns way points [x, z, x, z, ...] or null. */
-  path(x0, z0, x1, z1, limit = 9000, wide = false) {
+  path(x0, z0, x1, z1, limit = 9000, wide = false, squeeze = false) {
     let a = cellOf(x0, z0), b = cellOf(x1, z1); if (!this.walkable(b)) { b = this._open(b, x0, z0); if (b < 0) return null; } if (a === b) return [x1, z1];
-    const { g, from, seen, heap, base, men } = this, s = ++this.stamp, bi = b % NX, bj = (b / NX) | 0; heap.n = 0; g[a] = 0; from[a] = -1; seen[a] = s; heap.push(a, 0); let n = 0, ok = false;
-    while (heap.n) { const c = heap.pop(); if (c === b) { ok = true; break; } if (++n > limit) break; const i = c % NX, j = (c / NX) | 0; for (let k = 0; k < 8; k++) { const p = i + DI[k], q = j + DJ[k]; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const m = q * NX + p; if (m !== b && !this.walkable(m)) continue; if (k > 3 && (!this.walkable(j * NX + p) || !this.walkable(q * NX + i))) continue; let w = (k > 3 ? 1.414 : 1) * C * base[m] + men[m]; if (wide && k < 8) for (let t = 0; t < 4; t++) if (!this.walkable(Math.max(0, Math.min(N - 1, m + DI[t] + DJ[t] * NX)))) w += 14; const d = g[c] + w; if (seen[m] !== s || d < g[m] - 1e-3) { g[m] = d; seen[m] = s; from[m] = c; heap.push(m, d + Math.hypot(p - bi, q - bj) * C * 0.82); } } }
-    if (!ok) return null; const cells = []; for (let c = b; c >= 0; c = from[c]) cells.push(c); cells.reverse(); const out = []; let k = 0;
+    const { g, from, seen, heap, base, men } = this, s = ++this.stamp, bi = b % NX, bj = (b / NX) | 0; heap.n = 0; g[a] = 0; from[a] = -1; seen[a] = s; heap.push(a, 0); let n = 0, ok = false; const open = squeeze ? (c) => !this.solid[c] : (c) => this.walkable(c);
+    while (heap.n) { const c = heap.pop(); if (c === b) { ok = true; break; } if (++n > limit) break; const i = c % NX, j = (c / NX) | 0; for (let k = 0; k < 8; k++) { const p = i + DI[k], q = j + DJ[k]; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const m = q * NX + p; if (m !== b && !open(m)) continue; if (k > 3 && (!open(j * NX + p) || !open(q * NX + i))) continue; let w = (k > 3 ? 1.414 : 1) * C * base[m] + Math.min(men[m], 60); if (wide && k < 8) for (let t = 0; t < 4; t++) if (!this.walkable(Math.max(0, Math.min(N - 1, m + DI[t] + DJ[t] * NX)))) w += 14; const d = g[c] + w; if (seen[m] !== s || d < g[m] - 1e-3) { g[m] = d; seen[m] = s; from[m] = c; heap.push(m, d + Math.hypot(p - bi, q - bj) * C * 0.82); } } }
+    if (!ok) return !squeeze && !wide && n <= limit ? this.path(x0, z0, x1, z1, limit, false, true) : null; // works built side by side all round him: he squeezes through between two of them
+    const cells = []; for (let c = b; c >= 0; c = from[c]) cells.push(c); cells.reverse(); const out = []; let k = 0;
     while (k < cells.length - 1) { let m = Math.min(cells.length - 1, k + 14); while (m > k + 1 && !this._clear(cells[k], cells[m])) m--; k = m; out.push(cx(cells[k]), cz(cells[k])); }
     out[out.length - 2] = this.walkable(cellOf(x1, z1)) ? x1 : out[out.length - 2]; out[out.length - 1] = this.walkable(cellOf(x1, z1)) ? z1 : out[out.length - 1]; return out;
   }

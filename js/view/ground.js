@@ -95,7 +95,7 @@ export class Ground {
     const m = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: true, uniforms: this.skyU, vertexShader: 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position * 100., 1.); gl_Position = p.xyww; }',
       fragmentShader: `varying vec3 vD; uniform vec3 uMoonD, uMoonC, uSkyC, uFogC; uniform float uCloud, uTime, uDawn, uFlash; ${NOISE}
         void main() { vec3 d = normalize(vD); float h = max(0., d.y); vec3 c = mix(uFogC * 1.25, uSkyC * .5, smoothstep(0., .28, h)); c = mix(c, uSkyC * .28, smoothstep(.25, .9, h));
-          float east = max(0., d.x); c += uDawn * (vec3(1.0, .42, .14) * pow(east, 3.) * exp(-h * 7.) * 1.1 + vec3(.32, .36, .5) * (.25 + .5 * east) * exp(-h * 1.8));
+          float east = max(0., d.x); c += uDawn * (vec3(1.0, .36, .09) * pow(east, 3.) * exp(-h * 8.) * .75 + vec3(.13, .15, .22) * (.25 + .5 * east) * exp(-h * 1.8));
           vec2 sp = d.xz / (h + .18); float cl = fb(sp * 1.5 + vec2(uTime * .006, 0.)); cl = smoothstep(.72 - uCloud * .5, 1.02 - uCloud * .35, cl); float md = max(0., dot(d, uMoonD));
           vec3 g = floor(d * 260.); float st = step(.9972, fract(sin(dot(g, vec3(12.9, 78.2, 37.7))) * 43758.5)); c += st * (.35 + .65 * fract(g.x * .37)) * vec3(.8, .9, 1.) * .5 * (1. - cl) * smoothstep(.04, .3, h) * (1. - uDawn);
           float disc = smoothstep(.99955, .99972, md); c += disc * uMoonC * 5. * (1. - cl * .85) * (.8 + .3 * vn(d.zy * 90.)); c += uMoonC * (pow(md, 260.) * .8 + pow(md, 24.) * .12) * (1. - cl * .5);

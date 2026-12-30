@@ -1,6 +1,7 @@
 // The twenty nights, the creatures that came with them, snipers, flak towers, grenades, and what comrades are worth.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 import { Sim, DT } from '../js/sim/sim.js';
 import { spawnMonster } from '../js/sim/monsters.js';
 import { NIGHTS, LAST, TECH, MONSTERS, nightPlan } from '../js/sim/data.js';
@@ -49,4 +50,16 @@ test('men who stand together keep their nerve, a man alone loses his', () => {
 test('a man alone with something coming panics; the fall of a friend shakes those beside him', () => {
   const sim = quiet(), m = sim._soldier('rifle', -40, 0); for (let i = 0; i < 30; i++) nerves(sim, m, 7); assert.ok(m.fear > 0.6); assert.equal(nerves(sim, m, 5), 'alone', 'he runs');
   const S = quiet(), men = [0, 2, 4].map((z) => S._soldier('rifle', -40, z)), far = S._soldier('rifle', -40, 60); S.step(DT); S.hitMan(men[1], 1e6); assert.ok(men[0].fear > 0.08 && men[2].fear > 0.08); assert.equal(far.fear, 0);
+});
+
+test('daylight on the last night is victory at once, and the wounded are reached in time', () => {
+  for (const night of [LAST, 4]) {
+    const sim = quiet(); sim.night = night; sim.len = 100; sim.phaseT = 0.01; const m = sim._soldier('rifle', -20, 0); sim.hitMan(m, 1e6); const lying = sim.wounded.length, saved = sim.stats.saved; for (let i = 0; i < 5; i++) beast(sim, 'drowned', 60, i * 3).hp = 1e6; for (let i = 0; i < 4; i++) sim.step(DT);
+    assert.equal(lying, 1); assert.equal(sim.phase, night === LAST ? 'won' : 'dawn', `night ${night + 1}`); if (night !== LAST) continue;
+    assert.equal(sim.stats.saved, saved + 1); assert.ok(sim.monsters.length, 'the last wave is still there for the bombers'); const hp = sim.hq.hp; sim.hitStruct(sim.hq, 500); assert.equal(sim.hq.hp, hp, 'nothing can take the victory back'); sim.nextNight(); assert.equal(sim.relief, false, 'the nights after it are ordinary again'); assert.equal(sim.phase, 'prep');
+  }
+});
+
+test('the aircraft and the men of the last morning are in the repository', () => {
+  for (const id of ['b17', 'c47', 'trooper']) for (const x of ['bin', 'webp']) assert.ok(existsSync(new URL(`../assets/models/${id}.${x}`, import.meta.url)), `${id}.${x}`);
 });

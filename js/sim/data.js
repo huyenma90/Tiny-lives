@@ -4,6 +4,8 @@ export const WEAPONS = {
   g43: { dmg: 34, rate: 0.95, mag: 25, mags: 3, range: 78, acc: 0.72, reload: 2.4, spread: 0.012, snd: 'rifle', model: 'gewehr' },
   mp40: { dmg: 17, rate: 8, mag: 50, mags: 2, range: 40, acc: 0.6, reload: 2.2, spread: 0.035, burst: 6, rest: 0.45, snd: 'smg', model: 'mp40' },
   mg42: { dmg: 22, rate: 12, mag: 150, mags: 2, range: 105, acc: 0.52, reload: 4.6, spread: 0.022, burst: 18, rest: 0.55, stun: 2.6, snd: 'mg', model: 'mg42' },
+  flame: { dmg: 24, rate: 10, mag: 100, mags: 1, range: 17, acc: 1, reload: 3, spread: 0, flame: 1, snd: 'flame', model: 'flamer' },
+  m712: { dmg: 42, rate: 3, mag: 20, mags: 1, range: 45, acc: 0.72, reload: 2, spread: 0.022, snd: 'smg', model: 'm712' },
   kar98: { dmg: 250, rate: 0.4, mag: 5, mags: 9, range: 150, acc: 0.98, reload: 2.8, spread: 0.004, pierce: 0.7, scope: 1, snd: 'rifle', model: 'kar98' },
   flak38: { dmg: 42, rate: 12, mag: 200, mags: 4, range: 140, acc: 0.62, reload: 3.6, spread: 0.016, burst: 14, rest: 0.45, pierce: 0.5, air: 1, burstAt: 2.2, snd: 'flak38' },
   mortar: { shell: 1, dmg: 190, blast: 6.6, rate: 0.27, mag: 1, mags: 26, range: 175, min: 26, crater: 2.3, snd: 'mortar' },
@@ -17,9 +19,11 @@ export const UNITS = {
   rifle: { gold: 25, hp: 100, w: 'g43', n: 1, speed: 4.5 },
   smg: { gold: 40, hp: 115, w: 'mp40', n: 1, speed: 4.9 },
   mg: { gold: 70, hp: 100, w: 'mg42', n: 1, speed: 4.0 },
+  flamer: { gold: 60, hp: 130, w: 'flame', n: 1, speed: 4.1, tech: 'flamer' },
   sniper: { gold: 85, hp: 90, w: 'kar98', n: 1, speed: 4.4, tech: 'sniper' },
   engineer: { gold: 35, hp: 100, w: 'mp40', n: 1, speed: 4.7, build: 2.6 },
   mortar: { gold: 110, hp: 95, w: 'mortar', n: 2, speed: 4.0, tech: 'mortar' },
+  medic: { gold: 70, hp: 120, w: 'm712', n: 2, speed: 5, tech: 'aid' },
   halftrack: { gold: 420, hp: 1500, vehicle: 'halftrack', w: 'mg42', speed: 5.2, tech: 'halftrack', box: [1.3, 3.1] },
   panzer: { gold: 780, hp: 4200, vehicle: 'panzer', w: 'tank', speed: 4.2, tech: 'panzer', box: [1.6, 3.4] },
 };
@@ -49,13 +53,13 @@ export const STRUCTS = {
   searchlight: { gold: 110, hp: 420, box: [1.4, 1.7], build: 9, detour: 6, men: 60, h: 2.6, cat: 'sup', light: { len: 135, wide: 0.105, power: 1.5, y: 2.2 } },
   lamp: { gold: 25, hp: 120, box: [0.3, 0.3], build: 3, detour: 1, men: 60, h: 5, cat: 'sup', pool: 15 },
   dump: { gold: 80, hp: 520, box: [2.0, 1.3], build: 8, detour: 8, men: 60, h: 1.7, cat: 'sup', ammo: 1 },
-  aid: { gold: 120, hp: 420, box: [2.5, 3.4], build: 9, detour: 8, men: 60, h: 2.4, cat: 'sup', tech: 'aid', heal: 6, reach: 16 },
+  aid: { gold: 120, hp: 420, box: [2.5, 3.4], build: 9, detour: 8, men: 60, h: 2.4, cat: 'sup', tech: 'aid', care: 1 },
   hangar: { gold: 420, hp: 1500, box: [9.4, 7.6], build: 26, detour: 14, men: 60, h: 5.7, cat: 'sup', tech: 'stuka', pool: 12, max: 3, slots: 1, rearm: 34 },
   workshop: { gold: 240, hp: 700, box: [3.0, 2.3], build: 16, detour: 8, men: 60, h: 2.8, cat: 'sup', tech: 'workshop', income: 110, max: 4 },
 };
 // (the hangar goes on one of the plots beside the airstrip, and brings its own plane)
 export const BUILD_MENU = ['bags', 'wire', 'hedgehog', 'mines', 'foxhole', 'trench', 'teeth', 'nest', 'casemate', 'mortarpit', 'pak40', 'flak88', 'flaktower', 'tower', 'searchlight', 'lamp', 'dump', 'aid', 'workshop', 'hangar'];
-export const HIRE_MENU = ['rifle', 'smg', 'mg', 'sniper', 'engineer', 'mortar', 'halftrack', 'panzer'];
+export const HIRE_MENU = ['rifle', 'smg', 'mg', 'flamer', 'sniper', 'engineer', 'medic', 'mortar', 'halftrack', 'panzer'];
 
 /** Calls for help from outside. Each has a number of uses per night. */
 export const SUPPORT = {
@@ -139,7 +143,7 @@ export const SKIES = {
 
 /** Improvements bought with merit between nights. */
 export const TECH = {
-  aim: { cat: 'men', cost: [1, 2, 3] }, vigor: { cat: 'men', cost: [1, 2, 3] }, boots: { cat: 'men', cost: [1, 2] }, nerve: { cat: 'men', cost: [1, 2] }, sniper: { cat: 'men', cost: [1] }, optics: { cat: 'men', cost: [2, 2], need: 'sniper' }, nades: { cat: 'men', cost: [2, 2] }, aid: { cat: 'men', cost: [1, 2] },
+  aim: { cat: 'men', cost: [1, 2, 3] }, vigor: { cat: 'men', cost: [1, 2, 3] }, boots: { cat: 'men', cost: [1, 2] }, nerve: { cat: 'men', cost: [1, 2] }, sniper: { cat: 'men', cost: [1] }, optics: { cat: 'men', cost: [2, 2], need: 'sniper' }, flamer: { cat: 'men', cost: [2, 2] }, nades: { cat: 'men', cost: [2, 2] }, aid: { cat: 'men', cost: [1, 2] },
   mags: { cat: 'arms', cost: [1, 2] }, ap: { cat: 'arms', cost: [2, 3] }, mgtech: { cat: 'arms', cost: [2, 3] }, mortar: { cat: 'arms', cost: [1] }, shells: { cat: 'arms', cost: [2, 3], need: 'mortar' }, pak40: { cat: 'arms', cost: [2] }, flak88: { cat: 'arms', cost: [3], need: 'pak40' }, flak38: { cat: 'arms', cost: [2] }, fuse: { cat: 'arms', cost: [2], need: 'flak38' }, loaders: { cat: 'arms', cost: [2, 2] },
   concrete: { cat: 'works', cost: [1] }, walls: { cat: 'works', cost: [1, 2, 3] }, tools: { cat: 'works', cost: [1, 2] }, barbs: { cat: 'works', cost: [1] }, sappers: { cat: 'works', cost: [1, 2] }, camo: { cat: 'works', cost: [1, 2] }, tower: { cat: 'works', cost: [1] }, lens: { cat: 'works', cost: [1] }, power: { cat: 'works', cost: [1] }, workshop: { cat: 'works', cost: [1] },
   halftrack: { cat: 'heavy', cost: [2] }, panzer: { cat: 'heavy', cost: [3], need: 'halftrack' }, plate: { cat: 'heavy', cost: [2], need: 'halftrack' }, barrage: { cat: 'heavy', cost: [2, 2, 3] }, para: { cat: 'heavy', cost: [2, 2] }, stuka: { cat: 'heavy', cost: [3, 2, 3] }, bright: { cat: 'heavy', cost: [1] },
