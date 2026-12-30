@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptSimplifier } from '/work/npm/node_modules/meshoptimizer/index.js';
 import { buildSoldier } from './soldier.js';
+import { limp } from './limp.js';
 
 const V3 = THREE.Vector3, M4 = THREE.Matrix4, Q4 = THREE.Quaternion;
 await MeshoptSimplifier.ready;
@@ -137,6 +138,8 @@ export function turn(bone, axisWorld, rad) {
 export function sampler(src, norm) {
   const data = [], clips = {}, B = src.bones.length, m = new M4(), rows = () => data.length / (B * 12);
   return {
+    /** Rows that were worked out elsewhere: a list of frames, each one Matrix4 per bone. */
+    raw(name, F, fps, extra = {}) { const start = rows(); for (const f of F) for (const m of f) { const e = m.elements; data.push(e[0], e[4], e[8], e[12], e[1], e[5], e[9], e[13], e[2], e[6], e[10], e[14]); } return (clips[name] = { start, frames: F.length, fps, loop: false, speed: 0, ...extra }); },
     clips, get data() { return new Uint16Array(data.map(half)); },
     add(name, frames, fps, loop, pose, { root = null, foot = null, inPlace = false, fall = null } = {}) {
       const start = rows(), F = [], feet = [], r0 = new V3(), r1 = new V3(), P = new V3();
@@ -200,6 +203,10 @@ export async function creature(cfg) {
     const n = c.n || frames;
     const pose = (f) => { const t = c.n ? f / (n - 1) : f / frames; at(c.i ?? 0, (a + (b - a) * (c.n ? (c.hold ? 0 : t) : t)) / 30); if (c.legs) { donor((c.legs[0] + (c.legs[1] - c.legs[0]) * t) / 30); root.updateMatrixWorld(true); } if (c.over) { for (const [re, axis, keys] of c.over) { const bone = find(re); if (bone) { turn(bone, ax[axis], THREE.MathUtils.degToRad(curve(keys, t))); bone.updateMatrixWorld(true); } } root.updateMatrixWorld(true); } if (c.legsTo) reachFor(c.legsTo, t); };
     const fall = c.fall && ((t) => { const k = curve(c.fall.keys || [[0, 0], [0.75, 1], [1, 1]], t), q = new M4(); const ang = THREE.MathUtils.degToRad(c.fall.deg) * k; if (c.fall.axis === 'z') q.makeRotationZ(ang); else q.makeRotationX(ang); return new M4().makeTranslation(0, (c.fall.lift || 0) * k, 0).multiply(q); });
+    if (c.limp) { // the recorded part, if there is one, and then nothing holds it any more
+      const F = [], now = () => src.bones.map((b) => new M4().multiplyMatrices(norm, b.matrixWorld).multiply(b.userData.inv)), lead = c.lead || 0; for (let f = 0; f < lead; f++) { pose(f); F.push(now()); } pose(lead);
+      const J = src.bones.map((b) => b.getWorldPosition(new V3()).applyMatrix4(norm)), r = limp(src, now(), J, cfg.height, { fps, ...c.limp, log: (s) => console.log(cfg.id, name, s) }); S.raw(name, [...F, ...r.frames], fps, { limp: 1 }); continue;
+    }
     const out = S.add(name, n, fps, c.loop, pose, { root: hip, foot: c.loop && c.move ? foot : null, inPlace: c.move, fall }); if (c.speed) out.speed = c.speed;
   }
   const bbox = boundsOf(src.pos), lods = cfg.lods.map((t, i) => lod(src, t, { bbox, sloppy: i > 0 }));

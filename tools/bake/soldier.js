@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from '/work/npm/node_modules/meshoptimizer/index.js';
 import { gather, pruneBones, atlas, lod, boundsOf, pack, sampler, load, curve } from './bake.js';
+import { bombAt } from '/js/sim/drill.js';
 
 const V3 = THREE.Vector3, M4 = THREE.Matrix4, Q4 = THREE.Quaternion, rad = THREE.MathUtils.degToRad;
 const v3 = (a) => new V3(...a), eul = (x, y, z) => new Q4().setFromEuler(new THREE.Euler(rad(x), rad(y), rad(z), 'YXZ'));
@@ -181,7 +182,22 @@ export async function buildSoldier(cfg) {
   const GUNNER = { hips: [0, 0.8, -0.34], tilt: [18, 0, 0], l: { p: [0.2, ankle, -0.16], yaw: 14 }, r: { p: [-0.2, ankle + 0.01, -0.62], yaw: -20, pitch: 8 }, spine: [16, 0, 0], head: [-18, 0, 0] };
   clip('gunner', 6, 30, true, (t) => { const s = Math.sin(t * Math.PI * 6) * 0.004; body({ ...GUNNER, hips: [0, 0.8 + s, -0.34 + s] }); hold([0, 1.1 + s, 0.12], [0, 0, 0], { left: [0.0, 0.03, -0.24], leftF: [-0.8, -0.1, 0.5], leftN: [0, -1, 0.1], elbowL: [0.8, -0.7, 0], hide: true }); });
   clip('crew', 24, 12, true, (t) => { const b = Math.sin(t * Math.PI * 2); body({ ...KNEEL, spine: [16 + b * 2, 10, 0], head: [6, -6 + 8 * b, 0] }); hold([-0.02, 0.72, 0.38], [0, 0, 0], { hide: true, left: [0.12, 0.06 + b * 0.02, 0.05], leftF: [-0.4, 0, 0.9], leftN: [-1, 0, 0], free: { r: { p: [-0.14, 0.0 - b * 0.02, 0.02], f: [0.3, 0.1, 0.9], n: [1, 0, 0] } } }); });
-  clip('loader', 40, 20, false, (t) => { const up = curve([[0, 0], [0.32, 1], [0.44, 1], [0.6, 0], [1, 0]], t), dk = curve([[0, 0], [0.44, 0], [0.58, 1], [0.85, 1], [1, 0]], t); body({ ...KNEEL, spine: [12 + dk * 26 - up * 4, 10, 0], head: [2 + dk * 24, 0, 0] }); const y = lerp(lerp(0.62, 1.32, up), 1.0 - 0.12, dk), z = lerp(lerp(0.34, 0.44, up), 0.12, dk), x = lerp(0.03, 0.15, dk); hold([0, 0, 0], [0, 0, 0], { hide: true, free: { l: { p: [x + 0.02, y, z], f: [-0.3, lerp(0.5, 0.95, dk), 0.6], n: [-1, 0, 0], pole: [0.8, -0.6, 0.1] }, r: { p: [-x, y, z], f: [0.3, lerp(0.5, 0.95, dk), 0.6], n: [1, 0, 0] } } }); });
+  // The mortar team kneels round its tube. js/sim/drill.js says where the tube is and where the bomb goes; these are the bodies that belong to it.
+  const V = (a, b, t) => a.map((x, q) => lerp(x, b[q], t)), ears = (s) => { const x = s === 'l' ? 1 : -1, c = at(bone.head), h = wq(bone.head).multiply(rest[bone.head.uuid].wq.clone().invert()), d = (v) => v3(v).applyQuaternion(h).toArray(); return { p: c.clone().add(v3([x * 0.1, 0.055, 0.03]).applyQuaternion(h)).toArray(), f: d([-x * 0.12, 0.85, -0.5]), n: d([-x, 0.05, 0]), pole: d([x, -0.55, 0.3]) }; };
+  const two = (L, R) => hold([0, 0, 0], [0, 0, 0], { hide: true, free: { l: L, r: R } }), blend = (a, b, t) => ({ p: V(a.p, b.p, t), f: V(a.f, b.f, t), n: V(a.n, b.n, t), pole: V(a.pole, b.pole, t), grip: lerp(a.grip ?? 20, b.grip ?? 20, t) });
+  // the gunner, on the tube's right: one hand steadies the barrel, the other turns the wheel, his eye goes to the sight
+  const laying = (t, k) => { const b = Math.sin(t * Math.PI * 2), a = t * Math.PI * 4; body({ ...KNEEL, hips: [-0.03, 0.46 - k * 0.05, -0.1 - k * 0.03], spine: [15 + b * 1.5 + k * 22, 20 - k * 44, 0], head: [8 + b * 2 + k * 18, 12 + 5 * b - k * 26, 0] });
+    const l = { p: [0.31, 0.6, 0.27], f: [0.35, 0.5, 0.8], n: [0.95, -0.1, -0.3], pole: [0.8, -0.7, -0.1], grip: 34 }, r = { p: [0.17 + Math.sin(a) * 0.022, 0.74 + Math.cos(a) * 0.022, 0.4], f: [0.45, 0.25, 0.85], n: [0.85, -0.3, -0.4], pole: [-0.7, -0.8, 0], grip: 44 }, q = Math.min(1, k * 1.15); two(blend(l, ears('l'), q), blend(r, ears('r'), q)); };
+  clip('tube', 24, 12, true, (t) => laying(t, 0)); clip('tubefire', 26, 20, false, (t) => laying(0, curve([[0, 0], [0.26, 1], [0.66, 1], [1, 0]], t)));
+  // the loader, on its left and facing it: takes a bomb from the box at his right, holds it over the mouth, lets go and ducks
+  clip('loader', 64, 20, false, (u) => {
+    const down = curve([[0, 1], [0.08, 1], [0.2, 0], [0.88, 0], [0.96, 1], [1, 1]], u), box = curve([[0.1, 0], [0.24, 1], [0.32, 1], [0.44, 0], [1, 0]], u), top = curve([[0.42, 0], [0.55, 1], [0.86, 1], [0.94, 0], [1, 0]], u), b = bombAt(u), sn = Math.sin(b.lean), cs = Math.cos(b.lean);
+    body({ ...KNEEL, hips: [-0.03 + top * 0.05, 0.46 - down * 0.05 - box * 0.05 + top * 0.14, -0.1 + top * 0.05], spine: [12 + down * 24 + box * 26 - top * 4, 12 - down * 38 - box * 46 + top * 2, 0], head: [6 + down * 16 + box * 6 - top * 6, 4 - down * 14 - box * 12 + top * 10, 0] });
+    const c = b.p, side = (x) => ({ p: [c[0] + x * cs * 0.05, c[1] - x * sn * 0.05 - 0.03 * cs, c[2] - 0.012], f: [-x * 0.25 + sn * 0.4, 0.45, 0.8], n: [-x * cs, x * sn, 0.12], pole: [x * 0.8, -0.75, 0], grip: 30 }), L = side(1), R = side(-1), knee = { p: [0.14, 0.52, 0.24], f: [-0.2, -0.2, 0.95], n: [0, -1, -0.1], pole: [0.9, -0.3, -0.1], grip: 14 };
+    const eL = ears('l'), eR = ears('r'), away = curve([[0, 1], [0.08, 1], [0.24, 0], [0.86, 0], [0.955, 1], [1, 1]], u), join = curve([[0, 0], [0.32, 0], [0.42, 1], [1, 1]], u); two(blend(blend(knee, L, join), eL, away), blend(R, eR, away));
+  });
+  // nothing to shoot at: both sit back on a heel, a hand on the knee, and look about
+  clip('squat', 60, 10, true, (t) => { const b = Math.sin(t * Math.PI * 4), w = Math.sin(t * Math.PI * 2); body({ ...KNEEL, hips: [-0.03, 0.43, -0.12], spine: [14 + b * 1.2, 10 + w * 3, 0], head: [-2 + b, 2 + 24 * w, 0] }); two({ p: [0.13, 0.53, 0.27], f: [-0.25, -0.25, 0.9], n: [0, -1, -0.15], pole: [0.9, -0.2, -0.2], grip: 16 }, { p: [-0.17, 0.5, 0.12], f: [0.45, -0.3, 0.8], n: [0.1, -1, 0], pole: [-0.9, -0.1, -0.4], grip: 16 }); });
   const bare = (name, t) => { mimic(name, t, { arms: true }); weapon.matrixWorld.makeScale(0, 0, 0); };
   const slung = () => { const c = at(bone.spine_02), q = wq(bone.spine_02).multiply(rest[bone.spine_02.uuid].wq.clone().invert()); const o = new V3(-0.02, 0.0, -0.2).applyQuaternion(q); weapon.matrixWorld.copy(inv).multiply(new M4().compose(c.add(o), q.multiply(eul(-62, 90, 0)), new V3(1, 1, 1))); };
   clip('build', 45, 15, true, (t) => { bare('build', t); slung(); }); clip('cower', 30, 10, true, (t) => { bare('cower', t); slung(); }); clip('cheer', 28, 14, true, (t) => { bare('wave', t); slung(); });

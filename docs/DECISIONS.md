@@ -203,3 +203,26 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 ## 39. Hạ khung gọi lính
 - Mũi tên cạnh các thẻ, hoặc phím C, hạ khung xuống để thấy trọn chiến trường. Ba thẻ vẫn nằm ở mép dưới, bấm thẻ nào thì khung bật lên ở thẻ đó. Game nhớ lựa chọn này.
 - Bản đồ nhỏ vẫn hiện, vì lúc khung đã hạ thì người chơi cần nó nhất để biết quái đang ở đâu.
+
+## 40. Quái đi vòng qua nhà
+- Lỗi đã sửa: quái to không bị tường chặn đúng bề ngang nên lún vào nhà, còn quái nhỏ húc mãi vào góc tường. Giờ mọi con đều bị chặn theo đúng bề rộng của nó, và khi con mồi ở sau nhà thì nó tìm đường vòng.
+- Đường viền của một căn nhà đổ bị xoay lệch 90 độ so với tường nhìn thấy, nay đã khớp.
+- Quái chỉ men theo tường nhà. Gặp công sự thì nó vẫn phải phá. Bản nháp đầu cho nó men theo cả công sự, và số lính chết tăng gấp đôi, nên bỏ.
+- Leviathan vẫn giẫm qua công sự nhỏ, đó là cách nó đánh.
+
+## 41. Xác nằm trên mặt đất
+- Mười hai loại quái có cách ngã mới: thân mềm ra, từng khúc đổ xuống theo sức nặng rồi nằm sát đất. Mỗi loại có hai kiểu ngã. Trước đây cả thân cứng đổ nghiêng và chống trên một chi nên trông như lơ lửng.
+- Vết máu là vệt loang có viền, nằm dưới xác: của quái màu đen xanh, của người màu đỏ. Trước đây nó là đốm tròn mờ, trông như bóng của thứ gì đang bay.
+
+## 42. Tổ súng cối làm việc theo nhịp
+- Đạn bắn ra rồi thì người nạp mới lấy quả khác trong hòm, đưa lên miệng nòng, thả vào, rồi cả hai cúi xuống bịt tai. Luật bắn và hình vẽ dùng chung một nhịp (`js/sim/drill.js`), nên tay, quả đạn và tiếng nổ luôn khớp nhau.
+- Hai người quỳ hai bên nòng và xoay theo nòng. Khi yên ắng, họ để đạn vào hòm và ngồi nghỉ.
+- Còn một người thì người đó làm cả hai việc và bắn chậm hơn. Tốc độ bắn khi đủ hai người gần như cũ.
+
+## 43. Lửa và khói đầu nòng
+- Súng cối, xe tăng, PaK 40 và pháo 88 phụt ra lưỡi lửa theo hướng nòng, tia lửa, cột khói tan chậm và bụi bốc quanh chỗ bắn. Xe tăng và pháo có thêm hai luồng lửa ngang. Trời mưa thì ít bụi.
+- Lửa và đạn xuất phát đúng ở đầu nòng, trước đây lệch gần một mét.
+
+## 44. Pháo chống tăng bắn xa hơn
+- PaK 40 bắn xa 190 m thay vì 150 m. Điều quan trọng hơn là ban đêm: pháo thủ có ống ngắm, nên ở chỗ tối họ thấy mục tiêu xa gấp hơn hai lần trước (ví dụ 110 m thay vì 40 m ở nơi ánh sáng yếu). Pháo 88 dùng cùng loại ống ngắm, tầm tối đa vẫn 190 m.
+- *Đã cân nhắc:* chỉ tăng con số tầm bắn. Bỏ, vì ban đêm thứ giới hạn khẩu pháo là bóng tối chứ không phải tầm đạn, nên người chơi sẽ không thấy khác gì.

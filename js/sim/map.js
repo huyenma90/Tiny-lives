@@ -105,7 +105,7 @@ export function buildMap(seed = 1944) {
   level(-168, -76, 17, 6); put('church', -168, -76, 0.25, { s: 0.8 }); block(-168, -76, 17, 6.5, 0.25, 14);
   { const c = [-168, -76]; for (let i = 0; i < 26; i++) { const x = c[0] - 16 + (i % 9) * 3.4 + R.range(-0.4, 0.4), z = c[1] + 15 + Math.floor(i / 9) * 3.2; put('grave', x, z, R.range(-0.1, 0.1), { s: R.range(0.8, 1.1), tz: R.range(-0.08, 0.08) }); } }
   // Two seaside villas on the promenade, burnt out before the story starts.
-  put('ruin', -31, -28, 1.5708, { s: 1 }); block(-31, -28, 4.4, 5.4, 0, 4); put('ruin', -30, 32, 1.7, { s: 1.05 }); block(-30, 32, 4.4, 5.4, 0, 4);
+  put('ruin', -31, -28, 1.5708, { s: 1 }); block(-31, -28, 5.4, 4.4, 0, 4); put('ruin', -30, 32, 1.7, { s: 1.05 }); block(-30, 32, 5.7, 4.7, 0.13, 4);
 
   // Headquarters and what surrounds it.
   lamp(HQ.x + 15, 12, { yaw: 2.6 }); lamp(HQ.x + 15, -12, { yaw: 0.5 }); lamp(HQ.x - 14, 14, { yaw: 2 }); lamp(HQ.x - 14, -15, { yaw: 1 });
@@ -145,7 +145,7 @@ export function buildMap(seed = 1944) {
     for (let i = 0; i < 9; i++) for (const e of [-1, 1]) { const z = (i / 8 - 0.5) * (STRIP.len - 8); put('lantern', STRIP.x + e * (STRIP.hw + 1.6), z, 0); lamp(STRIP.x + e * (STRIP.hw + 1.6), z, { bare: 1, r: 5.5, power: 0.6 }); }
     put('windsock', STRIP.x + 14, -58, 2.2); for (const q of STRIP.slots) for (let i = 0; i < 5; i++) put(i % 2 ? 'barrel' : 'crate', q.x + R2.range(4, 8), q.z + 13 + R2.range(-2.5, 2.5), R2.range(0, TAU)); }
   // Flat spots behind the crest where a mortar team can set up in the open: a pair of places each.
-  for (let i = 0; i < 11; i++) { const z = -140 + i * 27 + R.range(-4, 4), x = -103 + R.range(-6, 6); if (map.blocks.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + 3) || map.roadDist(x, z) < 1) continue; map.posts.push({ x, z, cover: 0.2, high: 0, role: 0, pair: i + 1 }, { x: x + 0.25, z: z - 1.15, cover: 0.2, high: 0, role: 1, pair: i + 1 }); }
+  for (let i = 0; i < 11; i++) { const z = -140 + i * 27 + R.range(-4, 4), x = -103 + R.range(-6, 6); if (map.blocks.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + 3) || map.roadDist(x, z) < 1) continue; map.posts.push({ x, z, cover: 0.2, high: 0, role: 0, pair: i + 1 }, { x: x + 0.4, z: z - 0.92, cover: 0.2, high: 0, role: 1, pair: i + 1 }); }
   for (const s of map.statics) s.y = map.height(s.x, s.z) + (s.dy || 0);
   for (const l of map.lamps) l.y = map.height(l.x, l.z) + (l.bare ? 0.6 : 4.7);
   const whole = H.slice(), paint = L.slice(); map.heal = () => { H.set(whole); L.set(paint); map.pits.length = 0; for (const l of map.lamps) { l.out = false; } map.version++; };
