@@ -44,3 +44,8 @@ Lính ghép từ một mô hình người mặc quân phục Thế chiến thứ
 
 ## 11. Tiếng động tạo bằng máy
 Toàn bộ âm thanh được tạo ngay trong trình duyệt, không có file ghi âm, nên không vướng bản quyền và trang tải nhanh hơn. Đổi lại, tiếng súng và tiếng nổ không giàu bằng bản thu thật.
+
+## 12. Chân chạm đất
+Người chơi thấy quái như đang lơ lửng. Đo từng khung hình thì có bốn lỗi thật: dáng chạy của Khổng lồ bị nhấc lên tới nửa mét, Leviathan dùng động tác bơi nên cách mặt đất từ 1 tới 3 mét, thân của Kẻ chết đuối vẽ lệch hơn một mét so với chỗ nó đứng, và bóng trăng bị tách khỏi bàn chân gần nửa mét.
+- Mỗi dáng của mỗi con giờ được hạ đúng xuống đất theo từng khung hình (`tools/bake/plant.mjs`). Leviathan và Bọ ngựa có bước chân thật. Trên dốc, chân co duỗi theo mặt đất. Dưới mỗi thân có thêm một vệt tối nhỏ ở chỗ chạm đất.
+- *Đã cân nhắc:* chỉ kéo cả mô hình xuống một mức cố định. Bỏ, vì mỗi khung hình lệch một mức khác nhau nên chân sẽ lúc nổi lúc chìm.

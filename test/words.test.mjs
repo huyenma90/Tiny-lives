@@ -24,4 +24,8 @@ test('no line is asked for that was never written', () => {
 test('icons for everything on sale and every creature', () => {
   const need = [...HIRE_MENU, ...BUILD_MENU, ...Object.keys(SUPPORT), ...Object.keys(MONSTERS).map((k) => `k-${k}`)]; assert.deepEqual(need.filter((k) => !existsSync(`${root}assets/icons/${k}.webp`)), []);
 });
+test('every creature has had its feet put on the ground', () => {
+  const head = (id) => { const b = readFileSync(`${root}assets/models/${id}.bin`), n = b.readUInt32LE(0); return JSON.parse(b.subarray(4, 4 + n).toString()); };
+  const looks = new Set(Object.values(MONSTERS).filter((m) => !m.burrow).flatMap((m) => m.look)); assert.deepEqual([...looks, 'soldier'].filter((id) => !head(id).planted), [], 'run tools/bake/plant.mjs on these');
+});
 void STRUCTS;

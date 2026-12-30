@@ -13,3 +13,4 @@ const queue = [...ids]; await Promise.all([first, ...(await Promise.all([...Arra
   for (let id; (id = queue.shift());) try { const r = await p.evaluate((i) => window.bake(i), id); let kb = 0; for (const [n, s] of Object.entries(r.files)) { const d = Buffer.from(s, 'base64'); kb += d.length / 1024; fs.writeFileSync(path.join(out, n), d); } console.log(id, `${kb.toFixed(0)}KB`, JSON.stringify(r.info)); } catch (e) { console.log(id, 'FAILED', String(e.message).slice(0, 400)); }
 }));
 await b.close(); srv.close();
+const { execFileSync } = await import('node:child_process'); execFileSync(process.execPath, [path.join(here, 'plant.mjs'), ...ids], { stdio: 'inherit' }); // feet on the ground

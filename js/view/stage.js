@@ -31,7 +31,7 @@ export class Stage {
   _pass(m, target) { this.quad.material = m; this.renderer.setRenderTarget(target); this.renderer.render(this.qs, this.qc); }
   /** Points the moon's shadow at what the camera is looking at. */
   aim(focus, span) {
-    const s = clamp(span, 14, 190), sh = this.moon.shadow, c = sh.camera, t = (2 * s) / sh.mapSize.x; if (Math.abs((this.span || 0) - s) > s * 0.08) { this.span = s; c.left = c.bottom = -s; c.right = c.top = s; c.near = 1; c.far = 700; c.updateProjectionMatrix(); sh.normalBias = 0.03 + s * 0.0012; }
+    const s = clamp(span, 14, 190), sh = this.moon.shadow, c = sh.camera, t = (2 * s) / sh.mapSize.x; if (Math.abs((this.span || 0) - s) > s * 0.08) { this.span = s; c.left = c.bottom = -s; c.right = c.top = s; c.near = 1; c.far = 700; c.updateProjectionMatrix(); sh.normalBias = 0.004 + t * 0.8; sh.bias = -(0.008 + t * 0.5) / 699; } // in metres: any more and shadows come away from the feet
     const x = Math.round(focus.x / t) * t, z = Math.round(focus.z / t) * t; this.moon.target.position.set(x, focus.y, z); this.moon.position.set(x, focus.y, z).addScaledVector(this.moonDir, 320);
   }
   render(dt) {
