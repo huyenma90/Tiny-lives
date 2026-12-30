@@ -58,6 +58,10 @@ export const STRUCTS = {
   workshop: { gold: 240, hp: 700, box: [3.0, 2.3], build: 16, detour: 8, men: 60, h: 2.8, cat: 'sup', tech: 'workshop', income: 110, max: 4 },
 };
 // (the hangar goes on one of the plots beside the airstrip, and brings its own plane)
+/** How many places in the army one purchase takes. A tank brings no men of its own: its crew comes from those already here. */
+export const seats = (k) => (UNITS[k].vehicle ? (k === 'halftrack' ? 1 : 0) : UNITS[k].n);
+/** The men and vehicles on the field, counted by kind. */
+export const head = (sim) => { const n = {}; for (const m of [...sim.soldiers, ...sim.vehicles]) if (!m.dead) n[m.k] = (n[m.k] || 0) + 1; return n; };
 export const BUILD_MENU = ['dump', 'bags', 'wire', 'hedgehog', 'mines', 'foxhole', 'trench', 'teeth', 'nest', 'casemate', 'mortarpit', 'pak40', 'flak88', 'flaktower', 'tower', 'searchlight', 'lamp', 'aid', 'workshop', 'hangar'];
 export const HIRE_MENU = ['rifle', 'smg', 'mg', 'flamer', 'sniper', 'engineer', 'medic', 'mortar', 'halftrack', 'panzer'];
 

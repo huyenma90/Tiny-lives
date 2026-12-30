@@ -51,4 +51,6 @@ export const LINES = {
   bailout: [['Xe cháy rồi, nhảy ra mau!', 'She is burning, bail out!']],
   flame: [['Phun lửa đây, tránh ra!', 'Flame! Stand clear!'], ['Đốt sạch chúng đi!', 'Burn them all!']],
   fuel: [['Hết nhiên liệu rồi, quay về lấy thêm!', 'Out of fuel! Going back for more!']],
+  loader: [['Súng cối thiếu người! Vào nạp đạn đây!', "Mortar's a man short! Coming to load!"], ['Giữ nòng đi, để đây nạp đạn!', 'Stay on the tube! Loading for you!']],
+  short: [['Súng cối cần người nạp đạn!', 'Need a loader on the mortar!']],
 };

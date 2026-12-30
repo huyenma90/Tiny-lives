@@ -11,7 +11,7 @@ import { UI } from './ui.js';
 import { Film, stageSim, titleCam } from './story.js';
 import { Sim, DT, HQ_YAW } from './sim/sim.js';
 import { buildMap, coast } from './sim/map.js';
-import { STRUCTS, SUPPORT, MONSTERS, LAST } from './sim/data.js';
+import { STRUCTS, SUPPORT, MONSTERS, LAST, seats } from './sim/data.js';
 import { fullMags } from './sim/soldiers.js';
 import { inBox } from './sim/nav.js';
 import { layOf, LEVEL } from './sim/lay.js';
@@ -47,10 +47,10 @@ class Game {
   async warm() { try { await this.stage.renderer.compileAsync(this.stage.scene, this.stage.camera); } catch { /* compiled on first use instead */ } }
 
   // --- the course of the game ---------------------------------------------------------------------------------------
-  toTitle() { this.leave(true); this.mode = 'title'; this.holds.clear(); this.film = null; this.map.heal(); this.ground.changed(); this.battle.freshNight(); this.battle.first = false; this.sim = stageSim(this.map, 'clear'); this._deselect(); this.ui.title(); this.sound.music(true); this.sound.story(lang()); }
-  newGame() { this.holds.clear(); this.map.heal(); this.ground.changed(); this.battle.freshNight(); this.battle.first = false; this.sim = stageSim(this.map, 'storm'); this._runSome(this.sim, 14); this.sound.music(false); this.mode = 'film'; this.film = new Film(this, 'pro', () => { this.film = null; this.map.heal(); this.ground.changed(); this.sim = new Sim({ map: this.map }); write(SAVE, this.sim.save()); this.brief(); }); }
+  toTitle() { this.leave(true); this.shown = null; this.mode = 'title'; this.holds.clear(); this.film = null; this.map.heal(); this.ground.changed(); this.battle.freshNight(); this.battle.first = false; this.sim = stageSim(this.map, 'clear'); this._deselect(); this.ui.title(); this.sound.music(true); this.sound.story(lang()); }
+  newGame() { this.holds.clear(); this.shown = null; this.map.heal(); this.ground.changed(); this.battle.freshNight(); this.battle.first = false; this.sim = stageSim(this.map, 'storm'); this._runSome(this.sim, 14); this.sound.music(false); this.mode = 'film'; this.film = new Film(this, 'pro', () => { this.film = null; this.map.heal(); this.ground.changed(); this.sim = new Sim({ map: this.map }); write(SAVE, this.sim.save()); this.brief(); }); }
   _runSome(sim, s) { for (let i = 0; i < s / DT; i++) sim.step(DT); sim.events.length = 0; }
-  resume() { const s = this.loadSave(); if (!s) return this.newGame(); this.holds.clear(); this.map.heal(); this.ground.changed(); this.sim = new Sim({ map: this.map, save: s }); this.brief(); }
+  resume() { const s = this.loadSave(); if (!s) return this.newGame(); this.holds.clear(); this.shown = null; this.map.heal(); this.ground.changed(); this.sim = new Sim({ map: this.map, save: s }); this.brief(); }
   async brief() { this.mode = 'brief'; this.sound.music(false); this.film = null; this._deselect(); this.rig.tilt = null; this.battle.freshNight(); this.battle.first = false; const sim = this.sim; this.lookAt(-70, 0, 140, true); const page = this.ui.brief(sim, () => this.play()); const go = async () => { try { await Promise.all([this.battle.prepare(sim, (f) => page.step(f * 0.9)), this.sound.voices(lang())]); await this.warm(); if (this.sim === sim) page.ready(); } catch (e) { console.error(e); setTimeout(go, 1500); } }; await go(); }
   play() { this.mode = 'play'; this.acc = 0; this.speed = 1; this.warn = {}; this.ui.field(this.sim); this.lookAt(-70, 0, 120, true); if (this.sim.night < 2 && !touch) this.ui.say(t('look.hint'), '', 30); }
   _won() { const sim = this.sim, last = sim.night === LAST; this.leave(true); this.mode = 'won'; this.wonT = 0; const r = sim.reward, s = sim.save(); s.gold += r.gold; s.merit += r.merit; s.night++; s.hq = Math.min(1, s.hq + 0.35); write(SAVE, s); this._cancel(); this._deselect(); const show = () => this.ui.result(sim, () => { sim.reward.merit = 0; sim.nextNight(); write(SAVE, sim.save()); this.brief(); }, last); this.after = last ? () => { this.mode = 'film'; this.film = new Film(this, 'win', () => { this.film = null; this.mode = 'won'; this.ui.clear(); show(); }); } : show; }
@@ -60,10 +60,13 @@ class Game {
   lookAt(x, z, dist, now) { const r = this.rig; r.tx = x; r.tz = z; if (dist) r.tdist = dist; if (now) { r.x = x; r.z = z; r.dist = r.tdist; r.yaw = r.tyaw = Math.PI / 2; r.lean = r.tlean = 0; r.y = r.ground(x, z); } }
 
   // --- buying and placing ---------------------------------------------------------------------------------------------
-  _no(why) { this.sound.ui('no'); this.ui.say(t(`why.${why}`), 'warn', 0.6); }
+  why(why, k) { return t(`why.${why}`, why === 'pair' ? { n: seats(k), f: this.sim.cap() - this.sim.men() } : undefined); }
+  _no(why, k) { this.sound.ui('no'); this.ui.say(this.why(why, k), 'warn', 0.6); }
   /** Pressing any button that is about something else puts down whatever was in hand: the work, the support call, the chosen men. */
   drop() { this._deselect(); this._cancel(); }
-  hire(k) { this.drop(); const why = this.sim.hire(k); if (why) return this._no(why); this.sound.ui('buy'); this.ui.update(this.sim); }
+  /** Golden rings under every man of one kind, until the same kind is pressed again. */
+  show(k) { this.drop(); this.shown = this.shown === k ? null : k; this.sound.ui('click'); this.ui.update(this.sim); }
+  hire(k) { this.drop(); const why = this.sim.hire(k); if (why) return this._no(why, k); this.sound.ui('buy'); this.ui.update(this.sim); }
   startPlacing(k) { const d = STRUCTS[k], same = this.placing?.k === k; this.drop(); if (same) return; if (d.tech && !this.sim.lvl(d.tech)) return this._no('locked'); this.placing = { k, yaw: this.lastYaw ?? HQ_YAW, at: null }; if (d.slots) { const q = this.sim.plot(-172, 0); if (!q) { this._cancel(); return this._no('max'); } this.placing.at = { ...q }; this.placing.yaw = HQ_YAW; if (Math.hypot(this.rig.tx - q.x, this.rig.tz - q.z) > 60) this.lookAt(q.x + 14, q.z, 95); } else if (touch) { const c = this.groundAt(innerWidth / 2, innerHeight * 0.42); this.placing.at = c; } this.sound.ui('click'); this.ui.update(this.sim); }
   /** The thing in hand lies on the slope just as it will when it is built. */
   _laid(s) { if (s.def.box && !s.def.slots && !LEVEL[s.k] && s.k !== 'lamp') Object.assign(s, layOf(this.map, s.x, s.z, s.yaw, s.def.box)); return s; }
@@ -126,7 +129,7 @@ class Game {
     c.addEventListener('wheel', (e) => { e.preventDefault(); if (!playing() || this.sim.hero) return; if (this.placing && e.shiftKey) { this.placing.yaw += Math.sign(e.deltaY || e.deltaX) * Math.PI / 12; return; } this.rig.zoom(Math.exp(clamp(e.deltaY, -120, 120) * 0.0016), this.groundAt(e.clientX, e.clientY)); }, { passive: false });
     document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement === c) this.locked = this.lockable = true; else if (this.locked) { this.locked = false; this.heroIn.fire = false; if (this.sim?.hero && !this.paused) this.leave(); } }); document.addEventListener('pointerlockerror', () => { this.lockable = false; });
     addEventListener('keydown', (e) => {
-      if (e.target.tagName === 'INPUT') return; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && playing()) e.preventDefault(); if (e.repeat) return; this.keys.add(e.code); if (e.code === 'Escape') { if (this.ui.modal?.close) return this.ui.modal.close(); if (this.film) return this.film.stop(); if (this.sim?.hero) return this.leave(); if (this.placing || this.calling) return this._cancel(); if (this.sel.men.length || this.sel.s) { this._deselect(); return this.ui.update(this.sim); } if (playing()) this.ui.settings(); return; }
+      if (e.target.tagName === 'INPUT') return; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && playing()) e.preventDefault(); if (e.repeat) return; this.keys.add(e.code); if (e.code === 'Escape') { if (this.ui.modal?.close) return this.ui.modal.close(); if (this.film) return this.film.stop(); if (this.sim?.hero) return this.leave(); if (this.placing || this.calling) return this._cancel(); if (this.sel.men.length || this.sel.s) { this._deselect(); return this.ui.update(this.sim); } if (this.shown) return this.show(this.shown); if (playing()) this.ui.settings(); return; }
       if (!playing()) return; const h = this.sim.hero; if (h) { const q = { KeyR: 'reload', KeyE: 'melee', KeyF: 'use' }[e.code]; if (q) this.press(q); if (e.code === 'KeyV') this.view.fp = !this.view.fp; if (e.code === 'KeyC' || e.code === 'ControlLeft') this.heroIn.crouch = !this.heroIn.crouch; return; } if (e.code === 'Space') this.togglePause(); else if (e.code === 'KeyR' && this.placing) this.placing.yaw += Math.PI / 12 * (e.shiftKey ? -1 : 1); else if (e.code === 'KeyF') { const m = this.sel.men.find((q) => q.k === 'rifle') || (this.sel.men.length ? null : [...this.sim.soldiers].filter((q) => q.k === 'rifle' && !(q.fall > 0)).sort((a, b) => Math.hypot(a.x - this.rig.x, a.z - this.rig.z) - Math.hypot(b.x - this.rig.x, b.z - this.rig.z))[0]); if (m) this.become(m); else this._no2(t('h.only')); } else if (/^Digit[123]$/.test(e.code)) this.ui.pickTab(['men', 'works', 'help'][+e.code[5] - 1]); else if (e.code === 'KeyC') { this.sound.ui('click'); this.ui.lowerShop(); } else if (e.code === 'KeyH') this.lookAt(-150, 0, 90); else if (e.code === 'Tab') this.toggleSpeed(); });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
   }

@@ -3,7 +3,8 @@ import { rng, clamp, lerp, angDiff, turnTo, TAU } from './util.js';
 import { buildMap, coast, HQ, X0, X1, Z0, Z1 } from './map.js';
 import { Nav, inBox } from './nav.js';
 import { LightGrid } from './light.js';
-import { UNITS, STRUCTS, MONSTERS, WEAPONS, SUPPORT, flightOf, SKIES, TECH, START, LAST, ROOM, PREP, nightPlan } from './data.js';
+import { UNITS, STRUCTS, MONSTERS, WEAPONS, SUPPORT, flightOf, SKIES, TECH, START, LAST, ROOM, PREP, nightPlan, seats } from './data.js';
+import { stepTeams } from './team.js';
 import { stepSoldier, newSoldier, stepVehicle, newVehicle, callGunner, leaveCar, CREW } from './soldiers.js';
 import { stepMonsters, spawnMonster } from './monsters.js';
 import { speak, nearest } from './speak.js';
@@ -82,7 +83,7 @@ export class Sim {
   // --- what the player does -------------------------------------------------------------------------------------
   cap() { return ROOM[0] + ROOM[1] * this.lvl('hq'); }
   men() { let n = this.queue.length; for (const s of this.soldiers) if (!s.dead) n++; return n + this.vehicles.reduce((a, v) => a + (v.dead ? 0 : v.k === 'halftrack' ? 1 : 0), 0); }
-  canHire(k) { const u = UNITS[k]; if (u.tech && !this.lvl(u.tech)) return 'locked'; if (k === 'medic') { const n = tents(this).length; if (!n) return 'aid'; if (this.soldiers.filter((m) => m.k === k && !m.dead).length + this.queue.filter((q) => q.k === k).length > n * TEAMS * 2 - 2) return 'crews'; } if (this.gold < u.gold) return 'gold'; if (this.men() + (u.vehicle ? (k === 'halftrack' ? 1 : 0) : u.n) > this.cap()) return 'cap'; return ''; }
+  canHire(k) { const u = UNITS[k]; if (u.tech && !this.lvl(u.tech)) return 'locked'; if (k === 'medic') { const n = tents(this).length; if (!n) return 'aid'; if (this.soldiers.filter((m) => m.k === k && !m.dead).length + this.queue.filter((q) => q.k === k).length > n * TEAMS * 2 - 2) return 'crews'; } if (this.gold < u.gold) return 'gold'; const free = this.cap() - this.men(); return seats(k) <= free ? '' : free > 0 ? 'pair' : 'cap'; }
   hire(k) { const why = this.canHire(k); if (why) return why; const u = UNITS[k]; this.gold -= u.gold; const team = u.n > 1 ? this.id++ : 0; for (let i = 0; i < (u.n || 1); i++) this.queue.push({ k, team, role: i }); this.emit('hire', { k }); return ''; }
   /** Why something cannot stand there, or '' if it can. */
   /** The free plot nearest to a point, for works that only stand on plots. */
@@ -134,7 +135,7 @@ export class Sim {
     if (this.phase === 'night') { this._spawn(dt); if (this.phaseT <= 0) this._dawn(); } else if (this.phase === 'dawn') this._morning(dt);
     for (const s of Object.values(this.support)) if (s.cd > 0) s.cd -= dt;
     this._queue(dt); this.alive = this.soldiers.filter((s) => !s.dead); this.mb.fill(this.monsters); this.sb.fill(this.alive); if (this.tick % 5 === 1) this._lights(); if (this.nav.tick()) { this._lanes(); this.valI = 0; } if (this.valI < this.posts.length) for (let i = 0; i < 12 && this.valI < this.posts.length; i++, this.valI++) this.posts[this.valI].val = this._postValue(this.posts[this.valI]);
-    this._calls(dt); this._air(dt); this._structs(dt); for (let i = this.strikes.length - 1; i >= 0; i--) if ((this.strikes[i].t -= dt) <= 0) this.strikes.splice(i, 1); stepCrews(this, dt); for (const m of this.alive) if (!m.dead) stepSoldier(this, m, dt); for (const v of this.vehicles) stepVehicle(this, v, dt); stepMonsters(this, dt); this._shells(dt); this._hazards(dt);
+    this._calls(dt); this._air(dt); this._structs(dt); for (let i = this.strikes.length - 1; i >= 0; i--) if ((this.strikes[i].t -= dt) <= 0) this.strikes.splice(i, 1); stepCrews(this, dt); if (this.tick % 10 === 3) stepTeams(this); for (const m of this.alive) if (!m.dead) stepSoldier(this, m, dt); for (const v of this.vehicles) stepVehicle(this, v, dt); stepMonsters(this, dt); this._shells(dt); this._hazards(dt);
     this.soldiers = this.soldiers.filter((s) => !s.dead); this.vehicles = this.vehicles.filter((v) => !v.gone); if (this.pending) { this.pending = false; this._restruct(); }
   }
   /** What nobody decides alone: the alarm at the command post, and daybreak. */

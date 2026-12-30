@@ -8,12 +8,13 @@ import { stepMedic, tended } from './medic.js';
 import { spray, tank } from './flame.js';
 import { dodge, friends, held } from './ownfire.js';
 import { DROP, LIFT, MOUTH, about, tubeAt, REACH } from './drill.js';
+import { mortarPlace } from './team.js';
 import { BESIDE, calm, company, nerves, shake, swamped } from './morale.js';
 
 const FIRST = ['Hans', 'Karl', 'Otto', 'Franz', 'Emil', 'Werner', 'Paul', 'Kurt', 'Heinz', 'Josef', 'Georg', 'Walter', 'Fritz', 'Ernst', 'Anton', 'Willi', 'Rolf', 'Bruno', 'Erich', 'Max'], LAST = ['Keller', 'Brandt', 'Vogel', 'Schuster', 'Lang', 'Weber', 'Kraus', 'Berger', 'Huber', 'Seidel', 'Richter', 'Franke', 'Lorenz', 'Winter', 'Sommer', 'Beck', 'Pohl', 'Ritter', 'Haas', 'Jung'];
 /** Creatures with a warning of their own. */
 const CALL = new Set(['leviathan', 'worm', 'matron', 'butcher', 'hound', 'howler', 'ray']);
-const armOf = (sim, w) => { const d = WEAPONS[w]; return { w, d, mag: d.flame ? tank(sim, d) : d.mag, mags: d.mags - 1 + (d.shell || d.flame ? 0 : sim.lvl('mags')) }; };
+export const armOf = (sim, w) => { const d = WEAPONS[w]; return { w, d, mag: d.flame ? tank(sim, d) : d.mag, mags: d.mags - 1 + (d.shell || d.flame ? 0 : sim.lvl('mags')) }; };
 export const fullMags = (sim, a) => a.d.mags - 1 + (a.d.shell || a.d.flame ? 0 : sim.lvl('mags'));
 
 export function newSoldier(sim, k, x, z, { team = 0, role = 0 } = {}) {
@@ -53,7 +54,7 @@ function think(sim, m) {
   if ((dry && near > 2.2) || (low && !m.target && near > 26) || m.want === 'ammo') { if (m.want !== 'ammo') { const p = nearestAmmo(sim, m); if (p) { m.want = 'ammo'; m.depot = p; m.gunRef = gunHere(m); goTo(sim, m, p.x, p.z, p.r); if (dry) sim.emit('dry', { x: m.x, y: m.y, z: m.z, id: m.id }); speak(sim, m, a.d.flame ? 'fuel' : dry ? 'dry' : 'low'); } } if (m.want === 'ammo') { if (m.depot?.s?.dead) { m.want = 'idle'; return; } if (!m.goal && !m.fetchT) m.fetchT = 1.7; return; } }
   if (m.ride) { const v = m.ride, r = v.k === 'panzer' ? 4.4 : 3.7; m.want = 'mount'; if (!m.goal || Math.hypot(m.goal.x - v.x, m.goal.z - v.z) > 5) goTo(sim, m, v.x - Math.sin(v.yaw) * r, v.z - Math.cos(v.yaw) * r, 0.9); return; }
   // 2. orders
-  if (m.order) { const o = m.order; if (!m.post) { let best = null, bd = 6.5; for (const p of sim.posts) { if (p.by || (p.role != null && m.k !== 'mortar') || (p.crew >= 0 && p.s.def.gun === 'mortar' && m.k !== 'mortar')) continue; const d = Math.hypot(p.x - o.cx, p.z - o.cz) + Math.hypot(p.x - o.x, p.z - o.z) * 0.2 - (p.crew === 0 && m.k === 'mg' ? 3 : 0); if (d < bd) { bd = d; best = p; } } if (best) take(sim, m, best); else if (Math.hypot(m.x - o.x, m.z - o.z) > 1.1) goTo(sim, m, o.x, o.z); else m.goal = null; } else if (!m.at) goPost(sim, m); m.want = 'fight'; return; }
+  if (m.order) { const o = m.order; if (!m.post) { let best = null, bd = 6.5; const mine = m.k === 'mortar' ? mortarPlace(sim, m) : null; for (const p of sim.posts) { if (p.by || ((p.role != null || (p.crew >= 0 && p.s.def.gun === 'mortar')) && !mine?.(p))) continue; const d = Math.hypot(p.x - o.cx, p.z - o.cz) + Math.hypot(p.x - o.x, p.z - o.z) * 0.2 - (p.crew === 0 && m.k === 'mg' ? 3 : 0); if (d < bd) { bd = d; best = p; } } if (best) take(sim, m, best); else if (Math.hypot(m.x - o.x, m.z - o.z) > 1.1) goTo(sim, m, o.x, o.z); else m.goal = null; } else if (!m.at) goPost(sim, m); m.want = 'fight'; return; }
   // 3. work, when nothing is close
   const free = m.k !== 'mortar' && !(m.k === 'sniper' && night) && !(m.post?.crew >= 0 && night); if (free && near > (m.k === 'engineer' ? 16 : 30) && (!night || m.k === 'engineer' || (!m.target && m.fear < 0.3))) { const j = findJob(sim, m, night); if (j) { if (m.job !== j) { sim._release(m); m.at = false; m.job = j; const [x, z] = jobSpot(j, m); goTo(sim, m, x, z); speak(sim, m, j.built < 1 ? JOBS[j.k] || j.k : 'repair'); } m.want = 'build'; return; } } m.job = null;
   // 4. daylight: go and find what is left of them
@@ -100,7 +101,7 @@ function score(sim, m, p, R) {
   if (m.k === 'flamer') v += clamp((p.x + 62) / 50, -1, 0.7) + p.cover * 0.6 - p.high * 0.8; // up front, where they come close
   if (m.back > 0) v += (m.x - p.x) * 0.05; let foes = 0; if (d > 4) sim.mb.each(p.x, p.z, 7, () => { foes++; }); if (foes > 1) v -= foes * 0.6; let tight = 0, with_ = 0; sim.sb.each(p.x, p.z, BESIDE, (o) => { if (o === m) return; const q = Math.hypot(o.x - p.x, o.z - p.z); if (q < 3.2) tight++; if (q < BESIDE) with_++; }); return v - tight * 0.12 + Math.min(3, with_) * (m.back > 0 ? 0.3 : 0.08); // near the others, but not on top of them
 }
-function mortarPost(sim, m) { if (m.post) return; const mate = sim.alive.find((o) => o !== m && o.team === m.team && o.k === 'mortar'), want = (p) => (p.role != null ? p.role === m.role : p.crew === m.role && p.s.def.gun === 'mortar'); let best = null, bs = -1e9; for (const p of sim.posts) { if (p.by || !(p.role != null || p.crew >= 0) || !want(p)) continue; if (p.crew >= 0 && p.s.def.gun !== 'mortar') continue; if (mate?.post && (p.pair ?? p.s) !== (mate.post.pair ?? mate.post.s)) continue; const v = (p.s ? 60 : 0) - Math.hypot(p.x - m.x, p.z - m.z); if (v > bs) { bs = v; best = p; } } if (best) take(sim, m, best); }
+function mortarPost(sim, m) { if (m.post) return; const mine = mortarPlace(sim, m); let best = null, bs = -1e9; for (const p of sim.posts) { if (p.by || !(p.role != null || p.crew >= 0) || !mine(p)) continue; const v = (p.s ? 60 : 0) - Math.hypot(p.x - m.x, p.z - m.z); if (v > bs) { bs = v; best = p; } } if (best) take(sim, m, best); }
 function take(sim, m, p) { sim._release(m); m.post = p; p.by = m.id; m.at = false; goPost(sim, m); }
 function goPost(sim, m) { const p = m.post; if (Math.hypot(p.x - m.x, p.z - m.z) < 0.35) { arrive(sim, m); return; } if (!m.goal || m.goal.p !== p) { goTo(sim, m, p.x, p.z); if (m.goal) m.goal.p = p; else { m.badPost = (m.badPost || 0) + 1; sim._release(m); } } }
 function arrive(sim, m) { if (m.fled) { m.fled = false; speak(sim, m, 'regroup'); } else if (sim.phase === 'prep') speak(sim, m, 'watch', 0.5); m.at = true; m.goal = null; m.path = null; m.x = m.post.x; m.z = m.post.z; }
