@@ -29,7 +29,16 @@ export class Nav {
   setStructures(list) {
     this.extra.fill(0); this.men.fill(0); this.byCell = new Map();
     for (const s of list) { if (s.dead) continue; const d = s.def; if (!d.box) continue; const b = { x: s.x, z: s.z, yaw: s.yaw, hw: d.box[0], hd: d.box[1] }; this._stamp(b, s.k === 'hq' ? 5.5 : 2.7, (c) => { let l = this.byCell.get(c); if (!l) this.byCell.set(c, (l = [])); l.push(s); }); if (s.built < 1) continue; this._stamp(b, 0.45, (c) => { this.extra[c] += d.detour || 0; if (d.men != null) this.men[c] += d.men; }); }
-    this.dirty = true;
+    this._room(list); this.dirty = true;
+  }
+  /** What a vehicle has to keep clear of: 1 = its sides would scrape there on the way past, 2 = it cannot stand there without its nose or tail in a wall. */
+  _room(list) {
+    const f = this.fat = new Uint8Array(N), put = (b, m) => { this._stamp(b, m + 1.6, (c) => { f[c] |= 2; }); this._stamp(b, m, (c) => { f[c] |= 1; }); }; for (const b of this.map.blocks) put(b, 1.9);
+    for (const s of list) { const d = s.def; if (!s.dead && d.box && s.k !== 'wire') put({ x: s.x, z: s.z, yaw: s.yaw, hw: d.box[0], hd: d.box[1] }, 1.7); }
+  }
+  /** The nearest place to a point where a vehicle can stand whichever way it is turned. */
+  roomy(x, z) {
+    const c = cellOf(x, z), i = c % NX, j = (c / NX) | 0, ok = (m) => !(this.fat[m] & 2) && this.walkable(m); if (ok(c)) return [x, z]; let best = -1, bd = 1e9; for (let r = 1; r < 14 && best < 0; r++) for (let q = Math.max(0, j - r); q <= Math.min(NZ - 1, j + r); q++) for (let p = Math.max(0, i - r); p <= Math.min(NX - 1, i + r); p++) { const m = q * NX + p; if (Math.max(Math.abs(p - i), Math.abs(q - j)) !== r || !ok(m)) continue; const d = Math.hypot(cx(m) - x, cz(m) - z); if (d < bd) { bd = d; best = m; } } return best < 0 ? [x, z] : [cx(best), cz(best)];
   }
   near(x, z) { return this.byCell?.get(cellOf(x, z)); }
   /** The house that stands in the straight line between two points, if there is one. */
@@ -67,13 +76,13 @@ export class Nav {
   path(x0, z0, x1, z1, limit = N, wide = false, squeeze = false) {
     let a = cellOf(x0, z0), b = cellOf(x1, z1); if (!this.walkable(b)) { b = this._open(b, x0, z0); if (b < 0) return null; } if (a === b) return [x1, z1];
     const { g, from, seen, heap, base, men } = this, s = ++this.stamp, bi = b % NX, bj = (b / NX) | 0; heap.n = 0; g[a] = 0; from[a] = -1; seen[a] = s; heap.push(a, 0); let n = 0, ok = false; const open = squeeze ? (c) => !this.solid[c] : (c) => this.walkable(c);
-    while (heap.n) { const c = heap.pop(); if (c === b) { ok = true; break; } if (++n > limit) break; const i = c % NX, j = (c / NX) | 0; for (let k = 0; k < 8; k++) { const p = i + DI[k], q = j + DJ[k]; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const m = q * NX + p; if (m !== b && !open(m)) continue; if (k > 3 && (!open(j * NX + p) || !open(q * NX + i))) continue; let w = (k > 3 ? 1.414 : 1) * C * base[m] + Math.min(men[m], 60); if (wide && k < 8) for (let t = 0; t < 4; t++) if (!this.walkable(Math.max(0, Math.min(N - 1, m + DI[t] + DJ[t] * NX)))) w += 14; const d = g[c] + w; if (seen[m] !== s || d < g[m] - 1e-3) { g[m] = d; seen[m] = s; from[m] = c; heap.push(m, d + Math.hypot(p - bi, q - bj) * C * 0.82); } } }
+    while (heap.n) { const c = heap.pop(); if (c === b) { ok = true; break; } if (++n > limit) break; const i = c % NX, j = (c / NX) | 0; for (let k = 0; k < 8; k++) { const p = i + DI[k], q = j + DJ[k]; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const m = q * NX + p; if (m !== b && !open(m)) continue; if (k > 3 && (!open(j * NX + p) || !open(q * NX + i))) continue; let w = (k > 3 ? 1.414 : 1) * C * base[m] + Math.min(men[m], 60); if (wide && this.fat[m] & 1) w += 40; const d = g[c] + w; if (seen[m] !== s || d < g[m] - 1e-3) { g[m] = d; seen[m] = s; from[m] = c; heap.push(m, d + Math.hypot(p - bi, q - bj) * C * 0.82); } } }
     if (!ok) return !squeeze && !wide && n <= limit ? this.path(x0, z0, x1, z1, limit, false, true) : null; // works built side by side all round him: he squeezes through between two of them
     const cells = []; for (let c = b; c >= 0; c = from[c]) cells.push(c); cells.reverse(); const out = []; let k = 0;
-    while (k < cells.length - 1) { let m = Math.min(cells.length - 1, k + 14); while (m > k + 1 && !this._clear(cells[k], cells[m])) m--; k = m; out.push(cx(cells[k]), cz(cells[k])); }
+    while (k < cells.length - 1) { let m = Math.min(cells.length - 1, k + 14); while (m > k + 1 && !this._clear(cells[k], cells[m], wide)) m--; k = m; out.push(cx(cells[k]), cz(cells[k])); }
     out[out.length - 2] = this.walkable(cellOf(x1, z1)) ? x1 : out[out.length - 2]; out[out.length - 1] = this.walkable(cellOf(x1, z1)) ? z1 : out[out.length - 1]; return out;
   }
-  _clear(a, b) { const x0 = cx(a), z0 = cz(a), x1 = cx(b), z1 = cz(b), n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 1.0); let s = 0; for (let i = 1; i < n; i++) { const c = cellOf(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n); if (!this.walkable(c) || this.men[c] > 2) return false; s = Math.max(s, this.base[c]); } return s < 1.9; }
+  _clear(a, b, wide) { const x0 = cx(a), z0 = cz(a), x1 = cx(b), z1 = cz(b), n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 1.0); let s = 0; for (let i = 1; i < n; i++) { const c = cellOf(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n); if (!this.walkable(c) || this.men[c] > 2 || (wide && this.fat[c] & 1)) return false; s = Math.max(s, this.base[c]); } return s < 1.9; }
   _open(c, x, z) { let best = -1, d = 1e9; const i = c % NX, j = (c / NX) | 0; for (let r = 1; r < 7; r++) { for (let q = Math.max(0, j - r); q <= Math.min(NZ - 1, j + r); q++) for (let p = Math.max(0, i - r); p <= Math.min(NX - 1, i + r); p++) { if (Math.max(Math.abs(p - i), Math.abs(q - j)) !== r) continue; const m = q * NX + p; if (!this.walkable(m)) continue; const e = Math.hypot(cx(m) - x, cz(m) - z) * 0.05 + r; if (e < d) { d = e; best = m; } } if (best >= 0) return best; } return -1; }
 }
 const RING = 4096, DI = [1, -1, 0, 0, 1, 1, -1, -1], DJ = [0, 0, 1, -1, 1, -1, 1, -1];

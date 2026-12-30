@@ -14,7 +14,7 @@ import { buildMap, coast } from './sim/map.js';
 import { STRUCTS, SUPPORT, MONSTERS, LAST, seats } from './sim/data.js';
 import { fullMags } from './sim/soldiers.js';
 import { inBox } from './sim/nav.js';
-import { layOf, LEVEL } from './sim/lay.js';
+import { fit } from './sim/lay.js';
 import { clamp, lerp } from './sim/util.js';
 import { t, setLang, lang } from './i18n.js';
 import { LINES } from './lines.js';
@@ -69,7 +69,7 @@ class Game {
   hire(k) { this.drop(); const why = this.sim.hire(k); if (why) return this._no(why, k); this.sound.ui('buy'); this.ui.update(this.sim); }
   startPlacing(k) { const d = STRUCTS[k], same = this.placing?.k === k; this.drop(); if (same) return; if (d.tech && !this.sim.lvl(d.tech)) return this._no('locked'); this.placing = { k, yaw: this.lastYaw ?? HQ_YAW, at: null }; if (d.slots) { const q = this.sim.plot(-172, 0); if (!q) { this._cancel(); return this._no('max'); } this.placing.at = { ...q }; this.placing.yaw = HQ_YAW; if (Math.hypot(this.rig.tx - q.x, this.rig.tz - q.z) > 60) this.lookAt(q.x + 14, q.z, 95); } else if (touch) { const c = this.groundAt(innerWidth / 2, innerHeight * 0.42); this.placing.at = c; } this.sound.ui('click'); this.ui.update(this.sim); }
   /** The thing in hand lies on the slope just as it will when it is built. */
-  _laid(s) { if (s.def.box && !s.def.slots && !LEVEL[s.k] && s.k !== 'lamp') Object.assign(s, layOf(this.map, s.x, s.z, s.yaw, s.def.box)); return s; }
+  _laid(s) { if (s.def.box && !s.def.slots && s.k !== 'lamp') { const [y, lay] = fit(this.map, s.k, s.x, s.z, s.yaw, s.def.box); if (lay) { s.y = y; s.lay = lay; } } return s; }
   /** Where the thing in hand would stand: under the pointer, or on the nearest free plot. */
   _spot(g) { const p = this.placing; if (!g || !STRUCTS[p.k].slots) return g; const q = this.sim.plot(g.x, g.z); p.yaw = HQ_YAW; return q ? { ...q } : null; }
   /** The right button held down: the work stays where it is and turns its front to wherever the pointer goes. */

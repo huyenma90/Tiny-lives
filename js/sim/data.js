@@ -32,21 +32,22 @@ export const UNITS = {
  * Structures. box: half width and half depth; build: man-seconds; detour: how many extra metres a monster would rather
  * walk than break it; men: what it costs a soldier to cross (50 and up is closed); posts: places to fight from
  * [x, z, stance, cover, height]; crew: posts that serve the gun; ward, duck, slit: how it protects (shelter.js);
+ * a stance of 'aim' is a place behind something too high to fire over on one knee: he stands up to fire and goes down to load;
  * aim, punch: how much better the men in it hit, and how much harder.
  */
 export const STRUCTS = {
-  hq: { hp: 5200, box: [9, 7], build: 1, detour: 0, men: 99, h: 5, ammo: 1, fixed: 1, posts: [[-3.4, 9.9, 'kneel', 0.6, 0], [0.4, 9.9, 'kneel', 0.6, 0], [3.6, 1.6, 'kneel', 0.7, 4.05], [12.2, 3, 'kneel', 0.6, 0, 1.2], [12.2, -1.6, 'kneel', 0.6, 0, 1.4]] },
-  bags: { gold: 25, hp: 420, box: [2.0, 0.45], build: 5, detour: 9, men: 60, h: 1, cat: 'def', posts: [[-1.2, -0.95, 'kneel', 0.55, 0], [0, -0.85, 'kneel', 0.55, 0], [1.2, -0.95, 'kneel', 0.55, 0]] },
+  hq: { hp: 5200, box: [9, 7], build: 1, detour: 0, men: 99, h: 5, ammo: 1, fixed: 1, posts: [[-3.4, 9.9, 'kneel', 0.6, 0], [0.4, 9.9, 'kneel', 0.6, 0], [3.6, 1.6, 'kneel', 0.7, 4.05], [12.4, 3.7, 'aim', 0.6, 0, 1.0], [12.4, 1.9, 'kneel', 0.6, 0, 1.4]] },
+  bags: { gold: 25, hp: 420, box: [2.0, 0.45], build: 5, detour: 9, men: 60, h: 1, cat: 'def', posts: [[-1.2, -0.95, 'aim', 0.55, 0], [0, -0.85, 'aim', 0.55, 0], [1.2, -0.95, 'aim', 0.55, 0]] },
   wire: { gold: 20, hp: 260, box: [2.2, 0.7], build: 4, detour: 7, men: 70, h: 1, cat: 'def', slow: 0.28, dps: 7, pass: 1 },
   hedgehog: { gold: 15, hp: 600, box: [0.85, 0.85], build: 3, detour: 3, men: 8, h: 1.2, cat: 'def', pass: 1, slow: 0.75 },
   teeth: { gold: 60, hp: 2600, box: [4.6, 1.7], build: 11, detour: 14, men: 30, h: 1.1, cat: 'def', pass: 1, slow: 0.45, big: 1 },
   mines: { gold: 45, hp: 1, box: null, build: 5, h: 0.1, cat: 'def', count: 7, spread: 3.4, dmg: 210, blast: 3.4 },
-  foxhole: { gold: 30, hp: 360, box: [1.3, 1.2], build: 5, detour: 3, men: 2, h: 0.5, cat: 'def', posts: [[-0.5, 0.15, 'kneel', 0.72, -0.42], [0.55, 0.15, 'kneel', 0.72, -0.42]], dig: 0.55, ward: 'front', duck: 0.75 },
-  trench: { gold: 70, hp: 700, box: [3.4, 1.0], build: 11, detour: 4, men: 2, h: 0.5, cat: 'def', posts: [[-2.4, 0.05, 'kneel', 0.72, -0.42], [-0.8, 0.05, 'kneel', 0.72, -0.42], [0.8, 0.05, 'kneel', 0.72, -0.42], [2.4, 0.05, 'kneel', 0.72, -0.42]], dig: 0.7, ward: 'front', duck: 0.6 },
+  foxhole: { gold: 30, hp: 360, box: [1.3, 1.2], build: 5, detour: 3, men: 2, h: 0.5, cat: 'def', posts: [[-0.5, 0.15, 'aim', 0.72, -0.42], [0.55, 0.15, 'aim', 0.72, -0.42]], dig: 0.55, ward: 'front', duck: 0.75 },
+  trench: { gold: 70, hp: 700, box: [3.4, 1.0], build: 11, detour: 4, men: 2, h: 0.5, cat: 'def', posts: [[-2.4, 0.05, 'aim', 0.72, -0.42], [-0.8, 0.05, 'aim', 0.72, -0.42], [0.8, 0.05, 'aim', 0.72, -0.42], [2.4, 0.05, 'aim', 0.72, -0.42]], dig: 0.7, ward: 'front', duck: 0.6 },
   nest: { gold: 130, hp: 760, box: [1.8, 1.7], build: 10, detour: 9, men: 1, h: 1, cat: 'gun', gun: 'mg42', crew: 1, posts: [[0, -0.62, 'gunner', 0.62, 0], [-1.05, -0.4, 'kneel', 0.6, 0], [1.05, -0.4, 'kneel', 0.6, 0]], gunAt: [0, 0, 0.22], ward: 'shut', aim: 1.15, punch: 1.1 },
-  casemate: { gold: 340, hp: 3600, box: [3.1, 2.6], build: 26, detour: 30, men: 3, h: 2.6, cat: 'gun', gun: 'mg42', crew: 1, tech: 'concrete', roof: 1, posts: [[0, -0.35, 'gunner', 0.92, 0.62], [-1.6, 0.0, 'kneel', 0.92, 0.75], [1.6, 0.0, 'kneel', 0.92, 0.75]], gunAt: [0, 0.6, 0.5], door: [1.2, -3.6], ward: 'shut', slit: 0.3 },
+  casemate: { gold: 340, hp: 3600, box: [3.1, 2.6], build: 26, detour: 30, men: 3, h: 2.6, cat: 'gun', gun: 'mg42', crew: 1, tech: 'concrete', roof: 1, posts: [[0, -0.35, 'gunner', 0.92, 0.12], [-1.0, 0.3, 'kneel', 0.92, 0.2], [1.0, 0.3, 'kneel', 0.92, 0.2]], gunAt: [0, 0.13, 0.5], door: [1.2, -3.6], ward: 'shut', slit: 0.3 },
   mortarpit: { gold: 140, hp: 620, box: [2.2, 2.2], build: 10, detour: 8, men: 1, h: 0.8, cat: 'gun', gun: 'mortar', crew: 2, tech: 'mortar', posts: [[-0.38, 0, 'crew', 0.55, 0], [0.54, 0.4, 'loader', 0.55, 0, -1.57]], gunAt: [0, 0, 0.12], ward: 'shut', aim: 1.3, punch: 1.1 },
-  pak40: { gold: 300, hp: 900, box: [1.9, 2.2], build: 14, detour: 10, men: 1, h: 1.4, cat: 'gun', gun: 'pak', crew: 2, tech: 'pak40', posts: [[-0.75, -0.75, 'crew', 0.6, 0, 0.1], [0.8, -1.2, 'crew', 0.6, 0, -0.3]], gunAt: [0, 0, 0], tip: [1.33, 3.35], ward: 'shut' },
+  pak40: { gold: 300, hp: 900, box: [1.9, 2.2], build: 14, detour: 10, men: 1, h: 1.4, cat: 'gun', gun: 'pak', crew: 2, tech: 'pak40', posts: [[-0.75, -0.75, 'crew', 0.6, 0, 0.1], [0.8, -1.2, 'crew', 0.6, 0, -0.3]], gunAt: [0, 0, 0], tip: [1.15, 3.35], ward: 'shut' },
   flak88: { gold: 560, hp: 1600, box: [3.4, 3.4], build: 24, detour: 14, men: 1, h: 2.2, cat: 'gun', gun: 'flak', crew: 3, tech: 'flak88', posts: [[-1.35, -1.6, 'crew', 0.55, 0, 0.2], [1.35, -1.8, 'crew', 0.55, 0, -0.2], [0.3, -3, 'crew', 0.5, 0, 0]], gunAt: [0, 0, 0], tip: [1.92, 3.95], ward: 'shut' },
   flaktower: { gold: 320, hp: 1900, box: [2.95, 2.95], build: 20, detour: 12, men: 60, h: 4.2, cat: 'gun', gun: 'flak38', crew: 3, tech: 'flak38', posts: [[0, -1.85, 'crew', 0.6, 3.4, 0], [-1.75, -0.7, 'crew', 0.6, 3.4, 0.5], [1.75, 0.3, 'crew', 0.6, 3.4, -0.6]], gunAt: [0, 3.4, 0.1], muzzle: [1.3, 2.2, 0.34], ward: 'shut' },
   tower: { gold: 160, hp: 700, box: [1.9, 1.9], build: 14, detour: 8, men: 60, h: 10, cat: 'gun', tech: 'tower', posts: [[-0.7, 0.9, 'kneel', 0.5, 7.7], [0.7, 0.9, 'kneel', 0.5, 7.7]], light: { len: 70, wide: 0.16, power: 0.9, y: 9 }, ward: 'shut' },

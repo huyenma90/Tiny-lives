@@ -39,7 +39,7 @@ function baseHeight(x, z) {
 }
 
 export function buildMap(seed = 1944) {
-  const R = rng(seed), H = new Float32Array(W * D), L = new Uint8Array(W * D * 4), hard = new Uint8Array(W * D);
+  const R = rng(seed), H = new Float32Array(W * D), L = new Uint8Array(W * D * 4), hard = new Uint8Array(W * D), base = new Float32Array(W * D); // base: the ground as it was before anything exploded
   const at = (i, j) => j * W + i;
   const hqLevel = baseHeight(HQ.x, HQ.z);
   for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) {
@@ -48,7 +48,7 @@ export function buildMap(seed = 1944) {
     H[at(i, j)] = y;
   }
   const map = {
-    H, L, hard, W, D, seed, statics: [], lamps: [], trenches: [], posts: [], walls: [], blocks: [], pits: [], version: 0, strip: { ...STRIP, y: hqLevel },
+    H, L, hard, base, W, D, seed, statics: [], lamps: [], trenches: [], posts: [], walls: [], blocks: [], pits: [], version: 0, strip: { ...STRIP, y: hqLevel },
     height(x, z) { const a = clamp(x - X0, 0, W - 1.001), b = clamp(z - Z0, 0, D - 1.001), i = a | 0, j = b | 0, f = a - i, g = b - j, k = j * W + i; return (H[k] * (1 - f) + H[k + 1] * f) * (1 - g) + (H[k + W] * (1 - f) + H[k + W + 1] * f) * g; },
     slope(x, z) { return Math.hypot(this.height(x + 1, z) - this.height(x - 1, z), this.height(x, z + 1) - this.height(x, z - 1)) / 2; },
     inside: (x, z) => x > X0 + 2 && x < X1 - 2 && z > Z0 + 2 && z < Z1 - 2,
@@ -56,20 +56,29 @@ export function buildMap(seed = 1944) {
     /** A dug hole: flat bottom, steep sides, `depth` under the ground that was there. */
     dig(x, z, yaw, hw, hd, depth) {
       const e = Math.hypot(hw, hd) + 1.5, i0 = Math.max(0, Math.floor(x - e - X0)), i1 = Math.min(W - 1, Math.ceil(x + e - X0)), j0 = Math.max(0, Math.floor(z - e - Z0)), j1 = Math.min(D - 1, Math.ceil(z + e - Z0)), c = Math.cos(yaw), s = Math.sin(yaw);
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = at(i, j); if (hard[k]) continue; const dx = X0 + i - x, dz = Z0 + j - z, out = Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - hw), Math.max(0, Math.abs(dx * s + dz * c) - hd)); const f = 1 - smooth(0.05, 0.95, out); if (!f) continue; H[k] -= depth * f; L[k * 4] *= 1 - f; L[k * 4 + 2] = Math.max(L[k * 4 + 2], 235 * f); }
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = at(i, j); if (hard[k]) continue; const dx = X0 + i - x, dz = Z0 + j - z, out = Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - hw), Math.max(0, Math.abs(dx * s + dz * c) - hd)); const f = 1 - smooth(0.05, 0.95, out); if (!f) continue; H[k] -= depth * f; base[k] -= depth * f; L[k * 4] *= 1 - f; L[k * 4 + 2] = Math.max(L[k * 4 + 2], 235 * f); }
       this.pits.push({ x, z, yaw, hw: hw + 1.1, hd: hd + 1.1 }); this.version++;
     },
-    /** A levelled floor at height `y`, its edges running out into the slope over `run` metres. Ground under the boxes in `keep` is left alone. */
-    level(x, z, yaw, hw, hd, y, run, keep = []) {
+    /** A levelled floor at height `y`, or a bed that leans `lean` = [across, along] in the work's own frame, its edges running out into the slope over `run` metres. Ground under the boxes in `keep` is left alone. */
+    level(x, z, yaw, hw, hd, y, run, keep = [], lean = null) {
       const e = Math.hypot(hw, hd) + run + 1, i0 = Math.max(0, Math.floor(x - e - X0)), i1 = Math.min(W - 1, Math.ceil(x + e - X0)), j0 = Math.max(0, Math.floor(z - e - Z0)), j1 = Math.min(D - 1, Math.ceil(z + e - Z0)), away = (b, px, pz) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), dx = px - b.x, dz = pz - b.z; return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - b.hw), Math.max(0, Math.abs(dx * s + dz * c) - b.hd)); }, me = { x, z, yaw, hw, hd }, near = keep.filter((b) => Math.hypot(b.x - x, b.z - z) < e + Math.hypot(b.hw, b.hd) + 2);
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = at(i, j); if (hard[k]) continue; const px = X0 + i, pz = Z0 + j; let f = 1 - smooth(0.7, 0.7 + run, away(me, px, pz)); for (const b of near) f *= smooth(0.35, 1.1, away(b, px, pz)); if (!f) continue; const move = (y - H[k]) * f; H[k] += move; if (L[k * 4] > 60) { const d = clamp(Math.abs(move) * 1.3) * 0.8; L[k * 4] *= 1 - 0.6 * d; L[k * 4 + 2] = Math.max(L[k * 4 + 2], 240 * d); } }
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = at(i, j); if (hard[k]) continue; const px = X0 + i, pz = Z0 + j; let f = 1 - smooth(0.7, 0.7 + run, away(me, px, pz)); for (const b of near) f *= smooth(0.35, 1.1, away(b, px, pz)); if (!f) continue; const c = Math.cos(yaw), s = Math.sin(yaw), to = lean ? y + lean[0] * ((px - x) * c - (pz - z) * s) + lean[1] * ((px - x) * s + (pz - z) * c) : y, move = (to - H[k]) * f; H[k] += move; base[k] += (to - base[k]) * f; if (L[k * 4] > 60) { const d = clamp(Math.abs(move) * 1.3) * 0.8; L[k * 4] *= 1 - 0.6 * d; L[k * 4 + 2] = Math.max(L[k * 4 + 2], 240 * d); } }
       this.version++;
     },
-    /** A shell hole: a bowl with a low rim. Returns the touched area in samples. */
+    /** A track or a hull presses broken ground flat, a little at a time. Ground that nothing has broken stays as it is. Returns whether anything moved. */
+    press(x, z, yaw, hw, hd, y, across, along) {
+      const e = Math.hypot(hw, hd), i0 = Math.max(0, Math.ceil(x - e - X0)), i1 = Math.min(W - 1, Math.floor(x + e - X0)), j0 = Math.max(0, Math.ceil(z - e - Z0)), j1 = Math.min(D - 1, Math.floor(z + e - Z0)), c = Math.cos(yaw), s = Math.sin(yaw); let moved = false;
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = at(i, j); if (hard[k] || Math.abs(H[k] - base[k]) < 0.06) continue; const dx = X0 + i - x, dz = Z0 + j - z, a = dx * c - dz * s, b = dx * s + dz * c; if (Math.abs(a) > hw || Math.abs(b) > hd) continue; const d = y + across * a + along * b - H[k]; if (Math.abs(d) < 0.03) continue; H[k] += d * 0.35; moved = true; } if (moved) this.version++; return moved;
+    },
+    /** Loose ground does not stand steeper than this: what is too steep slides down to its neighbours. */
+    slump(i0, j0, i1, j1, turns = 3) {
+      const rest = 0.62, a0 = Math.max(1, i0), a1 = Math.min(W - 2, i1), b0 = Math.max(1, j0), b1 = Math.min(D - 2, j1), o = (k) => H[k] - base[k]; for (let t = 0; t < turns; t++) for (let j = b0; j <= b1; j++) for (let i = a0; i <= a1; i++) { const k = at(i, j); if (hard[k]) continue; for (const n of [k + 1, k + W]) { if (hard[n]) continue; const d = H[k] - H[n], own = Math.abs(base[k] - base[n]), over = Math.abs(d) - Math.max(rest, own); if (over > 0 && Math.abs(o(k)) + Math.abs(o(n)) > 0.01) { const m = Math.sign(d) * over * 0.4; H[k] -= m; H[n] += m; } } }
+    },
+    /** A shell hole: a bowl with a low rim. It replaces what older shells left there, so a beach shelled all night is rough but not a mountain range. Returns the touched area in samples. */
     crater(x, z, r, depth) {
       const e = r * 1.7, i0 = Math.max(0, Math.floor(x - e - X0)), i1 = Math.min(W - 1, Math.ceil(x + e - X0)), j0 = Math.max(0, Math.floor(z - e - Z0)), j1 = Math.min(D - 1, Math.ceil(z + e - Z0));
-      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = at(i, j); if (hard[k]) continue; const d = Math.hypot(X0 + i - x, Z0 + j - z) / r; if (d > 1.7) continue; H[k] += d < 1 ? -depth * (1 - d * d) + depth * 0.22 * d * d : depth * 0.22 * (1 - smooth(1, 1.7, d)); }
-      this.version++; return [i0, j0, i1, j1];
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = at(i, j); if (hard[k]) continue; const d = Math.hypot(X0 + i - x, Z0 + j - z) / r; if (d > 1.7) continue; const was = H[k] - base[k], shape = depth * (d < 1 ? 1.22 * d * d - 1 : 0.22); H[k] = base[k] + lerp(was, shape, 1 - smooth(0.9, 1.7, d)); }
+      this.slump(i0, j0, i1, j1); this.version++; return [i0, j0, i1, j1];
     },
   };
 
@@ -132,7 +141,7 @@ export function buildMap(seed = 1944) {
     for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) { const X = X0 + i, Z = Z0 + j; if (Math.abs(X - x) > 6 || Math.abs(Z - z) > len / 2 + 5) continue; const d = distLine(pts, X, Z), k = at(i, j); if (d < 3.2) { H[k] += d < 0.95 ? -1.05 : d < 2.4 ? 0.32 * (1 - smooth(1.2, 2.4, d)) : 0; const q = 1 - smooth(1.4, 3, d); L[k * 4 + 2] = Math.max(L[k * 4 + 2], q * 255); } }
     map.trenches.push(pts); pts.forEach(([px, pz], n) => { if (n % 1 === 0) map.posts.push({ x: px, z: pz, cover: 0.62, high: 1, stand: true }); });
   }
-  for (const w of map.walls) if (R() < 0.7) map.posts.push({ x: w.x - 0.9, z: w.z, cover: 0.45, high: 0 });
+  for (const w of map.walls) if (R() < 0.7) map.posts.push({ x: w.x - 0.9, z: w.z, cover: 0.45, high: 0, stand: true }); // the wall is 1.2 m high: he stands up to fire over it
 
   // Hedgerows of the bocage, orchard trees, lone oaks. Kept off the roads and out of the draws.
   const field = (x, z) => (Math.abs(x - STRIP.x) < 15 && Math.abs(z) < 200) || (x > STRIP.x - 44 && x < STRIP.x + 14 && Math.abs(z) < STRIP.len / 2 + 8);
@@ -148,6 +157,6 @@ export function buildMap(seed = 1944) {
   for (let i = 0; i < 11; i++) { const z = -140 + i * 27 + R.range(-4, 4), x = -103 + R.range(-6, 6); if (map.blocks.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + 3) || map.roadDist(x, z) < 1) continue; map.posts.push({ x, z, cover: 0.2, high: 0, role: 0, pair: i + 1 }, { x: x + 0.4, z: z - 0.92, cover: 0.2, high: 0, role: 1, pair: i + 1 }); }
   for (const s of map.statics) s.y = map.height(s.x, s.z) + (s.dy || 0);
   for (const l of map.lamps) l.y = map.height(l.x, l.z) + (l.bare ? 0.6 : 4.7);
-  const whole = H.slice(), paint = L.slice(); map.heal = () => { H.set(whole); L.set(paint); map.pits.length = 0; for (const l of map.lamps) { l.out = false; } map.version++; };
+  base.set(H); const whole = H.slice(), paint = L.slice(); map.heal = () => { H.set(whole); base.set(whole); L.set(paint); map.pits.length = 0; for (const l of map.lamps) { l.out = false; } map.version++; };
   return map;
 }

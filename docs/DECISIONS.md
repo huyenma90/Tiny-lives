@@ -239,3 +239,24 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Bảng nằm dưới ô quân số, chỉ hiện những loại đang có mặt. Bấm ô quân số để ẩn hoặc hiện bảng. Trên điện thoại bảng chỉ còn hình và số.
 - Bấm một loại thì mọi lính loại đó có vòng vàng dưới chân và chấm vàng trên bản đồ nhỏ, kể cả lính mới ra sau đó. Lính ngồi trong xe thì vòng nằm quanh xe. Bấm lại hoặc bấm Esc để tắt.
 - *Đã cân nhắc:* bấm vào bảng thì chọn luôn cả loại lính đó để ra lệnh. Bỏ, vì chỉ một cú chạm nhầm xuống đất là cả đội rời vị trí. Muốn ra lệnh thì vẫn có nút "Chọn cùng loại".
+
+## 47. Lính đứng lên để bắn qua chỗ nấp
+- Sau tường chắn biển, bao cát, hố cá nhân và chiến hào, lính đứng lên khi bắn và quỳ xuống khi thay đạn. Trước đây họ quỳ, nòng súng thấp hơn mép tường nên đạn đi xuyên qua. Đã nhìn dọc nòng súng từ mọi chỗ nấp để chắc không còn chỗ nào bị chắn.
+- Đạn không đi xuyên nhà, lô cốt và lều nữa. Lính chọn mục tiêu mà mình thật sự bắn tới được, và chọn chỗ đứng có tầm nhìn thoáng.
+- Xe bán xích chỉ có một khẩu súng máy, đặt đúng khe tấm chắn. Mô hình gốc đã có sẵn một khẩu, nên trước đây người xạ thủ trông như cầm thêm khẩu thứ hai.
+
+## 48. Hố đạn không chồng thành núi
+- Hố mới thay cho hố cũ ở cùng chỗ, và cát dốc quá thì tự sụt xuống. Sau 600 quả đạn, bãi biển gồ ghề nhưng không còn gò nhọn: chỗ sâu nhất 1,6 m thay vì hơn 8 m.
+- Bánh xích cán phẳng cát tơi dưới gầm, và thân xe nằm theo mặt đất trung bình dưới cả hai bên xích, nên xe tăng không còn xiên xẹo.
+- Pháo chống tăng và pháo 88 được san một nền gần phẳng trước khi đặt, bánh xe chạm đất.
+
+## 49. Xe quay về vị trí phòng thủ
+- Mỗi xe có một chỗ giữ riêng: sau gờ đất ở giữa, hai đầu lối lên từ bãi biển, rồi tới các khoảng trống và con đường về sở chỉ huy. Quét sạch bãi biển buổi sáng xong thì xe hô một câu rồi về đúng chỗ đó.
+- Hai xe không đứng chồng lên nhau, và xe không chui vào khe nhà mà nó không lọt.
+- Lệnh của người chơi vẫn được ưu tiên: đưa xe tới đâu thì chỗ đó thành vị trí mới của xe.
+
+## 50. Vụ nổ hất văng quái
+- Quái chết vì đạn cối, pháo, xe tăng, lựu đạn, mìn hoặc bom bị hất ra xa tâm nổ, lộn trên không rồi nằm lại nơi rơi xuống. Con ở sát tâm nổ thì vỡ thành từng phần. Con to nặng nên chỉ bị hất một đoạn ngắn. Xác nằm sẵn gần đó cũng bị hất lên lần nữa.
+- Các phần thân lấy từ chính mô hình của con quái, nên không cần tải thêm gì. Tối đa 26 con vỡ cùng lúc (10 con ở mức hình ảnh thấp) để máy yếu vẫn mượt, quá số đó thì chúng chỉ bị hất văng.
+- Đây chỉ là hình ảnh, luật sát thương không đổi. Độ khó giữ nguyên: đánh lại cùng một đêm bằng luật cũ và luật mới, 33 cặp trận, trung bình mất 46,6 lính so với 47,5.
+- *Đã cân nhắc:* cho lính của ta cũng văng và vỡ như quái. Bỏ, vì lính ngã xuống còn chờ quân y tới cứu, và giọng kể của game nghiêm túc hơn thế.

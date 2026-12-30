@@ -215,7 +215,9 @@ export async function creature(cfg) {
   const files = { [`${cfg.id}.bin`]: pack(meta, lods, { anim: S.data }) };
   if (cfg.texture) files[`${cfg.id}.webp`] = await cfg.texture(cfg.tex || 1024);
   else for (const [k, v] of Object.entries(await atlas(src.mats, src.grid, cfg.tex || 1024, { paint: cfg.paint, normal: cfg.normal }))) files[cfg.id + k] = v;
-  return { files, info: { id: cfg.id, bones: meta.bones, lods: lods.map((l) => l.tris), rows: S.data.length / (meta.bones * 12), size: meta.size, clips: Object.fromEntries(Object.entries(S.clips).map(([k, c]) => [k, `${c.frames}@${c.speed}`])) } };
+  const kin = (b) => { for (let o = b.parent; o; o = o.parent) { const i = src.bones.indexOf(o); if (i >= 0) return i; } return -1; }; // the skeleton, for parts.mjs: name, parent, and where the joint is in the model's own space
+  const rig = src.bones.map((b) => [b.name, kin(b), ...new V3().applyMatrix4(b.userData.inv.clone().invert()).toArray().map((x) => +x.toPrecision(4))]);
+  return { files, rig, info: { id: cfg.id, bones: meta.bones, lods: lods.map((l) => l.tris), rows: S.data.length / (meta.bones * 12), size: meta.size, clips: Object.fromEntries(Object.entries(S.clips).map(([k, c]) => [k, `${c.frames}@${c.speed}`])) } };
 }
 
 /** Something that does not bend: weapons, vehicles, bunkers, houses. `parts` lets a turret turn on its own. */
@@ -256,5 +258,5 @@ export async function prop(cfg) {
 const b64 = (buf) => { const u = new Uint8Array(buf); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
 const { MODELS } = await import('./models.js');
 window.names = Object.keys(MODELS);
-window.bake = async (id) => { const m = MODELS[id], r = await (m.kind === 'soldier' ? buildSoldier(m) : m.kind === 'prop' ? prop(m) : creature(m)); return { info: r.info, files: Object.fromEntries(Object.entries(r.files).map(([k, v]) => [k, b64(v)])) }; };
+window.bake = async (id) => { const m = MODELS[id], r = await (m.kind === 'soldier' ? buildSoldier(m) : m.kind === 'prop' ? prop(m) : creature(m)); return { info: r.info, rig: r.rig, files: Object.fromEntries(Object.entries(r.files).map(([k, v]) => [k, b64(v)])) }; };
 window.ready = true;

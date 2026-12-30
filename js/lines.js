@@ -53,4 +53,5 @@ export const LINES = {
   fuel: [['Hết nhiên liệu rồi, quay về lấy thêm!', 'Out of fuel! Going back for more!']],
   loader: [['Súng cối thiếu người! Vào nạp đạn đây!', "Mortar's a man short! Coming to load!"], ['Giữ nòng đi, để đây nạp đạn!', 'Stay on the tube! Loading for you!']],
   short: [['Súng cối cần người nạp đạn!', 'Need a loader on the mortar!']],
+  home: [['Bãi biển sạch rồi, quay về vị trí!', 'Beach is clear! Back to our position!'], ['Hết quái rồi, về giữ phòng tuyến!', 'Nothing left out here! Back to the line!']],
 };
