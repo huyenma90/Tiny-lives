@@ -153,3 +153,8 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 
 ## 29. Mỗi lúc chỉ cầm một thứ
 - Đang cầm một công sự hoặc lượt chi viện, hay đang chọn lính, mà bấm nút khác thì thứ cũ biến mất. Tạm dừng, tua nhanh và bản đồ nhỏ là ngoại lệ, vì người chơi hay dừng lại để đặt công sự.
+
+## 30. Xoay công trình bằng chuột phải
+- Đang cầm một công trình mà giữ chuột phải và kéo thì công trình đứng yên tại chỗ và quay mặt về phía con trỏ. Thả chuột ra rồi bấm trái là đặt ngay ở đó; đưa chuột đi tiếp thì nó lại theo con trỏ.
+- Bấm chuột phải một cái, không kéo, vẫn là thôi đặt. Khi tay không thì giữ chuột phải vẫn xoay góc nhìn, còn lúc đang cầm công trình thì xoay góc nhìn bằng Q và E.
+- *Đã cân nhắc:* kéo ngang bao nhiêu thì xoay bấy nhiêu độ. Bỏ, vì phải kéo thử mới biết nó quay tới đâu, còn quay mặt theo con trỏ thì nhìn là biết ngay hướng quay ra.
