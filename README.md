@@ -17,7 +17,7 @@ Normandie, tháng 6 năm 1944. Một đơn vị Đức bị cắt liên lạc ch
 | Ra lệnh cho lính | Chọn lính, bấm chuột phải | Chọn lính, chạm chỗ đến |
 | Nhập vai lính súng trường | Bấm F: vào vai người đang chọn, hoặc người gần giữa màn hình nhất | Nút Nhập vai |
 
-Lính tự tìm việc: xây công sự đang dở, tìm chỗ nấp hoặc chỗ cao để bắn, hết đạn thì tự chạy tới điểm nạp gần nhất. Bạn thua khi sở chỉ huy thất thủ, không phải khi hết lính. Quái phải phá lô cốt hoặc ổ súng mới chạm được lính bên trong. Hố cá nhân và chiến hào né đòn từ phía trước nhưng hở lưng. Súng máy trên xe bán xích chỉ bắn khi có một lính trèo lên thùng xe.
+Lính tự tìm việc: xây công sự đang dở, tìm chỗ nấp hoặc chỗ cao để bắn, hết đạn thì tự chạy tới điểm nạp gần nhất. Bạn thua khi sở chỉ huy thất thủ, không phải khi hết lính. Trời sáng thì quái ngừng lên bờ, nhưng bạn chỉ thắng khi lính đã dọn sạch những con còn lại. Mưa làm lính bắn trượt nhiều hơn, sương mù làm họ nhìn gần hơn. Quái phải phá lô cốt hoặc ổ súng mới chạm được lính bên trong. Hố cá nhân và chiến hào né đòn từ phía trước nhưng hở lưng. Súng máy trên xe bán xích chỉ bắn khi có một lính trèo lên thùng xe.
 
 | Lính | Đạn mang theo |
 |---|---|

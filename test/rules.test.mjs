@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Sim, DT } from '../js/sim/sim.js';
 import { HQ, coast } from '../js/sim/map.js';
 import { spawnMonster } from '../js/sim/monsters.js';
-import { WEAPONS, UNITS, PREP, NIGHTS, MONSTERS, nightPlan } from '../js/sim/data.js';
+import { WEAPONS, UNITS, PREP, NIGHTS, MONSTERS, nightPlan, ROOM } from '../js/sim/data.js';
 
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); each?.(sim); sim.events.length = 0; } };
 const count = (n) => nightPlan(n).w.reduce((a, w) => a + w[1], 0);
@@ -67,12 +67,18 @@ test('men who were at the command post when it fell do not break the game', () =
   const sim = new Sim({ seed: 3 }); sim.gold = 2000; for (let i = 0; i < 20; i++) sim.hire('rifle'); run(sim, 50); sim.startNight(); for (let i = 0; i < 30; i++) spawnMonster(sim, 'drowned', HQ.x + 30, i - 15).out = true; run(sim, 6); sim.hitStruct(sim.hq, 1e6); run(sim, 30); assert.equal(sim.phase, 'lost'); for (const m of sim.soldiers) assert.ok(!m.at || m.post, 'nobody holds a post that is gone');
 });
 
-test('daylight wins the night and burns what is left', () => {
-  const sim = new Sim({ seed: 3 }); sim.startNight(); run(sim, 1); sim.waves = []; for (let i = 0; i < 20; i++) spawnMonster(sim, 'drowned', 90, i * 3 - 30); sim.phaseT = 0.2; run(sim, 1); assert.equal(sim.phase, 'dawn'); run(sim, 8); assert.equal(sim.phase, 'won'); assert.equal(sim.monsters.length, 0); const g = sim.gold; assert.ok(sim.reward.gold > 0 && sim.reward.merit > 0); sim.nextNight(); assert.equal(sim.night, 1); assert.equal(sim.phase, 'prep'); assert.ok(sim.gold > g);
+test('daylight only stops new ones: the night is won when the last creature is dead', () => {
+  const sim = new Sim({ seed: 3 }); sim.gold = 1500; for (let i = 0; i < 14; i++) sim.hire('rifle'); run(sim, 40); sim.startNight(); run(sim, 1); sim.waves = [{ type: 'drowned', n: 50, a: 0.9, b: 1, lane: 'a', out: 0 }]; const m = spawnMonster(sim, 'drowned', 60, 0); for (let i = 0; i < 11; i++) spawnMonster(sim, 'drowned', 60 + i, i * 6 - 30); sim.phaseT = 0.05; run(sim, 1);
+  assert.equal(sim.phase, 'dawn'); run(sim, 6); assert.equal(sim.phase, 'dawn'); assert.ok(!m.dead || sim.monsters.length, 'they do not burn away'); const most = sim.monsters.length; run(sim, 3); assert.ok(sim.monsters.length <= most, 'nothing more comes ashore');
+  let hunted = false; for (let t = 0; t < 170 && sim.phase === 'dawn'; t++) { run(sim, 1); hunted ||= sim.soldiers.some((s) => s.want === 'hunt' && s.goal); } assert.ok(hunted, 'men go out after them'); assert.equal(sim.phase, 'won'); assert.equal(sim.monsters.length, 0); const g = sim.gold; assert.ok(sim.reward.gold > 0 && sim.reward.merit > 0); sim.nextNight(); assert.equal(sim.night, 1); assert.equal(sim.phase, 'prep'); assert.ok(sim.gold > g);
+});
+
+test('the command post can still fall after sunrise', () => {
+  const sim = new Sim({ seed: 3 }); sim.startNight(); sim.waves = []; spawnMonster(sim, 'brute', HQ.x + 20, 0); sim.phaseT = 0.05; run(sim, 1); assert.equal(sim.phase, 'dawn'); sim.hitStruct(sim.hq, 1e6); run(sim, 1); assert.equal(sim.phase, 'lost');
 });
 
 test('only what is unlocked can be bought, and unlocking works', () => {
-  const sim = new Sim({ seed: 3 }); sim.gold = 9000; assert.equal(sim.canHire('mortar'), 'locked'); assert.equal(sim.canLearn('panzer'), 'need'); sim.merit = 20; for (const k of ['mortar', 'halftrack', 'panzer', 'para', 'stuka', 'hq']) assert.equal(sim.learn(k), ''); const cap = sim.cap(); assert.equal(cap, 54); const n = sim.men(); assert.equal(sim.hire('mortar'), ''); assert.equal(sim.men(), n + 2); assert.equal(sim.hire('panzer'), ''); run(sim, 3); assert.equal(sim.vehicles.length, 1);
+  const sim = new Sim({ seed: 3 }); sim.gold = 9000; assert.equal(sim.canHire('mortar'), 'locked'); assert.equal(sim.canLearn('panzer'), 'need'); sim.merit = 20; for (const k of ['mortar', 'halftrack', 'panzer', 'para', 'stuka', 'hq']) assert.equal(sim.learn(k), ''); const cap = sim.cap(); assert.equal(cap, ROOM[0] + ROOM[1]); const n = sim.men(); assert.equal(sim.hire('mortar'), ''); assert.equal(sim.men(), n + 2); assert.equal(sim.hire('panzer'), ''); run(sim, 3); assert.equal(sim.vehicles.length, 1);
 });
 
 test('paratroopers land and fight', () => {

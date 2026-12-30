@@ -47,7 +47,7 @@ export class Stage {
 
 /** The commander's camera: turns about a point on the ground, from the whole board down to a man's shoulder. */
 export class Rig {
-  constructor(camera) { this.camera = camera; this.x = this.tx = -60; this.z = this.tz = 0; this.yaw = this.tyaw = Math.PI / 2; this.dist = this.tdist = 120; this.tilt = null; this.lean = this.tlean = 0; this.fovK = 1; this.shake = 0; this.pos = new THREE.Vector3(); this.look = new THREE.Vector3(); this.ground = () => 0; this.bounds = [-215, 150, -190, 190]; this.y = 0; }
+  constructor(camera) { this.camera = camera; this.x = this.tx = -60; this.z = this.tz = 0; this.yaw = this.tyaw = Math.PI / 2; this.dist = this.tdist = 120; this.tilt = null; this.lean = this.tlean = 0; this.fovK = 1; this.shake = 0; this.pos = new THREE.Vector3(); this.look = new THREE.Vector3(); this.ground = () => 0; this.bounds = [-262, 150, -190, 190]; this.y = 0; }
   static MIN = 5; static MAX = 430;
   zoom(k, at) { const old = this.tdist; this.tdist = clamp(this.tdist * k, Rig.MIN, Rig.MAX); if (at && k < 1) { const f = 1 - this.tdist / old; this.tx += (at.x - this.tx) * f; this.tz += (at.z - this.tz) * f; } }
   /** Moves relative to the view: right and forward, in metres. */

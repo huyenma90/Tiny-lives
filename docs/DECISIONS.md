@@ -43,9 +43,11 @@ Lính ghép từ một mô hình người mặc quân phục Thế chiến thứ
 - Băng 25 viên của súng trường theo đúng yêu cầu. Khẩu G43 thật dùng băng 10 viên.
 
 ## 11. Đêm yên lặng
-Game chỉ còn tiếng sóng, tiếng súng, tiếng bom đạn và tiếng lính. Đã bỏ nhạc nền, tiếng gió, tiếng mưa, tiếng sấm, tiếng rè điện đài và tiếng gầm của quái.
+Game chỉ còn tiếng sóng, tiếng súng, tiếng bom đạn và tiếng lính. Đã bỏ nhạc nền, tiếng gió, tiếng sấm, tiếng rè điện đài và tiếng gầm của quái. Đêm mưa có tiếng mưa nhẹ hạt.
 - **Quái không phát ra tiếng.** Bạn biết chúng tới nhờ nghe lính hô.
-- **Mỗi quyết định của lính đi kèm một câu nói:** hết đạn quay về, có đạn trở lại, đông quá rút lui, đi xây gì, giữ súng nào, sang cánh nào, bị vòng ra sau lưng. Chữ hiện trên đầu người nói, câu quan trọng hiện thêm ở cột tin bên trái. Danh sách câu nằm trong `js/lines.js`.
+- **Mỗi quyết định của lính đi kèm một câu nói:** hết đạn quay về, có đạn trở lại, đông quá rút lui, đi xây gì, giữ súng nào, sang cánh nào, bị vòng ra sau lưng. Chữ hiện trên đầu người nói. Danh sách câu nằm trong `js/lines.js`.
+- **Chỉ nghe và thấy lời nói khi ở gần.** Giọng to nhỏ theo khoảng cách từ ống kính tới người lính: nghe rõ trong vài mét, còn khoảng một phần năm ở 40 mét, im hẳn từ 65 mét. Chữ trên đầu chỉ hiện trong 48 mét. Lùi máy quay ra nhìn cả bãi biển thì chỉ còn tiếng sóng và tiếng súng. Lời của lính không còn hiện ở cột tin bên trái.
+- **Tiếng mưa** ghép từ hơn 400 giọt nước thu thật (CC0), rải thưa và bỏ dải âm cao, nên nghe là từng giọt chứ không phải tiếng xè xè liên tục.
 - **Giọng nói** được đọc sẵn bằng máy, năm giọng nam cho mỗi thứ tiếng, dùng VieNeu-TTS và Kokoro (đều Apache 2.0). Mỗi người lính giữ một giọng. Tối đa hai người nói cùng lúc, câu báo động được chen ngang, và tiếng súng nhỏ đi một chút khi có người nói.
 - **Sóng biển** ghép từ bản thu thật dùng tự do (CC0). Súng và bom vẫn tạo trong trình duyệt.
 - *Đã cân nhắc:* cho lính nói tiếng Đức với phụ đề. Để sau, vì mục đích của lời nói là để người chơi hiểu ngay.
@@ -68,3 +70,23 @@ Xe gọi người lính rảnh gần nhất, đứng chờ người đó chạy 
 
 ## 15. Máy bay và lính dù
 Máy bay từng nằm lệch khoảng 19 độ so với đường bay vì công cụ dựng mô hình xoay theo hộp bao nhỏ nhất. Giờ nó tìm trục đối xứng trái phải của mô hình. Lính dù trước đây hiện ra cùng lúc ở một chỗ khác với máy bay. Giờ từng người rời cửa máy bay đúng lúc nó bay qua, rơi tự do một đoạn rồi dù mới mở.
+
+## 16. Đường băng và kho máy bay
+Ngay phía sau sở chỉ huy có sẵn một đường băng dài 184 mét, đèn bão hai bên và ba chỗ dựng kho. Mở khóa "Kho máy bay" ở màn nâng cấp thì mới xây được kho, tối đa ba cái, mỗi kho một chiếc Stuka.
+- Máy bay thật sự chạy đà, cất cánh, bổ nhào ném bom, quay về hạ cánh rồi vào chỗ nạp bom khoảng nửa phút. Gọi ném bom không tốn vàng, cái giá là tiền kho và thời gian chờ. Nâng cấp lần hai nạp bom nhanh gần gấp đôi.
+- Kho bị phá thì mất máy bay. Không xây gì được trên đường băng.
+- *Đã cân nhắc:* cho máy bay ném bom xuất hiện từ ngoài bản đồ như trước. Bỏ, vì người chơi muốn thấy máy bay của mình cất và hạ cánh.
+
+## 17. Thời tiết ảnh hưởng tới trận đánh
+- **Mưa:** lính bắn trúng ít hơn một phần tư, bão thì ít hơn một phần ba. Súng cối và pháo cũng tản hơn.
+- **Sương mù:** lính súng trường không thấy quái ở xa hơn khoảng 60 mét.
+- **Sương biển (đêm 8):** một bức tường sương trồi lên từ biển, tới khoảng một phần ba đêm thì phủ gần hết bãi cát, tan khi trời sáng. Trong sương lính chỉ thấy khoảng 24 mét. Đèn pha dừng lại ở mép sương thành một quầng sáng. Xạ thủ súng máy vẫn bắn vào sương theo tiếng động, nhưng trúng ít. Quái trong sương cũng bắn gần hơn, và mờ trên bản đồ nhỏ.
+- Màn giới thiệu trước mỗi đêm nói rõ thời tiết sẽ làm gì.
+
+## 18. Trời sáng chưa phải là thắng
+Khi trời sáng, quái ngừng lên bờ nhưng những con còn sống vẫn tấn công, và sở chỉ huy vẫn có thể thất thủ. Đêm chỉ kết thúc khi bãi biển sạch bóng quái.
+- Lính tự rời vị trí đi lùng diệt: chọn con gần nhất mà ít người đang nhắm, tới gần vừa đủ rồi quỳ xuống bắn. Bầy còn đông thì họ chờ súng máy và pháo làm thưa bớt rồi mới ra. Người bị thương nặng, tổ súng cối và người đang giữ pháo ở lại. Xe tăng và xe bán xích cũng đi lùng.
+- Buổi sáng dài khoảng 20 tới 70 giây nếu phòng tuyến còn vững.
+
+## 19. Nhiều lính hơn, lính rẻ hơn, quái trâu hơn
+Quân số tối đa tăng từ 36 lên 64, mỗi lần nâng cấp sở chỉ huy thêm 32. Lính súng trường còn 25 vàng (trước là 40), tiểu liên 40 (60), xạ thủ súng máy 70 (110), công binh 35 (55), tổ súng cối 110 (170). Đổi lại mọi quái cần thêm 40% sát thương để hạ, riêng trùm thêm 15%.

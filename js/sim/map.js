@@ -3,8 +3,10 @@
 // then the plateau with hedgerows, village and headquarters.
 import { rng, fbm, noise, clamp, lerp, smooth, distLine, TAU } from './util.js';
 
-export const X0 = -240, X1 = 240, Z0 = -210, Z1 = 210, W = X1 - X0 + 1, D = Z1 - Z0 + 1; // metres, one height sample per metre
+export const X0 = -300, X1 = 240, Z0 = -210, Z1 = 210, W = X1 - X0 + 1, D = Z1 - Z0 + 1; // metres, one height sample per metre
 export const HQ = { x: -172, z: 0, r: 11 };
+/** The grass airstrip behind the command post, and the three plots beside it where a hangar fits. */
+export const STRIP = { x: -220, hw: 8.5, len: 184, slots: [{ x: -246, z: -40 }, { x: -246, z: 0 }, { x: -246, z: 40 }] };
 export const DRAWS = [{ z: -78, w: 15, name: 'D-1 Vierville' }, { z: 82, w: 16, name: 'E-3 Colleville' }];
 export const LAYERS = ['sand', 'grass', 'shingle', 'mud', 'road', 'cobble'];
 
@@ -42,11 +44,11 @@ export function buildMap(seed = 1944) {
   const hqLevel = baseHeight(HQ.x, HQ.z);
   for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) {
     const x = X0 + i, z = Z0 + j; let y = baseHeight(x, z);
-    y = lerp(y, hqLevel, 1 - smooth(20, 46, Math.hypot(x - HQ.x, (z - HQ.z) * 0.9)));
+    y = lerp(y, hqLevel, 1 - smooth(20, 46, Math.hypot(x - HQ.x, (z - HQ.z) * 0.9))); y = lerp(y, hqLevel, 1 - smooth(2, 26, Math.hypot(Math.max(0, x - STRIP.x - 11, STRIP.x - 38 - x), Math.max(0, Math.abs(z) - STRIP.len / 2 - 6))));
     H[at(i, j)] = y;
   }
   const map = {
-    H, L, hard, W, D, seed, statics: [], lamps: [], trenches: [], posts: [], walls: [], blocks: [], pits: [], version: 0,
+    H, L, hard, W, D, seed, statics: [], lamps: [], trenches: [], posts: [], walls: [], blocks: [], pits: [], version: 0, strip: { ...STRIP, y: hqLevel },
     height(x, z) { const a = clamp(x - X0, 0, W - 1.001), b = clamp(z - Z0, 0, D - 1.001), i = a | 0, j = b | 0, f = a - i, g = b - j, k = j * W + i; return (H[k] * (1 - f) + H[k + 1] * f) * (1 - g) + (H[k + W] * (1 - f) + H[k + W + 1] * f) * g; },
     slope(x, z) { return Math.hypot(this.height(x + 1, z) - this.height(x - 1, z), this.height(x, z + 1) - this.height(x, z - 1)) / 2; },
     inside: (x, z) => x > X0 + 2 && x < X1 - 2 && z > Z0 + 2 && z < Z1 - 2,
@@ -81,7 +83,8 @@ export function buildMap(seed = 1944) {
     const k = at(i, j), x = X0 + i, z = Z0 + j, u = x - coast(z), n = fbm(x * 0.11, z * 0.11, 4), y = H[k], sl = map.slope(x, z);
     let g = smooth(-9, -17, u + (n - 0.5) * 16), sh = smooth(1.5, -1.5, u + (n - 0.5) * 3) * smooth(-10, -6.5, u) + 0.35 * smooth(0.62, 0.75, n) * smooth(12, 2, u) * smooth(-2, 1, u), m = 0;
     m = smooth(0.7, 1.15, sl) * (u < -4 ? 1 : 0) + smooth(0.6, 0.72, n) * g * 0.6 + (1 - smooth(16, 40, Math.hypot(x - HQ.x, z - HQ.z) + (n - 0.5) * 22)) * 0.75; m = clamp(m); if (y < 0.4) g = 0;
-    const r = roadW[k]; m *= 1 - r; sh *= 1 - r; L[k * 4] = g * 255; L[k * 4 + 1] = clamp(sh) * 255; L[k * 4 + 2] = m * 255; L[k * 4 + 3] = r > 0.02 ? (roadK[k] ? 128 + r * 127 : r * 127) : 0;
+    const ax = Math.abs(x - STRIP.x), az = Math.abs(z), onS = (1 - smooth(STRIP.hw - 2.2, STRIP.hw + 0.8, ax + (n - 0.5) * 3)) * (1 - smooth(STRIP.len / 2 - 5, STRIP.len / 2 + 1, az + (n - 0.5) * 6)); let pad = 0; for (const q of STRIP.slots) pad = Math.max(pad, 1 - smooth(-1.5, 1.5, Math.max(Math.abs(z - q.z) - 8.4, Math.max(q.x - 8 - x, x - (STRIP.x - 6))) + (n - 0.5) * 3)); // worn earth where wheels go
+    const wear = 0.5 + 0.5 * smooth(0.35, 0.6, fbm(x * 0.35, z * 0.05, 3)), r = Math.max(roadW[k], onS * wear, pad * 0.8); m *= 1 - r; sh *= 1 - r; L[k * 4] = g * 255; L[k * 4 + 1] = clamp(sh) * 255; L[k * 4 + 2] = m * 255; L[k * 4 + 3] = r > 0.02 ? (roadK[k] ? 128 + r * 127 : r * 127) : 0;
   }
 
   // --- what stands on it ----------------------------------------------------------------------------------
@@ -126,14 +129,19 @@ export function buildMap(seed = 1944) {
   for (const w of map.walls) if (R() < 0.7) map.posts.push({ x: w.x - 0.9, z: w.z, cover: 0.45, high: 0 });
 
   // Hedgerows of the bocage, orchard trees, lone oaks. Kept off the roads and out of the draws.
-  const free = (x, z, m = 1.5) => map.roadDist(x, z) > m && !map.blocks.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + m) && Math.hypot(x - HQ.x, z - HQ.z) > 30;
-  map.hedges = []; for (const [ax, az, bx, bz] of [[-228, -44, -190, -40], [-130, -128, -96, -132], [-126, -154, -126, -104], [-228, 52, -196, 46], [-196, 46, -192, 88], [-104, 128, -152, 124], [-152, 124, -156, 172], [-104, 16, -96, -16], [-96, 60, -92, 40], [-206, -90, -204, -150], [-150, -150, -200, -154], [-120, 150, -90, 156]]) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 2.2); for (let i = 0; i <= n; i++) { const x = lerp(ax, bx, i / n) + R.range(-0.5, 0.5), z = lerp(az, bz, i / n) + R.range(-0.5, 0.5); if (!free(x, z, 2)) continue; map.hedges.push({ x, z, r: R.range(1.3, 1.9), h: R.range(1.8, 3) }); if (R() < 0.13) put('oak', x, z, R.range(0, TAU), { s: R.range(0.6, 1.0) }); } }
+  const field = (x, z) => (Math.abs(x - STRIP.x) < 15 && Math.abs(z) < 200) || (x > STRIP.x - 44 && x < STRIP.x + 14 && Math.abs(z) < STRIP.len / 2 + 8);
+  const free = (x, z, m = 1.5) => !field(x, z) && map.roadDist(x, z) > m && !map.blocks.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + m) && Math.hypot(x - HQ.x, z - HQ.z) > 30;
+  map.hedges = []; for (const [ax, az, bx, bz] of [[-272, -150, -268, -96], [-130, -128, -96, -132], [-126, -154, -126, -104], [-272, 118, -268, 60], [-193, 46, -190, 88], [-104, 128, -152, 124], [-152, 124, -156, 172], [-104, 16, -96, -16], [-96, 60, -92, 40], [-206, -90, -204, -150], [-150, -150, -200, -154], [-120, 150, -90, 156]]) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 2.2); for (let i = 0; i <= n; i++) { const x = lerp(ax, bx, i / n) + R.range(-0.5, 0.5), z = lerp(az, bz, i / n) + R.range(-0.5, 0.5); if (!free(x, z, 2)) continue; map.hedges.push({ x, z, r: R.range(1.3, 1.9), h: R.range(1.8, 3) }); if (R() < 0.13) put('oak', x, z, R.range(0, TAU), { s: R.range(0.6, 1.0) }); } }
   for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { const x = -146 + i * 8 + R.range(-1, 1), z = 132 + j * 9 + R.range(-1, 1); if (free(x, z)) put('oak', x, z, R.range(0, TAU), { s: R.range(0.38, 0.5) }); }
   for (let i = 0; i < 60; i++) { const x = R.range(-232, -96), z = R.range(-198, 198); if (free(x, z, 4) && drawAt(x, z) < 0.3) put('oak', x, z, R.range(0, TAU), { s: R.range(0.55, 1.05) }); }
+  { const R2 = rng(4401); for (let i = 0; i < 34; i++) { const x = R2.range(-296, -234), z = R2.range(-204, 204), yaw = R2.range(0, TAU), s = R2.range(0.6, 1.1); if (free(x, z, 4)) put('oak', x, z, yaw, { s }); }
+    // the airstrip: lanterns along both edges, a windsock, fuel and crates by the plots
+    for (let i = 0; i < 9; i++) for (const e of [-1, 1]) { const z = (i / 8 - 0.5) * (STRIP.len - 8); put('lantern', STRIP.x + e * (STRIP.hw + 1.6), z, 0); lamp(STRIP.x + e * (STRIP.hw + 1.6), z, { bare: 1, r: 5.5, power: 0.6 }); }
+    put('windsock', STRIP.x + 14, -58, 2.2); for (const q of STRIP.slots) for (let i = 0; i < 5; i++) put(i % 2 ? 'barrel' : 'crate', q.x + R2.range(4, 8), q.z + 13 + R2.range(-2.5, 2.5), R2.range(0, TAU)); }
   // Flat spots behind the crest where a mortar team can set up in the open: a pair of places each.
   for (let i = 0; i < 11; i++) { const z = -140 + i * 27 + R.range(-4, 4), x = -103 + R.range(-6, 6); if (map.blocks.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + 3) || map.roadDist(x, z) < 1) continue; map.posts.push({ x, z, cover: 0.2, high: 0, role: 0, pair: i + 1 }, { x: x + 0.25, z: z - 1.15, cover: 0.2, high: 0, role: 1, pair: i + 1 }); }
   for (const s of map.statics) s.y = map.height(s.x, s.z) + (s.dy || 0);
-  for (const l of map.lamps) l.y = map.height(l.x, l.z) + 4.7;
+  for (const l of map.lamps) l.y = map.height(l.x, l.z) + (l.bare ? 0.6 : 4.7);
   const whole = H.slice(), paint = L.slice(); map.heal = () => { H.set(whole); L.set(paint); map.pits.length = 0; for (const l of map.lamps) { l.out = false; } map.version++; };
   return map;
 }

@@ -26,5 +26,8 @@ export const LINES = {
   hq: [['Chúng tới sở chỉ huy rồi! Về giữ mau!', "They're at the command post! Get back there!"]],
   ready: [['Có mặt!', 'Reporting!'], ['Lính mới đây, tôi giữ chỗ nào?', 'Fresh man here! Where do you want me?']], land: [['Lính dù tới đây!', 'Paratroopers coming in!']],
   dawn: [['Trời sáng rồi! Chúng ta còn sống!', "It's dawn! We're alive!"], ['Sáng rồi! Sáng rồi!', 'Daylight! Daylight!']],
+  hunt: [['Trời sáng rồi! Đi lùng diệt bọn còn lại!', "It's light! Hunt down what's left of them!"], ['Theo tôi, dọn sạch bãi biển!', 'With me! Clear the beach!'], ['Không để con nào thoát!', "Don't let a single one get away!"]],
+  fogin: [['Sương mù từ biển tràn vào!', 'Fog coming in off the sea!'], ['Sương dày quá, không thấy bãi biển nữa!', "The fog's so thick, I can't see the beach!"]], blind: [['Không thấy gì, cứ bắn theo tiếng động!', "Can't see them! Fire at the noise!"], ['Đèn rọi vào cũng không thấy!', "Even the searchlight can't get through!"]], rain: [['Mưa thế này khó ngắm quá!', "I can't aim in this rain!"]],
+  hangar: [['Tôi đi dựng kho máy bay!', 'Building the hangar!']], scramble: [['Máy bay cất cánh rồi!', "There goes our plane!"]], bombrun: [['Bom tới! Nằm xuống!', 'Bomb coming in! Get down!']],
   planes: [['Máy bay! Máy bay kìa!', 'Planes! Look, planes!']], saved: [['Họ tới cứu chúng ta!', "They've come to save us!"]],
 };

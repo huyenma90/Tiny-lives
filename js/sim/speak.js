@@ -1,9 +1,9 @@
 // The men say what they have decided. This only announces: nothing here changes what anyone does.
 import { rng } from './util.js';
 
-const URGENT = new Set(['retreat', 'dry', 'hq', 'down', 'hurt', 'brute', 'fly', 'worm', 'leviathan', 'contact', 'dawn', 'order', 'flank', 'slit']);
+const URGENT = new Set(['retreat', 'dry', 'hq', 'down', 'hurt', 'brute', 'fly', 'worm', 'leviathan', 'contact', 'dawn', 'order', 'flank', 'slit', 'bombrun', 'fogin']);
 /** How long the same words stay unsaid: by the same man, by anyone. Seconds. */
-const REST = { cover: [9, 0.5], watch: [40, 5], reload: [7, 0.8], built: [2, 1], hurt: [5, 1.2], dark: [30, 12], mortar: [14, 6], melee: [8, 2], ready: [60, 1.2], order: [1, 0.15], contact: [60, 1.4], hq: [30, 9], down: [6, 2], brute: [60, 14], fly: [60, 14], worm: [30, 8], leviathan: [90, 20], regroup: [6, 0.8], dawn: [60, 0.7], flank: [16, 5], slit: [10, 4] };
+const REST = { cover: [9, 0.5], watch: [40, 5], reload: [7, 0.8], built: [2, 1], hurt: [5, 1.2], dark: [30, 12], mortar: [14, 6], melee: [8, 2], ready: [60, 1.2], order: [1, 0.15], contact: [60, 1.4], hq: [30, 9], down: [6, 2], brute: [60, 14], fly: [60, 14], worm: [30, 8], leviathan: [90, 20], regroup: [6, 0.8], dawn: [60, 0.7], fogin: [200, 60], hunt: [60, 1.6], blind: [40, 7], rain: [90, 16], flank: [16, 5], slit: [10, 4] };
 /** The words for building each work, where they are not the work's own. */
 export const JOBS = { pak40: 'cannon', flak88: 'cannon' };
 

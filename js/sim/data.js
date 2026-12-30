@@ -12,11 +12,11 @@ export const WEAPONS = {
 
 /** Soldiers for hire. `n` is how many men come out of the bunker for the price. */
 export const UNITS = {
-  rifle: { gold: 40, hp: 100, w: 'g43', n: 1, speed: 4.5 },
-  smg: { gold: 60, hp: 115, w: 'mp40', n: 1, speed: 4.9 },
-  mg: { gold: 110, hp: 100, w: 'mg42', n: 1, speed: 4.0 },
-  engineer: { gold: 55, hp: 100, w: 'mp40', n: 1, speed: 4.7, build: 2.6 },
-  mortar: { gold: 170, hp: 95, w: 'mortar', n: 2, speed: 4.0, tech: 'mortar' },
+  rifle: { gold: 25, hp: 100, w: 'g43', n: 1, speed: 4.5 },
+  smg: { gold: 40, hp: 115, w: 'mp40', n: 1, speed: 4.9 },
+  mg: { gold: 70, hp: 100, w: 'mg42', n: 1, speed: 4.0 },
+  engineer: { gold: 35, hp: 100, w: 'mp40', n: 1, speed: 4.7, build: 2.6 },
+  mortar: { gold: 110, hp: 95, w: 'mortar', n: 2, speed: 4.0, tech: 'mortar' },
   halftrack: { gold: 420, hp: 1500, vehicle: 'halftrack', w: 'mg42', speed: 5.2, tech: 'halftrack', box: [1.3, 3.1] },
   panzer: { gold: 780, hp: 4200, vehicle: 'panzer', w: 'tank', speed: 4.2, tech: 'panzer', box: [1.6, 3.4] },
 };
@@ -46,16 +46,18 @@ export const STRUCTS = {
   lamp: { gold: 25, hp: 120, box: [0.3, 0.3], build: 3, detour: 1, men: 60, h: 5, cat: 'sup', pool: 15 },
   dump: { gold: 80, hp: 520, box: [2.0, 1.3], build: 8, detour: 8, men: 60, h: 1.7, cat: 'sup', ammo: 1 },
   aid: { gold: 120, hp: 420, box: [2.5, 3.4], build: 9, detour: 8, men: 60, h: 2.4, cat: 'sup', tech: 'aid', heal: 6, reach: 16 },
+  hangar: { gold: 420, hp: 1500, box: [9.4, 7.6], build: 26, detour: 14, men: 60, h: 5.7, cat: 'sup', tech: 'stuka', pool: 12, max: 3, slots: 1, rearm: 34 },
   workshop: { gold: 240, hp: 700, box: [3.0, 2.3], build: 16, detour: 8, men: 60, h: 2.8, cat: 'sup', tech: 'workshop', income: 110, max: 4 },
 };
-export const BUILD_MENU = ['bags', 'wire', 'hedgehog', 'mines', 'foxhole', 'trench', 'teeth', 'nest', 'casemate', 'mortarpit', 'pak40', 'flak88', 'tower', 'searchlight', 'lamp', 'dump', 'aid', 'workshop'];
+// (the hangar goes on one of the plots beside the airstrip, and brings its own plane)
+export const BUILD_MENU = ['bags', 'wire', 'hedgehog', 'mines', 'foxhole', 'trench', 'teeth', 'nest', 'casemate', 'mortarpit', 'pak40', 'flak88', 'tower', 'searchlight', 'lamp', 'dump', 'aid', 'workshop', 'hangar'];
 export const HIRE_MENU = ['rifle', 'smg', 'mg', 'engineer', 'mortar', 'halftrack', 'panzer'];
 
 /** Calls for help from outside. Each has a number of uses per night. */
 export const SUPPORT = {
   flare: { gold: 15, uses: 6, cd: 6, r: 46, last: 30 },
   barrage: { gold: 0, uses: 1, cd: 25, r: 15, tech: 'barrage', shells: 12, dmg: 260, blast: 7 },
-  stuka: { gold: 0, uses: 1, cd: 30, r: 13, tech: 'stuka', dmg: 1500, blast: 13 },
+  stuka: { gold: 0, uses: 0, cd: 1, r: 13, seek: 20, tech: 'stuka', dmg: 1500, blast: 13 },
   para: { gold: 0, uses: 1, cd: 40, r: 12, tech: 'para', men: 8, alt: 46, speed: 40, gap: 0.17, lead: 4.2 },
 };
 /** Where the transport is t seconds after the call, along its line of flight: the picture and the men who jump both use this. */
@@ -88,20 +90,27 @@ export const NIGHTS = [
   { len: 265, sky: 'fog', new: ['brute'], w: [['drowned', 160, 0, 0.35, 'a'], ['brute', 2, 0.22, 0.34, 'n'], ['runner', 70, 0.3, 0.5, 's'], ['stalker', 18, 0.4, 0.65, 'a'], ['brute', 4, 0.55, 0.78, 'a'], ['drowned', 170, 0.5, 0.82, 'a'], ['bloater', 12, 0.6, 0.8, 'a']] },
   { len: 280, sky: 'rain', new: ['mantis', 'ripper'], w: [['drowned', 180, 0, 0.35, 'a'], ['mantis', 14, 0.15, 0.35, 'a'], ['ripper', 24, 0.3, 0.55, 's'], ['crawler', 90, 0.35, 0.6, 'n'], ['mantis', 20, 0.55, 0.75, 'a'], ['brute', 5, 0.5, 0.8, 'a'], ['ripper', 30, 0.62, 0.82, 'a'], ['drowned', 170, 0.5, 0.82, 'a']] },
   { len: 290, sky: 'clear', new: ['worm'], w: [['drowned', 200, 0, 0.35, 'a'], ['worm', 1, 0.28, 0.3, 'c'], ['stalker', 35, 0.3, 0.6, 'a'], ['runner', 110, 0.35, 0.6, 'a'], ['worm', 1, 0.6, 0.62, 's'], ['brute', 6, 0.5, 0.8, 'n'], ['bloater', 18, 0.5, 0.8, 'a'], ['drowned', 200, 0.5, 0.83, 'a'], ['mantis', 20, 0.6, 0.8, 'a']] },
-  { len: 300, sky: 'fog', new: ['goonch'], w: [['drowned', 230, 0, 0.36, 'a'], ['goonch', 4, 0.15, 0.35, 's'], ['ripper', 50, 0.3, 0.6, 'a'], ['crawler', 130, 0.3, 0.6, 'a'], ['goonch', 8, 0.5, 0.78, 'a'], ['mantis', 34, 0.45, 0.8, 'a'], ['stalker', 40, 0.5, 0.82, 'n'], ['drowned', 240, 0.5, 0.84, 'a']] },
+  { len: 300, sky: 'seafog', new: ['goonch'], w: [['drowned', 230, 0, 0.36, 'a'], ['goonch', 4, 0.15, 0.35, 's'], ['ripper', 50, 0.3, 0.6, 'a'], ['crawler', 130, 0.3, 0.6, 'a'], ['goonch', 8, 0.5, 0.78, 'a'], ['mantis', 34, 0.45, 0.8, 'a'], ['stalker', 40, 0.5, 0.82, 'n'], ['drowned', 240, 0.5, 0.84, 'a']] },
   { len: 310, sky: 'rain', new: [], w: [['drowned', 260, 0, 0.36, 'a'], ['runner', 170, 0.12, 0.45, 'a'], ['brute', 8, 0.25, 0.5, 'a'], ['worm', 1, 0.3, 0.32, 'n'], ['goonch', 9, 0.4, 0.75, 'a'], ['ripper', 70, 0.45, 0.8, 'a'], ['bloater', 30, 0.4, 0.8, 'a'], ['worm', 2, 0.6, 0.66, 'a'], ['mantis', 45, 0.5, 0.82, 'a'], ['drowned', 270, 0.5, 0.84, 'a']] },
   { len: 330, sky: 'storm', new: ['leviathan'], w: [['drowned', 300, 0, 0.36, 'a'], ['crawler', 150, 0.1, 0.4, 'a'], ['brute', 8, 0.2, 0.45, 'a'], ['leviathan', 1, 0.38, 0.4, 'c'], ['stalker', 60, 0.4, 0.75, 'a'], ['ripper', 60, 0.45, 0.8, 'a'], ['goonch', 8, 0.45, 0.8, 'a'], ['mantis', 40, 0.45, 0.8, 'a'], ['runner', 160, 0.5, 0.82, 'a'], ['drowned', 280, 0.45, 0.84, 'a']] },
 ];
 /** After the tenth night it goes on, worse each time. */
 const CROWD = [1.5, 1.95, 2.05, 2.3, 2.25, 2.15, 2.05, 2.1, 1.9, 2.0], TOUGH = 0.05, TOUGHER = 0.08; // the works hold better than flesh, so from the sixth night on creatures are also harder to kill and to keep out
+/** Many men stand against them now, so every creature takes this much more killing than its card in the table says. */
+export const HARDY = 1.4;
 export function nightPlan(n) {
   if (n < NIGHTS.length) { const b = NIGHTS[n], k = CROWD[n]; return { ...b, hard: 1 + n * TOUGH + Math.max(0, n - 4) * TOUGHER, w: b.w.map(([t, c, a, e, l]) => [t, MONSTERS[t].hp > 1000 ? c : Math.round(c * k), a, e, l]) }; } const k = 1.75 + (n - NIGHTS.length + 1) * 0.16, b = NIGHTS[7 + (n % 3)]; return { ...b, new: [], len: b.len, w: b.w.map(([t, c, a, e, l]) => [t, MONSTERS[t].boss ? Math.max(1, Math.round(c * (0.6 + k * 0.4))) : Math.round(c * k), a, e, l]), hard: 1 + n * TOUGH + (n - NIGHTS.length + 1) * 0.08 };
 }
+/**
+ * The weather. aim: what is left of a man's chance to hit; see: how many metres off he can still make something out;
+ * bank: a wall of fog that comes up out of the sea and lies over the beach until morning (Sim.fogAt).
+ */
 export const SKIES = {
-  clear: { rain: 0, fog: 0.0011, low: 0.0, moon: 1, cloud: 0.18, wind: 0.35, sight: 1 },
-  fog: { rain: 0, fog: 0.0028, low: 0.02, moon: 0.62, cloud: 0.7, wind: 0.15, sight: 0.72 },
-  rain: { rain: 1, fog: 0.0024, low: 0.004, moon: 0.5, cloud: 1, wind: 0.8, sight: 0.82 },
-  storm: { rain: 1.35, fog: 0.0026, low: 0.004, moon: 0.45, cloud: 1.05, wind: 1.2, sight: 0.8, thunder: 1 },
+  clear: { rain: 0, fog: 0.0011, low: 0.0, moon: 1, cloud: 0.18, wind: 0.35, sight: 1, aim: 1, see: 999 },
+  fog: { rain: 0, fog: 0.0034, low: 0.024, moon: 0.62, cloud: 0.7, wind: 0.15, sight: 0.72, aim: 1, see: 58 },
+  rain: { rain: 1, fog: 0.0024, low: 0.004, moon: 0.5, cloud: 1, wind: 0.8, sight: 0.82, aim: 0.75, see: 115 },
+  storm: { rain: 1.35, fog: 0.0026, low: 0.004, moon: 0.45, cloud: 1.05, wind: 1.2, sight: 0.8, aim: 0.68, see: 100, thunder: 1 },
+  seafog: { rain: 0, fog: 0.0018, low: 0.004, moon: 0.75, cloud: 0.55, wind: 0.12, sight: 0.8, aim: 1, see: 85, bank: 1 },
 };
 
 /** Improvements bought with merit between nights. */
@@ -112,5 +121,7 @@ export const TECH = {
   halftrack: { cat: 'heavy', cost: [2] }, panzer: { cat: 'heavy', cost: [3], need: 'halftrack' }, barrage: { cat: 'heavy', cost: [2, 2] }, para: { cat: 'heavy', cost: [2] }, stuka: { cat: 'heavy', cost: [3, 2] },
   hq: { cat: 'hq', cost: [2, 3] },
 };
+/** How many men the command post can feed: at first, and for each of its improvements. */
+export const ROOM = [64, 32];
 export const START = { gold: 780, merit: 0, grant: (n) => 420 + n * 70 };
 export const PREP = 60;

@@ -1,6 +1,6 @@
 // Land, sea and sky.
 import * as THREE from 'three';
-import { U, dress } from './shade.js';
+import { U, dress, BANK } from './shade.js';
 import { layers } from './assets.js';
 import { X0, X1, Z0, Z1, W, D } from '../sim/map.js';
 
@@ -68,15 +68,15 @@ export class Ground {
     const C = []; for (let i = 0; i < P.length; i += 3) { const sand = P[i] > 0 || P[i + 1] < 3.4; C.push(...(sand ? [0.21, 0.175, 0.125] : [0.05, 0.06, 0.025])); } g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide }); dress(m, { key: 'skirt', dyn: 0 }); const q = new THREE.Mesh(g, m); q.frustumCulled = false; return q;
   }
   _sea(u) {
-    const xs = []; for (let x = X0 + 250; x < X1; x += 2) xs.push(x); for (let x = X1; x < 2600; x = X1 + (x - X1 + 4) * 1.35) xs.push(x); const zs = []; for (let z = -2200; z < Z0;) { zs.push(z); z += Math.max(8, (Z0 - z) * 0.3); } for (let z = Z0; z <= Z1; z += 3) zs.push(z); for (let z = Z1 + 8; z < 2200;) { zs.push(z); z += Math.max(8, (z - Z1) * 0.35); }
+    const xs = []; for (let x = 10; x < X1; x += 2) xs.push(x); for (let x = X1; x < 2600; x = X1 + (x - X1 + 4) * 1.35) xs.push(x); const zs = []; for (let z = -2200; z < Z0;) { zs.push(z); z += Math.max(8, (Z0 - z) * 0.3); } for (let z = Z0; z <= Z1; z += 3) zs.push(z); for (let z = Z1 + 8; z < 2200;) { zs.push(z); z += Math.max(8, (z - Z1) * 0.35); }
     const P = [], I = []; for (const z of zs) for (const x of xs) P.push(x, 0, z); const n = xs.length; for (let j = 0; j < zs.length - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i; I.push(a, a + n, a + 1, a + 1, a + n, a + n + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
     this.seaU = { ...U, ...u, uMoonD: { value: new THREE.Vector3(0.6, 0.35, -0.3).normalize() }, uMoonC: { value: new THREE.Color(0x9db7d8) }, uRough: { value: 0.35 }, uDawnC: { value: new THREE.Color(0) } };
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: this.seaU, vertexShader: `uniform float uTime, uTide; varying vec3 vW; varying float vC;
         void main() { vec3 p = position; float d = smoothstep(90., 150., p.x), t = uTime; float w = sin(p.x * .11 + t * .9 + sin(p.z * .03) * 2.) * .34 + sin(p.x * .23 - p.z * .09 + t * 1.3) * .16 + sin(p.z * .17 + p.x * .05 + t * .8) * .12; vC = w; p.y = uTide + w * d + .05 * sin(p.x * .4 + t) * (1. - d); vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
-      fragmentShader: `uniform sampler2D uDyn, uHeight; uniform vec4 uArea, uGrid; uniform vec3 uFogC, uMoonD, uMoonC, uSkyC, uDawnC; uniform float uFogD, uTime, uRough, uTide; uniform vec2 uFogH; varying vec3 vW; varying float vC; ${NOISE}
+      fragmentShader: `uniform sampler2D uDyn, uHeight; uniform vec4 uArea, uGrid; uniform vec3 uFogC, uMoonD, uMoonC, uSkyC, uDawnC; uniform float uFogD, uTime, uRough, uTide; uniform vec2 uFogH; varying vec3 vW; varying float vC; ${NOISE} ${BANK}
         vec3 dynAt(vec2 p) { vec2 q = (p - uArea.xy) * uArea.zw; return texture2D(uDyn, q).rgb * step(0., q.x) * step(q.x, 1.) * step(0., q.y) * step(q.y, 1.); }
-        vec3 fogged(vec3 col, vec3 p) { vec3 v = p - cameraPosition; float d = length(v), a = max(.02, abs(v.y)), low = exp(-max(0., min(p.y, cameraPosition.y)) / uFogH.x), th = uFogD * d + uFogH.y * d * low * min(1., uFogH.x / a); vec2 o = max(vec2(uGrid.x + 6. - p.x, abs(p.z) - uGrid.w * .5 + 14.), 0.); th += (o.x + o.y) * .022 * step(p.x, 900.) * smoothstep(420., 100., p.x); return mix(col, uFogC + dynAt(p.xz) * .16, clamp(1. - exp(-th), 0., 1.)); }
+        vec3 fogged(vec3 col, vec3 p) { vec3 v = p - cameraPosition; float d = length(v), a = max(.02, abs(v.y)), low = exp(-max(0., min(p.y, cameraPosition.y)) / uFogH.x), th = uFogD * d + uFogH.y * d * low * min(1., uFogH.x / a); vec2 o = max(vec2(uGrid.x + 6. - p.x, abs(p.z) - uGrid.w * .5 + 14.), 0.); th += (o.x + o.y) * .022 * step(p.x, 900.) * smoothstep(420., 100., p.x); vec3 lit = dynAt(p.xz); return mix(mix(col, uFogC + lit * .16, clamp(1. - exp(-th), 0., 1.)), (uFogC * 1.5 + uSkyC * .5) * bankTint(p.xz) + lit * .15, 1. - exp(-bankThick(p, d))); }
         void main() { vec2 p = vW.xz; float inside = step(p.x, uGrid.x + uGrid.z - 2.) * step(abs(p.y), uGrid.w * .5 - 1.); float bed = inside > .5 ? texture2D(uHeight, (p - uGrid.xy + .5) / uGrid.zw).r : -7. , dist = length(vW - cameraPosition);
           float t = uTime, dep = vW.y - bed; // sheets of water run up the sand and slide back
           float run = .16 * sin(t * .55 + sin(p.y * .05) * 2. + p.y * .02) + .10 * sin(t * .83 + p.y * .11); dep += run * smoothstep(1.2, .0, abs(dep)); if (dep < 0.) discard;
@@ -87,7 +87,7 @@ export class Ground {
           vec3 sky = mix(uSkyC * 1.5 + uDawnC, uSkyC * .55, pow(up, .5)); vec3 deep = vec3(.004, .012, .016) + vec3(.02, .035, .035) * exp(-dep * .8); vec3 dl = dynAt(p);
           vec3 h = normalize(v + uMoonD); float sp = pow(max(0., dot(n, h)), mix(420., 90., uRough)) * 7. + pow(max(0., dot(n, h)), 40.) * .22; vec3 col = mix(deep * (1. + dl * 5.) + dl * vec3(.05, .07, .065), sky + dl * .22, fr) + uMoonC * sp * .55;
           float swell = dep * 2.2 - t * .5 + sin(p.y * .06) * 1.6 + fb(p * .06) * 3., band = pow(.5 + .5 * sin(swell), 7.) * smoothstep(3.4, .4, dep), edge = smoothstep(.22, .02, dep), lace = smoothstep(.42, .7, fb(p * .9 + vec2(t * .05, 0.)) + .28 * edge); float foam = clamp((band * .75 + edge * .9) * lace + smoothstep(.5, .72, vC) * .25 * lace * smoothstep(100., 150., p.x), 0., 1.);
-          col = mix(col, (uSkyC * 2.6 + uMoonC * .30 + uDawnC + dl * .85) * .75, foam * .8); float al = mix(smoothstep(0., .5, dep) * .75, 1., smoothstep(.3, 2.6, dep)); al = max(al, foam * .8); gl_FragColor = vec4(fogged(col, vW), al); }` });
+          col = mix(col, (uSkyC * 2.6 + uMoonC * .30 + uDawnC + dl * .85) * .75, foam * .8); float al = mix(smoothstep(0., .5, dep) * .75, 1., smoothstep(.3, 2.6, dep)); al = max(al, foam * .8); al = max(al, 1. - exp(-bankThick(vW, dist))); gl_FragColor = vec4(fogged(col, vW), al); }` });
     const q = new THREE.Mesh(g, m); q.frustumCulled = false; q.renderOrder = 2; return q;
   }
   _sky() {
