@@ -9,8 +9,8 @@ export const WEAPONS = {
   kar98: { dmg: 250, rate: 0.4, mag: 5, mags: 9, range: 150, acc: 0.98, reload: 2.8, spread: 0.004, pierce: 0.7, scope: 1, snd: 'rifle', model: 'kar98' },
   flak38: { dmg: 42, rate: 12, mag: 200, mags: 4, range: 140, acc: 0.62, reload: 3.6, spread: 0.016, burst: 14, rest: 0.45, pierce: 0.5, air: 1, burstAt: 2.2, snd: 'flak38' },
   mortar: { shell: 1, dmg: 190, blast: 6.6, rate: 0.27, mag: 1, mags: 26, range: 175, min: 26, crater: 2.3, snd: 'mortar' },
-  pak: { shell: 1, direct: 1, dmg: 620, blast: 3.2, rate: 0.27, mag: 1, mags: 40, range: 150, crater: 1.6, snd: 'pak' },
-  flak: { shell: 1, direct: 1, dmg: 900, blast: 5.2, rate: 0.24, mag: 1, mags: 40, range: 190, crater: 2.4, snd: 'flak' },
+  pak: { shell: 1, direct: 1, sight: 2.6, dmg: 620, blast: 3.2, rate: 0.27, mag: 1, mags: 40, range: 190, crater: 1.6, snd: 'pak' },
+  flak: { shell: 1, direct: 1, sight: 2.6, dmg: 900, blast: 5.2, rate: 0.24, mag: 1, mags: 40, range: 190, crater: 2.4, snd: 'flak' },
   tank: { shell: 1, direct: 1, dmg: 460, blast: 4.2, rate: 0.2, mag: 1, mags: 999, range: 120, crater: 1.9, snd: 'pak' },
 };
 
@@ -45,9 +45,9 @@ export const STRUCTS = {
   trench: { gold: 70, hp: 700, box: [3.4, 1.0], build: 11, detour: 4, men: 2, h: 0.5, cat: 'def', posts: [[-2.4, 0.05, 'kneel', 0.72, -0.42], [-0.8, 0.05, 'kneel', 0.72, -0.42], [0.8, 0.05, 'kneel', 0.72, -0.42], [2.4, 0.05, 'kneel', 0.72, -0.42]], dig: 0.7, ward: 'front', duck: 0.6 },
   nest: { gold: 130, hp: 760, box: [1.8, 1.7], build: 10, detour: 9, men: 1, h: 1, cat: 'gun', gun: 'mg42', crew: 1, posts: [[0, -0.62, 'gunner', 0.62, 0], [-1.05, -0.4, 'kneel', 0.6, 0], [1.05, -0.4, 'kneel', 0.6, 0]], gunAt: [0, 0, 0.22], ward: 'shut', aim: 1.15, punch: 1.1 },
   casemate: { gold: 340, hp: 3600, box: [3.1, 2.6], build: 26, detour: 30, men: 3, h: 2.6, cat: 'gun', gun: 'mg42', crew: 1, tech: 'concrete', roof: 1, posts: [[0, -0.35, 'gunner', 0.92, 0.62], [-1.6, 0.0, 'kneel', 0.92, 0.75], [1.6, 0.0, 'kneel', 0.92, 0.75]], gunAt: [0, 0.6, 0.5], door: [1.2, -3.6], ward: 'shut', slit: 0.3 },
-  mortarpit: { gold: 140, hp: 620, box: [2.2, 2.2], build: 10, detour: 8, men: 1, h: 0.8, cat: 'gun', gun: 'mortar', crew: 2, tech: 'mortar', posts: [[-0.62, -0.5, 'crew', 0.55, 0, 0.5], [0.72, 0.1, 'loader', 0.55, 0, -1.2]], gunAt: [0, 0, 0.1], ward: 'shut', aim: 1.3, punch: 1.1 },
-  pak40: { gold: 300, hp: 900, box: [1.9, 2.2], build: 14, detour: 10, men: 1, h: 1.4, cat: 'gun', gun: 'pak', crew: 2, tech: 'pak40', posts: [[-0.75, -0.75, 'crew', 0.6, 0, 0.1], [0.8, -1.2, 'crew', 0.6, 0, -0.3]], gunAt: [0, 0, 0], ward: 'shut' },
-  flak88: { gold: 560, hp: 1600, box: [3.4, 3.4], build: 24, detour: 14, men: 1, h: 2.2, cat: 'gun', gun: 'flak', crew: 3, tech: 'flak88', posts: [[-1.35, -1.6, 'crew', 0.55, 0, 0.2], [1.35, -1.8, 'crew', 0.55, 0, -0.2], [0.3, -3, 'crew', 0.5, 0, 0]], gunAt: [0, 0, 0], ward: 'shut' },
+  mortarpit: { gold: 140, hp: 620, box: [2.2, 2.2], build: 10, detour: 8, men: 1, h: 0.8, cat: 'gun', gun: 'mortar', crew: 2, tech: 'mortar', posts: [[-0.38, 0, 'crew', 0.55, 0], [0.54, 0.4, 'loader', 0.55, 0, -1.57]], gunAt: [0, 0, 0.12], ward: 'shut', aim: 1.3, punch: 1.1 },
+  pak40: { gold: 300, hp: 900, box: [1.9, 2.2], build: 14, detour: 10, men: 1, h: 1.4, cat: 'gun', gun: 'pak', crew: 2, tech: 'pak40', posts: [[-0.75, -0.75, 'crew', 0.6, 0, 0.1], [0.8, -1.2, 'crew', 0.6, 0, -0.3]], gunAt: [0, 0, 0], tip: [1.33, 3.35], ward: 'shut' },
+  flak88: { gold: 560, hp: 1600, box: [3.4, 3.4], build: 24, detour: 14, men: 1, h: 2.2, cat: 'gun', gun: 'flak', crew: 3, tech: 'flak88', posts: [[-1.35, -1.6, 'crew', 0.55, 0, 0.2], [1.35, -1.8, 'crew', 0.55, 0, -0.2], [0.3, -3, 'crew', 0.5, 0, 0]], gunAt: [0, 0, 0], tip: [1.92, 3.95], ward: 'shut' },
   flaktower: { gold: 320, hp: 1900, box: [2.95, 2.95], build: 20, detour: 12, men: 60, h: 4.2, cat: 'gun', gun: 'flak38', crew: 3, tech: 'flak38', posts: [[0, -1.85, 'crew', 0.6, 3.4, 0], [-1.75, -0.7, 'crew', 0.6, 3.4, 0.5], [1.75, 0.3, 'crew', 0.6, 3.4, -0.6]], gunAt: [0, 3.4, 0.1], muzzle: [1.3, 2.2, 0.34], ward: 'shut' },
   tower: { gold: 160, hp: 700, box: [1.9, 1.9], build: 14, detour: 8, men: 60, h: 10, cat: 'gun', tech: 'tower', posts: [[-0.7, 0.9, 'kneel', 0.5, 7.7], [0.7, 0.9, 'kneel', 0.5, 7.7]], light: { len: 70, wide: 0.16, power: 0.9, y: 9 }, ward: 'shut' },
   searchlight: { gold: 110, hp: 420, box: [1.4, 1.7], build: 9, detour: 6, men: 60, h: 2.6, cat: 'sup', light: { len: 135, wide: 0.105, power: 1.5, y: 2.2 } },

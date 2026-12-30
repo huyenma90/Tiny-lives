@@ -40,7 +40,8 @@ export class Ground {
           col = mix(col, cob > .01 ? texture(uAlb, vec3(p * .52, 5.)).rgb * vec3(.62, .58, .52) : LAY(4.), rd); nn = mix(nn, cob > .01 ? texture(uNor, vec3(p * .52, 5.)).xyz * 2. - 1. : texture(uNor, vec3(a, 4.)).xyz * 2. - 1., rd);
           if (steep > .01) { vec2 q = abs(base.x) > abs(base.z) ? vW.zy : vW.xy; q += n1 * .6; vec3 rock = texture(uAlb, vec3(q * .2, 3.)).rgb * vec3(1.35, 1.25, 1.05) * (.7 + .5 * smoothstep(.2, .8, vn(vec2(q.x * .12, q.y * 1.6)))); rock = mix(rock, vec3(.36, .33, .27), .35 * smoothstep(.45, .7, vn(vec2(q.x * .05 + 9., q.y * .9)))); col = mix(col, rock, steep * step(vW.x, uGrid.x + 262.)); }
           col *= mix(1., .82 + .36 * fb(p * .5), .7); // breaks up the tiles
-          col = mix(col, col * .2 + .006, min(1., sc.r * .92)); col = mix(col, vec3(.05, .055, .02), min(.8, sc.g)); // scorch, and what they bleed
+          col = mix(col, col * .2 + .006, min(1., sc.r * .92)); float spill = sc.g + sc.b; if (spill > .02) { // what they bleed: spatters with an edge, black-green, and red where it was one of ours
+            float far = smoothstep(.06, .3, length(fwidth(p))), q = vn(p * 2.3) * .5 + vn(p * 7.7 + 3.) * .32 + vn(p * 23.) * .18, st = mix(smoothstep(.015, .07, spill * 1.3 - q * .62), min(1., spill * 1.1), far), rim = smoothstep(.2, .02, spill * 1.3 - q * .62) * (1. - far); vec3 ink = mix(vec3(.034, .05, .008), vec3(.085, .006, .004), sc.b / spill); col = mix(col, ink * (1.25 - .5 * rim) + col * .06, st * .9); ro = mix(ro, .5, st * .8); }
           float wet = max(gWet, uWet * .65); col *= mix(1., .5, wet); ro = mix(ro, .24, gWet); ro = mix(ro, .42, uWet * (.45 + .5 * smoothstep(.45, .7, n1)));
           nn = normalize(mix(nn, vec3(0., 0., 1.), gWet * .75)); gN = normalize(base + vec3(nn.x, 0., nn.y) * .62); gR = ro; diffuseColor.rgb = col; }`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(mat3(viewMatrix) * gN); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;').replace('#include <normal_fragment_maps>', ''); } });
@@ -113,15 +114,15 @@ class Scars {
     this.rt = new THREE.WebGLRenderTarget(1440, 1260, { depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false }); this.queue = []; this.first = true; const N = 256; this.N = N;
     const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.data = new Float32Array(N * 8); this.ib = new THREE.InstancedInterleavedBuffer(this.data, 8, 1); g.setAttribute('aA', new THREE.InterleavedBufferAttribute(this.ib, 4, 0)); g.setAttribute('aB', new THREE.InterleavedBufferAttribute(this.ib, 4, 4));
     const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, uniforms: { uArea: U.uArea }, vertexShader: 'attribute vec4 aA, aB; uniform vec4 uArea; varying vec2 vP; varying vec4 vB; varying float vS; void main() { vP = position.xy; vB = aB; vS = aA.w; vec2 w = aA.xy + position.xy * aA.z; gl_Position = vec4((w - uArea.xy) * uArea.zw * 2. - 1., 0., 1.); }',
-      fragmentShader: `varying vec2 vP; varying vec4 vB; varying float vS; ${NOISE} void main() { float a = atan(vP.y, vP.x), r = length(vP), w = .62 + .38 * vn(vec2(a * 2.2 + vS * 17., vS * 31.)) ; float k = smoothstep(w, w * .25, r) * (.6 + .4 * vn(vP * 6. + vS * 9.)); gl_FragColor = vec4(vB.rg * k, 0., 0.); }` });
+      fragmentShader: `varying vec2 vP; varying vec4 vB; varying float vS; ${NOISE} void main() { float a = atan(vP.y, vP.x), r = length(vP), w = .62 + .38 * vn(vec2(a * 2.2 + vS * 17., vS * 31.)) ; float k = smoothstep(w, w * .25, r) * (.6 + .4 * vn(vP * 6. + vS * 9.)); gl_FragColor = vec4(vB.rgb * k, 0.); }` });
     this.scene = new THREE.Scene(); const q = new THREE.Mesh(g, m); q.frustumCulled = false; this.scene.add(q); this.cam = new THREE.Camera();
   }
   scorch(x, z, r, k = 0.6) { this.queue.push([x, z, r, Math.random(), k, 0]); }
-  blood(x, z, r, k = 0.35) { this.queue.push([x, z, r, Math.random(), 0, k]); }
+  blood(x, z, r, k = 0.35, ours = false) { this.queue.push([x, z, r, Math.random(), 0, ours ? 0 : k, ours ? k : 0]); }
   clear() { this.first = true; this.queue.length = 0; }
   flush(renderer) {
     if (!this.first && !this.queue.length) return; const old = renderer.getRenderTarget(), ac = renderer.autoClear; renderer.setRenderTarget(this.rt); renderer.autoClear = false;
     if (this.first) { const c = new THREE.Color(); renderer.getClearColor(c); const a = renderer.getClearAlpha(); renderer.setClearColor(0, 0); renderer.clear(true, false, false); renderer.setClearColor(c, a); this.first = false; }
-    const n = Math.min(this.N, this.queue.length); for (let i = 0; i < n; i++) { const q = this.queue[i], o = i * 8; this.data.set([q[0], q[1], q[2], q[3], q[4], q[5], 0, 0], o); } this.queue.splice(0, n); if (n) { this.g.instanceCount = n; this.ib.needsUpdate = true; renderer.render(this.scene, this.cam); } renderer.autoClear = ac; renderer.setRenderTarget(old);
+    const n = Math.min(this.N, this.queue.length); for (let i = 0; i < n; i++) { const q = this.queue[i], o = i * 8; this.data.set([q[0], q[1], q[2], q[3], q[4], q[5], q[6] || 0, 0], o); } this.queue.splice(0, n); if (n) { this.g.instanceCount = n; this.ib.needsUpdate = true; renderer.render(this.scene, this.cam); } renderer.autoClear = ac; renderer.setRenderTarget(old);
   }
 }

@@ -20,7 +20,7 @@ export class Nav {
     for (let c = 0; c < N; c++) { const x = cx(c), z = cz(c), s = Math.max(map.slope(x, z), map.slope(x + 0.7, z), map.slope(x - 0.7, z)), y = map.height(x, z), rd = map.roadDist(x, z); this.base[c] = (1 + 2.6 * s * s) * (rd < 0.5 ? 0.82 : 1) * (y < 0 ? 1.1 : 1); if (s > 1.35) this.solid[c] = 1; if (y < -7.5) this.solid[c] = 1; }
     // Four ways up from the beach: wherever is easiest, by the northern draw, by the southern draw, straight over the bluff.
     for (let c = 0; c < N; c++) { const x = cx(c), z = cz(c), k = x > -125 && x < 30 ? 1 : 0; if (!k) continue; this.lanes[1].bias[c] = z < -45 ? 0.85 : 2.4; this.lanes[2].bias[c] = z > 48 ? 0.85 : 2.4; this.lanes[3].bias[c] = Math.abs(z) < 42 ? 0.6 : 2.6; }
-    for (const b of map.blocks) this._stamp(b, 0.5, (c) => { this.solid[c] = 1; });
+    this.steep = this.solid.slice(); this.houses = new Map(); for (const b of map.blocks) { this._stamp(b, 0.5, (c) => { this.solid[c] = 1; }); this._stamp(b, 5, (c) => { const l = this.houses.get(c); if (l) l.push(b); else this.houses.set(c, [b]); }); }
     for (const w of map.walls) this._stamp({ x: w.x, z: w.z, yaw: w.yaw, hw: 0.6, hd: 2 }, 0.3, (c) => { this.base[c] += 3; });
     for (const h of map.hedges) this._stamp({ x: h.x, z: h.z, yaw: 0, hw: 0.9, hd: 0.9 }, 0.2, (c) => { this.base[c] += 5; });
   }
@@ -28,10 +28,12 @@ export class Nav {
   /** Structures as obstacles: monsters weigh breaking through, soldiers walk around. */
   setStructures(list) {
     this.extra.fill(0); this.men.fill(0); this.byCell = new Map();
-    for (const s of list) { if (s.dead) continue; const d = s.def; if (!d.box) continue; const b = { x: s.x, z: s.z, yaw: s.yaw, hw: d.box[0], hd: d.box[1] }; this._stamp(b, 1.2, (c) => { let l = this.byCell.get(c); if (!l) this.byCell.set(c, (l = [])); l.push(s); }); if (s.built < 1) continue; this._stamp(b, 0.45, (c) => { this.extra[c] += d.detour || 0; if (d.men != null) this.men[c] += d.men; }); }
+    for (const s of list) { if (s.dead) continue; const d = s.def; if (!d.box) continue; const b = { x: s.x, z: s.z, yaw: s.yaw, hw: d.box[0], hd: d.box[1] }; this._stamp(b, s.k === 'hq' ? 5.5 : 2.7, (c) => { let l = this.byCell.get(c); if (!l) this.byCell.set(c, (l = [])); l.push(s); }); if (s.built < 1) continue; this._stamp(b, 0.45, (c) => { this.extra[c] += d.detour || 0; if (d.men != null) this.men[c] += d.men; }); }
     this.dirty = true;
   }
   near(x, z) { return this.byCell?.get(cellOf(x, z)); }
+  /** The house that stands in the straight line between two points, if there is one. */
+  between(x0, z0, x1, z1, m = 0.3) { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(l / 0.9); for (const b of this.map.blocks) { const r = Math.hypot(b.hw, b.hd) + m; if (Math.min(x0, x1) - r > b.x || Math.max(x0, x1) + r < b.x || Math.min(z0, z1) - r > b.z || Math.max(z0, z1) + r < b.z) continue; for (let i = 1; i < n; i++) if (inBox(b, x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n, m)) return b; } return null; }
   /** Works out a lane in one go. */
   flow(lane = 0) { this._begin(lane); this._spread(1e9); this.dirty = false; }
   /** The works have changed: redo all four lanes, a slice of work per call, so that no single moment is slow. */

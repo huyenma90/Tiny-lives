@@ -11,6 +11,8 @@ const FREE = { drowned: ['rise'], mantis: ['fly'], ray: ['idle', 'fly', 'attack'
 const f2 = new Float32Array(1), u2 = new Uint32Array(f2.buffer);
 const toF = (h) => { const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 31, f = h & 1023; return e ? s * 2 ** (e - 15) * (1 + f / 1024) : s * 2 ** -14 * (f / 1024); };
 const toH = (v) => { f2[0] = v; const x = u2[0], s = (x >>> 16) & 0x8000, e = ((x >>> 23) & 255) - 112, m = x & 0x7fffff; if (e <= 0) { if (e < -10) return s; const k = (m | 0x800000) >> (1 - e); return s | ((k + 0x1000) >> 13); } return s | (((e << 10) | (m >> 13)) + ((m >> 12) & 1)); };
+/** A man who falls on his face ends with his toes dug into the sand, not held up by them. */
+const dug = (name, t) => { if (name === 'moan2') return 1; if (name !== 'die2') return 0; const k = Math.min(1, Math.max(0, (t - 0.5) / 0.35)); return k * k * (3 - 2 * k); };
 const T = { Uint16Array, Int8Array, Uint8Array, Uint32Array }, pct = (a, q) => { const s = Float32Array.from(a).sort(); return s[Math.min(s.length - 1, Math.floor(s.length * q))]; };
 
 for (const id of ids.length ? ids.filter((i) => ALL.includes(i)) : ALL) {
@@ -22,8 +24,10 @@ for (const id of ids.length ? ids.filter((i) => ALL.includes(i)) : ALL) {
   for (const [name, c] of Object.entries(meta.clips)) {
     const mid = (row, a) => { const p = posed(row); let s = 0; for (let i = 0; i < n; i++) s += p[i * 3 + a]; return s / n; }, last = c.start + c.frames - 1, at = name === 'rise' ? [last] : c.loop ? [...Array(c.frames).keys()].map((f) => c.start + f) : /^die/.test(name) ? [c.start] : [c.start, last];
     if (!MEN.has(id)) { const [dx, dz] = [0, 2].map((a) => at.reduce((s, r) => s + mid(r, a), 0) / at.length); if (Math.hypot(dx, dz - 0.05 * H) > 0.02) { say.push(`${name} was ${dx.toFixed(2)},${dz.toFixed(2)} off`); for (let r = c.start; r <= last; r++) for (let b = 0; b < B; b++) { const o = r * B * 12 + b * 12; anim[o + 3] = toH(toF(anim[o + 3]) - dx); anim[o + 11] = toH(toF(anim[o + 11]) - dz + 0.05 * H); } } }
-    if (FREE[id]?.includes(name)) continue; const lies = /^die/.test(name), run = name === 'run', low = [], poses = [];
-    for (let f = 0; f < c.frames; f++) { const p = posed(c.start + f); poses.push(p); const a = pct(ys(p, feet), BELLY.has(id) ? 0.012 : 0.04), b = lies ? pct(ys(p, every), 0.015) : a; low.push(lies ? Math.min(a, b) : a); }
+    // where the body ends up, seen from where the creature stood: the shadow under it has to lie there
+    if (/^die/.test(name)) { const p = posed(last), m = [0, 2].map((a) => { let s = 0; for (let i = 0; i < n; i++) s += p[i * 3 + a]; return s / n; }), w = [0, 2].map((a, k) => { const d = []; for (let i = 0; i < n; i++) d.push(Math.abs(p[i * 3 + a] - m[k])); return pct(d, 0.8); }); c.rest = [...m, ...w].map((x) => +x.toFixed(2)); }
+    if (FREE[id]?.includes(name) || c.limp) continue; const lies = /^die/.test(name), run = name === 'run', low = [], poses = [];
+    for (let f = 0; f < c.frames; f++) { const p = posed(c.start + f); poses.push(p); const a = pct(ys(p, feet), BELLY.has(id) ? 0.012 : 0.04), b = lies ? pct(ys(p, every), 0.015) : a, l = lies ? Math.min(a, b) : a, k = MEN.has(id) ? dug(name, f / (c.frames - 1)) : 0; low.push(k ? l + (pct(ys(p, every), 0.045) - l) * k : l); }
     // a gallop keeps a little of its leap; everything else keeps a foot down
     const fix = low.map((v) => { const y = run && v > 0 ? Math.min(v * AIRBORNE, 0.012 * H) : lies ? -0.012 * H : -0.004 * H; return y - v; });
     for (let f = 0; f < c.frames; f++) for (let b = 0; b < B; b++) { const o = (c.start + f) * B * 12 + b * 12 + 7; anim[o] = toH(toF(anim[o]) + fix[f]); }
