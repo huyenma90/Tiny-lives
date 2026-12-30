@@ -14,6 +14,7 @@ Normandie, tháng 6 năm 1944. Một đơn vị Đức bị cắt liên lạc ch
 | Xoay công trình đang đặt | Giữ chuột phải và kéo, hoặc R | Nút Xoay |
 | Xoay, nghiêng góc nhìn | Giữ chuột phải và kéo, Q và E, Home để trở về | Xoay hai ngón |
 | Thu phóng | Cuộn chuột | Chụm hai ngón |
+| Hạ hoặc bật khung gọi lính | Phím C, hoặc mũi tên cạnh các thẻ | Mũi tên cạnh các thẻ |
 | Mua lính, công sự, chi viện | Bấm thẻ rồi bấm lên bản đồ | Chạm thẻ, chạm bản đồ |
 | Ra lệnh cho lính | Chọn lính, bấm chuột phải | Chọn lính, chạm chỗ đến |
 | Nhập vai lính súng trường | Bấm F: vào vai người đang chọn, hoặc người gần giữa màn hình nhất | Nút Nhập vai |

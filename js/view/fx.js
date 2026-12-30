@@ -30,8 +30,8 @@ export class FX {
   }
   update(dt) {
     const p = this.p, b = this.buf; let k = 0;
-    for (let q = 0; q < this.n; q++) { let i = q * F; const t = (p[i + 8] += dt), L = p[i + 9]; if (L ? t >= L : p[i + 8] >= 1) { const e = --this.n * F; if (e !== i) p.copyWithin(i, e, e + F); q--; continue; }
-      if (t >= 0) { const d = 1 - Math.min(1, p[i + 17] * dt); p[i + 4] -= p[i + 16] * dt; p[i + 3] *= d; p[i + 4] *= d; p[i + 5] *= d; p[i] += p[i + 3] * dt; p[i + 1] += p[i + 4] * dt; p[i + 2] += p[i + 5] * dt; p[i + 6] += p[i + 7] * dt; }
+    for (let q = 0; q < this.n; q++) { let i = q * F; const L = p[i + 9], h = L && p[i + 8] === 0 && dt >= L ? L * 0.3 : dt, t = (p[i + 8] += h); /* a flash shorter than the frame is still seen once */ if (L ? t >= L : p[i + 8] >= 1) { const e = --this.n * F; if (e !== i) p.copyWithin(i, e, e + F); q--; continue; }
+      if (t >= 0) { const d = 1 - Math.min(1, p[i + 17] * h); p[i + 4] -= p[i + 16] * h; p[i + 3] *= d; p[i + 4] *= d; p[i + 5] *= d; p[i] += p[i + 3] * h; p[i + 1] += p[i + 4] * h; p[i + 2] += p[i + 5] * h; p[i + 6] += p[i + 7] * h; }
       if (!L) p[i + 8] = 1; const f = L ? t / L : 0, fl = p[i + 15], o = k++ * 16, fade = t < 0 ? 0 : (fl & 1 ? 1 - f * f : Math.min(1, f * 9) * (1 - f) * (1 + f)), len = p[i + 19]; b[o] = p[i]; b[o + 1] = p[i + 1]; b[o + 2] = p[i + 2]; b[o + 3] = p[i + 6]; b[o + 4] = p[i + 10]; b[o + 5] = p[i + 11]; b[o + 6] = p[i + 12]; b[o + 7] = p[i + 13] * fade; b[o + 8] = p[i + 14]; b[o + 9] = p[i + 18]; b[o + 10] = fl & 1; b[o + 11] = fl & 2 ? 1 : 0;
       if (len > 0) { const v = Math.hypot(p[i + 3], p[i + 4], p[i + 5]) || 1; b[o + 12] = p[i + 3] / v; b[o + 13] = p[i + 4] / v; b[o + 14] = p[i + 5] / v; b[o + 15] = len; } else b[o + 15] = 0; }
     this.g.instanceCount = k; this.ib.clearUpdateRanges(); this.ib.addUpdateRange(0, k * 16); this.ib.needsUpdate = true;
