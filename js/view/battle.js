@@ -13,6 +13,7 @@ import { HQ, coast } from '../sim/map.js';
 import { SKIES, LAST, flightOf } from '../sim/data.js';
 import { poseAt, standOf } from '../sim/flight.js';
 import { place } from '../sim/sim.js';
+import { rise, layAt } from '../sim/lay.js';
 
 const CAPS = { drowned: 1000, husk: 900, crawler: 420, ripper: 220, stalker: 160, bloater: 60, brute: 40, mantis: 130, goonch: 40, worm: 6, leviathan: 3, hound: 420, howler: 60, butcher: 60, matron: 6, ray: 100 };
 /** Which clips a body uses for each thing it can be doing. */
@@ -26,11 +27,16 @@ const LOOKS = {
   hq: [['@hq', 0, 0, 0]], bags: [['bags', 0, 0, 0]], wire: [['@wire', 0, 0, 0]], hedgehog: [['hedgehog', 0, 0, 0]], teeth: [['teeth', 0, 0, 0]], mines: [], foxhole: [['@foxhole', 0, 0, 0]], trench: [['@trench', 0, 0, 0]], hangar: [['@hangar', 0, 0, 0]], nest: [['@nest', 0, 0, 0], ['@tripod', 0, 0, 0.22, 'turn'], ['mg42', 0, 1.07, 0.22, 'mg']],
   casemate: [['@casemate', 0, 0, 0], ['@tripod', 0, 0.6, 0.5, 'turn'], ['mg42', 0, 1.67, 0.5, 'mg']], mortarpit: [['@pit', 0, 0, 0], ['mortar', 0, 0.04, 0.12, 'turn']], pak40: [['pak40', 0, 0, 0.3, 'gun'], ['@bagline', 0, 0, 2.6]], flak88: [['@gunpit', 0, 0, 0], ['flak88', 0, 0, 0, 'gun']], flaktower: [['@flaktower', 0, 0, 0], ['flak38', 0, 3.4, 0.14, 'gun']], tower: [['tower', 0, 0, 0]], searchlight: [['searchlight', 0, 0, 0.4, 'lamp']], lamp: [['lamp', 0, 0, 0, 'glow']], dump: [['@dump', 0, 0, 0]], aid: [['@aid', 0, 0, 0]], workshop: [['@workshop', 0, 0, 0]],
 };
+/** What bends to the ground under it, vertex by vertex. */
+const DRAPED = new Set(['bags', '@wire', '@foxhole', '@trench', '@nest', '@pit', '@bagline', '@gunpit', '@tripod', '@dump', 'teeth']);
+/** Of those, what lies on the open ground with nobody's place dug into it: it follows every bump and crater. */
+const HUGS = new Set(['bags', '@wire', '@bagline', '@gunpit', '@dump', 'teeth']);
 const MEN = 260;
 const RUIN = [['@hqruin', 0, 0, 0]];
 const SIT = 0.208, WHEEL = 2.75; // how far the plane leans back on its tail wheel, and how far forward its wheels are
 const TALL = { hangar: 8, hq: 9, tower: 12, casemate: 4, workshop: 4, flaktower: 6 };
 const out = [0, 0, 0, 0], q = new THREE.Quaternion(), e = new THREE.Euler(), sph = new THREE.Sphere(), v3 = new THREE.Vector3(), C = new THREE.Color();
+const UP = new THREE.Vector3(0, 1, 0), up = new THREE.Vector3(), q2 = new THREE.Quaternion();
 const LAMP = { r: 1.9, g: 1.25, b: 0.62 };
 
 /** A lamp the scream has put out: dark, then stuttering back to life. */
@@ -54,7 +60,7 @@ export class Battle {
     if (this.men) return; const [s, ...w] = await Promise.all(['soldier', ...ARMS, 'flamepack', 'medkit'].map((n) => model(n))); if (this.men) return; this.men = new Crowd(s.meta, { map: s.map, normalMap: s.normalMap, capacity: MEN, params: { roughness: 1, metalness: 1 } }); this.group.add(this.men.group); this.arms = {}; const kit = w.pop(); this.medkit = new Crowd(kit.meta, { map: kit.map, bones: this.men.bones, capacity: 60, params: { roughness: 1, metalness: 1 } }); this.group.add(this.medkit.group); const fp = w.pop(); this.pack = new Crowd(fp.meta, { map: fp.map, normalMap: fp.normalMap, bones: this.men.bones, rigidTo: s.meta.back, capacity: 90, params: { roughness: 1, metalness: 1 } }); this.group.add(this.pack.group); ARMS.forEach((n, i) => { const c = new Crowd(w[i].meta, { map: w[i].map, bones: this.men.bones, rigidTo: s.meta.weapon, capacity: MEN, params: { roughness: 1, metalness: 1 } }); this.arms[n] = c; this.group.add(c.group); });
   }
   async _prop(name) {
-    if (this.props[name]) return; let p; const cap = { bags: 140, '@wire': 110, hedgehog: 110, '@mine': 420, '@debris': 260, '@chunk': 160, '@plank': 160 }[name] || 40; if (name[0] === '@') p = new Prop(build(name.slice(1)), { map: await texture('ground/kit.webp'), capacity: cap }); else { const a = await model(name); p = new Prop(a.meta, { map: a.map, normalMap: a.normalMap, capacity: cap, emissive: name === 'lamp' ? 'if (vL.y > 4.05 && vL.y < 4.55 && vL.x < -.12) outgoingLight += vec3(1., .72, .38) * 9. * vI.w;' : '' }); }
+    if (this.props[name]) return; let p; const cap = { bags: 140, '@wire': 110, hedgehog: 110, '@mine': 420, '@debris': 260, '@chunk': 160, '@plank': 160 }[name] || 40; if (name[0] === '@') p = new Prop(build(name.slice(1)), { map: await texture('ground/kit.webp'), capacity: cap, drape: HUGS.has(name) ? 2 : DRAPED.has(name) ? 1 : 0, ground: this.ground.u }); else { const a = await model(name); p = new Prop(a.meta, { map: a.map, normalMap: a.normalMap, capacity: cap, drape: HUGS.has(name) ? 2 : DRAPED.has(name) ? 1 : 0, ground: this.ground.u, emissive: name === 'lamp' ? 'if (vL.y > 4.05 && vL.y < 4.55 && vL.x < -.12) outgoingLight += vec3(1., .72, .38) * 9. * vI.w;' : '' }); }
     if (this.props[name]) return; this.props[name] = p; this.group.add(p.group);
   }
   reset() { this.raid = null; this.bits.length = 0; this.planes.length = 0; this.flash.length = 0; this.fx.clear(); this.day = 0; this.stage.final.uniforms.uSepia.value = 0; }
@@ -141,7 +147,7 @@ export class Battle {
       if (m === this.hide) continue; if (m.inside) { this._commander(m, k, dt, cp); continue; } let x = lerp(m.px ?? m.x, m.x, k), z = lerp(m.pz ?? m.z, m.z, k), y = lerp(m.py ?? m.y, m.y, k), yaw = m.hero ? m.yaw : lerp(0, angDiff(m.pyaw ?? m.yaw, m.yaw), k) + (m.pyaw ?? m.yaw); if (m.fall > 0) { const f = Math.max(0, m.fall - dt); y = sim.map.height(x, z) + f; const p = this.props['@chute']; q.setFromEuler(e.set(Math.sin(this.time + m.shade * 6) * 0.12, m.shade * 6, Math.cos(this.time * 0.8 + m.shade * 9) * 0.12)); const open = clamp(((m.drop ?? 99) - f - 4) / 7); if (open > 0) p?.push(0, x, y + 1.6, z, 0.25 + 0.75 * open, q.x, q.y, q.z, q.w, 0, 0, 0, 1, 0.5); this._man(m, x, y, z, yaw, 'hang', this.time, dt, cp, { arm: null }); continue; }
       let name = m.anim, t = m.animT; const c = M.clips[name] || M.clips.idle, walk = name === 'walk' || name === 'run' || name === 'bearwalk' || name === 'bearrun'; if (walk) t = (lerp(m.pp ?? m.phase, m.phase, k) + m.shade * 2) / c.speed; else if (c.loop) t = this.time * (0.85 + m.shade * 0.3) + m.shade * 7; else if (name === 'reload' || name === 'kreload') t = m.animT * ((c.frames - 1) / c.fps / (m.arm.d.reload || 2.4)); else if (name === 'loader') t = ((this.time * 0.62 + m.shade) % 1) * ((c.frames - 1) / c.fps) ; else if (name === 'fire' || name === 'kfire' || name === 'pfire') t = sim.t - (m.shotT || 0) + k * 0.05;
       const S = m.at && m.post?.crew === 0 && m.post.s?.def.gun ? m.post.s : null, aim = ['aim', 'fire', 'kneel', 'kfire', 'paim', 'pfire'].includes(name); let arm = m.arm.d.model || null;
-      if (name === 'gunner') { const w = S ? S.yaw + S.turret : yaw; if (S) { const g = S.def.gunAt, [px, pz] = place(S, g[0], g[2]); x = px - Math.sin(w) * 0.28; z = pz - Math.cos(w) * 0.28; y = S.y + g[1] - 0.03; yaw = w; } else if (!m.up) { this._tripod(x + Math.sin(w) * 0.28, sim.map.height(x, z), z + Math.cos(w) * 0.28, w, m.pitch, sim.t - (m.shotT || 0) < 0.09 ? 0.02 : 0, cp); } arm = null; }
+      if (name === 'gunner') { const w = S ? S.yaw + S.turret : yaw; if (S) { const g = S.def.gunAt, [px, pz] = place(S, g[0], g[2]); x = px - Math.sin(w) * 0.28; z = pz - Math.cos(w) * 0.28; y = S.y + rise(S, g[0], g[2]) + g[1] - 0.03; yaw = w; } else if (!m.up) { this._tripod(x + Math.sin(w) * 0.28, sim.map.height(x, z), z + Math.cos(w) * 0.28, w, m.pitch, sim.t - (m.shotT || 0) < 0.09 ? 0.02 : 0, cp); } arm = null; }
       if (m.k === 'mortar' && m.role === 0) { arm = name === 'crew' ? null : 'gewehr'; if (name === 'crew' && !S && m.at) { const w = yaw, p = this.props.mortar; q.setFromEuler(e.set(0, w, 0)); p?.push(0, x + Math.sin(w) * 0.62, sim.map.height(x, z), z + Math.cos(w) * 0.62, 1, q.x, q.y, q.z, q.w); } } if (['crew', 'loader', 'build'].includes(name) || (m.k === 'medic' && name !== 'paim' && name !== 'pfire')) arm = null;
       this._man(m, x, y, z, yaw, name, t, dt, cp, { pitch: aim ? m.pitch : 0, arm, headless: m === this.bare });
     }
@@ -171,12 +177,22 @@ export class Battle {
     const h = (a, b) => sim.map.height(a, b), g = 0.6; this._man(c, c.x, h(c.x, c.z), c.z, c.yaw, dead || age < len ? fall : c.side ? 'moan2' : 'moan', dead ? 9 : age < len ? age : this.time * 0.9 + c.shade * 5, dt, cp, { arm: c.k === 'medic' || c.k === 'mortar' ? null : c.arm.d.model, tilt: [clamp((h(c.x + g, c.z) - h(c.x - g, c.z)) / (2 * g), -0.8, 0.8), clamp((h(c.x, c.z + g) - h(c.x, c.z - g)) / (2 * g), -0.8, 0.8)] });
   }
   _smoke(x, y, z, r, up = 0.5) { const R = Math.random, a = R() * Math.PI * 2, d = Math.sqrt(R()) * r, px = x + Math.sin(a) * d, pz = z + Math.cos(a) * d, w = 0.82 + R() * 0.14; this.fx.add(px, Math.max(0, this.simRef.map.height(px, pz)) + 0.3 + R() * 1.3, pz, Math.sin(a) * up, 0.12 + R() * 0.3, Math.cos(a) * up, { s: 1.3, g: 0.75, life: 2.6 + R() * 1.8, c: [w, w, w * 1.02], a: 0.55, lit: 1, drag: 0.7 }); }
-  _tripod(x, y, z, yaw, pitch, rec, cp, built = 1, flash = 0) { const l = Math.hypot(x - cp.x, y - cp.y, z - cp.z) < 14 ? 0 : 1; q.setFromEuler(e.set(0, yaw, 0)); this.props['@tripod']?.push(0, x, y, z, 1, q.x, q.y, q.z, q.w, 0, 0, 0, built, 0.5, flash); if (built > 0.9) { q.setFromEuler(e.set(-(pitch || 0), yaw, 0, 'YXZ')); const b = 0.16 + rec; this.props.mg42?.push(l, x - Math.sin(yaw) * b, y + 1.07, z - Math.cos(yaw) * b, 1, q.x, q.y, q.z, q.w, 0, 0, 0, 1, 0.5, flash); } }
+  _tripod(x, y, z, yaw, pitch, rec, cp, built = 1, flash = 0, lean = null) { const l = Math.hypot(x - cp.x, y - cp.y, z - cp.z) < 14 ? 0 : 1; this.props['@tripod']?.push(0, x, y, z, 1, 0, Math.sin(yaw / 2), 0, Math.cos(yaw / 2), lean?.[0] || 0, lean?.[1] || 0, 0, built, 0.5, flash); if (built > 0.9) { q.setFromEuler(e.set(-(pitch || 0), yaw, 0, 'YXZ')); const b = 0.16 + rec; this.props.mg42?.push(l, x - Math.sin(yaw) * b, y + 1.07, z - Math.cos(yaw) * b, 1, q.x, q.y, q.z, q.w, 0, 0, 0, 1, 0.5, flash); } }
 
   _struct(s, cp, { ghost = 0, burnt = 0 } = {}) {
     const L = s.k === 'hq' && s.dead ? RUIN : LOOKS[s.k]; const d = Math.hypot(s.x - cp.x, s.y - cp.y, s.z - cp.z); if (!this._vis(s.x, s.y + 2, s.z, (TALL[s.k] || 3) * 1.6 + 5)) return; const lod = d < 34 ? 0 : 1, b = s.built, fl = ghost || Math.max(0, s.flash) * 0.12;
-    for (const [n, lx, ly, lz, kind] of L) { const p = this.props[n]; if (!p) continue; const [x, z] = place(s, lx, lz), y = s.y + ly; if (kind === 'turn' || kind === 'mg') { if (kind === 'mg') continue; const w = s.yaw + (s.turret || 0); if (n === '@tripod') { this._tripod(x, y, z, w, s.pitch, s.manned && this.simRef.t - s.manned < 0.2 && s.arm && s.arm.mag !== s._mag ? 0.02 : 0, cp, b, fl); s._mag = s.arm?.mag; } else { q.setFromEuler(e.set(0, w, 0)); p.push(lod, x, y, z, 1, q.x, q.y, q.z, q.w, 0, 0, 0, b, 0.5, fl); } continue; }
-      q.setFromEuler(e.set(0, s.yaw, 0)); p.push(lod, x, y, z, 1, q.x, q.y, q.z, q.w, kind === 'gun' || kind === 'lamp' ? s.turret || 0 : 0, kind === 'gun' ? s.pitch || 0 : kind === 'lamp' ? s.tip ?? 0 : 0, s.recoil || 0, b, (s.id * 0.37) % 1, fl, burnt || (b >= 1 && s.hp < s.max * 0.35 ? 0.4 : 0), kind === 'glow' && b >= 1 ? (1 - this.day * 0.9) * lit(s) : 0); }
+    for (const [n, lx, ly, lz, kind] of L) {
+      const p = this.props[n]; if (!p || kind === 'mg') continue; const [x, z] = place(s, lx, lz), y = s.y + rise(s, lx, lz) + ly, t = s.turret || 0, w = s.yaw + t, lay = s.lay ? layAt(s, lx, lz) : null;
+      if (n === '@tripod') { this._tripod(x, y, z, w, s.pitch, s.manned && this.simRef.t - s.manned < 0.2 && s.arm && s.arm.mag !== s._mag ? 0.02 : 0, cp, b, fl, lay && [lay[0] * Math.cos(t) - lay[1] * Math.sin(t), lay[0] * Math.sin(t) + lay[1] * Math.cos(t)]); s._mag = s.arm?.mag; continue; }
+      const shade = (s.id * 0.37) % 1, soot = burnt || (b >= 1 && s.hp < s.max * 0.35 ? 0.4 : 0);
+      if (lay && DRAPED.has(n)) { p.push(lod, x, y, z, 1, lay[3], Math.sin(s.yaw / 2), lay[4], Math.cos(s.yaw / 2), lay[0], lay[1], lay[2], b, shade, fl, soot); continue; }
+      let tu = kind === 'gun' || kind === 'lamp' ? t : 0, pi = kind === 'gun' ? s.pitch || 0 : kind === 'lamp' ? s.tip ?? 0 : 0; q.setFromEuler(e.set(0, kind === 'turn' ? w : s.yaw, 0));
+      if (lay) { // stiff things lean with the slope, and the barrel still points where it is aimed
+        up.set(-lay[0], 1, -lay[1]).normalize().applyQuaternion(q2.setFromAxisAngle(UP, s.yaw)); q2.setFromUnitVectors(UP, up); q.premultiply(q2);
+        if (kind === 'gun') { v3.set(Math.sin(w) * Math.cos(pi), Math.sin(pi), Math.cos(w) * Math.cos(pi)).applyQuaternion(q2.copy(q).invert()); tu = Math.atan2(v3.x, v3.z); pi = Math.asin(clamp(v3.y, -1, 1)); }
+      }
+      p.push(lod, x, y, z, 1, q.x, q.y, q.z, q.w, tu, pi, s.recoil || 0, b, kind === 'turn' ? 0.5 : shade, fl, kind === 'turn' ? 0 : soot, kind === 'glow' && b >= 1 ? (1 - this.day * 0.9) * lit(s) : 0);
+    }
     if (s.k === 'hq') { const lv = this.simRef.lvl('hq'); q.setFromEuler(e.set(0, s.yaw, 0)); if (lv) this.props['@hq2']?.push(0, s.x, s.y, s.z, 1, q.x, q.y, q.z, q.w, 0, 0, 0, 1, 0.5, fl, burnt); if (lv > 2) { q.setFromEuler(e.set(0, -this.time * 0.31, 0)); const [x, z] = place(s, 14.5, -10); this.props['@radar']?.push(0, x, this.simRef.map.height(x, z), z, 0.85, q.x, q.y, q.z, q.w); } if (lv > 1) { q.setFromEuler(e.set(0, this.time * 0.25, 0)); const [x, z] = place(s, -13, -9); this.props['@radar']?.push(0, x, this.simRef.map.height(x, z), z, 1, q.x, q.y, q.z, q.w); } }
   }
   _works(sim, dt, cp) {

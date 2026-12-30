@@ -1,0 +1,27 @@
+// How a work lies on the ground. Sandbags, wire, pits and trenches follow every rise and fall of it; what has a floor and
+// walls (bunkers, towers, tents) gets the ground levelled under it instead.
+import { clamp } from './util.js';
+
+/** These stand on a levelled floor: metres over which the cut and the fill run out into the slope. */
+export const LEVEL = { casemate: 2.6, tower: 2.2, flaktower: 2.6, searchlight: 1.6, aid: 2.2, workshop: 2.4 };
+const G = [-1, -0.5, 0, 0.5, 1];
+
+/** Fits `y0 + a x + b z + c x² + d xz + e z²` to the ground under a work, in the work's own frame. */
+export function layOf(map, x, z, yaw, [hw, hd]) {
+  const co = Math.cos(yaw), si = Math.sin(yaw); let m = 0, a = 0, b = 0, c = 0, d = 0, e = 0;
+  for (const u of G) for (const v of G) { const lx = u * hw, lz = v * hd, h = map.height(x + lx * co + lz * si, z - lx * si + lz * co); m += h; a += h * u; b += h * v; d += h * u * v; c += h * (u * u - 0.5); e += h * (v * v - 0.5); }
+  c /= 4.375; e /= 4.375; return { y: m / 25 - 0.5 * c - 0.5 * e, lay: [a / 12.5 / hw, b / 12.5 / hd, c / (hw * hw), d / 6.25 / (hw * hd), e / (hd * hd)] };
+}
+/** How much higher than its middle the ground is at a point of the work, and how it slopes there. */
+export const rise = (s, x, z) => { const l = s.lay; return l ? l[0] * x + l[1] * z + l[2] * x * x + l[3] * x * z + l[4] * z * z : 0; };
+export const slant = (s, x, z) => { const l = s.lay; return l ? [l[0] + 2 * l[2] * x + l[3] * z, l[1] + 2 * l[4] * z + l[3] * x] : [0, 0]; };
+/** The same surface seen from a part of the work that sits at (x, z) in it. */
+export const layAt = (s, x, z) => { const l = s.lay, [a, b] = slant(s, x, z); return [a, b, l[2], l[3], l[4]]; };
+
+/** Sets a new work on the ground: levels the floor under it, or bends it to the slope. Returns whether the ground moved. */
+export function settle(map, s, others) {
+  const box = s.def.box; if (!box || s.def.fixed || s.def.slots || s.k === 'lamp') return false; const f = layOf(map, s.x, s.z, s.yaw, box), run = LEVEL[s.k];
+  if (!run) { s.y = f.y; s.lay = f.lay; return false; }
+  s.y = f.y; const worst = Math.max(Math.abs(f.lay[0]) * box[0] + Math.abs(f.lay[1]) * box[1], 0); if (worst < 0.04) { s.y = map.height(s.x, s.z); return false; }
+  map.level(s.x, s.z, s.yaw, box[0] + 0.35, box[1] + 0.35, f.y, run * clamp(worst * 1.4, 0.5, 1.4), others); return true;
+}

@@ -9,6 +9,7 @@ import { stepMonsters, spawnMonster } from './monsters.js';
 import { speak, nearest } from './speak.js';
 import { scare, shake } from './morale.js';
 import { shelterOf, thrownAt } from './shelter.js';
+import { settle, rise } from './lay.js';
 import { sortie, poseAt, standOf } from './flight.js';
 import { singe, burst } from './flame.js';
 import { TEAMS, fall, tents, stepCrews, reckon, veil } from './medic.js';
@@ -48,6 +49,7 @@ export class Sim {
   }
   _put(k, x, z, yaw, built = 0) {
     const def = STRUCTS[k], s = { id: this.id++, k, def, x, z, y: this.map.height(x, z), yaw, hp: 1, max: 1, built, builders: 0, dead: false, turret: 0, pitch: 0, recoil: 0, crew: [], flash: 0, aim: null, cool: 0, burn: 0 };
+    if (settle(this.map, s, this.structs.filter((q) => !q.dead && q.def.box).map((q) => ({ x: q.x, z: q.z, yaw: q.yaw, hw: q.def.box[0], hd: q.def.box[1] })))) this.emit('ground', {});
     s.max = this._maxHp(k); s.hp = s.max * Math.max(0.12, built); if (def.light) { s.sweep = this.R() * TAU; s.beam = yaw; } if (k === 'mines') this._layMines(s); this.structs.push(s); if (def.dig && built >= 1) this._dig(s); return s;
   }
   _dig(s) { if (s.dug) return; s.dug = true; this.map.dig(s.x, s.z, s.yaw, s.def.box[0] - 0.35, s.def.box[1] - 0.45, s.def.dig); this.emit('ground', {}); }
@@ -59,7 +61,7 @@ export class Sim {
   _restruct() {
     this.nav.setStructures(this.structs); if (!this.nav.ready) { for (let i = 0; i < 4; i++) this.nav.flow(i); this.nav.ready = true; this._lanes(); } else this.nav.renew(); const old = new Map(this.posts.map((p) => [p.key, p])), out = []; const add = (p) => { const o = old.get(p.key); if (o) { o.ok = 1; p.by = o.by; Object.assign(o, p); out.push(o); } else out.push(p); };
     this.map.posts.forEach((q, i) => add({ key: `m${i}`, x: q.x, z: q.z, y: this.map.height(q.x, q.z), yaw: Math.PI / 2, stance: q.stand ? 'aim' : 'kneel', cover: q.cover, high: q.high, by: 0, s: null, crew: -1, ...(q.role != null ? { role: q.role, pair: q.pair } : {}) }));
-    for (const s of this.structs) { if (s.dead || s.built < 1) continue; (s.def.posts || []).forEach((p, i) => { const [x, z] = place(s, p[0], p[1]); add({ key: `s${s.id}-${i}`, x, z, y: s.def.dig ? this.map.height(x, z) : s.y + p[4], h: p[4], yaw: s.yaw + (p[5] || 0), stance: p[2], cover: p[3], high: p[4] > 2 ? 1 : 0, by: 0, s, crew: i < (s.def.crew || 0) ? i : -1 }); }); }
+    for (const s of this.structs) { if (s.dead || s.built < 1) continue; (s.def.posts || []).forEach((p, i) => { const [x, z] = place(s, p[0], p[1]); add({ key: `s${s.id}-${i}`, x, z, y: s.def.dig ? this.map.height(x, z) : s.y + rise(s, p[0], p[1]) + p[4], h: p[4], yaw: s.yaw + (p[5] || 0), stance: p[2], cover: p[3], high: p[4] > 2 ? 1 : 0, by: 0, s, crew: i < (s.def.crew || 0) ? i : -1 }); }); }
     const live = new Set(out); for (const m of this.soldiers) if (m.post && !live.has(m.post)) { m.post = null; m.at = false; m.busy = 0; m.thinkT = 0; } this.posts = out; for (const s of this.structs) if (s.def.crew) { s.crew = out.filter((p) => p.s === s && p.crew >= 0); }
     for (const p of out) p.val ??= this._postValue(p);
   }

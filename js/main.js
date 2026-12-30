@@ -14,6 +14,7 @@ import { buildMap, coast } from './sim/map.js';
 import { STRUCTS, SUPPORT, MONSTERS, LAST } from './sim/data.js';
 import { fullMags } from './sim/soldiers.js';
 import { inBox } from './sim/nav.js';
+import { layOf, LEVEL } from './sim/lay.js';
 import { clamp, lerp } from './sim/util.js';
 import { t, setLang, lang } from './i18n.js';
 import { LINES } from './lines.js';
@@ -62,6 +63,8 @@ class Game {
   drop() { this._deselect(); this._cancel(); }
   hire(k) { this.drop(); const why = this.sim.hire(k); if (why) return this._no(why); this.sound.ui('buy'); this.ui.update(this.sim); }
   startPlacing(k) { const d = STRUCTS[k], same = this.placing?.k === k; this.drop(); if (same) return; if (d.tech && !this.sim.lvl(d.tech)) return this._no('locked'); this.placing = { k, yaw: this.lastYaw ?? HQ_YAW, at: null }; if (d.slots) { const q = this.sim.plot(-172, 0); if (!q) { this._cancel(); return this._no('max'); } this.placing.at = { ...q }; this.placing.yaw = HQ_YAW; if (Math.hypot(this.rig.tx - q.x, this.rig.tz - q.z) > 60) this.lookAt(q.x + 14, q.z, 95); } else if (touch) { const c = this.groundAt(innerWidth / 2, innerHeight * 0.42); this.placing.at = c; } this.sound.ui('click'); this.ui.update(this.sim); }
+  /** The thing in hand lies on the slope just as it will when it is built. */
+  _laid(s) { if (s.def.box && !s.def.slots && !LEVEL[s.k] && s.k !== 'lamp') Object.assign(s, layOf(this.map, s.x, s.z, s.yaw, s.def.box)); return s; }
   /** Where the thing in hand would stand: under the pointer, or on the nearest free plot. */
   _spot(g) { const p = this.placing; if (!g || !STRUCTS[p.k].slots) return g; const q = this.sim.plot(g.x, g.z); p.yaw = HQ_YAW; return q ? { ...q } : null; }
   startCall(k) { const same = this.calling === k; this.drop(); if (same) return; const why = this.sim.canSupport(k); if (why) return this._no(why); this.calling = k; this.sound.ui('click'); this.ui.update(this.sim); }
@@ -69,7 +72,7 @@ class Game {
   _place() { const p = this.placing; if (!p?.at) return; const why = this.sim.build(p.k, p.at.x, p.at.z, p.yaw); if (why) return this._no(why); this.sound.ui('place'); if (STRUCTS[p.k].slots) { p.at = this.sim.plot(p.at.x, p.at.z); if (!p.at) this._cancel(); } else this.lastYaw = p.yaw; if (this.sim.gold < STRUCTS[p.k].gold) this._cancel(); this.ui.update(this.sim); }
   _call(at) { const k = this.calling, why = this.sim.call(k, at.x, at.z); if (why) return this._no(why); this.sound.ui('order'); this._cancel(); this.ui.update(this.sim); }
   _hints() {
-    if (this.sim.hero) return; const p = this.placing; if (p) { const at = p.at, why = at ? this.sim.canPlace(p.k, at.x, at.z, p.yaw) : 'place'; this.battle.ghost = at ? { k: p.k, def: STRUCTS[p.k], x: at.x, z: at.z, y: this.map.height(at.x, at.z), yaw: p.yaw, ok: !why } : null; p.why = why; const bad = why && at; this.ui.hint(bad ? t(`why.${why}`) : t(touch ? 'place.touch' : 'place.hint'), !!bad, touch ? [[t('place.turn'), () => { p.yaw += Math.PI / 8; }], [t('place.ok'), () => this._place(), 1], [t('place.stop'), () => this._cancel()]] : []); } else if (this.calling) this.ui.hint(t('call.hint'), false, touch ? [[t('place.stop'), () => this._cancel()]] : []); else this.ui.hint('');
+    if (this.sim.hero) return; const p = this.placing; if (p) { const at = p.at, why = at ? this.sim.canPlace(p.k, at.x, at.z, p.yaw) : 'place'; this.battle.ghost = at ? this._laid({ k: p.k, def: STRUCTS[p.k], x: at.x, z: at.z, y: this.map.height(at.x, at.z), yaw: p.yaw, ok: !why }) : null; p.why = why; const bad = why && at; this.ui.hint(bad ? t(`why.${why}`) : t(touch ? 'place.touch' : 'place.hint'), !!bad, touch ? [[t('place.turn'), () => { p.yaw += Math.PI / 8; }], [t('place.ok'), () => this._place(), 1], [t('place.stop'), () => this._cancel()]] : []); } else if (this.calling) this.ui.hint(t('call.hint'), false, touch ? [[t('place.stop'), () => this._cancel()]] : []); else this.ui.hint('');
   }
 
   // --- choosing men ----------------------------------------------------------------------------------------------------

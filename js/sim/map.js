@@ -59,6 +59,12 @@ export function buildMap(seed = 1944) {
       for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = at(i, j); if (hard[k]) continue; const dx = X0 + i - x, dz = Z0 + j - z, out = Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - hw), Math.max(0, Math.abs(dx * s + dz * c) - hd)); const f = 1 - smooth(0.05, 0.95, out); if (!f) continue; H[k] -= depth * f; L[k * 4] *= 1 - f; L[k * 4 + 2] = Math.max(L[k * 4 + 2], 235 * f); }
       this.pits.push({ x, z, yaw, hw: hw + 1.1, hd: hd + 1.1 }); this.version++;
     },
+    /** A levelled floor at height `y`, its edges running out into the slope over `run` metres. Ground under the boxes in `keep` is left alone. */
+    level(x, z, yaw, hw, hd, y, run, keep = []) {
+      const e = Math.hypot(hw, hd) + run + 1, i0 = Math.max(0, Math.floor(x - e - X0)), i1 = Math.min(W - 1, Math.ceil(x + e - X0)), j0 = Math.max(0, Math.floor(z - e - Z0)), j1 = Math.min(D - 1, Math.ceil(z + e - Z0)), away = (b, px, pz) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), dx = px - b.x, dz = pz - b.z; return Math.hypot(Math.max(0, Math.abs(dx * c - dz * s) - b.hw), Math.max(0, Math.abs(dx * s + dz * c) - b.hd)); }, me = { x, z, yaw, hw, hd }, near = keep.filter((b) => Math.hypot(b.x - x, b.z - z) < e + Math.hypot(b.hw, b.hd) + 2);
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = at(i, j); if (hard[k]) continue; const px = X0 + i, pz = Z0 + j; let f = 1 - smooth(0.7, 0.7 + run, away(me, px, pz)); for (const b of near) f *= smooth(0.35, 1.1, away(b, px, pz)); if (!f) continue; const move = (y - H[k]) * f; H[k] += move; if (L[k * 4] > 60) { const d = clamp(Math.abs(move) * 1.3) * 0.8; L[k * 4] *= 1 - 0.6 * d; L[k * 4 + 2] = Math.max(L[k * 4 + 2], 240 * d); } }
+      this.version++;
+    },
     /** A shell hole: a bowl with a low rim. Returns the touched area in samples. */
     crater(x, z, r, depth) {
       const e = r * 1.7, i0 = Math.max(0, Math.floor(x - e - X0)), i1 = Math.min(W - 1, Math.ceil(x + e - X0)), j0 = Math.max(0, Math.floor(z - e - Z0)), j1 = Math.min(D - 1, Math.ceil(z + e - Z0));
