@@ -55,3 +55,22 @@ test('a medic has twenty rounds and no more until he is back at the tent', () =>
 test('medics can be called only with an aid station, three teams for each', () => {
   const sim = quiet(); sim.gold = 9e3; assert.equal(sim.canHire('medic'), 'aid'); tent(sim); for (let i = 0; i < 3; i++) assert.equal(sim.hire('medic'), ''); assert.equal(sim.canHire('medic'), 'crews');
 });
+
+test('the same medics go out again the next night, and the night after that', () => {
+  const sim = quiet(), s = tent(sim), T = team(sim, -90, 28); T.forEach((q) => { q.hp = q.max = 1e6; });
+  for (let night = 0; night < 3; night++) {
+    const m = drop(sim, -62, 14); run(sim, 70, () => m.bed); assert.equal(m.bed, s, `night ${night + 1}: fetched while it was still night`); assert.equal(sim.phase, 'night');
+    sim._win(); run(sim, 0.2); sim.nextNight(); run(sim, 0.2); assert.equal(sim.crews.length, 1, `evening ${night + 2}: the team stands ready`); assert.ok(T.every((q) => q.crew === sim.crews[0])); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.monsters.length = 0;
+  }
+});
+
+test('the medics work all over the map: they fetch the fallen and bind wounds in the farthest corners', () => {
+  for (const [x, z] of [[-10, 185], [-10, -185], [-220, -185], [11, -120], [60, 30]]) {
+    const sim = quiet(), s = tent(sim); team(sim, -90, 28); const m = drop(sim, x, z); const at = run(sim, 200, () => m.bed); assert.equal(m.bed, s, `a man at ${x}, ${z} is brought in`); assert.ok(at < 180);
+    const b = quiet(); tent(b); team(b, -90, 28); const h = b._soldier('rifle', x, z); h.order = { cx: x, cz: z, x, z }; h.hp = h.max * 0.3; run(b, 100, () => h.hp >= h.max); assert.ok(h.hp >= h.max, `a man at ${x}, ${z} is bandaged`);
+  }
+});
+
+test('in the morning a team that is already out brings its man in, however far it is, but nobody sets out after the minute is over', () => {
+  const sim = quiet(), s = tent(sim), T = team(sim, -90, 28); sim.night = 4; const m = drop(sim, -10, -185); run(sim, 1); sim._dawn(); assert.equal(sim.phase, 'dawn'); const late = drop(sim, -20, 170); late.tryT = 1e9; run(sim, 70, () => sim.phase === 'won'); assert.equal(sim.phase, 'dawn', 'the night is not closed while they carry him'); late.tryT = 0; let two = 0; run(sim, 160, () => { two += sim.crews.some((t) => t.c === late) ? 1 : 0; return sim.phase === 'won'; }); assert.equal(sim.phase, 'won'); assert.equal(two, 0); assert.equal(sim.stats.saved, 1); assert.equal(sim.stats.lost, 1); assert.ok(sim.soldiers.includes(m) && T && s);
+});

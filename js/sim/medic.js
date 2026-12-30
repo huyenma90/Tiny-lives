@@ -47,7 +47,7 @@ export function risk(sim, a, x, z) { let w = danger(sim, x, z); for (const k of 
 /** Runs every team and everybody in the aid stations. Called once a step, before the men move. */
 export function stepCrews(sim, dt) {
   const L = sim.crews, T = tents(sim); for (let i = L.length - 1; i >= 0; i--) { const t = L[i]; if (!t.a.dead && !t.b.dead) continue; drop(sim, t); part(t); for (const m of [t.a, t.b]) { m.crew = null; m.bear = 0; } L.splice(i, 1); }
-  const free = sim.alive.filter((m) => m.k === 'medic' && !m.crew && !(m.fall > 0)); while (free.length > 1) { const a = free.shift(); let j = 0, bd = 1e9; free.forEach((o, i) => { const d = Math.hypot(o.x - a.x, o.z - a.z) - (o.team && o.team === a.team ? 1e3 : 0); if (d < bd) { bd = d; j = i; } }); const b = free.splice(j, 1)[0], t = { a, b, st: 'wait', c: null, t: 0, low: 0, x: a.x, z: a.z, yaw: Math.PI / 2, id: sim.id++ }; a.crew = b.crew = t; L.push(t); }
+  const free = sim.alive.filter((m) => m.k === 'medic' && !L.includes(m.crew) && !(m.fall > 0)); while (free.length > 1) { const a = free.shift(); let j = 0, bd = 1e9; free.forEach((o, i) => { const d = Math.hypot(o.x - a.x, o.z - a.z) - (o.team && o.team === a.team ? 1e3 : 0); if (d < bd) { bd = d; j = i; } }); const b = free.splice(j, 1)[0], t = { a, b, st: 'wait', c: null, t: 0, low: 0, x: a.x, z: a.z, yaw: Math.PI / 2, id: sim.id++ }; a.crew = b.crew = t; L.push(t); }
   for (const t of L) team(sim, t, dt, T); beds(sim, dt);
   for (const s of sim.smokes) { s.age += dt; s.r = SMOKE.r * clamp(s.age / 1.6) * (s.age > SMOKE.last - 3 ? clamp((SMOKE.last - s.age) / 3) * 0.4 + 0.6 : 1); } if (sim.smokes.length && sim.smokes[0].age > SMOKE.last) sim.smokes.shift();
 }
@@ -70,7 +70,7 @@ const foeNear = (sim, m, r) => { let best = null, bd = r; sim.mb.each(m.x, m.z, 
 
 /** Picks whoever is near, reachable and worth the danger. */
 function choose(sim, t) {
-  let best = null, bs = 1e9; for (const c of sim.wounded) { if (c.bed || c.litter || c.tryT > sim.t || c.y < -0.7) continue; const [x, z] = bodyAt(c), r = risk(sim, t.a, x, z), max = t.a.smoke > 0 || t.b.smoke > 0 ? DARE_SMOKE : DARE; if (r > max) { c.tryT = sim.t + 5; if (!best) t.shy = c; continue; } const v = Math.hypot(x - t.a.x, z - t.a.z) + r * 16; if (v < bs) { bs = v; best = c; } } return best;
+  if (sim.phase === 'dawn' && sim.clearT && sim.rescue() < 1) return null; let best = null, bs = 1e9; for (const c of sim.wounded) { if (c.bed || c.litter || c.tryT > sim.t || c.y < -0.7) continue; const [x, z] = bodyAt(c), r = risk(sim, t.a, x, z), max = t.a.smoke > 0 || t.b.smoke > 0 ? DARE_SMOKE : DARE; if (r > max) { c.tryT = sim.t + 5; if (!best) t.shy = c; continue; } const v = Math.hypot(x - t.a.x, z - t.a.z) + r * 16; if (v < bs) { bs = v; best = c; } } return best;
 }
 /** Hurt, on his feet and on the ground, where two men with a stretcher can get to him. */
 const ailing = (sim, m) => m.hp < m.max * DRESS.below && !m.dead && !m.down && !(m.fall > 0) && !m.inside && !m.up && !m.ride && m.k !== 'medic' && !(m.at && (m.post?.h > 0.5 || m.post?.s?.def.roof)) && m.y > -0.4;

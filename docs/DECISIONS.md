@@ -188,3 +188,18 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Bao cát giữ nguyên hình, mỗi bao đọc độ cao của mặt đất tại một điểm giữa bao. Trước đây từng góc bao tự bám đất nên bao ở mép hố bị kéo dài.
 - Ánh chói của đèn pha được vẽ lại từng khung hình. Trước đây nó cộng dồn khi tạm dừng làm trắng cả màn hình.
 - Khi nhìn từ trên xuống, tán cây ở sát máy quay tự nhường chỗ để không che lính phía sau.
+
+## 37. Quân y làm việc mọi đêm, trên toàn bản đồ
+- Lỗi đã sửa: sau mỗi đêm, quân y còn sống vẫn nhớ đội cáng cũ nên đứng yên từ đêm sau trở đi. Giờ mỗi tối họ được ghép đội lại từ đầu.
+- Lỗi đã sửa: phép tìm đường bỏ cuộc sau 9.000 ô, nên một phần ba các quãng đường dài bị coi là không có lối đi. Lính và quân y không tới được góc xa, đội cáng ra bãi nam rồi thì không về được. Giờ tìm trên cả bản đồ, mỗi lần chỉ tốn thêm khoảng nửa phần nghìn giây.
+- Trời sáng và hết quái thì các đội còn 60 giây để xuất phát. Đội nào đã ra ngoài thì được đi nốt cho tới khi về lều.
+- Quân y vẫn không lao vào chỗ quái đang vây kín, họ đợi tới khi vào được.
+- *Đã cân nhắc:* bỏ hẳn phép tính nguy hiểm để họ cứu mọi lúc. Bỏ, vì cả đội sẽ chết cùng người ngã.
+
+## 38. Bấm là bắn
+- Mỗi cú bấm chuột hoặc phím R, E, F khi nhập vai được ghi lại cho tới khi người lính làm xong, kể cả khi bấm rồi thả giữa hai khung hình. Giữ chuột phải để ngắm vẫn bấm trái bắn được.
+- Trình duyệt không cho khóa chuột thì vẫn ngắm và bắn được.
+
+## 39. Hạ khung gọi lính
+- Mũi tên cạnh các thẻ, hoặc phím C, hạ khung xuống để thấy trọn chiến trường. Ba thẻ vẫn nằm ở mép dưới, bấm thẻ nào thì khung bật lên ở thẻ đó. Game nhớ lựa chọn này.
+- Bản đồ nhỏ vẫn hiện, vì lúc khung đã hạ thì người chơi cần nó nhất để biết quái đang ở đâu.

@@ -17,7 +17,7 @@ import { TEAMS, fall, tents, stepCrews, reckon, veil } from './medic.js';
 
 export const DT = 0.05;
 /** Once the beach is clear, how long the stretcher parties may go on bringing men in. */
-const GRACE = 60;
+const GRACE = 60, LATE = 240;
 export const HQ_YAW = Math.PI / 2;
 export const place = (s, lx, lz) => { const c = Math.cos(s.yaw), n = Math.sin(s.yaw); return [s.x + lx * c + lz * n, s.z - lx * n + lz * c]; };
 
@@ -121,7 +121,7 @@ export class Sim {
   // --- the course of a night --------------------------------------------------------------------------------------
   plan() { return nightPlan(this.night); }
   sky() { return SKIES[this.plan().sky]; }
-  beginPrep() { this.relief = false; this.smokes = []; this.strikes = []; this.crews = []; for (const m of this.soldiers) { m.nurse = null; m.dodge = null; } this.wounded = []; this.bodies = []; this.phase = 'prep'; this.fogged = false; this._bank(); this.phaseT = PREP; this.stats = this._stats(); this.monsters.length = 0; this.shells.length = 0; this.fires.length = 0; this.gas.length = 0; this.flares.length = 0; this._charges(); for (const p of this.wing) Object.assign(p, { state: 'ready', plan: null, t: 0, armT: 0 }); this._hangars(); if (this.lvl('stuka')) this._ready(); this.light.ambient = 0.1 + 0.12 * this.sky().moon; this.fliers = this.plan().w.some((w) => MONSTERS[w[0]].fly); for (const s of this.structs) s.out = 0; for (const m of this.soldiers) { m.thrown = 0; m.daze = 0; m.hp = m.max; m.thinkT = this.R() * 0.5; } this.waves = this.plan().w.map(([type, n, a, b, lane]) => ({ type, n, a, b, lane, out: 0 })); }
+  beginPrep() { this.relief = false; this.smokes = []; this.strikes = []; this.crews = []; for (const m of this.soldiers) { m.crew = null; m.bear = 0; m.nurse = null; m.dodge = null; } this.wounded = []; this.bodies = []; this.phase = 'prep'; this.fogged = false; this._bank(); this.phaseT = PREP; this.stats = this._stats(); this.monsters.length = 0; this.shells.length = 0; this.fires.length = 0; this.gas.length = 0; this.flares.length = 0; this._charges(); for (const p of this.wing) Object.assign(p, { state: 'ready', plan: null, t: 0, armT: 0 }); this._hangars(); if (this.lvl('stuka')) this._ready(); this.light.ambient = 0.1 + 0.12 * this.sky().moon; this.fliers = this.plan().w.some((w) => MONSTERS[w[0]].fly); for (const s of this.structs) s.out = 0; for (const m of this.soldiers) { m.thrown = 0; m.daze = 0; m.hp = m.max; m.thinkT = this.R() * 0.5; } this.waves = this.plan().w.map(([type, n, a, b, lane]) => ({ type, n, a, b, lane, out: 0 })); }
   startNight() { if (this.phase !== 'prep') return; this.gold += Math.round(this.phaseT * 0.6); this.phase = 'night'; this.phaseT = this.plan().len; this.len = this.phaseT; this.emit('nightfall', {}); }
   /** Share of the night gone by, 0 to 1. */
   progress() { return this.phase === 'night' ? 1 - this.phaseT / this.len : this.phase === 'prep' ? 0 : 1; }
@@ -147,7 +147,8 @@ export class Sim {
   _dawn() { if (this.night === LAST) { this.relief = true; this._win(); return; } this.phase = 'dawn'; this.phaseT = 0; this.dawnT = 0; this.clearT = 0; for (const w of this.waves) w.out = w.n; this.emit('dawn', { n: this.monsters.length }); }
   _morning(dt) { this.dawnT += dt; const a = 0.1 + 0.12 * this.sky().moon; this.light.ambient = lerp(a, 1, clamp(this.dawnT / 14)); if (this.monsters.some((m) => !m.dead)) { this.clearT = 0; return; } if (!this.clearT) { this.emit('clear', {}); this.cheerT = 2.4; for (const c of this.wounded) c.tryT = 0; } this.clearT += dt; if (this.clearT > 4 && !this.rescue()) this._win(); }
   /** Seconds the stretcher parties still have once the beach is clear, or 0 when nobody is left to fetch. */
-  rescue() { const left = GRACE - this.clearT; return left > 0 && this.crews.length && tents(this).length && this.wounded.some((c) => !c.bed) ? left : 0; }
+  /** Seconds the stretcher teams still have. Nobody sets out once they are over, but whoever is out there already brings his man in. */
+  rescue() { const left = GRACE - this.clearT; if (!this.crews.length || !tents(this).length) return 0; return left > 0 && this.wounded.some((c) => !c.bed) ? left : this.clearT < LATE && this.crews.some((t) => t.c) ? 0.5 : 0; }
   _win() { if (this.relief) { this.stats.saved += this.wounded.length; this.crews = []; for (const m of this.soldiers) { m.crew = null; m.bear = 0; m.nurse = null; } } else reckon(this); this.phase = 'won'; const n = this.night, hp = this.hq.hp / this.hq.max; this.reward = { gold: Math.round(START.grant(n) * (1 + 0.2 * this.lvl('supply'))) + this.structs.filter((s) => s.k === 'workshop' && s.built >= 1 && !s.dead).length * STRUCTS.workshop.income, merit: (n > 8 ? 3 : 2) + (hp > 0.75 ? 1 : 0) + (this.stats.lost <= 4 + n * 0.5 ? 1 : 0), hp }; this.total.nights++; this.emit('won', {}); }
   /** Moves on to the next evening. */
   nextNight() { if (this.phase !== 'won') return; this.gold += this.reward.gold; this.merit += this.reward.merit; this.night++; this.hq.hp = Math.min(this.hq.max, this.hq.hp + this.hq.max * 0.35); for (const s of this.structs) if (s !== this.hq && !s.dead) { s.hp = Math.min(s.max, s.hp + s.max * 0.25); if (s.mines) { if (this.lvl('sappers') > 1) this._layMines(s); else s.mines = s.mines.filter((m) => m.live); } } this.structs = this.structs.filter((s) => !s.dead && !(s.mines && !s.mines.length)); this.corpses.length = 0; this.reward = null; this._restruct(); this.beginPrep(); }
