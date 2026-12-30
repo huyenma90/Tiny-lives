@@ -38,7 +38,7 @@ test('a sniper picks the dangerous one out of the crowd', () => {
 });
 
 test('grenades fly into a crowd, and only so many of them', () => {
-  const sim = quiet(); sim.tech.nades = 1; for (const z of [-3, 0, 3]) { const m = sim._soldier('rifle', -40, z); m.hp = m.max = 1e6; m.order = { x: -40, z, cx: -40, cz: z }; } for (let i = 0; i < 14; i++) beast(sim, 'drowned', -18 + (i % 4), -3 + (i % 5) * 1.4); let thrown = 0; run(sim, 25, () => { for (const e of sim.events) void e; for (const q of sim.shells) if (q.k === 'nade' && !q.seen) { q.seen = 1; thrown++; } if (sim.monsters.length < 9) for (let i = 0; i < 8; i++) beast(sim, 'drowned', -18 + (i % 4), -3 + (i % 5) * 1.4); }); assert.ok(thrown >= 1 && thrown <= 6, `${thrown} thrown`);
+  const sim = quiet(); sim.tech.nades = 1; for (const z of [-3, 0, 3]) { const m = sim._soldier('rifle', -40, z); m.hp = m.max = 1e6; m.order = { x: -40, z, cx: -40, cz: z }; } for (let i = 0; i < 14; i++) beast(sim, 'drowned', -18 + (i % 4), -3 + (i % 5) * 1.4); let thrown = 0; run(sim, 25, () => { for (const e of sim.events) void e; for (const q of sim.shells) if (q.k === 'nade' && !q.seen) { q.seen = 1; thrown++; } if (sim.monsters.length < 9) for (let i = 0; i < 8; i++) beast(sim, 'drowned', -18 + (i % 4), -3 + (i % 5) * 1.4); }); assert.ok(thrown >= 1 && thrown <= 3, `${thrown} thrown`);
 });
 
 test('men who stand together keep their nerve, a man alone loses his', () => {

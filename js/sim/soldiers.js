@@ -119,7 +119,7 @@ function act(sim, m, dt) {
   const T = m.target && !m.target.dead && !m.target.under ? m.target : null;
   if (m.meleeT > 0) { m.meleeT -= dt; m.anim = 'melee'; return; }
   if (T && m.near < 1.9 + T.r && (a.mag <= 0 || sim.R() < dt * 0.5) && !gun && !m.post?.h) { m.meleeT = 0.8; m.animT = 0; speak(sim, m, 'melee', 0.6); m.yaw = Math.atan2(T.x - m.x, T.z - m.z); sim.hurt(T, 46, { x: m.x, z: m.z, by: m }); sim.emit('stab', { x: T.x, y: T.y + 1, z: T.z }); return; }
-  if (m.throwT > 0) { m.throwT -= dt; m.anim = 'throw'; if (T) m.yaw = turnTo(m.yaw, Math.atan2(T.x - m.x, T.z - m.z), dt * 9); if (m.throwT <= 0.55 && m.toss) toss(sim, m); return; } if (T && !gun && nadeAt(sim, m, T)) return;
+  if (m.throwT > 0) { m.throwT -= dt; m.anim = 'throw'; if (T) m.yaw = turnTo(m.yaw, Math.atan2(T.x - m.x, T.z - m.z), dt * 9); if (m.throwT <= 0.55 && m.toss) toss(sim, m); return; } if (T && (!gun || m.k === 'mg') && nadeAt(sim, m, T)) return;
   if (m.reloadT > 0) { m.anim = st === 'gunner' ? 'gunner' : kneel ? 'kreload' : 'reload'; return; } if (a.mag <= 0 && a.mags > 0) { m.reloadT = a.d.reload || 1 / a.d.rate; m.animT = 0; if (!a.d.shell) { sim.emit('reload', { x: m.x, y: m.y, z: m.z, w: a.w }); speak(sim, m, 'reload', 0.6); } return; }
   if (!T) { m.pitch *= 1 - dt * 3; m.anim = st === 'gunner' || st === 'crew' ? st : m.k === 'mg' && m.at ? 'gunner' : m.k === 'mortar' && m.at ? 'crew' : m.at ? (sim.phase === 'prep' && !m.post.s ? 'idle' : m.post.cover > 0.5 && ((sim.t * 0.09 + m.shade) % 1) < 0.3 ? 'duck' : 'kneel') : 'idle'; m.yaw = turnTo(m.yaw, m.at ? m.post.yaw + Math.sin(sim.t * 0.21 + m.shade * 9) * 0.35 : Math.PI / 2, dt * 2.5); if (gun) gun.turret += (0 - gun.turret) * dt; return; }
   const dx = T.x - m.x, dz = T.z - m.z, r = Math.hypot(dx, dz), want = Math.atan2(dx, dz), ty = T.y + (T.air || 0) + T.def.h * 0.6; m.yaw = turnTo(m.yaw, want, dt * (gun ? 3.2 : 7)); m.pitch = clamp(Math.atan2(ty - m.y - 1.35, r), -0.9, 0.9); if (gun) { gun.turret = angDiff(gun.yaw, m.yaw); gun.pitch = m.pitch; if (gun.def.roof) gun.turret = clamp(gun.turret, -0.95, 0.95); }
@@ -128,10 +128,10 @@ function act(sim, m, dt) {
 }
 
 /** A stick grenade for a pack that has come close, if no friend stands near it. */
-const NADE = { dmg: 135, blast: 4.4, min: 8, max: 25 };
-export const nadesLeft = (sim, m) => (m.k === 'mortar' || m.k === 'sniper' || m.k === 'mg' ? 0 : 2 * sim.lvl('nades') - (m.thrown || 0));
+const NADE = { dmg: 135, blast: 4.4, min: 6, max: 19 };
+export const nadesLeft = (sim, m) => (m.k === 'rifle' || m.k === 'mg' ? sim.lvl('nades') - (m.thrown || 0) : 0);
 function nadeAt(sim, m, T) {
-  if ((sim.tick + m.id) % 9 || sim.t < (m.nadeT || 0) || nadesLeft(sim, m) <= 0) return false; const r = Math.hypot(T.x - m.x, T.z - m.z); if (r < NADE.min || r > NADE.max || T.air > 1) return false; let n = 0, own = 0; sim.mb.each(T.x, T.z, NADE.blast, (q) => { if (Math.hypot(q.x - T.x, q.z - T.z) < NADE.blast) n += q.def.hp > 400 ? 3 : 1; }); if (n < 5) return false; sim.sb.each(T.x, T.z, 6, (o) => { if (Math.hypot(o.x - T.x, o.z - T.z) < 6) own++; }); if (own) return false;
+  if ((sim.tick + m.id) % 9 || sim.t < (m.nadeT || 0) || nadesLeft(sim, m) <= 0) return false; const r = Math.hypot(T.x - m.x, T.z - m.z); if (r < NADE.min || r > NADE.max || T.air > 1) return false; let n = 0, own = 0; sim.mb.each(T.x, T.z, NADE.blast, (q) => { if (Math.hypot(q.x - T.x, q.z - T.z) < NADE.blast) n += q.def.hp > 400 ? 3 : 1; }); if (n < 4) return false; sim.sb.each(T.x, T.z, 6, (o) => { if (Math.hypot(o.x - T.x, o.z - T.z) < 6) own++; }); if (own) return false;
   m.thrown = (m.thrown || 0) + 1; m.nadeT = sim.t + 6 + sim.R() * 5; m.throwT = 1.1; m.animT = 0; m.toss = { x: T.x + Math.sin(T.yaw) * (T.speed || 0) * 1.2, z: T.z + Math.cos(T.yaw) * (T.speed || 0) * 1.2 }; speak(sim, m, 'nade', 0.7); return true;
 }
 function toss(sim, m) { const o = m.toss, R = sim.R; m.toss = null; sim.shells.push({ k: 'nade', x0: m.x + Math.sin(m.yaw) * 0.4, z0: m.z + Math.cos(m.yaw) * 0.4, y0: m.y + 1.7, x: o.x + R.range(-0.9, 0.9), z: o.z + R.range(-0.9, 0.9), t: 0, T: 0.75 + Math.hypot(o.x - m.x, o.z - m.z) / 26, dmg: NADE.dmg * (1 + 0.15 * sim.lvl('shells')), blast: NADE.blast, crater: 1.1, h: 3.2, by: m, stun: 1, side: 0 }); }

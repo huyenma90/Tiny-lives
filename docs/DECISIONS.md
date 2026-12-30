@@ -98,6 +98,8 @@ Quân số tối đa tăng từ 36 lên 64, mỗi lần nâng cấp sở chỉ h
 - Tiếng gào không phát ra âm thanh, vì đêm trong game chỉ có tiếng sóng, súng đạn và tiếng lính. Người chơi thấy nó qua vòng sóng trên mặt đất, đèn tắt và lính kêu lên.
 - *Đã cân nhắc:* chỉ kéo dài lịch cũ bằng cách tăng số lượng. Bỏ, vì đêm 11 tới 20 sẽ không có gì mới để đối phó.
 
+- **Độ khó:** cố ý để rất khó nhưng không bất khả thi. Máu và sức đánh của quái tăng dần tới khoảng 5,5 lần ở đêm 20, số lượng từ 340 con ở đêm đầu lên hơn 3000 con. Một chương trình chơi thử đơn giản vẫn thắng được phần lớn các đêm và thua sát nút ở đêm 10.
+
 ## 21. Lính bắn tỉa và tháp phòng không
 - **Lính bắn tỉa:** súng Kar98k có ống ngắm, tầm 150 mét, một phát 250 sát thương, bắn chậm. Tự tìm tháp canh, vách dốc hoặc nóc sở chỉ huy để đứng, và ngắm con nguy hiểm trước.
 - **Tháp phòng không:** bệ bê tông đặt pháo Flak 38 bốn nòng, ba người điều khiển. Ưu tiên quái bay, đạn nổ trên không làm bị thương cả con bên cạnh. Trời trống thì bắn quái dưới đất.
@@ -109,3 +111,6 @@ Quân số tối đa tăng từ 36 lên 64, mỗi lần nâng cấp sở chỉ h
 - Thấy đồng đội ngã xuống hoặc bỏ chạy ngay bên cạnh, những người xung quanh cũng dao động. Người đang bỏ chạy không làm ai yên tâm.
 - Khi chọn chỗ đứng, lính hơi ưu tiên chỗ gần đồng đội, nhưng vẫn không đứng chồng lên nhau.
 - Bấm vào một người lính sẽ thấy tinh thần của người đó và số đồng đội bên cạnh.
+
+## 23. Lựu đạn
+Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi xạ thủ súng máy một quả, cấp 2 là hai quả, phát lại trước mỗi đêm. Họ chỉ ném khi có một bầy từ bốn con trở lên áp sát trong khoảng 6 tới 19 mét và không có đồng đội ở gần chỗ nổ. Xạ thủ súng máy bỏ súng ra để ném rồi bắn tiếp.
