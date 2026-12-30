@@ -144,3 +144,12 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Phi công và lính dù là quân Đồng minh, tới cứu chính đơn vị Đức mà họ định đánh. Lời kết để ngỏ: phòng tuyến còn, nhưng biển vẫn còn đó.
 - Bấm "Bỏ qua" lúc nào cũng tới thẳng bảng tổng kết. Sau đêm 20 vẫn chơi tiếp được và khó dần.
 - *Đã cân nhắc:* quay sẵn thành video. Bỏ, vì video nặng và không có công sự mà người chơi đã xây.
+
+## 28. Công sự bám đất
+- Bao cát, kẽm gai, ổ súng máy, hố súng cối, hố cá nhân, chiến hào, răng rồng và kho đạn uốn theo mặt đất bên dưới từng chút một, nên nghiêng theo dốc và không hở chân. Chân của chúng còn cắm thêm xuống đất khoảng 30 cm. Riêng bao cát, kẽm gai, răng rồng và kho đạn đọc thẳng độ cao thật của mặt đất ở từng điểm, vì chúng nằm trải rộng qua nhiều chỗ lồi lõm.
+- Pháo và chông thép là vật cứng nên nghiêng cả khối theo dốc. Nòng súng vẫn chỉ đúng chỗ đang ngắm.
+- Lô cốt, tháp canh, tháp phòng không, đèn pha, lều quân y và xưởng cần nền phẳng, nên đất bên dưới được san bằng và mép thoải dần ra sườn dốc. Đất dưới công sự đã có sẵn thì không bị động tới.
+- *Đã cân nhắc:* cho lô cốt và tháp nghiêng theo dốc. Bỏ, vì nhà bê tông và tháp cao nghiêng 20 độ trông như sắp đổ, và lính bên trong không đứng được.
+
+## 29. Mỗi lúc chỉ cầm một thứ
+- Đang cầm một công sự hoặc lượt chi viện, hay đang chọn lính, mà bấm nút khác thì thứ cũ biến mất. Tạm dừng, tua nhanh và bản đồ nhỏ là ngoại lệ, vì người chơi hay dừng lại để đặt công sự.

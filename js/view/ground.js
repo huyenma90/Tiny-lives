@@ -4,7 +4,7 @@ import { U, dress, BANK } from './shade.js';
 import { layers } from './assets.js';
 import { X0, X1, Z0, Z1, W, D } from '../sim/map.js';
 
-const HEIGHT = /* glsl */`
+export const HEIGHT = /* glsl */`
 uniform sampler2D uHeight; uniform vec4 uGrid;
 float hAt(vec2 p) { vec2 q = clamp(p - uGrid.xy, vec2(0.), uGrid.zw - 1.001), f = fract(q); ivec2 i = ivec2(q); ivec2 e = ivec2(1, 0);
   return mix(mix(texelFetch(uHeight, i, 0).r, texelFetch(uHeight, i + e.xy, 0).r, f.x), mix(texelFetch(uHeight, i + e.yx, 0).r, texelFetch(uHeight, i + e.xx, 0).r, f.x), f.y); }

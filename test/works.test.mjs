@@ -1,7 +1,8 @@
 // What the works do for the men inside them, and who works the gun on the half-track.
+import { rise } from '../js/sim/lay.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { Sim, DT } from '../js/sim/sim.js';
+import { Sim, DT, place } from '../js/sim/sim.js';
 const HQ_YAW = Math.PI / 2;
 import { spawnMonster } from '../js/sim/monsters.js';
 import { newVehicle } from '../js/sim/soldiers.js';
@@ -51,4 +52,18 @@ test('every paratrooper leaves the plane where the plane is', () => {
 
 test('a man walled in by works on every side still finds a way out', () => {
   const sim = quiet(); sim.soldiers.length = 0; for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; sim._put('dump', -86 + Math.sin(a) * 7, 10 + Math.cos(a) * 7, a, 1); } sim._restruct(); const p = sim.nav.path(-86, 10, -130, 6); assert.ok(p, 'there is a way'); assert.ok(Math.hypot(p.at(-2) + 130, p.at(-1) - 6) < 3);
+});
+
+test('works lie on the slope: bags and pits bend to it, bunkers and towers get a level floor', () => {
+  const sites = (sim, k) => { const out = []; for (let x = -78; x < -22; x += 3) for (let z = -100; z < 100; z += 9) { const sl = sim.map.slope(x, z); if (sl > 0.2 && sl < 0.52 && !sim.canPlace(k, x, z, 1.9) && !sim.structs.some((q) => Math.hypot(q.x - x, q.z - z) < 9)) out.push([x, z]); } return out; };
+  // bags, wire, dragon's teeth and dumps read the ground itself when they are drawn; the rest stand or bend by this fit
+  for (const k of ['nest', 'mortarpit', 'foxhole', 'trench', 'pak40', 'casemate', 'tower', 'aid', 'workshop', 'searchlight']) {
+    const sim = quiet(5); sim.gold = 1e6; for (const t of ['concrete', 'mortar', 'pak40', 'tower', 'aid', 'workshop']) sim.tech[t] = 1; const at = sites(sim, k).filter((_, i) => i % 5 === 0).slice(0, 12); assert.ok(at.length > 4, `${k}: ${at.length} places on the slope`); let worst = 0, sum = 0, n = 0;
+    for (const [x, z] of at) { if (sim.canPlace(k, x, z, 1.9)) continue; const was = sim.map.H.slice(), s = sim._put(k, x, z, 1.9, 0), [hw, hd] = s.def.box; for (const u of [-1, -0.4, 0.3, 1]) for (const v of [-1, 0, 1]) { const [px, pz] = place(s, u * hw, v * hd), gap = Math.abs(s.y + rise(s, u * hw, v * hd) - sim.map.height(px, pz)); worst = Math.max(worst, gap); sum += gap; n++; } sim.map.H.set(was); sim.structs.pop(); }
+    assert.ok(sum / n < 0.08 && worst < 0.3, `${k}: ${(sum / n).toFixed(3)} m off the ground on average, ${worst.toFixed(2)} at worst`);
+  }
+});
+
+test('a game taken up again finds its works lying as they were', () => {
+  const sim = quiet(5); const a = sim._put('nest', -50, 20, 1.7, 1), b = sim._put('casemate', -56, -30, 1.5, 1), again = new Sim({ seed: 5, save: JSON.parse(JSON.stringify(sim.save())) }), like = (s) => again.structs.find((q) => q.k === s.k && Math.hypot(q.x - s.x, q.z - s.z) < 0.1); for (const s of [a, b]) assert.ok(Math.abs(like(s).y - s.y) < 0.05, `${s.k}: ${s.y} then ${like(s).y}`);
 });
