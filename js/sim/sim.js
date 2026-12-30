@@ -15,7 +15,7 @@ import { TEAMS, fall, tents, stepCrews, reckon, veil } from './medic.js';
 
 export const DT = 0.05;
 /** Once the beach is clear, how long the stretcher parties may go on bringing men in. */
-const GRACE = 45;
+const GRACE = 60;
 export const HQ_YAW = Math.PI / 2;
 export const place = (s, lx, lz) => { const c = Math.cos(s.yaw), n = Math.sin(s.yaw); return [s.x + lx * c + lz * n, s.z - lx * n + lz * c]; };
 
@@ -141,9 +141,9 @@ export class Sim {
   _queue(dt) { this.qT = (this.qT || 0) - dt; for (let i = 0; i < this.queue.length; i++) { const q = this.queue[i]; if (q.drop) { q.wait -= dt; if (q.wait <= 0) { this.queue.splice(i--, 1); const s = this._soldier(q.k, q.drop[0], q.drop[1]); s.fall = s.drop = Math.max(6, q.drop[2] - s.y); s.yaw = 0; s.order = null; } continue; } if (this.qT > 0) continue; this.queue.splice(i--, 1); this.qT = 0.55; const [x, z] = place(this.hq, 5.6, 10.6); if (UNITS[q.k].vehicle) { const v = newVehicle(this, q.k, HQ.x - 2, HQ.z - 19); this.vehicles.push(v); } else { const s = this._soldier(q.k, x + this.R.range(-0.4, 0.4), z + this.R.range(-0.5, 0.5), { team: q.team, role: q.role }); s.yaw = HQ_YAW; speak(this, s, 'ready'); } } }
   /** Daybreak: nothing more comes out of the sea, but what is already here fights on until the last of it is dead. */
   _dawn() { this.phase = 'dawn'; this.phaseT = 0; this.dawnT = 0; this.clearT = 0; for (const w of this.waves) w.out = w.n; this.emit('dawn', { n: this.monsters.length }); }
-  _morning(dt) { this.dawnT += dt; const a = 0.1 + 0.12 * this.sky().moon; this.light.ambient = lerp(a, 1, clamp(this.dawnT / 14)); if (this.monsters.some((m) => !m.dead)) { this.clearT = 0; return; } if (!this.clearT) { this.emit('clear', {}); this.cheerT = 2.4; } this.clearT += dt; if (this.clearT > 4 && !this.rescue()) this._win(); }
+  _morning(dt) { this.dawnT += dt; const a = 0.1 + 0.12 * this.sky().moon; this.light.ambient = lerp(a, 1, clamp(this.dawnT / 14)); if (this.monsters.some((m) => !m.dead)) { this.clearT = 0; return; } if (!this.clearT) { this.emit('clear', {}); this.cheerT = 2.4; for (const c of this.wounded) c.tryT = 0; } this.clearT += dt; if (this.clearT > 4 && !this.rescue()) this._win(); }
   /** Seconds the stretcher parties still have once the beach is clear, or 0 when nobody is left to fetch. */
-  rescue() { const left = GRACE - this.clearT; return left > 0 && this.crews.some((t) => t.st !== 'wait' && t.st !== 'home') && this.wounded.some((c) => !c.bed) ? left : 0; }
+  rescue() { const left = GRACE - this.clearT; return left > 0 && this.crews.length && tents(this).length && this.wounded.some((c) => !c.bed) ? left : 0; }
   _win() { reckon(this); this.phase = 'won'; const n = this.night, hp = this.hq.hp / this.hq.max; this.reward = { gold: Math.round(START.grant(n) * (1 + 0.2 * this.lvl('supply'))) + this.structs.filter((s) => s.k === 'workshop' && s.built >= 1 && !s.dead).length * STRUCTS.workshop.income, merit: (n > 8 ? 3 : 2) + (hp > 0.75 ? 1 : 0) + (this.stats.lost <= 4 + n * 0.5 ? 1 : 0), hp }; this.total.nights++; this.emit('won', {}); }
   /** Moves on to the next evening. */
   nextNight() { if (this.phase !== 'won') return; this.gold += this.reward.gold; this.merit += this.reward.merit; this.night++; this.hq.hp = Math.min(this.hq.max, this.hq.hp + this.hq.max * 0.35); for (const s of this.structs) if (s !== this.hq && !s.dead) { s.hp = Math.min(s.max, s.hp + s.max * 0.25); if (s.mines) { if (this.lvl('sappers') > 1) this._layMines(s); else s.mines = s.mines.filter((m) => m.live); } } this.structs = this.structs.filter((s) => !s.dead && !(s.mines && !s.mines.length)); this.corpses.length = 0; this.reward = null; this._restruct(); this.beginPrep(); }

@@ -15,7 +15,7 @@ export const TEAMS = 3, SPAN = 2.25;
 /** A smoke bomb: how wide the cloud grows, how long it stays, how far it can be thrown. */
 export const SMOKE = { r: 8, last: 15, reach: 24 };
 /** Above this much danger the medics wait. A cloud of smoke lets them dare more. */
-const DARE = 1.5, DARE_SMOKE = 5.5;
+const DARE = 1, DARE_SMOKE = 3;
 
 export const tents = (sim) => sim.structs.filter((s) => s.def.care && s.built >= 1 && !s.dead);
 const care = (sim) => CARE[clamp(sim.lvl('aid') - 1, 0, 1)];

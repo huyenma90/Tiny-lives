@@ -34,7 +34,7 @@ function choose(sim, m) {
   const d = m.def; let best = null, bd = 1e9; m.tk = '';
   if (d.siege) { for (const s of sim.structs) if (s.def.box && !s.def.pass && s.k !== 'hq' && s.def.cat !== 'sup' && s.built > 0.3) { const e = Math.hypot(s.x - m.x, s.z - m.z) * (s.def.gun ? 0.6 : 1); if (e < 46 && e < bd) { bd = e; best = s; m.tk = 's'; } } if (best) { m.target = best; return; } } // the guns first, then whatever else is in the way
   if (d.hide && sim.R() < 0.7) for (const s of sim.structs) if (s.def.light && s.built > 0.2) { const e = Math.hypot(s.x - m.x, s.z - m.z); if (e < 60 && e < bd) { bd = e; best = s; m.tk = 's'; } }
-  if (!best) sim.sb.each(m.x, m.z, Math.min(d.aggro, 60), (s) => { const e = Math.hypot(s.x - m.x, s.z - m.z) + (s.y - m.y > 2.5 ? 6 : 0); if (e < d.aggro && e < bd && !(s.fall > 2) && !hidden(sim, m, s)) { bd = e; best = s; m.tk = 'm'; } });
+  if (!best) sim.sb.each(m.x, m.z, Math.min(d.aggro, 60), (s) => { const e = Math.hypot(s.x - m.x, s.z - m.z) + (s.y - m.y > 2.5 ? 6 : 0) + (s.k === 'medic' ? 7 : 0); if (e < d.aggro && e < bd && !(s.fall > 2) && !hidden(sim, m, s)) { bd = e; best = s; m.tk = 'm'; } });
   if (d.aggro > 60 && !best) for (const s of sim.alive) { const e = Math.hypot(s.x - m.x, s.z - m.z) - (d.hover && s.post?.crew >= 0 ? 30 : 0); if (e < bd && !(s.fall > 2) && !hidden(sim, m, s)) { bd = e; best = s; m.tk = 'm'; } }
   if (best && m.tk === 'm') { const p = shelterOf(best); if (best.up) { if (!d.fly || best.inside) { best = best.ride; m.tk = 'v'; } } else if (shutTo(p, m, best)) { best = p; m.tk = 's'; } } if (!best) for (const v of sim.vehicles) if (!v.dead) { const e = Math.hypot(v.x - m.x, v.z - m.z); if (e < d.aggro + 3 && e < bd) { bd = e; best = v; m.tk = 'v'; } }
   m.target = best;

@@ -33,7 +33,7 @@ test('medics stay away while too many creatures stand over him, and go once they
 });
 
 test('each medic has one smoke bomb, and creatures lose sight of men behind smoke', () => {
-  const sim = quiet(); tent(sim); team(sim, -90, 28); const m = drop(sim, -48, 14); for (let i = 0; i < 4; i++) { const q = beast(sim, 'drowned', -45 + i, 10 + i * 2); q.hp = 1e6; q.def = { ...q.def, speed: 0.01 }; } let clouds = 0, last = 0, most = 0; run(sim, 40, () => { if (sim.crews[0]?.st === 'wait') clouds = 0; if (sim.smokes.length > last) clouds++; last = sim.smokes.length; most = Math.max(most, clouds); return m.bed; }); assert.ok(most >= 1 && most <= 2, `${most} clouds in one run`);
+  const sim = quiet(); tent(sim); team(sim, -90, 28); const m = drop(sim, -48, 14); for (let i = 0; i < 2; i++) { const q = beast(sim, 'drowned', -45 + i, 10 + i * 2); q.hp = 1e6; q.def = { ...q.def, speed: 0.01 }; } let clouds = 0, last = 0, most = 0; run(sim, 40, () => { if (sim.crews[0]?.st === 'wait') clouds = 0; if (sim.smokes.length > last) clouds++; last = sim.smokes.length; most = Math.max(most, clouds); return m.bed; }); assert.ok(most >= 1 && most <= 2, `${most} clouds in one run`);
   const b = quiet(), man = b._soldier('rifle', -50, 0); man.hp = man.max = 1e6; man.arm = { ...man.arm, mag: 1e4, d: { ...man.arm.d, dmg: 0 } }; man.order = { x: -50, z: 0, cx: -50, cz: 0 }; const q = beast(b, 'drowned', -38, 0); q.hp = 1e6; q.def = { ...q.def, speed: 0.01 }; run(b, 2); assert.equal(q.target, man); b.smokes.push({ x: -44, z: 0, r: 0, age: 0 }); run(b, 5); assert.equal(q.target, null, 'he is out of sight'); run(b, 14); assert.equal(q.target, man, 'and in sight again when it has blown away');
 });
 

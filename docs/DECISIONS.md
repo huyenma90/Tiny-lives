@@ -121,7 +121,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - **Bom khói:** mỗi người một quả, khói rộng 8 mét và kéo dài 15 giây. Quái không thấy ai qua khói nếu ở xa hơn hai mét rưỡi, chúng đi chậm lại và lạc hướng.
 - **Súng lục:** một băng 20 viên, chỉ dùng khi quái tới sát.
 - **Trong lều:** 4 người được chữa cùng lúc, mất 24 giây rồi ra trận với 70% máu. Nâng cấp thì 8 người, 11 giây và đầy máu.
-- **Hết trận:** khi bãi đã sạch quái, các tổ đang ở ngoài có thêm tối đa 45 giây để đưa người về. Ai chưa vào được lều thì chết.
+- **Hết trận:** khi bãi đã sạch quái, các tổ đang ở ngoài có thêm tối đa một phút để đưa người về. Ai chưa vào được lều thì chết.
 - *Đã cân nhắc:* cho người bị thương tự chết sau một khoảng thời gian. Bỏ, vì hạn chót là lúc trận kết thúc, nên giữ được phòng tuyến cũng là cứu người.
 
 ## 25. Xe tăng cần tổ lái năm người
