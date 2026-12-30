@@ -1,0 +1,56 @@
+// Stiff things drawn in numbers: weapons on the ground, guns, vehicles, bunkers, houses, obstacles.
+// An instance carries its place, the turn of its turret and barrel, how much of it is built and how burnt it is.
+import * as THREE from 'three';
+import { dress } from './shade.js';
+
+const PARS = /* glsl */`
+uniform vec3 uLo, uSpan, uPivA, uPivB; uniform float uTall;
+attribute vec4 iA, iQ, iP, iS; attribute vec4 aMat;
+varying vec4 vMat; varying vec4 vI; varying vec3 vL;
+vec3 qTurn(vec3 v, vec4 q) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+// iA: x y z scale | iQ: rotation | iP: turret yaw, barrel pitch, recoil, share built | iS: shade, flash, burnt, glow
+vec3 qPart(vec3 p, float w) {
+  float part = aMat.w * 255.;
+  if (part > 1.5 && part < 2.5) { float c = cos(-iP.y), s = sin(-iP.y); p -= uPivB * w; p.z -= iP.z * w; p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); p += uPivB * w; }
+  if (part > .5 && part < 2.5) { float c = cos(iP.x), s = sin(iP.x); p -= uPivA * w; p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); p += uPivA * w; }
+  return p;
+}`;
+const patch = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}`)
+  .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = qTurn(qPart(normal, 0.), iQ);')
+  .replace('#include <begin_vertex>', 'vec3 lp = position * uSpan + uLo; vL = lp; vec3 transformed = qTurn(qPart(lp, 1.) * iA.w, iQ) + iA.xyz; vMat = aMat; vI = iS; vI.x = iS.x + 4. * floor(clamp(iP.w, 0., 1.) * 250.);'); };
+const FRAG = '#include <common>\nvarying vec4 vMat; varying vec4 vI; varying vec3 vL; uniform float uTall; uniform vec3 uLo; float hsh(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); }';
+const RAISE = 'float built = floor(vI.x / 4.) / 250.; if (built < 0.995 && (vL.y - uLo.y) > uTall * built + 0.12 * hsh(floor(vL.xz * 6.))) discard;';
+
+let depthMat = null;
+export class Prop {
+  /** `m`: an unpacked bake, or { lods: [BufferGeometry...], bbox } made in code. */
+  constructor(m, { map = null, normalMap = null, capacity = 64, shadow = true, pivots = null, params = {}, emissive = '' } = {}) {
+    this.meta = m; this.group = new THREE.Group(); this.lods = [];
+    const raw = !!m.lods[0].isBufferGeometry, lo = raw ? [0, 0, 0] : m.bbox[0], sp = raw ? [1, 1, 1] : m.bbox[1].map((x, k) => x - m.bbox[0][k]), pv = pivots || m.pivots || [[0, 0, 0], [0, 0, 0]];
+    const u = { uLo: { value: new THREE.Vector3(...lo) }, uSpan: { value: new THREE.Vector3(...sp) }, uPivA: { value: new THREE.Vector3(...pv[0]) }, uPivB: { value: new THREE.Vector3(...pv[1]) }, uTall: { value: (m.bbox[1][1] - m.bbox[0][1]) || 1 } };
+    if (raw) u.uTall.value = m.bbox[1][1];
+    const mat = this.material = new THREE.MeshStandardMaterial({ map, normalMap, side: THREE.DoubleSide, roughness: 1, metalness: 1, ...params });
+    dress(mat, { uniforms: u, key: `prop${emissive.length}${raw ? 'c' : ''}`, vertex: patch, fragment: (s) => {
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', FRAG).replace('#include <map_fragment>', `#include <map_fragment>\n ${RAISE} diffuseColor.rgb *= mix(1., 0.75 + 0.5 * fract(vI.x), step(0.001, vMat.z)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.12 + 0.004, vI.z * (0.75 + 0.25 * hsh(floor(vL.xz * 3.))));`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vMat.x, vMat.x * 0.5, uWet);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;')
+        .replace('#include <opaque_fragment>', `${emissive} outgoingLight += vec3(1.0, 0.7, 0.42) * vI.y * (0.15 + diffuseColor.rgb); \n#include <opaque_fragment>`);
+    } });
+    const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+    depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); patch(s); s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', ''); s.fragmentShader = s.fragmentShader.replace('#include <common>', FRAG).replace('#include <map_fragment>', RAISE); }; depth.customProgramCacheKey = () => 'pd';
+    for (const l of m.lods) {
+      const g = new THREE.InstancedBufferGeometry();
+      if (raw) { g.setIndex(l.index); for (const k of ['position', 'normal', 'uv', 'aMat', 'color']) if (l.attributes[k]) g.setAttribute(k, l.attributes[k]); if (l.attributes.color) mat.vertexColors = true; } else { g.setIndex(new THREE.BufferAttribute(l.idx, 1)); g.setAttribute('position', new THREE.BufferAttribute(l.pos, 4, true)); g.setAttribute('normal', new THREE.BufferAttribute(l.nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(l.uv, 2, true)); g.setAttribute('aMat', new THREE.BufferAttribute(l.mat, 4, true)); }
+      const data = new Float32Array(capacity * 16), ib = new THREE.InstancedInterleavedBuffer(data, 16, 1); ib.setUsage(THREE.DynamicDrawUsage); ['iA', 'iQ', 'iP', 'iS'].forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(ib, 4, i * 4)));
+      g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
+      const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = shadow; mesh.receiveShadow = true; mesh.customDepthMaterial = depth; mesh.visible = false; this.group.add(mesh); this.lods.push({ mesh, g, data, ib, n: 0, cap: capacity });
+    }
+  }
+  begin() { for (const l of this.lods) l.n = 0; }
+  push(lod, x, y, z, s, qx, qy, qz, qw, turret = 0, pitch = 0, recoil = 0, built = 1, shade = 0.5, flash = 0, burnt = 0, glow = 0) {
+    const l = this.lods[Math.min(lod, this.lods.length - 1)]; if (l.n >= l.cap) return; const d = l.data, o = l.n++ * 16;
+    d[o] = x; d[o + 1] = y; d[o + 2] = z; d[o + 3] = s; d[o + 4] = qx; d[o + 5] = qy; d[o + 6] = qz; d[o + 7] = qw; d[o + 8] = turret; d[o + 9] = pitch; d[o + 10] = recoil; d[o + 11] = built; d[o + 12] = shade; d[o + 13] = flash; d[o + 14] = burnt; d[o + 15] = glow;
+  }
+  end() { for (const l of this.lods) { l.g.instanceCount = l.n; l.mesh.visible = l.n > 0; if (l.n) { l.ib.clearUpdateRanges(); l.ib.addUpdateRange(0, l.n * 16); l.ib.needsUpdate = true; } } }
+  /** For things that never move: [{x, y, z, yaw, s}...]. */
+  set(list, lod = 0) { const q = new THREE.Quaternion(), e = new THREE.Euler(); this.begin(); for (const i of list) { if (i.q) q.copy(i.q); else q.setFromEuler(e.set(i.tx || 0, i.yaw || 0, i.tz || 0, 'YXZ')); this.push(lod, i.x, i.y, i.z, i.s || 1, q.x, q.y, q.z, q.w, i.turret || 0, i.pitch || 0, i.recoil || 0, i.built ?? 1, i.shade ?? 0.5, 0, i.burnt || 0, i.glow || 0); } this.end(); }
+}
