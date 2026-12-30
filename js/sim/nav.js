@@ -1,0 +1,76 @@
+// Finding the way. Monsters share one flow field towards the command post; each soldier plans his own path.
+import { X0, X1, Z0, Z1, HQ } from './map.js';
+
+export const C = 2, NX = Math.floor((X1 - X0) / C), NZ = Math.floor((Z1 - Z0) / C), N = NX * NZ;
+export const cellOf = (x, z) => { const i = Math.max(0, Math.min(NX - 1, Math.floor((x - X0) / C))), j = Math.max(0, Math.min(NZ - 1, Math.floor((z - Z0) / C))); return j * NX + i; };
+const cx = (c) => X0 + ((c % NX) + 0.5) * C, cz = (c) => Z0 + (Math.floor(c / NX) + 0.5) * C;
+
+class Heap {
+  constructor(n) { this.k = new Float32Array(n); this.v = new Int32Array(n); this.n = 0; }
+  push(v, k) { if (this.n >= this.v.length) return; let i = this.n++; while (i) { const p = (i - 1) >> 1; if (this.k[p] <= k) break; this.k[i] = this.k[p]; this.v[i] = this.v[p]; i = p; } this.k[i] = k; this.v[i] = v; }
+  pop() { const r = this.v[0]; this.top = this.k[0]; const k = this.k[--this.n], v = this.v[this.n]; let i = 0; for (;;) { let c = i * 2 + 1; if (c >= this.n) break; if (c + 1 < this.n && this.k[c + 1] < this.k[c]) c++; if (this.k[c] >= k) break; this.k[i] = this.k[c]; this.v[i] = this.v[c]; i = c; } this.k[i] = k; this.v[i] = v; return r; }
+}
+const inBox = (b, x, z, m = 0) => { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), dx = x - b.x, dz = z - b.z; return Math.abs(dx * c - dz * s) <= b.hw + m && Math.abs(dx * s + dz * c) <= b.hd + m; };
+export { inBox };
+
+export class Nav {
+  constructor(map) {
+    this.map = map; this.base = new Float32Array(N); this.solid = new Uint8Array(N); this.extra = new Float32Array(N); this.men = new Float32Array(N); this.lanes = [0, 1, 2, 3].map(() => ({ dist: new Float32Array(N), dx: new Float32Array(N), dz: new Float32Array(N), bias: new Float32Array(N).fill(1) })); this.heap = new Heap(N * 4);
+    this.g = new Float32Array(N); this.from = new Int32Array(N); this.seen = new Int32Array(N); this.stamp = 0; this.dirty = true;
+    for (let c = 0; c < N; c++) { const x = cx(c), z = cz(c), s = Math.max(map.slope(x, z), map.slope(x + 0.7, z), map.slope(x - 0.7, z)), y = map.height(x, z), rd = map.roadDist(x, z); this.base[c] = (1 + 2.6 * s * s) * (rd < 0.5 ? 0.82 : 1) * (y < 0 ? 1.1 : 1); if (s > 1.35) this.solid[c] = 1; if (y < -7.5) this.solid[c] = 1; }
+    // Four ways up from the beach: wherever is easiest, by the northern draw, by the southern draw, straight over the bluff.
+    for (let c = 0; c < N; c++) { const x = cx(c), z = cz(c), k = x > -125 && x < 30 ? 1 : 0; if (!k) continue; this.lanes[1].bias[c] = z < -45 ? 0.85 : 2.4; this.lanes[2].bias[c] = z > 48 ? 0.85 : 2.4; this.lanes[3].bias[c] = Math.abs(z) < 42 ? 0.6 : 2.6; }
+    for (const b of map.blocks) this._stamp(b, 0.5, (c) => { this.solid[c] = 1; });
+    for (const w of map.walls) this._stamp({ x: w.x, z: w.z, yaw: w.yaw, hw: 0.6, hd: 2 }, 0.3, (c) => { this.base[c] += 3; });
+    for (const h of map.hedges) this._stamp({ x: h.x, z: h.z, yaw: 0, hw: 0.9, hd: 0.9 }, 0.2, (c) => { this.base[c] += 5; });
+  }
+  _stamp(b, m, fn) { const r = Math.hypot(b.hw, b.hd) + m + C, i0 = Math.max(0, Math.floor((b.x - r - X0) / C)), i1 = Math.min(NX - 1, Math.floor((b.x + r - X0) / C)), j0 = Math.max(0, Math.floor((b.z - r - Z0) / C)), j1 = Math.min(NZ - 1, Math.floor((b.z + r - Z0) / C)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = j * NX + i; if (inBox(b, cx(c), cz(c), m)) fn(c); } }
+  /** Structures as obstacles: monsters weigh breaking through, soldiers walk around. */
+  setStructures(list) {
+    this.extra.fill(0); this.men.fill(0); this.byCell = new Map();
+    for (const s of list) { if (s.dead) continue; const d = s.def; if (!d.box) continue; const b = { x: s.x, z: s.z, yaw: s.yaw, hw: d.box[0], hd: d.box[1] }; this._stamp(b, 1.2, (c) => { let l = this.byCell.get(c); if (!l) this.byCell.set(c, (l = [])); l.push(s); }); if (s.built < 1) continue; this._stamp(b, 0.45, (c) => { this.extra[c] += d.detour || 0; if (d.men != null) this.men[c] += d.men; }); }
+    this.dirty = true;
+  }
+  near(x, z) { return this.byCell?.get(cellOf(x, z)); }
+  /** Works out a lane in one go. */
+  flow(lane = 0) { this._begin(lane); this._spread(1e9); this.dirty = false; }
+  /** The works have changed: redo all four lanes, a slice of work per call, so that no single moment is slow. */
+  renew() { this.todo = [0, 1, 2, 3]; this.job = null; }
+  /** Returns true when the last lane has just been finished. */
+  tick(budget = 9000) { if (!this.job) { if (!this.todo?.length) return false; this._begin(this.todo.shift()); } if (!this._spread(budget)) return false; return !this.todo.length; }
+  /** Dijkstra outwards from the command post, with distances sorted into a ring of quarter-metre buckets. */
+  _begin(lane) {
+    const Q = this.q || (this.q = { head: new Int32Array(RING), next: new Int32Array(N * 6), cell: new Int32Array(N * 6), key: new Float32Array(N * 6) }), dist = this.spare || (this.spare = new Float32Array(N)); Q.head.fill(-1); Q.n = 0; Q.left = 0; Q.at = 0; dist.fill(1e9);
+    this._stamp({ x: HQ.x, z: HQ.z, yaw: Math.PI / 2, hw: 11, hd: 9.5 }, 1, (c) => { dist[c] = 0; this._put(c, 0); }); this.job = { lane, dist };
+  }
+  _put(c, d) { const Q = this.q; if (Q.n >= Q.cell.length) return; const b = Math.floor(d * 4) & (RING - 1), i = Q.n++; Q.cell[i] = c; Q.key[i] = d; Q.next[i] = Q.head[b]; Q.head[b] = i; Q.left++; }
+  _spread(budget) {
+    const { base, solid, extra, job, q: Q } = this, dist = job.dist, L = this.lanes[job.lane], bias = L.bias;
+    while (Q.left > 0) {
+      const b = Q.at & (RING - 1), e = Q.head[b]; if (e < 0) { Q.at++; continue; } Q.head[b] = Q.next[e]; Q.left--; const c = Q.cell[e], d = dist[c]; if (Q.key[e] > d + 1e-3) continue; if (budget-- <= 0) { this._put(c, d); return false; }
+      const i = c % NX, j = (c / NX) | 0; for (let k = 0; k < 8; k++) { const p = i + DI[k], q = j + DJ[k]; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const n = q * NX + p; if (solid[n] || (k > 3 && (solid[j * NX + p] || solid[q * NX + i]))) continue; const w = k > 3 ? 1.414 : 1, nd = d + w * C * base[n] * bias[n] + extra[n] * w; if (nd < dist[n] - 1e-3) { dist[n] = nd; this._put(n, nd); } }
+    }
+    const { dx, dz } = L; for (let c = 0; c < N; c++) { const i = c % NX, j = (c / NX) | 0; let bx = 0, bz = 0, best = dist[c]; for (let k = 0; k < 8; k++) { const p = i + DI[k], q = j + DJ[k]; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const n = q * NX + p; if (dist[n] >= best || (k > 3 && (solid[j * NX + p] || solid[q * NX + i]))) continue; best = dist[n]; bx = DI[k]; bz = DJ[k]; } const l = Math.hypot(bx, bz) || 1; dx[c] = bx / l; dz[c] = bz / l; }
+    this.spare = L.dist; L.dist = dist; this.job = null; return true;
+  }
+  /** The way downhill at a point, blended between the four nearest cells. */
+  dir(x, z, out, lane = 0) {
+    const { dist, dx, dz } = this.lanes[lane];
+    const fx = (x - X0) / C - 0.5, fz = (z - Z0) / C - 0.5, i = Math.max(0, Math.min(NX - 2, Math.floor(fx))), j = Math.max(0, Math.min(NZ - 2, Math.floor(fz))), u = Math.max(0, Math.min(1, fx - i)), v = Math.max(0, Math.min(1, fz - j)), c = j * NX + i, w = [(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v], k = [c, c + 1, c + NX, c + NX + 1]; let a = 0, b = 0;
+    for (let q = 0; q < 4; q++) if (!this.solid[k[q]] && dist[k[q]] < 1e8) { a += dx[k[q]] * w[q]; b += dz[k[q]] * w[q]; } const l = Math.hypot(a, b); if (l > 1e-4) { out[0] = a / l; out[1] = b / l; } else { const x1 = HQ.x - x, z1 = HQ.z - z, m = Math.hypot(x1, z1) || 1; out[0] = x1 / m; out[1] = z1 / m; } return out;
+  }
+  toHQ(x, z) { return this.lanes[0].dist[cellOf(x, z)]; }
+  walkable(c) { return !this.solid[c] && this.men[c] < 50; }
+  /** A* for a man. Returns way points [x, z, x, z, ...] or null. */
+  path(x0, z0, x1, z1, limit = 9000, wide = false) {
+    let a = cellOf(x0, z0), b = cellOf(x1, z1); if (!this.walkable(b)) { b = this._open(b, x0, z0); if (b < 0) return null; } if (a === b) return [x1, z1];
+    const { g, from, seen, heap, base, men } = this, s = ++this.stamp, bi = b % NX, bj = (b / NX) | 0; heap.n = 0; g[a] = 0; from[a] = -1; seen[a] = s; heap.push(a, 0); let n = 0, ok = false;
+    while (heap.n) { const c = heap.pop(); if (c === b) { ok = true; break; } if (++n > limit) break; const i = c % NX, j = (c / NX) | 0; for (let k = 0; k < 8; k++) { const p = i + DI[k], q = j + DJ[k]; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const m = q * NX + p; if (m !== b && !this.walkable(m)) continue; if (k > 3 && (!this.walkable(j * NX + p) || !this.walkable(q * NX + i))) continue; let w = (k > 3 ? 1.414 : 1) * C * base[m] + men[m]; if (wide && k < 8) for (let t = 0; t < 4; t++) if (!this.walkable(Math.max(0, Math.min(N - 1, m + DI[t] + DJ[t] * NX)))) w += 14; const d = g[c] + w; if (seen[m] !== s || d < g[m] - 1e-3) { g[m] = d; seen[m] = s; from[m] = c; heap.push(m, d + Math.hypot(p - bi, q - bj) * C * 0.82); } } }
+    if (!ok) return null; const cells = []; for (let c = b; c >= 0; c = from[c]) cells.push(c); cells.reverse(); const out = []; let k = 0;
+    while (k < cells.length - 1) { let m = Math.min(cells.length - 1, k + 14); while (m > k + 1 && !this._clear(cells[k], cells[m])) m--; k = m; out.push(cx(cells[k]), cz(cells[k])); }
+    out[out.length - 2] = this.walkable(cellOf(x1, z1)) ? x1 : out[out.length - 2]; out[out.length - 1] = this.walkable(cellOf(x1, z1)) ? z1 : out[out.length - 1]; return out;
+  }
+  _clear(a, b) { const x0 = cx(a), z0 = cz(a), x1 = cx(b), z1 = cz(b), n = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 1.0); let s = 0; for (let i = 1; i < n; i++) { const c = cellOf(x0 + ((x1 - x0) * i) / n, z0 + ((z1 - z0) * i) / n); if (!this.walkable(c) || this.men[c] > 2) return false; s = Math.max(s, this.base[c]); } return s < 1.9; }
+  _open(c, x, z) { let best = -1, d = 1e9; const i = c % NX, j = (c / NX) | 0; for (let r = 1; r < 7; r++) { for (let q = Math.max(0, j - r); q <= Math.min(NZ - 1, j + r); q++) for (let p = Math.max(0, i - r); p <= Math.min(NX - 1, i + r); p++) { if (Math.max(Math.abs(p - i), Math.abs(q - j)) !== r) continue; const m = q * NX + p; if (!this.walkable(m)) continue; const e = Math.hypot(cx(m) - x, cz(m) - z) * 0.05 + r; if (e < d) { d = e; best = m; } } if (best >= 0) return best; } return -1; }
+}
+const RING = 4096, DI = [1, -1, 0, 0, 1, 1, -1, -1], DJ = [0, 0, 1, -1, 1, -1, 1, -1];

@@ -1,54 +1,47 @@
-# Những sinh mạng nhỏ bé · Tiny Lives
+# Những sinh mạng bé nhỏ · Tiny Lives
 
-Game chiến thuật sinh tồn trong một đêm. Bạn ở căn hộ cao và xa nhất của một tòa chung cư, từ 22:00 tới 06:00. Tòa của mình thì chỉ biết qua lời kể của người gõ cửa. Tòa đối diện thì nhìn được qua ống nhòm. Hãy giữ cho càng nhiều người sống tới sáng càng tốt.
+Normandie, tháng 6 năm 1944. Một đơn vị Đức bị cắt liên lạc chờ quân Đồng minh đổ bộ, nhưng thứ bước lên từ biển không phải là người. Mỗi đêm bạn có một phút chuẩn bị, rồi phải giữ sở chỉ huy cho tới khi trời sáng.
 
-*A one-night survival strategy game in Vietnamese and English. You hear about your own tower only from whoever knocks; the tower opposite you can watch through binoculars. Keep as many people alive as you can until dawn.*
+*Normandy, June 1944. A German unit cut off from its command waits for the Allied landing, but what walks out of the sea is not human. Each night you get one minute to prepare, then hold the command post until daylight. In Vietnamese and English.*
 
 **Chơi / Play:** https://huyenma90.github.io/Tiny-lives/
 
-## Điều khiển · Controls
+## Cách chơi
 
-| Phím / Key | |
+| | Chuột và bàn phím | Màn hình cảm ứng |
+|---|---|---|
+| Di chuyển bản đồ | WASD, kéo chuột, đưa chuột ra mép | Kéo một ngón |
+| Thu phóng, xoay | Cuộn chuột, Q và E | Hai ngón |
+| Mua lính, công sự, chi viện | Bấm thẻ rồi bấm lên bản đồ | Chạm thẻ, chạm bản đồ |
+| Ra lệnh cho lính | Chọn lính, bấm chuột phải | Chọn lính, chạm chỗ đến |
+| Nhập vai lính súng trường | Bấm F: vào vai người đang chọn, hoặc người gần giữa màn hình nhất | Nút Nhập vai |
+
+Lính tự tìm việc: xây công sự đang dở, tìm chỗ nấp hoặc chỗ cao để bắn, hết đạn thì tự chạy tới điểm nạp gần nhất. Bạn thua khi sở chỉ huy thất thủ, không phải khi hết lính.
+
+| Lính | Đạn mang theo |
 |---|---|
-| ← → | Quay mặt giữa cửa sổ, bàn điện thoại, tivi, cửa phòng · Turn around the room |
-| Space | Tạm dừng · Pause |
-| 1 2 3 4 | Chọn câu trả lời · Pick an answer |
-| E | Mở cửa, nhấc máy, nói chuyện với người trong phòng · Open, pick up, talk to a guest |
-| B, kéo chuột / drag, W A S D | Ống nhòm · Binoculars |
-| N / M | Sổ tay / tắt tiếng · Notebook / mute |
+| Súng trường | 3 băng, mỗi băng 25 viên |
+| Tiểu liên | 2 băng, mỗi băng 50 viên |
+| Súng máy | 2 băng, mỗi băng 150 viên, làm choáng nhẹ quái quanh chỗ bắn |
+| Súng cối | Tổ 2 người, đạn nổ để lại hố trên cát và đất |
 
-Chơi được bằng cảm ứng trên điện thoại. *Touch works too.*
+## For developers
 
-## Chạy trên máy · Run locally
-
-Không cần cài gì ngoài Node 22. *Node 22 is the only requirement.*
+No build step. The site is plain ES modules with three.js in `vendor/`.
 
 ```
-npm start        # http://localhost:8080
-npm test         # kiểm tra luật chơi và lời thoại
-npm run balance  # cho máy chơi hàng trăm đêm để xem độ khó
+npm start          # serve the folder on a local port
+npm test           # rules, words, whole campaigns without graphics
+npm run balance    # a simple bot plays ten nights and prints the result of each
 ```
 
-`?seed=123` lặp lại đúng một đêm. *replays the same night.*
-
-## Mã nguồn · Code
-
-| | |
+| Folder | What it holds |
 |---|---|
-| `js/sim.js` | Hai tòa nhà: zombie, cư dân, rào chắn, lây nhiễm · Both towers |
-| `js/game.js` | Đồng hồ, gõ cửa, điện thoại, nhiệm vụ, sổ tay, ending · The night |
-| `js/events.js` | Mọi sự kiện, lựa chọn và lời thoại · All events and dialogue |
-| `js/cast.js` | Cư dân có tên và năng lực của họ · Named residents |
-| `js/events-more.js` | Sự kiện trong phòng bạn và sự kiện bổ sung · Guests and extra events |
-| `js/tower3d.js`, `js/people3d.js` | Tòa đối diện và cư dân 3D · The opposite tower in 3D |
-| `js/tower.js` | Bản 2D dự phòng, mở bằng `?flat` · Flat fallback |
-| `js/main.js` | Giao diện · Interface |
-| `docs/DECISIONS.md` | Các quyết định thiết kế · Design decisions |
+| `js/sim/` | The battle itself, with no graphics: map, paths, light, soldiers, monsters, nights. Runs at 20 steps a second and is what the tests exercise. `data.js` has every number worth tuning. |
+| `js/view/` | Drawing: crowds, scenery, lamps and beams, craters, particles, rain. Reads the battle and never changes it. |
+| `js/main.js`, `ui.js`, `story.js`, `audio.js`, `i18n.js` | The game around it: input, pages, films, synthesised sound, every line of text in both languages. |
+| `tools/` | Screenshots of the running game (`ui.mjs`), the bot (`play.mjs`), and `bake/`, which turned the downloaded models into the files in `assets/models/`. |
 
-Mỗi lần merge vào `main`, GitHub Actions chạy test rồi deploy lên GitHub Pages. *Every merge to `main` is tested and deployed.*
+Why things are the way they are is written down in [docs/DECISIONS.md](docs/DECISIONS.md).
 
-## Nguồn hình và phông chữ · Credits
-
-Chân dung và phòng được tạo bằng AI (SDXL-Lightning, giấy phép CreativeML Open RAIL++-M), không dựa trên người thật nào. Phông chữ Be Vietnam Pro, Saira Extra Condensed và Patrick Hand dùng giấy phép SIL OFL, xem `assets/fonts/LICENSES.txt`. *Portraits and rooms are AI-generated and depict no real person.*
-
-Người trong tòa đối diện dùng [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT, xem `assets/people/LICENSE.txt`), đã giảm chi tiết và vẽ lại da, tóc, vết máu. Đồ họa 3D dùng [Three.js](https://threejs.org) (MIT, xem `vendor/three/LICENSE`). *People in the opposite tower are adapted from Microsoft Rocketbox; 3D uses Three.js. Both are MIT.*
+Models are by many artists under CC BY 4.0; the soldiers' movements come from Microsoft Rocketbox (MIT). The full list is in the game under "Nguồn mô hình / Model credits" and in `js/credits.js`. Font licences are in `assets/fonts/LICENSES.txt`.

@@ -1,414 +1,132 @@
-// Interface: the four views of the room, conversations, the notebook, the ending.
-import { Game, DOOR_PATIENCE, PHONE_PATIENCE } from './game.js';
-import { team } from './crew.js';
-import * as S from './sim.js';
-import { CAST, byKey } from './cast.js';
-import { FACTS, NEWS } from './events.js';
-import { L, T, getLang, setLang, PROLOGUE, FATE, ENDINGS } from './i18n.js';
-import * as A from './audio.js';
+// Ties it together: loads, runs the clock, listens to the player, keeps the campaign.
+import * as THREE from 'three';
+import { Stage, Rig } from './view/stage.js';
+import { Ground } from './view/ground.js';
+import { Scenery } from './view/scenery.js';
+import { Lights } from './view/lights.js';
+import { Battle } from './view/battle.js';
+import { Overlay } from './view/overlay.js';
+import { Sound } from './audio.js';
+import { UI } from './ui.js';
+import { Film, stageSim, titleCam } from './story.js';
+import { Sim, DT, HQ_YAW } from './sim/sim.js';
+import { buildMap, coast } from './sim/map.js';
+import { STRUCTS, SUPPORT, MONSTERS } from './sim/data.js';
+import { fullMags } from './sim/soldiers.js';
+import { inBox } from './sim/nav.js';
+import { clamp, lerp } from './sim/util.js';
+import { t, setLang, lang } from './i18n.js';
 
-const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const VIEWS = ['window', 'desk', 'tv', 'door']; // turning right walks this list
-const MIN_PER_SEC = 1 / 4; // one night is thirty-two minutes at normal speed, not counting conversations
-const VY = { name: ['Vy', 'Vy'], role: ['Cô bé tầng 8, tòa đối diện', 'The girl from floor 8, opposite tower'] };
-const FOCUS = { desk: 0.72, tv: 0.66, door: 0.44 }; // what must stay in frame on a narrow screen
-const HEADS = { na: [55.6, 7.6], sau: [53.6, 7.8], phong: [52.2, 10.3] }; // top of the head, in percent of the seat
-const SEATS = { na: [755, 325, 320, 395], sau: [244, 273, 211, 385], phong: [435, 410, 250, 292] }; // where guests sit in assets/rooms/tv.jpg: x, y, w, h
-const TV_BOX = { left: 700, top: 291, width: 174, height: 127 }; // the screen in assets/rooms/tv.jpg
-const I = {
-  l: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>', r: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
-  pause: '<svg viewBox="0 0 24 24"><path d="M9 6v12M15 6v12"/></svg>', play: '<svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg>',
-  book: '<svg viewBox="0 0 24 24"><path d="M6 4h11a2 2 0 012 2v14H8a2 2 0 01-2-2zM10 8h5M10 12h5"/></svg>',
-  snd: '<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM17 9a4 4 0 010 6"/></svg>', mute: '<svg viewBox="0 0 24 24"><path d="M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4"/></svg>',
-};
+const SAVE = 'tiny-lives-normandy', SET = 'tiny-lives-settings', read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private browsing: play on without saving */ } };
+const Q = { low: [0.3, 0.8], mid: [0.6, 1], high: [1, 1.75] };
+const touch = matchMedia('(pointer: coarse)').matches; if (touch) document.body.classList.add('touch');
 
-let game = null, tower = null, mode = 'load', view = 0, speed = 1, paused = false, book = false, peep = false, scene = 0;
-let aired = null; // {news, until}: a bulletin that stays readable for a while after it ends
-let storyT = 0; // seconds into the scene at the entrance
-let last = 0, hudKey = null, layerKey = null, heartAt = 0, groanAt = 0, ringAt = 0, bashAt = 0, demo = null;
-const tips = new Set();
-const portraits = {};
-
-const img = (key, state = 'ok') => `assets/portraits/${key}${state === 'ok' ? '' : `-${state}`}.jpg`;
-const dark = (src) => src === 'door' && game && !game.power; // no light in the corridor: only a shape
-const face = (key, src) => {
-  if (!key || key === 'vy') return null;
-  if (dark(src)) return img(key, 'dark');
-  if (src === 'room') return img(key, 'room');
-  const p = game?.mine.people.concat(game.other.people).find((q) => q.key === key);
-  return img(key, p && p.state === 'bitten' && !p.hidden && !byKey[key].unharmed ? 'bitten' : 'ok');
-};
-const dead = (key, src) => (dark(src) ? img('stranger', 'dark') : src === 'room' && key === 'phong' ? img('phong', 'room-zombie') : img(key && !byKey[key].unharmed ? key : 'stranger', 'zombie'));
-const nameOf = (k) => L(k === 'vy' ? VY.name : byKey[k]?.name);
-const roleOf = (k) => L(k === 'vy' ? VY.role : byKey[k]?.role);
-const hhmm = (m) => { const v = Math.floor(m); return `${String(Math.floor(v / 60) % 24).padStart(2, '0')}:${String(v % 60).padStart(2, '0')}`; };
-const floorName = (f) => (f === 0 ? T('ground') : f);
-
-function toast(text, cls = '', ms = 3600) {
-  const box = $('#toasts'), d = document.createElement('div');
-  d.className = `toast ${cls}`; d.textContent = text; box.append(d);
-  while (box.children.length > 2) box.firstChild.remove();
-  setTimeout(() => d.remove(), ms);
-}
-function tip(k) { if (!tips.has(k)) { tips.add(k); toast(T(k), '', 6500); } }
-
-// ------------------------------------------------------------------- views
-function showView(dir = 0) {
-  const v = VIEWS[view], room = $('#room');
-  tower.binoculars = false; peep = false; aired = null; $('#folk').innerHTML = '';
-  $('#frame').classList.toggle('off', v !== 'window');
-  if (v === 'window') { room.classList.remove('on'); } else {
-    room.className = dir ? (dir > 0 ? 'turnL' : 'turnR') : '';
-    room.style.backgroundPosition = `${focus(v) * 100}% 50%`;
-    room.style.backgroundImage = `url(assets/rooms/${v}.jpg)`;
-    room.innerHTML = v === 'tv' ? `<div class="tv"><i></i><b></b></div>${game && mode !== 'story' ? game.guests().filter((k) => SEATS[k]).map((k) => `<img class="guest" data-k="${k}" src="assets/rooms/guest-${k}.webp" alt="">`).join('') : ''}` : '';
-    void room.offsetWidth;
-    room.className = `on${game && !game.power ? ' dark' : ''}`;
-    placeTv();
+class Game {
+  constructor() {
+    this.settings = { volume: 0.8, quality: touch ? 'low' : 'mid', edge: false, sens: 1, lang: (navigator.language || '').startsWith('en') ? 'en' : 'vi', ...(read(SET) || {}) }; setLang(this.settings.lang); this.canvas = document.getElementById('view'); this.sound = new Sound(); this.sound.vol = this.settings.volume; this.ui = new UI(this); this.sel = { men: [], s: null }; this.keys = new Set(); this.speed = 1; this.holds = new Set(); this.acc = 0; this.mode = 'boot'; this.heroIn = {}; this.mouse = { x: innerWidth / 2, y: innerHeight / 2 }; this.uiT = 0; this.marks = [];
   }
-  hudKey = layerKey = null;
-}
-/** Which part of a painted view stays in frame. A phone follows the guest who is talking or came in last. */
-function focus(v) {
-  const g = v === 'tv' && game && mode !== 'story' && (SEATS[game.room?.who] ?? SEATS[game.talk?.src === 'room' ? game.talk.who : game.guests().at(-1)]);
-  const s = Math.max(innerWidth / 1216, innerHeight / 704), spare = 1216 * s - innerWidth;
-  return g && spare > 500 * s ? Math.max(0, Math.min(1, ((g[0] + g[2] / 2) * s - innerWidth / 2) / spare)) : FOCUS[v];
-}
-function placeTv() { // keep the screen glued to the painted television under background-size: cover
-  const el = $('#room .tv'); if (!el) return;
-  const s = Math.max(innerWidth / 1216, innerHeight / 704), ox = (innerWidth - 1216 * s) * focus('tv'), oy = (innerHeight - 704 * s) / 2;
-  Object.assign(el.style, { left: `${ox + TV_BOX.left * s}px`, top: `${oy + TV_BOX.top * s}px`, width: `${TV_BOX.width * s}px`, height: `${TV_BOX.height * s}px` });
-  for (const g of document.querySelectorAll('.guest, .wants')) { const [x, y, w, h] = SEATS[g.dataset.k]; Object.assign(g.style, { left: `${ox + x * s}px`, top: `${oy + y * s}px`, width: `${w * s}px`, height: `${h * s}px` }); }
-}
-function turn(d) {
-  if (mode !== 'play' || paused || game.talk || book) return;
-  if (game.action) game.cancelAction();
-  view = (view + d + 4) % 4; tips.add('tip_turn'); A.play('tick'); $('#toasts').innerHTML = ''; showView(d);
-}
+  get paused() { return this.holds.size > 0; }
+  pauseFor(k) { this.holds.add(k); } unpause(k) { this.holds.delete(k); } togglePause() { if (this.holds.has('p')) this.holds.delete('p'); else this.holds.add('p'); this.ui.update(this.sim); } toggleSpeed() { this.speed = this.speed > 1 ? 1 : 2; this.ui.update(this.sim); }
+  saveSettings() { this.settings.lang = lang(); write(SET, this.settings); } loadSave() { const s = read(SAVE); return s?.v === 1 ? s : null; }
+  setQuality(q) { this.settings.quality = q; const [k] = Q[q], st = this.stage; st.quality = k; const n = k > 0.6 ? 2048 : 1024; if (st.moon.shadow.mapSize.x !== n) { st.moon.shadow.mapSize.set(n, n); st.moon.shadow.map?.dispose(); st.moon.shadow.map = null; st.span = 0; } st.scale = 1; st.w = 0; this.resize(); }
+  resize() { const d = Math.min(devicePixelRatio || 1, Q[this.settings.quality][1]); this.stage.resize(innerWidth, innerHeight, this.settings.quality === 'low' ? Q.low[1] : d); this.over.resize(); }
+  cam() { const c = this.stage.camera.position; return { x: c.x, y: c.y, z: c.z, yaw: this.sim?.hero ? this.sim.hero.yaw : this.rig.yaw }; }
 
-// ------------------------------------------------------------- HUD, buttons
-const pan = (at) => { const i = VIEWS.indexOf(at), d = (i - view + 4) % 4; return d === 1 ? 0.8 : d === 3 ? -0.8 : 0; };
-
-const onAir = (a) => (game.now - a.start) / (a.end - a.start); // how far into a bulletin, 0 to 1
-const AFTER = 14000;
-function hud() {
-  const g = game, a = g.action, v = VIEWS[view];
-  const left = VIEWS[(view + 3) % 4], right = VIEWS[(view + 1) % 4], back = VIEWS[(view + 2) % 4];
-  const alert = (n) => (n === 'door' && g.door) || (n === 'desk' && g.phone) || (n === 'tv' && g.room);
-  const key = [mode, getLang(), v, speed, paused, book, peep, A.isMuted(), !!g.door, !!g.phone, g.room?.who, g.guests().join('+'), !!g.talk, a?.type, tower.binoculars, g.power, g.canCall(), g.canOrder(), g.canReinforce(), !!g.bulletin(), g.reinforced, aired?.news.fact, a?.type === 'news' && onAir(a) > 0.4].join();
-  if (key !== hudKey) {
-    hudKey = key;
-    $('#hud').innerHTML = `<div class="clock" id="clk"></div><div class="night"><i id="bar"></i></div><div class="sp"></div>
-      <div class="seg"><button class="btn ${paused ? 'on' : ''}" data-a="pause" aria-label="${T('pause')}" title="${T('pause')} (Space)">${paused ? I.play : I.pause}</button>${[1, 2, 4].map((n) => `<button class="btn ${!paused && speed === n ? 'on' : ''}" data-a="speed" data-n="${n}">${n}×</button>`).join('')}</div>
-      <button class="btn" data-a="book" title="N">${I.book}<span class="lbl">${T('notebook')}</span></button>
-      <button class="btn" data-a="mute" aria-label="${T('sound')}" title="${T('sound')} (M)">${A.isMuted() ? I.mute : I.snd}</button>
-      <button class="btn" data-a="lang">${getLang() === 'vi' ? 'EN' : 'VI'}</button>`;
-    const busy = g.talk || peep;
-    const arrow = (n, c, ic, label) => `<button class="turn ${c} ${alert(n) || (alert(back) && c === 'r') ? 'alert' : ''}" data-a="turn" data-n="${c === 'l' ? -1 : 1}" aria-label="${label}: ${T(`v_${n}`)}">${ic}<span>${T(`v_${n}`)}</span></button>`;
-    $('#turns').innerHTML = busy ? '' : arrow(left, 'l', I.l, T('left')) + arrow(right, 'r', I.r, T('right'));
-    const show = v === 'tv' && !busy ? (a?.type === 'news' ? a.news : aired?.news) : null;
-    let h = '';
-    if (!busy) {
-      const b = (act, label, main, off) => `<button class="btn ${main ? 'main' : ''}" data-a="${act}" ${off ? 'disabled' : ''}>${label}</button>`;
-      if (v === 'window') h = b('bino', T(tower.binoculars ? 'binoOff' : 'binoOn'), !tower.binoculars);
-      if (v === 'desk') h = g.phone ? `<div class="wait"><i><b id="wait"></b></i></div>${b('answer', T('answer'), true)}` : b('callD', T(!g.friend() ? 'noFriend' : g.friend() === 'vy' ? 'callV' : 'callD'), false, !g.canCall());
-      if (v === 'tv') h = (g.room && !SEATS[g.room.who] ? b('inside', T('hearNews'), true) : '') + (show ? `<div class="caption" aria-live="polite"><b>${T('tvTag')}</b><p id="said"></p></div>` : !g.bulletin() && g.power && g.newsSeen.size ? b('rerun', T('tvAgain')) : b('news', T(!g.power ? 'tvDead' : g.bulletin() ? 'tvOn' : 'tvWait'), !!g.bulletin() && !g.room, !g.bulletin()));
-      if (v === 'door') {
-        h = g.door ? `<div class="wait"><i><b id="wait"></b></i></div>${b('open', T('open'), true)}${b('peep', T('peep'))}` : b('callN', T(g.deputy() ? 'callN' : 'noNeighbour'), false, !g.canOrder());
-        h += a?.type === 'reinforce' ? `<button class="btn" disabled>${T('reinforcing')}<i class="bar" id="act"></i></button>` : b('brace', T(g.reinforced >= 3 ? 'braced' : 'reinforce'), false, !g.canReinforce());
-      }
-    }
-    $('#actions').innerHTML = h;
-    // A guest who has something to say: three dots over their head, and you click the person.
-    const asks = !busy && !paused && !book && v === 'tv' && SEATS[g.room?.who] ? g.room.who : null, label = asks && `${T('talkTo')} ${nameOf(asks)}`;
-    $('#folk').innerHTML = asks ? `<button class="wants" data-a="inside" data-k="${asks}" aria-label="${label}" title="${label} (E)"><span class="dots" style="left:${HEADS[asks][0]}%;top:${HEADS[asks][1]}%"><i></i><i></i><i></i></span></button>` : '';
-    for (const el of $('#room').querySelectorAll('.guest')) el.classList.toggle('asks', el.dataset.k === asks);
-    if (asks) placeTv();
-    const tv = $('#room .tv');
-    if (tv) { // the newsreader first, then pictures of what they are talking about
-      tv.classList.toggle('on', !!show); tv.lastChild.textContent = show ? T('tvTag') : '';
-      tv.firstChild.style.backgroundImage = show ? `url(assets/news/${a?.type === 'news' && onAir(a) < 0.4 ? 'anchor' : show.pic}.jpg)` : '';
-    }
-    $('#tower').classList.toggle('drag', v === 'window' && tower.binoculars);
+  async boot() {
+    const b = document.createElement('div'); b.className = 'full boot'; b.innerHTML = `<div><p>${t('load.map')}</p><div class="load"><i></i></div></div>`; document.body.append(b); const bar = (f, s) => { b.querySelector('i').style.width = `${f * 100}%`; if (s) b.querySelector('p').textContent = s; }; await new Promise((r) => setTimeout(r, 30));
+    try { this.stage = new Stage(this.canvas, { quality: Q[this.settings.quality][0] }); } catch (e) { b.querySelector('p').textContent = lang() === 'vi' ? 'Trình duyệt này không hỗ trợ WebGL 2.' : 'This browser does not support WebGL 2.'; throw e; }
+    this.map = buildMap(1944); bar(0.2); this.over = new Overlay(this); this.ground = await new Ground().init(this.map); bar(0.45, t('load.models')); this.scenery = await new Scenery(this.map).init(); bar(0.7); this.lights = new Lights(); this.battle = new Battle(this.stage, this.ground, this.lights, this.scenery); this.stage.scene.add(this.ground.group, this.scenery.group); this.rig = this.battle.rig = new Rig(this.stage.camera); this.rig.ground = (x, z) => Math.max(0, this.map.height(x, z)); this.battle.sound = this.sound; this.sim = stageSim(this.map, 'clear'); this._listen(); addEventListener('resize', () => this.resize()); this.resize(); await this.battle.prepare(this.sim, (f) => bar(0.7 + f * 0.25)); bar(0.96, t('load.warm')); await this.warm(); this.toTitle(); b.classList.add('off'); setTimeout(() => b.remove(), 900); this.last = performance.now(); requestAnimationFrame((n) => this.loop(n));
   }
-  $('#frame').classList.toggle('off', v !== 'window' || tower.binoculars);
-  $('#hud').classList.toggle('over', !!g.talk && !book && !paused);
-  $('#clk').textContent = hhmm(g.now);
-  $('#bar').style.width = `${(g.now - S.START) / (S.END - S.START) * 100}%`;
-  const w = $('#wait'), who = v === 'door' ? g.door : g.phone;
-  if (w && who) w.style.width = `${Math.max(0, (who.until - g.now) / (v === 'door' ? DOOR_PATIENCE : PHONE_PATIENCE)) * 100}%`;
-  if (aired && performance.now() > aired.until) { aired = null; hudKey = ''; }
-  const said = $('#said'), on = a?.type === 'news' ? a.news : aired?.news;
-  if (said && on) { // the words appear as they are spoken; the rest is there but unseen, so nothing jumps
-    const text = L(on.t), n = a?.type === 'news' ? text.lastIndexOf(' ', Math.ceil(text.length * Math.min(1, onAir(a) * 1.15 + 0.06))) : -1, cut = n < 0 || a?.type === 'news' && onAir(a) > 0.82 ? text.length : n;
-    if (said.dataset.cut !== `${cut}${text.length}`) { said.dataset.cut = `${cut}${text.length}`; said.innerHTML = `${esc(text.slice(0, cut))}<span>${esc(text.slice(cut))}</span>`; }
-  }
-  if ($('#act') && a) $('#act').style.width = `${(g.now - a.start) / (a.end - a.start) * 100}%`;
-}
+  /** Compiles shaders before anyone has to look at them. */
+  async warm() { try { await this.stage.renderer.compileAsync(this.stage.scene, this.stage.camera); } catch { /* compiled on first use instead */ } }
 
-// ------------------------------------------------------------------- layers
-function setLayer(html, key) { if (key === layerKey) return; layerKey = key; const el = $('#layer'); el.innerHTML = html; el.classList.toggle('on', !!html); }
+  // --- the course of the game ---------------------------------------------------------------------------------------
+  toTitle() { this.leave(true); this.mode = 'title'; this.holds.clear(); this.film = null; this.map.heal(); this.ground.changed(); this.battle.freshNight(); this.battle.first = false; this.sim = stageSim(this.map, 'clear'); this._deselect(); this.ui.title(); }
+  newGame() { this.holds.clear(); this.map.heal(); this.ground.changed(); this.battle.freshNight(); this.battle.first = false; this.sim = stageSim(this.map, 'storm'); this._runSome(this.sim, 14); this.mode = 'film'; this.film = new Film(this, 'pro', () => { this.film = null; this.map.heal(); this.ground.changed(); this.sim = new Sim({ map: this.map }); write(SAVE, this.sim.save()); this.brief(); }); }
+  _runSome(sim, s) { for (let i = 0; i < s / DT; i++) sim.step(DT); sim.events.length = 0; }
+  resume() { const s = this.loadSave(); if (!s) return this.newGame(); this.holds.clear(); this.map.heal(); this.ground.changed(); this.sim = new Sim({ map: this.map, save: s }); this.brief(); }
+  async brief() { this.mode = 'brief'; this.film = null; this._deselect(); this.rig.tilt = null; this.battle.freshNight(); this.battle.first = false; const sim = this.sim; this.lookAt(-70, 0, 140, true); const page = this.ui.brief(sim, () => this.play()); const go = async () => { try { await this.battle.prepare(sim, (f) => page.step(f * 0.9)); await this.warm(); if (this.sim === sim) page.ready(); } catch (e) { console.error(e); setTimeout(go, 1500); } }; await go(); }
+  play() { this.mode = 'play'; this.acc = 0; this.speed = 1; this.warn = {}; this.ui.field(this.sim); this.lookAt(-70, 0, 120, true); }
+  _won() { const sim = this.sim, last = sim.night === 9; this.leave(true); this.mode = 'won'; this.wonT = 0; const r = sim.reward, s = sim.save(); s.gold += r.gold; s.merit += r.merit; s.night++; s.hq = Math.min(1, s.hq + 0.35); write(SAVE, s); this.sound.ui('dawn'); this._cancel(); this._deselect(); const show = () => this.ui.result(sim, () => { sim.reward.merit = 0; sim.nextNight(); write(SAVE, sim.save()); this.brief(); }, last); this.after = last ? () => { this.mode = 'film'; this.film = new Film(this, 'win', () => { this.film = null; this.mode = 'won'; this.ui.clear(); show(); }); } : show; }
+  _lost() { this.leave(true); this._cancel(); this._deselect(); this.mode = 'falling'; this.fallT = 0; this.ui.shout(''); this.rig.tilt = null; this.lookAt(-172, 0, 70); this.ui.hud.el.hidden = true; }
+  techChanged() { this.ui.update(this.sim); this.battle.prepare(this.sim); }
+  relabel() { this.saveSettings(); if (this.ui.hud) { const s = this.sim; this.ui.field(s); if (s.hero) this.ui.heroOn(s.hero); } else if (this.mode === 'title') this.ui.title(); }
+  lookAt(x, z, dist, now) { const r = this.rig; r.tx = x; r.tz = z; if (dist) r.tdist = dist; if (now) { r.x = x; r.z = z; r.dist = r.tdist; r.yaw = r.tyaw = Math.PI / 2; r.y = r.ground(x, z); } }
 
-function layer() {
-  if (mode !== 'play') return;
-  if (paused) return setLayer(`<div class="veil"></div><div class="center"><div><h1 style="font-size:64px">${T('paused')}</h1><p style="margin:12px 0 22px">${T('pausedSub')}</p><button class="btn main" data-a="pause">${T('resume')}</button></div></div>`, `pause${getLang()}`);
-  if (book) return setLayer(notebook(), `book${getLang()}${Math.floor(game.now / 5)}`);
-  if (game.talk) return setLayer(talkHtml(), talkKey());
-  if (peep) {
-    const w = game.door, src = w && (w.who ? face(w.who, 'door') : dead(w.turned, 'door'));
-    return setLayer(`<div class="peep"><div class="eye">${src ? `<img src="${src}" alt="${esc(w.who ? nameOf(w.who) : '???')}">` : ''}</div>${src ? '' : `<p>${T('nobody')}</p>`}<button class="btn" data-a="peep">${T('unpeep')}</button></div>`, `peep${w?.who}${!!w}${getLang()}${shade()}`);
+  // --- buying and placing ---------------------------------------------------------------------------------------------
+  _no(why) { this.sound.ui('no'); this.ui.say(t(`why.${why}`), 'warn', 0.6); }
+  hire(k) { const why = this.sim.hire(k); if (why) return this._no(why); this.sound.ui('buy'); this.ui.update(this.sim); }
+  startPlacing(k) { const d = STRUCTS[k]; if (d.tech && !this.sim.lvl(d.tech)) return this._no('locked'); if (this.placing?.k === k) return this._cancel(); this._cancel(); this._deselect(); this.placing = { k, yaw: this.lastYaw ?? HQ_YAW, at: null }; if (touch) { const c = this.groundAt(innerWidth / 2, innerHeight * 0.42); this.placing.at = c; } this.sound.ui('click'); }
+  startCall(k) { const why = this.sim.canSupport(k); if (why) return this._no(why); if (this.calling === k) return this._cancel(); this._cancel(); this._deselect(); this.calling = k; this.sound.ui('click'); }
+  _cancel() { this.placing = null; this.calling = null; this.battle.ghost = null; this.ui.hint(''); }
+  _place() { const p = this.placing; if (!p?.at) return; const why = this.sim.build(p.k, p.at.x, p.at.z, p.yaw); if (why) return this._no(why); this.sound.ui('place'); this.lastYaw = p.yaw; if (this.sim.gold < STRUCTS[p.k].gold) this._cancel(); this.ui.update(this.sim); }
+  _call(at) { const k = this.calling, why = this.sim.call(k, at.x, at.z); if (why) return this._no(why); this.sound.ui('order'); this._cancel(); this.ui.update(this.sim); }
+  _hints() {
+    if (this.sim.hero) return; const p = this.placing; if (p) { const at = p.at, why = at ? this.sim.canPlace(p.k, at.x, at.z, p.yaw) : 'place'; this.battle.ghost = at ? { k: p.k, def: STRUCTS[p.k], x: at.x, z: at.z, y: this.map.height(at.x, at.z), yaw: p.yaw, ok: !why } : null; p.why = why; const bad = why && at; this.ui.hint(bad ? t(`why.${why}`) : t(touch ? 'place.touch' : 'place.hint'), !!bad, touch ? [[t('place.turn'), () => { p.yaw += Math.PI / 8; }], [t('place.ok'), () => this._place(), 1], [t('place.stop'), () => this._cancel()]] : []); } else if (this.calling) this.ui.hint(t('call.hint'), false, touch ? [[t('place.stop'), () => this._cancel()]] : []); else this.ui.hint('');
   }
-  return setLayer('', '');
-}
 
-const shade = () => (game.power ? '' : 'dark');
-const talkKey = () => { const k = game.talk; return ['t', k.ev?.id, k.orders, k.who, k.stage, k.reports.length, k.picking, getLang(), k.reply?.[0]].join('|'); };
-function talkHtml() {
-  const g = game, k = g.talk;
-  let who = k.who, body = '', foot = '';
-  const choices = (rows) => `<div class="choices">${rows}</div>`;
-  if (k.stage === 'report') {
-    const r = k.reports[0]; if (k.src === 'door' && r.who && g.person(r.who) && !g.person(r.who).guest) who = r.who;
-    body = `<p class="line ${r.ok ? 'good' : 'badn'}">${esc(L(r.text))}</p>`;
-    foot = `<button class="btn main" data-a="next">${T('next')}</button>`;
-  } else if (k.stage === 'ask') {
-    const n = team(g.other).length, crew = k.src === 'phone' && k.who === 'duy' ? `<p class="crew">${n ? T('crew').replace('{n}', n) : T('crewNone')}</p>` : '';
-    body = `<p class="line">${esc(k.orders ? T('whatNow') : L(k.ev.t))}</p>${crew}` + choices(k.choices.map((c, i) => {
-      const off = !g.usable(c) || (c.pick && !g.candidates(c).length);
-      const why = !g.usable(c) ? T(k.src === 'phone' && c.done ? 'atIt' :c.pick === 'aim' ? 'needGuns' : 'needMeds') : off ? T('nobodyFree') : '';
-      return `<button class="choice" data-a="choose" data-n="${i}" ${off ? 'disabled' : ''}><kbd>${i + 1}</kbd><span>${esc(L(c.l))}${why ? `<small>${why}</small>` : ''}</span></button>`;
-    }).join(''));
-    if (k.who) foot = `<button class="btn" data-a="hang">${T(k.orders ? 'endTalk' : 'leave')}</button>`;
-  } else if (k.stage === 'pick') {
-    const c = k.choices[k.picking];
-    body = `<p class="line">${esc(L(c.l))} ${T('who')}</p>` + choices(g.candidates(c).map((key) => {
-      const gos = g.gossipFor(key);
-      return `<button class="choice actor" data-a="send" data-k="${key}"><img src="${face(key, k.src)}" alt=""><span><b>${esc(nameOf(key))}</b> <small style="display:inline">${esc(roleOf(key))}</small><q>${esc(L(g.hintFor(key, c)))}</q>${gos?.[0] ? `<span class="gos">${T('gossip')}: ${esc(L(gos))}</span>` : ''}</span></button>`;
-    }).join(''));
-    foot = `<button class="btn" data-a="back">${T('back')}</button>`;
-  } else {
-    body = `<p class="line">${esc(L(k.reply))}</p>`;
-    foot = `<button class="btn main" data-a="next">${T('next')}</button>`;
-  }
-  const p = g.person(who), src = who ? face(who, k.src) : k.turned || !k.reports.length ? dead(k.turned, k.src) : null, dim = dark(k.src);
-  const pic = src ? `<img src="${src}" alt="${esc(nameOf(who))}">` : `<img src="assets/rooms/${k.src === 'room' ? 'tv' : 'desk'}.jpg" alt="">`;
-  return `<div class="talk ${p?.state === 'bitten' && !p.hidden && !dim ? 'sick' : ''} ${k.src === 'room' ? 'inside' : ''}"><div class="pic">${pic}</div><div class="body"><h2>${who ? esc(nameOf(who)) : k.turned && !dim ? esc(nameOf(k.turned)) : k.src === 'room' ? T('myRoom') : '???'}</h2><p class="role">${dim && who ? T('byVoice') : who ? esc(k.src === 'room' ? T('inRoom') : roleOf(who)) : '&nbsp;'}</p>${body}<div class="foot">${foot}</div></div></div>`;
-}
+  // --- choosing men ----------------------------------------------------------------------------------------------------
+  _deselect() { this.sel.men = []; this.sel.s = null; }
+  selectKind(k) { this.sel.men = (k === 'panzer' || k === 'halftrack' ? this.sim.vehicles : this.sim.soldiers).filter((m) => m.k === k && !m.dead); this.sound.ui('click'); this.ui.update(this.sim); }
+  screen(x, y, z) { const v = this._v || (this._v = new THREE.Vector3()); v.set(x, y, z).project(this.stage.camera); return v.z > 1 ? null : [(v.x * 0.5 + 0.5) * innerWidth, (0.5 - v.y * 0.5) * innerHeight]; }
+  groundAt(sx, sy) { const c = this.stage.camera, v = new THREE.Vector3((sx / innerWidth) * 2 - 1, 1 - (sy / innerHeight) * 2, 0.5).unproject(c).sub(c.position).normalize(), p = c.position; if (v.y > -0.004) return null; let a = 0, s = Math.max(0.5, (p.y - 45) / -v.y), g = (q) => Math.max(0, this.map.height(p.x + v.x * q, p.z + v.z * q)); for (; s < 1400; s += Math.max(0.6, (p.y + v.y * s - g(s)) * 0.5)) { if (p.y + v.y * s <= g(s) + 0.02) break; a = s; } for (let i = 0; i < 12; i++) { const m = (a + s) / 2; if (p.y + v.y * m <= g(m)) s = m; else a = m; } return { x: p.x + v.x * s, z: p.z + v.z * s }; }
+  _pick(sx, sy, add) { const S = this.sim; let best = null, bd = touch ? 34 : 24; for (const m of [...S.soldiers, ...S.vehicles]) { if (m.dead) continue; const p = this.screen(m.x, m.y + (m.vehicle ? 1.4 : 0.95), m.z); if (!p) continue; const d = Math.hypot(p[0] - sx, p[1] - sy) * (m.vehicle ? 0.6 : 1); if (d < bd) { bd = d; best = m; } } this.sel.s = null; if (best) { this.sel.men = add ? [...new Set([...this.sel.men, best])] : [best]; this.sound.ui('click'); return; } const g = this.groundAt(sx, sy); if (!add) this.sel.men = []; if (g) for (const s of S.structs) { const b = s.def.box || [3, 3]; if (inBox({ x: s.x, z: s.z, yaw: s.yaw, hw: b[0], hd: b[1] }, g.x, g.z, 0.7)) { this.sel.s = s; this.sound.ui('click'); break; } } }
+  _box(x0, y0, x1, y1, add) { const a = [Math.min(x0, x1), Math.max(x0, x1)], b = [Math.min(y0, y1), Math.max(y0, y1)], l = [...this.sim.soldiers, ...this.sim.vehicles].filter((m) => { if (m.dead || m.fall > 0) return false; const p = this.screen(m.x, m.y + 0.9, m.z); return p && p[0] > a[0] && p[0] < a[1] && p[1] > b[0] && p[1] < b[1]; }); this.sel.s = null; this.sel.men = add ? [...new Set([...this.sel.men, ...l])] : l; if (l.length) this.sound.ui('click'); }
+  _order(sx, sy) { const g = this.groundAt(sx, sy), men = this.sel.men.filter((m) => !m.dead); if (!g || !men.length || this.map.height(g.x, g.z) < -1) return; const cars = men.filter((m) => m.vehicle), foot = men.filter((m) => !m.vehicle && !(m.fall > 0)); if (foot.length) this.sim.order(foot, g.x, g.z); for (const [i, v] of cars.entries()) v.order = { x: g.x, z: g.z + i * 6 }; this.sound.ui('order'); this.marks.push({ x: g.x, z: g.z, t: 0 }); }
 
-function notebook() {
-  const g = game;
-  const map = (id) => [...Array(S.FLOORS).keys()].reverse().map((f) => {
-    const n = g.notes[id][f];
-    if (!n) return `<div class="fl old"><b>${floorName(f)}</b><span>${T('nb_never')}</span><time></time></div>`;
-    const age = Math.round(g.now - n.at), bits = [`${n.people} ${T('nb_people')}`];
-    if (n.zombies) bits.push(`<span class="z">${n.zombies} ${T('nb_dead')}${n.mutant ? `, ${T('nb_mut')}` : ''}</span>`);
-    if (n.barrier) bits.push(`<span class="w">${T(`nb_w${n.barrier}`)}</span>`);
-    return `<div class="fl ${age > 60 ? 'old' : ''} ${n.zombies ? 'hot' : ''}"><b>${floorName(f)}</b><span>${bits.join(', ')}</span><time>${age} ${T('ago')}</time></div>`;
-  }).join('');
-  const s = g.mine.supplies, food = s < 12 ? 'f0' : s < 32 ? 'f1' : s < 60 ? 'f2' : 'f3';
-  const jobs = g.tasks.map((t) => `<li>${hhmm(t.start)} ${esc(L(t.ch.l))}${t.ch.pick ? ` (${esc(nameOf(t.who))})` : ''}</li>`).join('');
-  return `<div class="veil" data-a="book"></div><div class="book"><div class="top"><h2>${T('notebook')}</h2><button class="btn" data-a="book">${T('close')}</button></div>
-    <div class="maps"><div><h3>${T('nb_mine')}</h3>${map('mine')}</div><div><h3>${T('nb_other')}</h3>${map('other')}</div></div>
-    <div class="maps"><div><h3>${T('nb_jobs')}</h3>${jobs ? `<ul>${jobs}</ul>` : T('nb_noJobs')}<h3>${T('nb_stock')}</h3>${T('nb_food')}: ${T(food)}<br>${T('nb_meds')}: ${g.mine.meds || T('none')}<br>${T('nb_guns')}: ${g.mine.guns || T('none')}</div>
-    <div><h3>${T('nb_facts')}</h3>${g.facts.size ? `<ul>${[...g.facts].map((k) => `<li>${esc(L(FACTS[k]))}</li>`).join('')}</ul>` : T('nb_none')}</div></div></div>`;
-}
+  // --- becoming one of them ----------------------------------------------------------------------------------------------
+  become(m) {
+    if (!m || m.dead || m.fall > 0) return; if (m.k !== 'rifle') return this._no2(t('h.only')); const S = this.sim; if (S.hero) this.leave(true); this._cancel(); S._release(m); Object.assign(m, { hero: true, order: null, job: null, goal: null, path: null, at: false, want: 'fight', target: null, fetchT: 0 }); S.hero = m; Object.assign(this.heroIn, { fire: false, reload: false, use: false, melee: false, jx: 0, jz: 0 }); this.view = { yaw: m.yaw, pitch: -0.05, fp: this.view?.fp || false, k: 0, from: this.stage.camera.position.clone() }; S.input = { yaw: m.yaw, pitch: 0 }; this.speed = 1; this.ui.heroOn(m); this.ui.hud.sel.hidden = true; this.stage.camera.near = 0.07; this.stage.camera.far = 2600; this.stage.camera.updateProjectionMatrix(); if (!touch) this.canvas.requestPointerLock?.()?.catch?.(() => {});
+  }
+  _no2(s) { this.sound.ui('no'); this.ui.say(s, 'warn', 0.6); }
+  leave(quiet) { const S = this.sim, m = S?.hero; if (!m) return; this.battle.bare = null; m.hero = false; m.thinkT = 0; m.anim = 'idle'; S.hero = null; S.input = null; this.ui.heroOff(); if (document.pointerLockElement) document.exitPointerLock(); const c = this.stage.camera; c.near = 0.3; c.far = 5200; c.updateProjectionMatrix(); const r = this.rig; r.x = r.tx = m.x; r.z = r.tz = m.z; r.yaw = r.tyaw = Math.PI / 2; r.dist = 14; r.tdist = 46; r.tilt = null; this.stage.final.uniforms.uHurt.value = 0; if (!quiet && !m.dead) this.sel.men = [m]; }
+  _heroInput() {
+    const k = this.keys, I = this.heroIn, v = this.view, on = (...c) => c.some((q) => k.has(q)); const S = this.sim.input; S.mx = (on('KeyD', 'ArrowRight') ? 1 : 0) - (on('KeyA', 'ArrowLeft') ? 1 : 0) + (I.jx || 0); S.mz = (on('KeyW', 'ArrowUp') ? 1 : 0) - (on('KeyS', 'ArrowDown') ? 1 : 0) + (I.jz || 0); S.sprint = on('ShiftLeft', 'ShiftRight') || Math.hypot(I.jx || 0, I.jz || 0) > 0.97; S.crouch = !!I.crouch; S.reload = on('KeyR') || I.reload; S.use = on('KeyF') || I.use; S.melee = on('KeyE') || I.melee; S.fire = !!I.fire; S.ads = !!I.ads; S.yaw = v.yaw; S.pitch = v.pitch; const c = this.stage.camera.position; S.ox = c.x; S.oy = c.y; S.oz = c.z;
+  }
+  _heroCam(dt, k) {
+    const m = this.sim.hero, v = this.view, c = this.stage.camera, I = this.heroIn, x = lerp(m.px ?? m.x, m.x, k), z = lerp(m.pz ?? m.z, m.z, k), y = lerp(m.py ?? m.y, m.y, k), low = (I.crouch && m.speed < 0.5 ? 0.42 : 0); v.low = lerp(v.low ?? 0, low, Math.min(1, dt * 9)); v.ads = lerp(v.ads ?? 0, I.ads ? 1 : 0, Math.min(1, dt * 10)); v.k = Math.min(1, v.k + dt * 1.9); const rc = (m.recoil || 0) * 0.011, p = v.pitch + rc, s = Math.sin(v.yaw), q = Math.cos(v.yaw), cp = Math.cos(p), f = [s * cp, Math.sin(p), q * cp], bob = m.moving ? Math.sin(m.phase * 3.4) * (v.fp ? 0.03 : 0.015) : 0; let px, py, pz;
+    if (v.fp) { px = x + s * 0.13 + q * 0.03; py = y + 1.62 - v.low + bob; pz = z + q * 0.13 - s * 0.03; } else { const tall = Math.min(1, c.aspect), back = lerp(2.5, 1.35, v.ads) * (1 + (1 - tall) * 0.5), side = lerp(0.62, 0.5, v.ads) * tall, up = 1.62 - v.low + bob; px = x - f[0] * back - q * side; py = y + up - f[1] * back + 0.12; pz = z - f[2] * back + s * side; const g = Math.max(0, this.map.height(px, pz)) + 0.35; if (py < g) py = g; }
+    const e = v.k * v.k * (3 - 2 * v.k); const tx = px + f[0] * 20, ty = py + f[1] * 20, tz = pz + f[2] * 20; if (e < 1) { px = lerp(v.from.x, px, e); py = lerp(v.from.y, py, e); pz = lerp(v.from.z, pz, e); } const sh = this.rig.shake; if (sh > 0.001) { const n = performance.now() * 0.001; py += Math.sin(n * 61) * sh * 0.05; px += Math.sin(n * 47) * sh * 0.05; this.rig.shake *= Math.exp(-dt * 4.5); } c.position.set(px, py, pz); c.up.set(0, 1, 0); c.lookAt(tx, ty, tz); const fov = lerp(lerp(40, 58, e), 34, v.ads); if (Math.abs(c.fov - fov) > 0.05) { c.fov = fov; c.updateProjectionMatrix(); } this.battle.bare = v.fp && v.k > 0.9 ? m : null; this.battle.look = { x: x + f[0] * 12, y: y + 1, z: z + f[2] * 12 }; this.stage.aim({ x: x + s * 16, y, z: z + q * 16 }, 34); const hurt = this.stage.final.uniforms.uHurt; hurt.value = lerp(hurt.value, m.dead ? 1 : clamp(m.flash * 0.5 + (1 - m.hp / m.max) * 0.45), Math.min(1, dt * 6));
+  }
 
-// ------------------------------------------------------------ title, prologue
-function title() {
-  mode = 'title'; view = 0; showView(); $('#hud').innerHTML = $('#turns').innerHTML = $('#actions').innerHTML = '';
-  setLayer(`<div class="title"><div class="in"><h1>${T('title')}</h1><p>${T('tagline')}</p><div class="row"><button class="btn main" data-a="start">${T('start')}</button><button class="btn" data-a="lang">${getLang() === 'vi' ? 'English' : 'Tiếng Việt'}</button></div><small>${T('headphones')}</small></div></div>`, `title${getLang()}`);
-}
-function prologue() {
-  mode = 'story';
-  const s = PROLOGUE[scene]; view = VIEWS.indexOf(s.bg); showView();
-  tower.binoculars = !!s.zoom; if (s.zoom) $('#frame').classList.add('off'); if (s.zoom) { tower.look.x = 715; tower.look.y = 835; storyT = 0; }
-  if (s.zoom) { // what you hear through the glass, in step with js/intro.js
-    A.play('groan'); const here = scene; for (const [at, name] of [[5.3, 'bash'], [6.2, 'bash'], [7.2, 'bash'], [8.6, 'groan'], [11.4, 'bash']]) setTimeout(() => { if (mode === 'story' && scene === here) A.play(name); }, at * 1000);
+  // --- listening ------------------------------------------------------------------------------------------------------
+  _listen() {
+    const c = this.canvas, P = new Map(); let down = null, pinch = null; const playing = () => this.mode === 'play';
+    addEventListener('contextmenu', (e) => e.preventDefault()); addEventListener('blur', () => { this.keys.clear(); this.heroIn.fire = false; }); document.addEventListener('visibilitychange', () => { if (document.hidden && playing()) this.pauseFor('p'); });
+    c.addEventListener('pointerdown', (e) => { this.sound.start(); if (!playing()) return; const h = this.sim.hero; if (h) { if (e.pointerType === 'mouse') { if (document.pointerLockElement !== c) { c.requestPointerLock?.()?.catch?.(() => {}); if (this.lockable !== false) return; } if (e.button === 0) this.heroIn.fire = true; if (e.button === 2) this.heroIn.ads = true; } else P.set(e.pointerId, { x: e.clientX, y: e.clientY }); return; } c.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (P.size === 2) { down = null; this.ui.rub?.remove(); const [a, b] = [...P.values()]; pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; return; } down = { x: e.clientX, y: e.clientY, b: e.button, touch: e.pointerType !== 'mouse', moved: false, g: this.groundAt(e.clientX, e.clientY), shift: e.shiftKey }; });
+    c.addEventListener('pointermove', (e) => {
+      const old = P.get(e.pointerId); if (e.pointerType === 'mouse') { this.mouse.x = e.clientX; this.mouse.y = e.clientY; this.mouse.in = true; } if (!playing()) return; if (this.sim.hero) { const k = 0.0021 * this.settings.sens * (this.heroIn.ads ? 0.55 : 1), v = this.view; let dx = 0, dy = 0; if (e.pointerType === 'mouse') { if (document.pointerLockElement === c || this.lockable === false) { dx = e.movementX; dy = e.movementY; } } else if (old) { dx = (e.clientX - old.x) * 2.4; dy = (e.clientY - old.y) * 2.4; P.set(e.pointerId, { x: e.clientX, y: e.clientY }); } v.yaw -= dx * k; v.pitch = clamp(v.pitch - dy * k, -1.2, 1.1); return; }
+      if (this.placing && (e.pointerType === 'mouse' || old)) { const g = this.groundAt(e.clientX, e.clientY); if (g && (e.pointerType === 'mouse' || P.size === 1)) this.placing.at = g; if (e.pointerType !== 'mouse' && P.size === 1) { P.set(e.pointerId, { x: e.clientX, y: e.clientY }); return; } } if (this.calling) this.aimAt = this.groundAt(e.clientX, e.clientY); if (!old) return; const dx = e.clientX - old.x, dy = e.clientY - old.y; P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pinch && P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y), an = Math.atan2(b.y - a.y, b.x - a.x), x = (a.x + b.x) / 2, y = (a.y + b.y) / 2; this.rig.zoom(pinch.d / Math.max(20, d)); let w = an - pinch.a; if (w > Math.PI) w -= 2 * Math.PI; if (w < -Math.PI) w += 2 * Math.PI; this.rig.tyaw += w; this._drag(x - pinch.x, y - pinch.y); pinch = { d, a: an, x, y }; return; } if (!down) return; if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > (down.touch ? 9 : 5)) down.moved = true; if (!down.moved) return; if (down.touch || down.b === 2) this._drag(dx, dy); else if (down.b === 1) { this.rig.tyaw -= dx * 0.006; } else if (down.b === 0 && !this.placing && !this.calling) { if (!this.ui.rub) { this.ui.rub = document.createElement('div'); this.ui.rub.className = 'box-sel'; this.ui.root.append(this.ui.rub); } this.ui.rub.style.cssText = `left:${Math.min(down.x, e.clientX)}px;top:${Math.min(down.y, e.clientY)}px;width:${Math.abs(e.clientX - down.x)}px;height:${Math.abs(e.clientY - down.y)}px`; } });
+    const up = (e) => { P.delete(e.pointerId); if (this.sim?.hero) { if (e.button === 0) this.heroIn.fire = false; if (e.button === 2) this.heroIn.ads = false; return; } if (pinch && P.size < 2) pinch = null; const d = down; down = null; this.ui.rub?.remove(); this.ui.rub = null; if (!d || !playing() || e.type === 'pointercancel') return; const x = e.clientX, y = e.clientY; if (d.b === 0 && !d.moved) { if (this.placing) { if (!d.touch) { this.placing.at = this.groundAt(x, y); this._place(); } else { this.placing.at = this.groundAt(x, y) || this.placing.at; } } else if (this.calling) { const g = this.groundAt(x, y); if (g) this._call(g); } else if (d.touch && this.sel.men.length && !this._near(x, y)) this._order(x, y); else this._pick(x, y, d.shift); } else if (d.b === 0 && d.moved && !d.touch && !this.placing && !this.calling) this._box(d.x, d.y, x, y, d.shift); else if (d.b === 2 && !d.moved) { if (this.placing || this.calling) this._cancel(); else if (this.sel.men.length) this._order(x, y); else this._deselect(); } this.ui.update(this.sim); };
+    c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('pointerleave', () => { this.mouse.in = false; });
+    c.addEventListener('wheel', (e) => { e.preventDefault(); if (!playing() || this.sim.hero) return; if (this.placing && e.shiftKey) { this.placing.yaw += Math.sign(e.deltaY || e.deltaX) * Math.PI / 12; return; } this.rig.zoom(Math.exp(clamp(e.deltaY, -120, 120) * 0.0016), this.groundAt(e.clientX, e.clientY)); }, { passive: false });
+    document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement === c) this.locked = true; else if (this.locked) { this.locked = false; this.heroIn.fire = false; if (this.sim?.hero && !this.paused) this.leave(); } }); document.addEventListener('pointerlockerror', () => { this.lockable = false; });
+    addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT') return; if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab'].includes(e.code) && playing()) e.preventDefault(); if (e.repeat) return; this.keys.add(e.code); if (e.code === 'Escape') { if (this.ui.modal?.close) return this.ui.modal.close(); if (this.film) return this.film.stop(); if (this.sim?.hero) return this.leave(); if (this.placing || this.calling) return this._cancel(); if (this.sel.men.length || this.sel.s) { this._deselect(); return this.ui.update(this.sim); } if (playing()) this.ui.settings(); return; }
+      if (!playing()) return; const h = this.sim.hero; if (h) { if (e.code === 'KeyV') this.view.fp = !this.view.fp; if (e.code === 'KeyC' || e.code === 'ControlLeft') this.heroIn.crouch = !this.heroIn.crouch; return; } if (e.code === 'Space') this.togglePause(); else if (e.code === 'KeyR' && this.placing) this.placing.yaw += Math.PI / 12 * (e.shiftKey ? -1 : 1); else if (e.code === 'KeyF') { const m = this.sel.men.find((q) => q.k === 'rifle') || (this.sel.men.length ? null : [...this.sim.soldiers].filter((q) => q.k === 'rifle' && !(q.fall > 0)).sort((a, b) => Math.hypot(a.x - this.rig.x, a.z - this.rig.z) - Math.hypot(b.x - this.rig.x, b.z - this.rig.z))[0]); if (m) this.become(m); else this._no2(t('h.only')); } else if (/^Digit[123]$/.test(e.code)) { this.ui.tab = ['men', 'works', 'help'][+e.code[5] - 1]; this.ui.drawShop(); } else if (e.code === 'KeyH') this.lookAt(-150, 0, 90); else if (e.code === 'Tab') this.toggleSpeed(); });
+    addEventListener('keyup', (e) => this.keys.delete(e.code));
   }
-  if (s.ring) A.play('ring'); if (s.bg === 'door') { A.play('bash', -0.4); setTimeout(() => A.play('bash', 0.4), 500); }
-  const tv = $('#room .tv'); if (tv && s.on) { tv.classList.add('on'); tv.lastChild.textContent = L(['ĐẠI DỊCH TOÀN CẦU', 'GLOBAL PANDEMIC']); }
-  setLayer(`<div class="story ${s.zoom ? 'watch' : ''}">${s.choice ? '' : `<button class="btn skip" data-a="skip">${T('skip')}</button>`}<div class="in"><span class="clock">${s.clock}</span>${s.who ? `<div class="who"><img src="${img(s.who)}" alt=""><h2>${nameOf(s.who)}</h2></div>` : ''}<p>${esc(L(s.t))}</p>
-    ${s.choice ? `<div class="choices"><button class="choice" data-a="fate"><kbd>1</kbd><span>${esc(L(FATE.a))}</span></button><button class="choice" data-a="live"><kbd>2</kbd><span>${esc(L(FATE.b))}</span></button></div>` : `<button class="btn main" data-a="story">${T('next')}</button>`}</div></div>`, `story${scene}${getLang()}`);
-}
-function begin() {
-  game = new Game(demoSeed()); mode = 'play'; view = 0; paused = book = false; speed = 1; layerKey = null; tips.clear(); showView();
-  setTimeout(() => mode === 'play' && tip('tip_window'), 600); setTimeout(() => mode === 'play' && tip('tip_turn'), 3500);
-}
-const demoSeed = () => { const s = new URLSearchParams(location.search).get('seed'); return s ? +s : (Math.random() * 2 ** 32) >>> 0; };
+  _near(x, y) { return this.sim.soldiers.some((m) => { const p = this.screen(m.x, m.y + 0.95, m.z); return p && Math.hypot(p[0] - x, p[1] - y) < 26; }); }
+  _drag(dx, dy) { const k = (this.rig.dist * 0.73) / innerHeight; this.rig.pan(-dx * k, (dy * k) / Math.max(0.35, Math.sin(this.rig.angle()))); }
+  _camKeys(dt) { const k = this.keys, r = this.rig, on = (...c) => c.some((q) => k.has(q)); let x = (on('KeyD', 'ArrowRight') ? 1 : 0) - (on('KeyA', 'ArrowLeft') ? 1 : 0), y = (on('KeyW', 'ArrowUp') ? 1 : 0) - (on('KeyS', 'ArrowDown') ? 1 : 0); if (this.settings.edge && this.mouse.in && !touch) { const m = this.mouse, e = 8; if (m.x < e) x--; if (m.x > innerWidth - e) x++; if (m.y < e) y++; if (m.y > innerHeight - e) y--; } const s = (r.dist * 0.75 + 9) * dt * (on('ShiftLeft') ? 1.8 : 1); if (x || y) r.pan(x * s, y * s); if (on('KeyQ')) r.tyaw += dt * 1.6; if (on('KeyE')) r.tyaw -= dt * 1.6; if (on('Equal', 'NumpadAdd')) r.zoom(1 - dt * 1.4); if (on('Minus', 'NumpadSubtract')) r.zoom(1 + dt * 1.4); }
 
-// ------------------------------------------------------------------- ending
-function ending(type) {
-  $('#toasts').innerHTML = '';
-  mode = 'end'; paused = book = false; tower.binoculars = false; A.tension(0);
-  view = type === 'dark' ? 3 : 0; showView(); $('#hud').innerHTML = $('#turns').innerHTML = $('#actions').innerHTML = '';
-  $('#shade').classList.remove('danger');
-  const e = ENDINGS[type], r = game?.result;
-  let x = `<h1>${esc(L(e.n))}</h1><p class="tx">${esc(L(e.t))}`;
-  if (r && type !== 'fate') {
-    const extra = [r.duy ? r.how === 'dawn' && ENDINGS.duyYes : ENDINGS.duyNo, r.how === 'dawn' && !r.hanh && ENDINGS.hanhNo, r.na && ENDINGS.naYes].filter(Boolean);
-    x += extra.map((p) => ` ${esc(L(p))}`).join('');
-    x += `</p><div class="tally"><div><b>${Math.round(r.pct * 100)}%</b><span>${T('e_survived')}</span></div><div class="sm"><b>${r.mine}/${r.mineTotal}</b><span>${T('e_mine')}</span></div><div class="sm"><b>${r.other}/${r.otherTotal}</b><span>${T('e_other')}</span></div></div>
-      <button class="btn main" data-a="again">${T('e_again')}</button>
-      <h2>${T('e_people')}</h2><div class="faces">${[...r.cast.filter((c) => game.met.has(c.key)), { key: 'duy', ok: r.duy }].map((c) => `<figure class="${c.ok ? '' : 'gone'}"><img src="${c.turned && !byKey[c.key].unharmed ? dead(c.key) : img(c.key)}" alt="" loading="lazy"><figcaption>${esc(nameOf(c.key))}<br>${T(c.ok ? 'alive' : c.turned ? 'turned' : 'lost')}</figcaption></figure>`).join('')}</div>
-      <h2>${T('e_log')}</h2><ol class="hist">${game.log.map((l) => `<li><time>${hhmm(l.at)}</time><div>${l.kind === 'missed' ? `${esc(nameOf(l.who))}<p>${T('e_missed')}</p>` : `${esc(L(l.label))}${l.who ? ` (${esc(nameOf(l.who))})` : ''}<p>${l.text ? esc(L(l.text)) : T('pending')}</p>`}</div></li>`).join('')}</ol>`;
-  } else x += `</p><button class="btn main" data-a="again">${T('e_again')}</button>`;
-  setLayer(`<div class="end"><div class="in">${x}</div></div>`, `end${type}${getLang()}`);
-}
-let endType = null;
-
-// -------------------------------------------------------------------- input
-const act = {
-  start() { A.unlock(); scene = 0; prologue(); }, story() { scene++; prologue(); }, skip() { scene = PROLOGUE.length - 1; prologue(); },
-  fate() { game = null; endType = 'fate'; ending('fate'); }, live() { begin(); }, again() { game = null; endType = null; demo = null; title(); },
-  pause() { paused = !paused; hudKey = ''; }, speed(d) { speed = +d.n; paused = false; },
-  mute() { A.setMuted(!A.isMuted()); hudKey = ''; },
-  lang() { setLang(getLang() === 'vi' ? 'en' : 'vi'); document.title = T('title'); hudKey = layerKey = null; if (mode === 'title') title(); if (mode === 'story') prologue(); if (mode === 'end') ending(endType); },
-  book() { if (paused) return; book = !book; A.play('pen'); }, turn(d) { turn(+d.n); },
-  bino() { tower.binoculars = !tower.binoculars; tips.add('tip_window'); A.play('tick'); },
-  open() { if (!game.door) return; peep = false; A.play('door'); game.openDoor(); }, peep() { peep = !peep; A.play('tick'); }, answer() { A.play('tick'); game.answer(); }, inside() { A.play('tick'); game.talkInside(); },
-  callN() { A.play('knock'); game.callNeighbour(); }, callD() { A.play('tick'); game.callFriend(); },
-  brace() { game.reinforce(); }, news() { aired = null; A.play('tick'); game.watchNews(); }, rerun() { A.play('tick'); aired = { news: [...game.newsSeen].at(-1), until: performance.now() + AFTER }; hudKey = ''; },
-  next() { game.nextStage(); }, choose(d) { A.play('tick'); game.choose(+d.n); }, send(d) { A.play('tick'); const k = game.talk; game.choose(k.picking, d.k); }, back() { game.backToAsk(); },
-  hang() { game.hangUp(); },
-};
-const needsTime = new Set(['turn', 'bino', 'open', 'peep', 'answer', 'inside', 'callN', 'callD', 'brace', 'news', 'rerun', 'next', 'choose', 'send', 'back', 'hang']);
-function run(name, data = {}) {
-  A.unlock();
-  if (needsTime.has(name) && (paused || !game)) return;
-  act[name]?.(data);
-}
-document.addEventListener('click', (e) => { const b = e.target.closest('[data-a]'); if (b && !b.disabled) { run(b.dataset.a, b.dataset); if (e.detail) b.blur(); } });
-document.addEventListener('keydown', (e) => {
-  const k = e.key;
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  const onButton = e.target.closest?.('button');
-  if (mode === 'play') {
-    const v = VIEWS[view];
-    if (tower.binoculars && !paused && ['w', 'a', 's', 'd', 'ArrowUp', 'ArrowDown'].includes(k)) { e.preventDefault(); tower.move(k === 'a' ? -26 : k === 'd' ? 26 : 0, ['w', 'ArrowUp'].includes(k) ? -26 : ['s', 'ArrowDown'].includes(k) ? 26 : 0); return; }
-    if (k === 'ArrowLeft') return turn(-1);
-    if (k === 'ArrowRight') return turn(1);
-    if (k === ' ') { e.preventDefault(); onButton?.blur(); return run('pause'); }
-    if (k === 'n' || (k === 'Escape' && book)) return run('book');
-    if (k === 'm') return run('mute');
-    if (k === 'b' && v === 'window' && !game.talk) return run('bino');
-    if (k === 'e' && !game.talk) { if (v === 'door' && game.door) run('open'); if (v === 'desk') run(game.phone ? 'answer' : 'callD'); if (v === 'tv' && game.room) run('inside'); return; }
-    if (k === 'Escape' && peep) return run('peep');
-    if (k === 'Escape' && game.talk?.stage === 'pick') return run('back');
-    if (k === 'Enter' && !onButton && game.talk) return $('#layer .btn.main')?.click();
+  // --- every frame ----------------------------------------------------------------------------------------------------
+  _tick() { const S = this.sim; for (const l of [S.monsters, S.soldiers, S.vehicles]) for (const m of l) { m.px = m.x; m.py = m.y; m.pz = m.z; m.pyaw = m.yaw; m.pp = m.phase; } S.step(DT); this._news(S); this.battle.events(S, S.events, this.cam()); S.events.length = 0; }
+  /** Turns events into words for the player. */
+  _news(S) {
+    if (this.mode !== 'play') return; const u = this.ui; for (const v of S.events) switch (v.t) { case 'nightfall': u.shout(t('n.night')); this.sound.ui('horn'); this.waveSaid = false; break; case 'emerge': if (!this.waveSaid) { this.waveSaid = true; u.say(t('n.wave'), 'bad'); } break; case 'dry': { const d = S.structs.some((s) => s.def.ammo && s.k !== 'hq' && Math.hypot(s.x - v.x, s.z - v.z) < 90); u.say(t(d ? 'n.dry' : 'n.nodump'), 'warn', 25); break; } case 'mandown': u.say(t('n.lost', { n: v.s.name }), 'bad', 1.2, 'lost'); if (v.hero) this._heroDied(v.s); break; case 'wreck': if (STRUCTS[v.k]) u.say(t('n.wreck', { s: t(`s.${v.k}`) }), 'bad', 3, `w${v.k}`); break; case 'built': if (['casemate', 'pak40', 'flak88', 'searchlight', 'nest', 'tower', 'dump', 'aid', 'workshop', 'mortarpit'].includes(v.k)) u.say(t('n.built', { s: t(`s.${v.k}`) }), 'good', 3, `b${v.k}`); break; case 'boss': u.shout(t('n.boss', { m: t(`k.${v.k}`) })); break; case 'dawn': u.shout(t('dawn')); break; case 'herohit': u.mark(v.dead); break; default: }
+    if (S.phase === 'night') { const f = S.hq.hp / S.hq.max, W = this.warn; if (f < (W.f ?? 1) - 0.001) u.say(t('n.hq'), 'bad', 12); if (f < 0.25 && !W.low) { W.low = 1; u.shout(t('n.hqlow')); } W.f = f; if (S.progress() > 0.86 && !W.soon) { W.soon = 1; u.say(t('n.dawnsoon'), 'good'); } } else { this.warn.f = 1; }
   }
-  if (/^[1-9]$/.test(k) && !book) $('#layer').querySelectorAll('.choice')[+k - 1]?.click();
-  else if (k === 'Enter' && !onButton && mode !== 'play') $('#layer .btn.main')?.click();
-  return undefined;
-});
-let drag = null, cv = $('#tower');
-function bindTower() {
-cv.addEventListener('pointerdown', (e) => { if (tower?.binoculars && mode === 'play') { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); } });
-cv.addEventListener('pointermove', (e) => {
-  if (!drag || paused) return;
-  const s = tower.scale(); tower.move((drag[0] - e.clientX) / s, (drag[1] - e.clientY) / s); drag = [e.clientX, e.clientY];
-});
-cv.addEventListener('pointerup', () => { drag = null; }); cv.addEventListener('pointercancel', () => { drag = null; });
-}
-bindTower();
-addEventListener('wheel', (e) => { if (tower?.binoculars && !paused && !book) tower.move(e.deltaX * 0.25, e.deltaY * 0.25); }, { passive: true });
-addEventListener('resize', () => { tower?.resize(); placeTv(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play' && !paused) { paused = true; hudKey = ''; } });
-
-// --------------------------------------------------------------------- loop
-function cues(t) {
-  const g = game;
-  const covered = g.talk || book || peep;
-  $('#toasts').hidden = !!covered;
-  const later = [];
-  for (const c of g.cues.splice(0)) {
-    if (covered && ['fact', 'noted', 'missed', 'power', 'done'].includes(c.type)) { later.push(c); continue; }
-    if (c.type === 'knock' || c.type === 'scratch') { A.play(c.type, pan('door')); if (VIEWS[view] === 'door') shake(); tip('tip_knock'); ringAt = t + 3500; }
-    else if (c.type === 'ring') { A.play('ring', pan('desk')); tip('tip_ring'); ringAt = t + 3500; }
-    else if (c.type === 'room') { if (c.turned) { A.play('groan'); view = 2; showView(); } else { A.play('voice', pan('tv')); tip('tip_room'); if (VIEWS[view] === 'tv') showView(); } }
-    else if (c.type === 'guest') { if (VIEWS[view] === 'tv') showView(); }
-    else if (c.type === 'fact') { toast(`${T('t_fact')}: ${L(FACTS[c.key])}`, 'note', 5200); A.play('pen'); }
-    else if (c.type === 'noted') { toast(`${T('t_floor')} ${floorName(c.f)}`, 'note', 1500); A.play('pen'); }
-    else if (c.type === 'missed') toast(T(c.at === 'door' ? 'missedDoor' : 'missedPhone'), 'bad');
-    else if (c.type === 'power') { A.play('power'); toast(T('t_power'), 'bad', 5000); $('#room').classList.add('dark'); tip('tip_dark'); }
-    else if (c.type === 'done' && c.action === 'reinforce') toast(T('t_braced'));
-    else if (c.type === 'done' && c.action === 'news') { aired = { news: [...g.newsSeen].at(-1), until: performance.now() + AFTER }; hudKey = ''; }
-    else if (c.type === 'bash' && t > bashAt) { bashAt = t + 1700; A.play('bash', pan('door')); if (VIEWS[view] === 'door') shake(); if (!tips.has('bash')) { tips.add('bash'); toast(T('t_bash'), 'bad', 6000); } }
+  _heroDied(m) { m.hero = false; const name = m.name; this.ui.shout(t('h.dead', { n: name })); const c = this.stage.camera; this.sim.hero = null; this.sim.input = null; this.ui.heroOff(); if (document.pointerLockElement) { this.locked = false; document.exitPointerLock(); } c.near = 0.3; c.far = 5200; c.updateProjectionMatrix(); const r = this.rig; r.x = r.tx = m.x; r.z = r.tz = m.z; r.yaw = r.tyaw = this.view.yaw; r.dist = 7; r.tdist = 34; r.tilt = null; r.y = r.ground(m.x, m.z); }
+  loop(now) {
+    requestAnimationFrame((n) => this.loop(n)); const real = Math.min(0.1, (now - this.last) / 1000); this.last = now; this.frame(real);
   }
-  g.cues.push(...later);
-  if (t > ringAt && !g.talk) { ringAt = t + 3600; if (g.door) { A.play(g.door.ev?.sound ?? 'knock', pan('door')); if (VIEWS[view] === 'door') shake(); } if (g.phone) A.play('ring', pan('desk')); }
-  const top = Math.max(0, ...g.mine.zombies.map((z) => z.f)), v = top / 8;
-  A.tension(v); $('#shade').classList.toggle('danger', g.mine.playerDoor < 30 && top === 8);
-  if (top >= 7 && t > heartAt) { heartAt = t + 1300 - v * 300; A.play('heart'); }
-  if (t > groanAt) { groanAt = t + 9000 + Math.random() * 14000 - v * 5000; if (Math.random() < 0.3 + v) A.play('groan'); }
-}
-function shake() { const r = $('#room'); r.classList.remove('shake'); void r.offsetWidth; r.classList.add('shake'); }
-
-function frame(t) {
-  requestAnimationFrame(frame);
-  const dt = Math.min(0.1, (t - last) / 1000 || 0); last = t;
-  if (mode === 'play' && !paused) {
-    const rate = game.talk || book ? 0 : MIN_PER_SEC * speed; // the night waits while people talk
-    game.advance(dt * rate);
-    if (tower.binoculars && view === 0 && !book) { const { f, x } = tower.target(); if (f >= 0 && f < S.FLOORS && x > -1 && x < 10) game.gaze(f, x, dt * rate); }
-    if (game.result) { endType = game.result.type; ending(endType); return; }
-    cues(t);
+  frame(real) {
+    const S = this.sim, live = !this.paused, dt = live ? real : 0; this.clock = (this.clock || 0) + real; if (this.mode === 'play' && S.hero) this._heroInput(); if (live && this.mode !== 'boot') { this.acc += dt * (this.mode === 'play' ? this.speed : 1); let n = 0; while (this.acc >= DT && n++ < 6) { this.acc -= DT; this._tick(); if (this.mode === 'play' && S.phase === 'won') { this._won(); break; } if (this.mode === 'play' && S.phase === 'lost') { this._lost(); break; } } if (n >= 6) this.acc = 0; } const k = clamp(this.acc / DT);
+    const h = S.hero; if (this.film) this.film.step(real); else if (this.mode === 'title') titleCam(this.rig, this.clock); else if (this.mode === 'play' && !h) this._camKeys(real); if (this.mode === 'won' && this.after) { this.wonT += real; if (this.wonT > 3.2) { const f = this.after; this.after = null; f(); } } if (this.mode === 'falling') { this.fallT += real; if (this.fallT > 5) { this.mode = 'film'; for (let i = 0; i < 60; i++) { const q = S.monsters[i]; if (q) void q; } this.film = new Film(this, 'end', () => { this.film = null; this.mode = 'lost'; this.ui.lost(S); }); } }
+    if (S.hero) this._heroCam(real, k); else { this.rig.update(real); this.battle.look = this.rig.look; this.stage.aim(this.rig.look, this.rig.dist * 0.75); const u = this.stage.final.uniforms.uHurt; u.value *= Math.exp(-real * 2.5); } const c = this.stage.camera; c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert(); if (this.mode === 'play') this._hints(); this.battle.frame(S, live ? dt * (this.mode === 'play' ? this.speed : 1) : 0, k); this.stage.render(real); this.over.draw(real, k);
+    this.uiT -= real; if (this.uiT <= 0) { this.uiT = 0.12; if (this.mode === 'play') { this.sel.men = this.sel.men.filter((m) => !m.dead); if (this.sel.s && !S.structs.includes(this.sel.s)) this.sel.s = null; this.ui.update(S); if (!S.hero) this.ui.drawMap(S, this.rig); } const p = c.position, sea = clamp(1 - Math.hypot(Math.max(0, 85 - p.x), p.y * 0.8) / 210, 0.12), tense = S.phase === 'night' ? clamp(0.25 + S.monsters.length / 160) : 0.1; const w = this.battle.sky; this.sound.mood({ sea, rain: w.rain, wind: w.wind, tension: this.mode === 'play' ? tense : 0.35 }); if (S.hero) { const m = S.hero; let d = 1e9; for (const s of S.structs) if (s.def.ammo && s.built >= 1) d = Math.min(d, Math.max(0, Math.hypot(s.x - m.x, s.z - m.z) - (s.k === 'hq' ? 12 : 3))); this.ui.heroUpdate(S, m, { dist: d, full: fullMags(S, m.arm), unlocked: !touch && document.pointerLockElement !== this.canvas && this.lockable !== false, spread: (m.moving ? 15 : 6) * (this.heroIn.ads ? 0.6 : 1) + (m.recoil || 0) * 9 }); } }
   }
-  if (mode === 'play') { hud(); layer(); }
-  $('#lens').hidden = view !== 0 || !tower.binoculars && tower.zoom < 0.45;
-  if (view === 0) {
-    demo ??= demoTower();
-    const live = mode === 'play' || (mode === 'end' && game);
-    if (!live && !paused) demo.advance(dt * 0.35);
-    const src = live ? game : demo;
-    const watch = mode === 'story' && PROLOGUE[scene].zoom; if (watch) storyT += dt; // nobody is inside yet when it starts
-    tower.draw(watch ? Object.assign(Object.create(src.other), { zombies: [] }) : src.other, paused ? 0 : dt, { power: src.power, story: watch ? storyT : null, speed: live && (game?.talk || book) ? 0 : speed, now: mode === 'end' && game ? S.END : src.now, friend: !!src.person('duy'), calling: live && game.talk?.src === 'phone' });
-  }
-  friendMark();
 }
-/** An arrow over Duy in the other tower. Outside the binoculars' view it waits at the rim and points the way. */
-function friendMark() {
-  const el = $('#mark'), p = mode === 'play' && view === 0 && !book ? tower.friend : null;
-  el.hidden = !p; if (!p) return;
-  let { x, y } = p, turn = 0;
-  if (tower.zoom > 0.5) {
-    const { r, off } = tower.lens(), cx = tower.vw / 2, cy = tower.vh / 2, dx = (x - cx) / (r * (0.84 + off)), dy = (y - cy) / (r * 0.84), d = Math.hypot(dx, dy);
-    if (d > 1) { turn = Math.atan2(y - cy, x - cx) - Math.PI / 2; x = cx + (x - cx) / d; y = cy + (y - cy) / d; }
-  }
-  const d = game.person('duy'), what = p.act === 'zombie' ? 'zombie' : p.stairs ? 'stairs' : p.moving ? (p.v > 1.9 ? 'run' : 'walk') : d?.quarantined ? 'locked' : ['phone', 'wave', 'build', 'fight', 'cower', 'window', 'text', 'listen', 'nervous', 'think', 'chat'].includes(p.act) ? p.act : 'idle';
-  const job = d?.work && game.other.jobs[0], told = job && !['zombie', 'fight', 'phone', 'run'].includes(p.act) && (p.act !== 'cower' || job.kind === 'hide'); // on an errand: say which, and with how many
-  const mates = told ? Math.min(team(game.other).length, job.kind === 'rest' || job.kind === 'hide' ? 0 : 9) : 0;
-  const doing = told ? `${T(`j_${job.kind}`)}, ${mates ? T('m_with').replace('{n}', mates) : T('m_alone')}` : T(`m_${what}`);
-  const text = `<b>Duy, ${p.f ? `${T('m_floor')} ${p.f}` : T('ground')}</b><span>${doing}${d?.state === 'bitten' ? `, ${T('m_sick')}` : ''}</span>`;
-  if (el.dataset.text !== text) { el.dataset.text = text; el.querySelector('p').innerHTML = text; }
-  el.classList.toggle('bad', what === 'zombie'); el.classList.toggle('far', !!turn);
-  el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; el.querySelector('svg').style.transform = `rotate(${turn.toFixed(3)}rad)`;
-  const tag = el.querySelector('p'), w = tag.offsetWidth / 2 + 8; // keep the words on the screen
-  tag.style.marginLeft = `${Math.max(w - x, Math.min(0, tower.vw - w - x)).toFixed(0)}px`; el.classList.toggle('under', y < 118);
-}
-function demoTower() { const d = new Game(4242); d.advance(16); return d; } // the scene behind the title
-
-async function boot() {
-  setLang(getLang()); document.title = T('title');
-  setLayer(`<div class="center"><p>${T('loading')}</p></div>`, 'load');
-  try {
-    tower = await makeTower();
-    await Promise.race([Promise.all(['window', 'desk', 'tv', 'door'].slice(1).map((r) => preload(`assets/rooms/${r}.jpg`)).concat(document.fonts.ready)), new Promise((r) => setTimeout(r, 6000))]);
-    title(); requestAnimationFrame(frame);
-    for (const c of CAST) preload(img(c.key)); preload(img('duy'));
-    for (const k of ['anchor', ...NEWS.map((n) => n.pic)]) preload(`assets/news/${k}.jpg`);
-    for (const k of Object.keys(SEATS)) { preload(`assets/rooms/guest-${k}.webp`); preload(img(k, 'room')); }
-  } catch (err) { console.error(err); setLayer(`<div class="center"><p>${T('error')}</p></div>`, 'err'); }
-}
-/** 3D when the browser can do it, the flat drawing when it cannot. */
-async function makeTower() {
-  if (!new URLSearchParams(location.search).has('flat')) {
-    try { const { Tower3D } = await import('./tower3d.js'); return await Tower3D.create(cv, $('#lens')); } catch (err) { console.warn('3D view unavailable', err); }
-    const fresh = cv.cloneNode(); cv.replaceWith(fresh); cv = fresh; bindTower();
-  }
-  const { TowerView } = await import('./tower.js');
-  return new TowerView(cv);
-}
-function preload(src) { return portraits[src] ??= new Promise((r) => { const i = new Image(); i.onload = i.onerror = r; i.src = src; }); }
-if (new URLSearchParams(location.search).has('debug')) window.tl = { get game() { return game; }, get tower() { return tower; }, run, begin, setView: (i) => { view = i; showView(); } };
-boot();
+const game = new Game(); window.game = game; game.ready = game.boot().then(() => { window.ready = true; }); void coast; void SUPPORT; void MONSTERS;

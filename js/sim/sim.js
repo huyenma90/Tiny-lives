@@ -1,0 +1,177 @@
+// The battle itself. No graphics here: the renderer reads this state and the events it leaves behind.
+import { rng, clamp, lerp, angDiff, turnTo, TAU } from './util.js';
+import { buildMap, coast, HQ, X0, X1, Z0, Z1 } from './map.js';
+import { Nav, inBox } from './nav.js';
+import { LightGrid } from './light.js';
+import { UNITS, STRUCTS, MONSTERS, WEAPONS, SUPPORT, SKIES, TECH, START, PREP, nightPlan } from './data.js';
+import { stepSoldier, newSoldier, stepVehicle, newVehicle } from './soldiers.js';
+import { stepMonsters, spawnMonster } from './monsters.js';
+
+export const DT = 0.05;
+export const HQ_YAW = Math.PI / 2;
+export const place = (s, lx, lz) => { const c = Math.cos(s.yaw), n = Math.sin(s.yaw); return [s.x + lx * c + lz * n, s.z - lx * n + lz * c]; };
+
+/** Buckets for quick "who is near" questions. */
+class Buckets {
+  constructor(size) { this.s = size; this.m = new Map(); }
+  fill(list) { this.m.clear(); for (const o of list) { const k = (Math.floor(o.x / this.s) + 512) * 1024 + Math.floor(o.z / this.s) + 512; const b = this.m.get(k); if (b) b.push(o); else this.m.set(k, [o]); } }
+  each(x, z, r, fn) { const s = this.s, i0 = Math.floor((x - r) / s), i1 = Math.floor((x + r) / s), j0 = Math.floor((z - r) / s), j1 = Math.floor((z + r) / s); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const b = this.m.get((i + 512) * 1024 + j + 512); if (b) for (const o of b) fn(o); } }
+}
+
+export class Sim {
+  constructor({ seed = 1944, map = null, save = null } = {}) {
+    this.seed = seed; this.map = map || buildMap(seed); this.R = rng(seed * 7 + (save?.night || 0) * 131 + 1); this.nav = new Nav(this.map); this.light = new LightGrid();
+    this.t = 0; this.tick = 0; this.phase = 'prep'; this.phaseT = PREP; this.night = 0; this.gold = START.gold; this.merit = START.merit; this.tech = {}; this.soldiers = []; this.vehicles = []; this.monsters = []; this.corpses = []; this.structs = []; this.shells = []; this.events = []; this.flares = []; this.fires = []; this.gas = []; this.queue = []; this.waves = []; this.support = {}; this.id = 1; this.hero = null; this.input = null; this.stats = this._stats(); this.total = { kills: 0, lost: 0, nights: 0 }; this.mb = new Buckets(4); this.sb = new Buckets(6); this.posts = []; this.lane = [];
+    this.hq = this._put('hq', HQ.x, HQ.z, HQ_YAW, 1); if (save) this._load(save); else this._opening(); this._restruct(); this.beginPrep();
+  }
+  _stats() { return { kills: 0, lost: 0, gold: 0, shots: 0, by: {} }; }
+  lvl(k) { return this.tech[k] || 0; }
+  emit(t, o) { if (this.events.length < 4000) this.events.push({ t, ...o }); }
+
+  // --- the state of the coast when the story starts ---------------------------------------------------------
+  _opening() {
+    const m = this.map; for (const [x, z, yaw] of m.hogs) this._put('hedgehog', x, z, yaw, 1); for (const [x, z, yaw] of m.bagRing) this._put('bags', x, z, yaw, 1);
+    for (const [x, z] of [[-45, -62], [-46, 60]]) this._put('casemate', x, z, HQ_YAW + (z < 0 ? 0.25 : -0.2), 1); this._put('nest', -83, -4, HQ_YAW, 1); this._put('foxhole', -26, -14, HQ_YAW, 1); this._put('foxhole', -24, 52, HQ_YAW, 1);
+    for (const [u, z] of [[8, -88], [8, -82], [10, 78], [10, 84], [9, -10], [9, 4]]) this._put('wire', coast(z) + u, z, HQ_YAW + this.R.range(-0.1, 0.1), 1); for (const [u, z] of [[20, -84], [21, 84]]) this._put('mines', coast(z) + u, z, 0, 1);
+    this._put('dump', -98, 6, HQ_YAW, 1); this._put('searchlight', -88, 28, HQ_YAW, 1); for (const [x, z] of [[-112, -14], [-108, 24]]) this._put('lamp', x, z, 0, 1);
+    for (let i = 0; i < 6; i++) this._soldier('rifle', -100 + this.R.range(-8, 8), -10 + i * 6); this._soldier('mg', -88, -2);
+  }
+  _put(k, x, z, yaw, built = 0) {
+    const def = STRUCTS[k], s = { id: this.id++, k, def, x, z, y: this.map.height(x, z), yaw, hp: 1, max: 1, built, builders: 0, dead: false, turret: 0, pitch: 0, recoil: 0, crew: [], flash: 0, aim: null, cool: 0, burn: 0 };
+    s.max = this._maxHp(k); s.hp = s.max * Math.max(0.12, built); if (def.light) { s.sweep = this.R() * TAU; s.beam = yaw; } if (k === 'mines') this._layMines(s); this.structs.push(s); return s;
+  }
+  _maxHp(k) { return STRUCTS[k].hp * (k === 'hq' ? 1 + 0.45 * this.lvl('hq') : 1 + 0.35 * this.lvl('walls')); }
+  _layMines(s) { s.mines = []; const R = rng(Math.round(s.x * 31 + s.z * 17) + 9999); for (let i = 0; i < s.def.count; i++) { const a = R.range(0, TAU), r = Math.sqrt(R()) * s.def.spread; const x = s.x + Math.cos(a) * r, z = s.z + Math.sin(a) * r; s.mines.push({ x, z, y: this.map.height(x, z), live: true }); } }
+  _soldier(k, x, z, o = {}) { const s = newSoldier(this, k, x, z, o); this.soldiers.push(s); return s; }
+
+  /** Rebuilds paths and the list of places to fight from whenever the works change. */
+  _restruct() {
+    this.nav.setStructures(this.structs); if (!this.nav.ready) { for (let i = 0; i < 4; i++) this.nav.flow(i); this.nav.ready = true; this._lanes(); } else this.nav.renew(); const old = new Map(this.posts.map((p) => [p.key, p])), out = []; const add = (p) => { const o = old.get(p.key); if (o) { o.ok = 1; p.by = o.by; Object.assign(o, p); out.push(o); } else out.push(p); };
+    this.map.posts.forEach((q, i) => add({ key: `m${i}`, x: q.x, z: q.z, y: this.map.height(q.x, q.z), yaw: Math.PI / 2, stance: q.stand ? 'aim' : 'kneel', cover: q.cover, high: q.high, by: 0, s: null, crew: -1, ...(q.role != null ? { role: q.role, pair: q.pair } : {}) }));
+    for (const s of this.structs) { if (s.dead || s.built < 1) continue; (s.def.posts || []).forEach((p, i) => { const [x, z] = place(s, p[0], p[1]); add({ key: `s${s.id}-${i}`, x, z, y: s.y + p[4], h: p[4], yaw: s.yaw + (p[5] || 0), stance: p[2], cover: p[3], high: p[4] > 2 ? 1 : 0, by: 0, s, crew: i < (s.def.crew || 0) ? i : -1 }); }); }
+    const live = new Set(out); for (const m of this.soldiers) if (m.post && !live.has(m.post)) { m.post = null; m.at = false; m.busy = 0; m.thinkT = 0; } this.posts = out; for (const s of this.structs) if (s.def.crew) { s.crew = out.filter((p) => p.s === s && p.crew >= 0); }
+    for (const p of out) p.val ??= this._postValue(p);
+  }
+  /** Sample points along the ways monsters will probably come. */
+  _lanes() { const L = [], d = [0, 0]; for (let z = -140; z <= 140; z += 20) { const lane = [0, 1, 2, 3][((z + 140) / 20) % 4]; let x = coast(z) + 95, q = z; for (let i = 0; i < 150; i++) { this.nav.dir(x, q, d, this.nav.ready ? lane : 0); x += d[0] * 3; q += d[1] * 3; if (i % 5 === 0) L.push([x, q, this.map.height(x, q) + 0.9]); if (Math.hypot(x - HQ.x, q - HQ.z) < 20) break; } } this.lane = L; }
+  _postValue(p) { let v = 0; const y = p.y + 1.3; for (const [x, z, h] of this.lane) { const d = Math.hypot(x - p.x, z - p.z); if (d < 6 || d > 80) continue; const w = d < 45 ? 1 : 1 - (d - 45) / 45; if (this.sees(p.x, y, p.z, x, h, z, 5)) v += w; } return v / 34; }
+  /** Nothing of the ground between two points. */
+  sees(x0, y0, z0, x1, y1, z1, n = 7) { for (let i = 1; i < n; i++) { const t = i / n; if (this.map.height(lerp(x0, x1, t), lerp(z0, z1, t)) > lerp(y0, y1, t) + 0.05) return false; } return true; }
+  lightAt(x, z) { return this.light.at(x, z); }
+
+  // --- what the player does -------------------------------------------------------------------------------------
+  cap() { return 36 + 18 * this.lvl('hq'); }
+  men() { let n = this.queue.length; for (const s of this.soldiers) if (!s.dead) n++; return n + this.vehicles.filter((v) => !v.dead).length * 2; }
+  canHire(k) { const u = UNITS[k]; if (u.tech && !this.lvl(u.tech)) return 'locked'; if (this.gold < u.gold) return 'gold'; if (this.men() + (u.vehicle ? 2 : u.n) > this.cap()) return 'cap'; return ''; }
+  hire(k) { const why = this.canHire(k); if (why) return why; const u = UNITS[k]; this.gold -= u.gold; const team = u.n > 1 ? this.id++ : 0; for (let i = 0; i < (u.n || 1); i++) this.queue.push({ k, team, role: i }); this.emit('hire', { k }); return ''; }
+  /** Why something cannot stand there, or '' if it can. */
+  canPlace(k, x, z, yaw = HQ_YAW) {
+    const d = STRUCTS[k]; if (d.tech && !this.lvl(d.tech)) return 'locked'; if (!this.map.inside(x, z)) return 'place'; if (this.map.height(x, z) < 0.35) return 'water'; if (this.map.slope(x, z) > (d.box && d.box[0] > 1.5 ? 0.55 : 0.8)) return 'steep'; if (d.max && this.structs.filter((s) => !s.dead && s.k === k).length >= d.max) return 'max'; const [hw, hd] = d.box || [2.6, 2.6];
+    const q = { x, z, yaw, hw, hd }; for (const b of this.map.blocks) if (overlap(q, b, 0.2)) return 'place'; for (const s of this.structs) if (!s.dead && (s.def.box || k === 'mines') && overlap(q, { x: s.x, z: s.z, yaw: s.yaw, hw: (s.def.box || [2.4, 2.4])[0], hd: (s.def.box || [2.4, 2.4])[1] }, k === s.k && ['bags', 'wire'].includes(k) ? -0.45 : 0.05)) return 'place';
+    if (Math.hypot(x - HQ.x - 11, z - HQ.z - 6) < 4) return 'place'; if (this.gold < d.gold) return 'gold'; return '';
+  }
+  build(k, x, z, yaw = HQ_YAW) { const why = this.canPlace(k, x, z, yaw); if (why) return why; this.gold -= STRUCTS[k].gold; const s = this._put(k, x, z, yaw, 0); s.paid = STRUCTS[k].gold; this.emit('plan', { k, x, z }); return ''; }
+  cancel(s) { if (s.def.fixed || s.dead) return; const back = s.built < 1 ? s.paid || 0 : Math.round((s.def.gold || 0) * 0.4 * (s.hp / s.max)); this.gold += back; s.dead = true; s.gone = true; this.structs.splice(this.structs.indexOf(s), 1); this._restruct(); this.emit('cancel', { x: s.x, z: s.z, back }); }
+  order(men, x, z) { const n = men.length, w = Math.ceil(Math.sqrt(n)); men.forEach((m, i) => { const ox = ((i % w) - (w - 1) / 2) * 1.7, oz = (Math.floor(i / w) - (w - 1) / 2) * 1.7; m.order = { x: x + ox, z: z + oz, cx: x, cz: z }; this._release(m); m.path = null; m.thinkT = 0; m.job = null; }); this.emit('order', { x, z }); }
+  free(men) { for (const m of men) { m.order = null; this._release(m); m.thinkT = 0; } }
+  _release(m) { if (m.post) { if (m.post.by === m.id) m.post.by = 0; m.post = null; } m.at = false; }
+  supportLeft(k) { const d = SUPPORT[k]; if (d.tech && !this.lvl(d.tech)) return -1; return (this.support[k]?.left ?? 0); }
+  canSupport(k) { const d = SUPPORT[k], s = this.support[k]; if (d.tech && !this.lvl(d.tech)) return 'locked'; if (!s || s.left <= 0) return 'uses'; if (s.cd > 0) return 'wait'; if (this.gold < d.gold) return 'gold'; return ''; }
+  call(k, x, z) {
+    const why = this.canSupport(k); if (why) return why; const d = SUPPORT[k], s = this.support[k]; s.left--; s.cd = d.cd; this.gold -= d.gold; this.emit('support', { k, x, z });
+    if (k === 'flare') { const f = { x, z, y: this.map.height(x, z) + 42, t: -1.6, last: d.last, r: d.r }; this.flares.push(f); this.emit('flareup', { x, z }); }
+    if (k === 'barrage') for (let i = 0; i < d.shells + 4 * (this.lvl('barrage') - 1); i++) { const a = this.R.range(0, TAU), r = Math.sqrt(this.R()) * d.r; this.shells.push({ k: 'arty', x0: X0, z0: z, y0: 90, x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, t: -1.8 - i * 0.42, T: 1.3, dmg: d.dmg, blast: d.blast, crater: 3, side: 0, h: 60 }); }
+    if (k === 'stuka') { this.emit('stuka', { x, z }); this.shells.push({ k: 'bomb', x0: x - 30, z0: z, y0: 60, x, z, t: -4.6, T: 1.5, dmg: d.dmg, blast: d.blast, crater: 5, side: 0, h: 0 }); }
+    if (k === 'para') { this.emit('ju52', { x, z }); for (let i = 0; i < d.men; i++) { const px = x + (i - d.men / 2) * 3.2 + this.R.range(-1, 1), pz = z + this.R.range(-4, 4); this.queue.push({ k: i % 4 === 3 ? 'smg' : 'rifle', drop: [px, pz], wait: 4.2 + i * 0.35 }); } }
+    return '';
+  }
+  canLearn(k) { const t = TECH[k], l = this.lvl(k); if (l >= t.cost.length) return 'max'; if (t.need && !this.lvl(t.need)) return 'need'; if (this.merit < t.cost[l]) return 'merit'; return ''; }
+  learn(k) { const why = this.canLearn(k); if (why) return why; this.merit -= TECH[k].cost[this.lvl(k)]; const f = this.structs.map((s) => s.hp / s.max); this.tech[k] = this.lvl(k) + 1; this.structs.forEach((s, i) => { s.max = this._maxHp(s.k); s.hp = s.max * f[i]; }); for (const m of this.soldiers) m.max = this.manHp(m.k); this._charges(); return ''; }
+  manHp(k) { return UNITS[k].hp * (1 + 0.25 * this.lvl('vigor')); }
+  _charges() { for (const [k, d] of Object.entries(SUPPORT)) { const u = d.uses + (k !== 'flare' && this.lvl(k) > 1 ? 1 : 0); if (!d.tech || this.lvl(d.tech)) this.support[k] = { left: u, cd: 0 }; } }
+
+  // --- the course of a night --------------------------------------------------------------------------------------
+  plan() { return nightPlan(this.night); }
+  sky() { return SKIES[this.plan().sky]; }
+  beginPrep() { this.phase = 'prep'; this.phaseT = PREP; this.stats = this._stats(); this.monsters.length = 0; this.shells.length = 0; this.fires.length = 0; this.gas.length = 0; this.flares.length = 0; this._charges(); this.light.ambient = 0.1 + 0.12 * this.sky().moon; for (const m of this.soldiers) { m.hp = m.max; m.thinkT = this.R() * 0.5; } this.waves = this.plan().w.map(([type, n, a, b, lane]) => ({ type, n, a, b, lane, out: 0 })); }
+  startNight() { if (this.phase !== 'prep') return; this.gold += Math.round(this.phaseT * 0.6); this.phase = 'night'; this.phaseT = this.plan().len; this.len = this.phaseT; this.emit('nightfall', {}); }
+  /** Share of the night gone by, 0 to 1. */
+  progress() { return this.phase === 'night' ? 1 - this.phaseT / this.len : this.phase === 'prep' ? 0 : 1; }
+  _spawn(dt) {
+    const p = this.progress(), next = p + dt / this.len; for (const w of this.waves) { if (p < w.a || w.out >= w.n) continue; const due = Math.min(w.n, Math.ceil(w.n * clamp((next - w.a) / (w.b - w.a)))); while (w.out < due) { if (this.monsters.length > 1400) return; w.out++; let z; const R = this.R; const pick = w.lane === 'a' ? ['n', 'c', 's'][Math.floor((w.out / 14 + w.a * 10) % 3)] : w.lane; z = pick === 'n' ? R.range(-150, -40) : pick === 's' ? R.range(40, 150) : R.range(-45, 45); spawnMonster(this, w.type, coast(z) + R.range(124, 142), z, this.plan().hard || 1); if (w.out === 1 && MONSTERS[w.type].boss) this.emit('boss', { k: w.type, z }); } }
+  }
+  step(dt = DT) {
+    const over = this.phase === 'won' || this.phase === 'lost'; // the field stays alive behind the last page
+    this.t += dt; this.tick++; if (!over) this.phaseT -= dt; if (this.phase === 'prep' && this.phaseT <= 0) this.startNight();
+    if (this.phase === 'night') { this._spawn(dt); if (this.phaseT <= 0) this._dawn(); } else if (this.phase === 'dawn' && this.phaseT <= 0) this._win();
+    for (const s of Object.values(this.support)) if (s.cd > 0) s.cd -= dt;
+    this._queue(dt); this.alive = this.soldiers.filter((s) => !s.dead); this.mb.fill(this.monsters); this.sb.fill(this.alive); if (this.tick % 5 === 1) this._lights(); if (this.nav.tick()) { this._lanes(); this.valI = 0; } if (this.valI < this.posts.length) for (let i = 0; i < 12 && this.valI < this.posts.length; i++, this.valI++) this.posts[this.valI].val = this._postValue(this.posts[this.valI]);
+    this._structs(dt); for (const m of this.alive) if (!m.dead) stepSoldier(this, m, dt); for (const v of this.vehicles) stepVehicle(this, v, dt); stepMonsters(this, dt); this._shells(dt); this._hazards(dt);
+    this.soldiers = this.soldiers.filter((s) => !s.dead); this.vehicles = this.vehicles.filter((v) => !v.gone); if (this.pending) { this.pending = false; this._restruct(); }
+  }
+  _queue(dt) { this.qT = (this.qT || 0) - dt; for (let i = 0; i < this.queue.length; i++) { const q = this.queue[i]; if (q.drop) { q.wait -= dt; if (q.wait <= 0) { this.queue.splice(i--, 1); const s = this._soldier(q.k, q.drop[0], q.drop[1]); s.fall = 38; s.order = null; } continue; } if (this.qT > 0) continue; this.queue.splice(i--, 1); this.qT = 0.55; const [x, z] = place(this.hq, 5.6, 10.6); if (UNITS[q.k].vehicle) { const v = newVehicle(this, q.k, HQ.x - 2, HQ.z - 19); this.vehicles.push(v); } else { const s = this._soldier(q.k, x + this.R.range(-0.4, 0.4), z + this.R.range(-0.5, 0.5), { team: q.team, role: q.role }); s.yaw = HQ_YAW; } } }
+  _dawn() { this.phase = 'dawn'; this.phaseT = 7; this.emit('dawn', {}); for (const m of this.monsters) { m.burnT = this.R.range(0.3, 5.5); } }
+  _win() { this.phase = 'won'; const n = this.night, hp = this.hq.hp / this.hq.max; this.reward = { gold: START.grant(n) + this.structs.filter((s) => s.k === 'workshop' && s.built >= 1 && !s.dead).length * STRUCTS.workshop.income, merit: 2 + (hp > 0.75 ? 1 : 0) + (this.stats.lost <= 4 ? 1 : 0), hp }; this.total.nights++; this.emit('won', {}); }
+  /** Moves on to the next evening. */
+  nextNight() { if (this.phase !== 'won') return; this.gold += this.reward.gold; this.merit += this.reward.merit; this.night++; this.hq.hp = Math.min(this.hq.max, this.hq.hp + this.hq.max * 0.35); for (const s of this.structs) if (s !== this.hq && !s.dead) { s.hp = Math.min(s.max, s.hp + s.max * 0.25); if (s.mines) s.mines = s.mines.filter((m) => m.live); } this.structs = this.structs.filter((s) => !s.dead && !(s.mines && !s.mines.length)); this.corpses.length = 0; this.reward = null; this._restruct(); this.beginPrep(); }
+
+  _lights() {
+    const L = this.light; L.clear(); for (const l of this.map.lamps) if (!l.out) L.pool(l.x, l.z, l.r * 1.25, 0.95 * l.power); L.pool(HQ.x, HQ.z, 26, 0.4);
+    for (const s of this.structs) { if (s.dead || s.built < 1) continue; const d = s.def; if (d.pool) L.pool(s.x, s.z, d.pool * 1.25, 0.95); if (d.light) L.beam(s.x, s.z, s.beam, d.light.len * (1 + 0.3 * this.lvl('lens')), d.light.wide, d.light.power); }
+    for (const f of this.flares) if (f.t > 0) L.pool(f.x, f.z, f.r, 1.0); for (const f of this.fires) L.pool(f.x, f.z, 10, 0.7); for (const v of this.vehicles) if (!v.dead) L.beam(v.x, v.z, v.yaw, 34, 0.2, 0.7); if (this.hero && !this.hero.dead) L.beam(this.hero.x, this.hero.z, this.hero.yaw, 26, 0.22, 0.6);
+  }
+  /** Searchlights hunt by themselves: the thickest crowd in reach, else they sweep. */
+  _structs(dt) {
+    for (const s of this.structs) {
+      if (s.team) { s.builders = s.team.size; if (this.tick % 20 === 0) s.team.clear(); } if (s.dead) continue; if (s.flash > 0) s.flash -= dt * 5; if (s.recoil > 0) s.recoil = Math.max(0, s.recoil - dt * 1.4); if (s.burn > 0) s.burn -= dt; const d = s.def; if (s.built < 1) continue;
+      if (d.light) { s.scan = (s.scan || 0) - dt; if (s.scan <= 0) { s.scan = 0.7; let best = null, bv = 0; const len = d.light.len * (1 + 0.3 * this.lvl('lens')) * 0.92; if (!s.fix) for (let i = 0; i < 40 && this.monsters.length; i++) { const m = this.monsters[Math.floor(this.R() * this.monsters.length)], r = Math.hypot(m.x - s.x, m.z - s.z); if (r > len || r < 8 || m.under) continue; const a = Math.atan2(m.x - s.x, m.z - s.z); let v = 60 / (r + 25) + (m.def.hide ? 0.7 : 0) + (m.def.boss ? 1.5 : 0) - Math.abs(angDiff(s.beam, a)) * 0.35; for (const o of this.structs) if (o !== s && o.def.light && !o.dead && Math.abs(angDiff(o.beam, Math.atan2(m.x - o.x, m.z - o.z))) < 0.09) v -= 0.6; if (v > bv) { bv = v; best = m; } } s.aim = best; } if (s.aim && (s.aim.dead || s.aim.under)) s.aim = null; const want = s.fix != null ? s.fix : s.aim ? Math.atan2(s.aim.x - s.x, s.aim.z - s.z) : s.yaw + Math.sin(this.t * 0.16 + s.sweep) * 0.75; s.beam = turnTo(s.beam, want, dt * (s.aim ? 0.55 : 0.3)); s.turret = angDiff(s.yaw, s.beam); }
+      if (d.heal && this.tick % 10 === 0) this.sb.each(s.x, s.z, d.reach, (m) => { if (m.hp < m.max && Math.hypot(m.x - s.x, m.z - s.z) < d.reach) m.hp = Math.min(m.max, m.hp + d.heal * dt * 10); });
+      if (s.mines) for (const q of s.mines) { if (!q.live) continue; let hit = false; this.mb.each(q.x, q.z, 1.2, (m) => { if (!hit && !m.under && !(m.air > 1) && Math.hypot(m.x - q.x, m.z - q.z) < 0.55 + m.r * 0.6) hit = true; }); if (hit) { q.live = false; this.blast(q.x, q.y, q.z, d.blast, d.dmg, { crater: 1.5, k: 'mine' }); } }
+      if (d.dps && this.tick % 4 === 0) this.mb.each(s.x, s.z, 3.2, (m) => { if (m.def.underwire || m.under || m.air > 1 || m.def.crush) return; if (inBox({ x: s.x, z: s.z, yaw: s.yaw, hw: d.box[0], hd: d.box[1] }, m.x, m.z, 0.2)) { this.hurt(m, d.dps * dt * 4, { quiet: 1 }); s.hp -= 0.35; if (s.hp <= 0) this.wreck(s); } });
+    }
+    for (const l of this.map.lamps) if (l.hp != null && l.hp <= 0) l.out = true;
+  }
+
+  // --- harm ---------------------------------------------------------------------------------------------------------
+  hurt(m, dmg, { quiet = 0, x = null, z = null, by = null, small = 0 } = {}) {
+    if (m.dead || m.under) return; if (small && m.def.armour) dmg *= 1 - m.def.armour; m.hp -= dmg; if (!quiet) m.flash = 1; if (x != null) { m.kx = (m.x - x); m.kz = (m.z - z); } if (m.hp <= 0) this.kill(m, by);
+  }
+  kill(m, by = null) {
+    if (m.dead) return; m.dead = true; m.anim = 'die'; m.animT = 0; const g = Math.round(m.def.gold * (by?.hero ? 1.5 : 1)); if (this.phase !== 'dawn') { this.gold += g; this.stats.gold += g; this.stats.kills++; this.total.kills++; this.stats.by[m.k] = (this.stats.by[m.k] || 0) + 1; if (by) by.kills = (by.kills || 0) + 1; } this.emit('die', { m, x: m.x, y: m.y, z: m.z, k: m.k });
+    if (m.def.burst) { this.blast(m.x, m.y + 0.6, m.z, m.def.blast, m.def.burst, { k: 'gas', hurtsAll: 1 }); this.gas.push({ x: m.x, z: m.z, r: 5, t: 6 }); m.gone = true; } else { this.corpses.push(m); if (this.corpses.length > 420) this.corpses.shift(); }
+  }
+  hitMan(s, dmg, { x = null, z = null, blast = 0 } = {}) { if (s.dead || s.fall > 0) return; const cov = s.at && s.post ? s.post.cover : 0; dmg *= 1 - cov * (blast ? 0.75 : 0.35); s.hp -= dmg; s.flash = 1; s.fear = Math.min(1, s.fear + dmg / 90); if (s.hp <= 0) { s.dead = true; this._release(s); this.stats.lost++; this.total.lost++; this.emit('mandown', { s, x: s.x, y: s.y, z: s.z, from: x == null ? s.yaw : Math.atan2(x - s.x, z - s.z), hero: s === this.hero }); } else if (this.R() < 0.3) this.emit('cry', { x: s.x, y: s.y, z: s.z }); }
+  hitStruct(s, dmg) { if (s.dead) return; if (s.k === 'hq' && this.phase === 'dawn') return; s.hp -= dmg; s.flash = 1; if (s.hp <= 0) this.wreck(s); }
+  wreck(s) {
+    if (s.dead) return; if (s.k === 'hq') { this._lose(); return; } s.dead = true; s.hp = 0; this.emit('wreck', { k: s.k, x: s.x, y: s.y, z: s.z, yaw: s.yaw }); for (const m of this.soldiers) if (m.post?.s === s) { this._release(m); m.at = false; m.y = this.map.height(m.x, m.z); if (s.k === 'casemate' || s.k === 'tower') this.hitMan(m, 55, { blast: 1 }); } const i = this.structs.indexOf(s); if (i >= 0) this.structs.splice(i, 1); this.pending = true;
+  }
+  _lose() { this.phase = 'lost'; this.hq.dead = true; this.hq.hp = 0; this.pending = true; this.emit('fall', { x: HQ.x, z: HQ.z }); for (const m of this.soldiers) if (!m.dead && m.at && m.post?.s === this.hq) this.hitMan(m, 9999, { blast: 1 }); }
+  /** An explosion: hurts monsters fully, men and works a little unless it is the enemy's. */
+  blast(x, y, z, r, dmg, { crater = 0, k = 'shell', hurtsAll = 0, by = null, foe = 0 } = {}) {
+    if (k === 'gas' || !foe) this.mb.each(x, z, r + 3, (m) => { if (m.under) return; const d = Math.max(0, Math.hypot(m.x - x, m.z - z) - m.r); if (d < r && !(m.air > r)) this.hurt(m, dmg * (k === 'gas' ? 0.35 : 1) * (1 - 0.7 * (d / r)), { x, z, by }); });
+    const men = foe || hurtsAll ? 1 : 0.18; for (const s of this.soldiers) { const d = Math.hypot(s.x - x, s.z - z); if (d < r && !s.dead) this.hitMan(s, dmg * men * (1 - 0.75 * (d / r)) * (foe || hurtsAll ? 0.6 : 0.35), { x, z, blast: 1 }); }
+    if (foe || hurtsAll) for (const s of [...this.structs]) { if (!s.def.box) continue; const d = Math.max(0, Math.hypot(s.x - x, s.z - z) - Math.max(...s.def.box)); if (d < r) this.hitStruct(s, dmg * 1.4 * (1 - 0.6 * (d / r))); } for (const v of this.vehicles) { const d = Math.hypot(v.x - x, v.z - z); if (!v.dead && d < r + 2 && (foe || hurtsAll)) this.hitVehicle(v, dmg); }
+    const surf = this.map.surface(x, z), box = crater && surf !== 'stone' && surf !== 'water' && y - this.map.height(x, z) < 1.2 && !this.structs.some((s) => s.def.box && Math.hypot(s.x - x, s.z - z) < Math.max(...s.def.box) + crater) ? this.map.crater(x, z, crater, crater * 0.32) : null; this.emit('blast', { x, y, z, r, k, surf, crater: box ? crater : 0, box });
+  }
+  hitVehicle(v, dmg) { if (v.dead) return; v.hp -= dmg; v.flash = 1; if (v.hp <= 0) { v.dead = true; v.deadT = 0; this.emit('wreck', { k: v.k, x: v.x, y: v.y, z: v.z, yaw: v.yaw }); this.fires.push({ x: v.x, z: v.z, t: 25 }); } }
+  _shells(dt) {
+    for (let i = this.shells.length - 1; i >= 0; i--) { const s = this.shells[i], was = s.t; s.t += dt; if (was < 0 && s.t >= 0) this.emit('incoming', { k: s.k, x: s.x, z: s.z, T: s.T }); if (s.t < s.T) continue; this.shells.splice(i, 1); let y = s.y1 ?? this.map.height(s.x, s.z); if (y < 0 && this.map.height(s.x, s.z) < 0) y = 0; this.blast(s.x, y, s.z, s.blast, s.dmg, { crater: s.crater, k: s.k, by: s.by, foe: s.side }); if (s.stun) this.stun(s.x, s.z, s.blast * 1.6, 1.2); }
+  }
+  /** Machine-gun fire and near misses slow the pack down. */
+  stun(x, z, r, t) { this.mb.each(x, z, r, (m) => { if (!m.def.boss && !m.def.crush && Math.hypot(m.x - x, m.z - z) < r) m.stun = Math.max(m.stun, t); }); }
+  _hazards(dt) {
+    for (let i = this.flares.length - 1; i >= 0; i--) { const f = this.flares[i]; f.t += dt; if (f.t > 0) f.y -= dt * 1.05; if (f.t > f.last) this.flares.splice(i, 1); } for (let i = this.fires.length - 1; i >= 0; i--) if ((this.fires[i].t -= dt) <= 0) this.fires.splice(i, 1);
+    for (let i = this.gas.length - 1; i >= 0; i--) { const g = this.gas[i]; g.t -= dt; if (this.tick % 10 === 0) this.sb.each(g.x, g.z, g.r, (s) => { if (Math.hypot(s.x - g.x, s.z - g.z) < g.r) this.hitMan(s, 4, {}); }); if (g.t <= 0) this.gas.splice(i, 1); }
+  }
+
+  // --- keeping a campaign ---------------------------------------------------------------------------------------------
+  save() { return { v: 1, seed: this.seed, night: this.night, gold: this.gold, merit: this.merit, tech: { ...this.tech }, total: { ...this.total }, hq: this.hq.hp / this.hq.max, structs: this.structs.filter((s) => s !== this.hq && !s.dead).map((s) => [s.k, +s.x.toFixed(2), +s.z.toFixed(2), +s.yaw.toFixed(3), +s.built.toFixed(2), +(s.hp / s.max).toFixed(2)]), men: this.soldiers.map((m) => [m.k, +m.x.toFixed(1), +m.z.toFixed(1), m.team, m.role, m.name, m.kills || 0]), cars: this.vehicles.filter((v) => !v.dead).map((v) => [v.k, +v.x.toFixed(1), +v.z.toFixed(1)]) }; }
+  _load(s) { Object.assign(this, { night: s.night, gold: s.gold, merit: s.merit, tech: { ...s.tech }, total: { ...s.total } }); this.hq.max = this._maxHp('hq'); this.hq.hp = this.hq.max * s.hq; for (const [k, x, z, yaw, b, hp] of s.structs) { const q = this._put(k, x, z, yaw, b); q.hp = q.max * hp; if (b < 1) q.paid = STRUCTS[k].gold; } for (const [k, x, z, team, role, name, kills] of s.men) { const m = this._soldier(k, x, z, { team, role }); m.name = name; m.kills = kills; if (team >= this.id) this.id = team + 1; } for (const [k, x, z] of s.cars || []) this.vehicles.push(newVehicle(this, k, x, z)); }
+}
+
+/** Two turned rectangles touching, checked by the axes of both. */
+export function overlap(a, b, gap = 0) {
+  const ax = [[Math.cos(a.yaw), -Math.sin(a.yaw)], [Math.sin(a.yaw), Math.cos(a.yaw)]], bx = [[Math.cos(b.yaw), -Math.sin(b.yaw)], [Math.sin(b.yaw), Math.cos(b.yaw)]], d = [b.x - a.x, b.z - a.z], dot = (p, q) => Math.abs(p[0] * q[0] + p[1] * q[1]);
+  for (const n of [...ax, ...bx]) { const ra = a.hw * dot(ax[0], n) + a.hd * dot(ax[1], n), rb = b.hw * dot(bx[0], n) + b.hd * dot(bx[1], n); if (dot(d, n) > ra + rb + gap) return false; } return true;
+}
+void WEAPONS;

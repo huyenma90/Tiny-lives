@@ -1,0 +1,89 @@
+// Smoke, sand, sparks, tracers, splashes and rain. All of it is one pool of camera-facing quads.
+import * as THREE from 'three';
+import { U } from './shade.js';
+
+const CAP = 7000, F = 20;
+/** Draws the sprite sheet: smoke, clod, spark, splash, flash, ring, ember, soft dot. */
+function sheet() {
+  const S = 128, c = document.createElement('canvas'); c.width = S * 4; c.height = S * 2; const g = c.getContext('2d'), R = (a, b) => a + Math.random() * (b - a), at = (i, fn) => { g.save(); g.beginPath(); g.rect((i % 4) * S, (i >> 2) * S, S, S); g.clip(); g.translate((i % 4) * S + S / 2, (i >> 2) * S + S / 2); fn(); g.restore(); }, dot = (x, y, r, a, hard = 0) => { const q = g.createRadialGradient(x, y, r * hard, x, y, r); q.addColorStop(0, `rgba(255,255,255,${a})`); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  at(0, () => { for (let i = 0; i < 46; i++) { const a = R(0, 6.28), d = R(0, 30); dot(Math.cos(a) * d, Math.sin(a) * d, R(12, 27), R(0.08, 0.24)); } }); at(1, () => { for (let i = 0; i < 60; i++) { const a = R(0, 6.28), d = Math.sqrt(R(0, 1)) * 46; g.fillStyle = `rgba(255,255,255,${R(0.5, 1)})`; g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, R(1.2, 5.5), 0, 7); g.fill(); } }); at(2, () => { dot(0, 0, 60, 0.5); dot(0, 0, 26, 1, 0.2); }); at(3, () => { for (let i = 0; i < 80; i++) { const x = R(-30, 30), y = 58 - Math.abs(R(0, 1)) * 105 * (1 - Math.abs(x) / 46); dot(x, y, R(2, 7), R(0.3, 0.9)); } });
+  at(4, () => { dot(0, 0, 60, 0.7); for (let i = 0; i < 9; i++) { g.save(); g.rotate(R(0, 6.28)); const L = R(30, 62), q = g.createLinearGradient(0, 0, L, 0); q.addColorStop(0, 'rgba(255,255,255,1)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.beginPath(); g.moveTo(0, -7); g.lineTo(L, 0); g.lineTo(0, 7); g.fill(); g.restore(); } dot(0, 0, 24, 1, 0.3); }); at(5, () => { g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 52, 0, 7); g.stroke(); }); at(6, () => { dot(0, 0, 40, 1, 0.1); }); at(7, () => { dot(0, 0, 62, 1); });
+  const t = new THREE.CanvasTexture(c); t.flipY = false; return t;
+}
+export const SPR = { smoke: 0, clod: 1, spark: 2, splash: 3, flash: 4, ring: 5, ember: 6, dot: 7 };
+
+export class FX {
+  constructor() {
+    this.p = new Float32Array(CAP * F); this.n = 0; this.buf = new Float32Array(CAP * 16); const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.ib = new THREE.InstancedInterleavedBuffer(this.buf, 16, 1); this.ib.setUsage(THREE.DynamicDrawUsage); ['aA', 'aB', 'aC', 'aD'].forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(this.ib, 4, i * 4)));
+    // aA: x y z size | aB: colour, alpha | aC: sprite, turn, additive, lit | aD: stretch direction and length
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { ...U, uSheet: { value: sheet() }, uAmb: { value: new THREE.Color(0.05, 0.062, 0.08) } },
+      vertexShader: `attribute vec4 aA, aB, aC, aD; uniform sampler2D uDyn; uniform vec4 uArea; uniform vec3 uAmb; varying vec2 vU; varying vec4 vC; varying float vAdd, vFog; uniform float uFogD; void main() {
+        vec3 p = aA.xyz; vec3 r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]), u = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]); vec2 q = position.xy; float c = cos(aC.y), s = sin(aC.y);
+        if (aD.w > 0.) { vec3 d = aD.xyz, v = normalize(cameraPosition - p), side = normalize(cross(d, v) + 1e-5); p += d * (q.y * aD.w) + side * q.x * aA.w; } else { q = vec2(q.x * c - q.y * s, q.x * s + q.y * c) * aA.w; p += r * q.x + u * q.y; }
+        vec2 f = vec2(mod(aC.x, 4.), floor(aC.x / 4.)); vU = (f + position.xy * vec2(.5, -.5) * .98 + .5) * vec2(.25, .5); vec3 L = texture2D(uDyn, (aA.xz - uArea.xy) * uArea.zw).rgb; vC = vec4(aB.rgb * mix(vec3(1.), uAmb + L * .42, aC.w), aB.a); vAdd = aC.z; vec4 mv = viewMatrix * vec4(p, 1.); vFog = exp(-uFogD * length(mv.xyz) * 1.1); gl_Position = projectionMatrix * mv; }`,
+      fragmentShader: 'uniform sampler2D uSheet; varying vec2 vU; varying vec4 vC; varying float vAdd, vFog; void main() { float a = texture2D(uSheet, vU).a * vC.a * vFog; if (a < .003) discard; gl_FragColor = vec4(vC.rgb * a, a * (1. - vAdd)); }' });
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.k = 1;
+  }
+  /** One particle. o: size, grow, life, colour, alpha, sprite, add, lit, gravity, drag, spin, stretch, floor */
+  add(x, y, z, vx, vy, vz, o) {
+    if (this.n >= CAP) return; const p = this.p, i = this.n++ * F, c = o.c || [1, 1, 1]; p[i] = x; p[i + 1] = y; p[i + 2] = z; p[i + 3] = vx; p[i + 4] = vy; p[i + 5] = vz; p[i + 6] = o.s || 0.3; p[i + 7] = o.g || 0; p[i + 8] = 0; p[i + 9] = o.life || 1; p[i + 10] = c[0]; p[i + 11] = c[1]; p[i + 12] = c[2]; p[i + 13] = o.a ?? 1; p[i + 14] = o.k || 0; p[i + 15] = (o.add ? 1 : 0) + (o.lit ? 2 : 0); p[i + 16] = o.grav || 0; p[i + 17] = o.drag || 0; p[i + 18] = o.spin ?? Math.random() * 6.28; p[i + 19] = o.len || 0;
+  }
+  update(dt) {
+    const p = this.p, b = this.buf; let k = 0;
+    for (let q = 0; q < this.n; q++) { let i = q * F; const t = (p[i + 8] += dt), L = p[i + 9]; if (t >= L) { const e = --this.n * F; if (e !== i) p.copyWithin(i, e, e + F); q--; continue; }
+      if (t >= 0) { const d = 1 - Math.min(1, p[i + 17] * dt); p[i + 4] -= p[i + 16] * dt; p[i + 3] *= d; p[i + 4] *= d; p[i + 5] *= d; p[i] += p[i + 3] * dt; p[i + 1] += p[i + 4] * dt; p[i + 2] += p[i + 5] * dt; p[i + 6] += p[i + 7] * dt; }
+      const f = t / L, fl = p[i + 15], o = k++ * 16, fade = t < 0 ? 0 : (fl & 1 ? 1 - f * f : Math.min(1, f * 9) * (1 - f) * (1 + f)), len = p[i + 19]; b[o] = p[i]; b[o + 1] = p[i + 1]; b[o + 2] = p[i + 2]; b[o + 3] = p[i + 6]; b[o + 4] = p[i + 10]; b[o + 5] = p[i + 11]; b[o + 6] = p[i + 12]; b[o + 7] = p[i + 13] * fade; b[o + 8] = p[i + 14]; b[o + 9] = p[i + 18]; b[o + 10] = fl & 1; b[o + 11] = fl & 2 ? 1 : 0;
+      if (len > 0) { const v = Math.hypot(p[i + 3], p[i + 4], p[i + 5]) || 1; b[o + 12] = p[i + 3] / v; b[o + 13] = p[i + 4] / v; b[o + 14] = p[i + 5] / v; b[o + 15] = len; } else b[o + 15] = 0; }
+    this.g.instanceCount = k; this.ib.clearUpdateRanges(); this.ib.addUpdateRange(0, k * 16); this.ib.needsUpdate = true;
+  }
+  clear() { this.n = 0; }
+
+  // --- recipes -----------------------------------------------------------------------------------------------------
+  tracer(x0, y0, z0, x1, y1, z1, { bright = 1, c = [1, 0.62, 0.26] } = {}) { const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, d = Math.hypot(dx, dy, dz); if (d < 5) return; const v = 260, T = (d - 3) / v; this.add(x0 + dx / d * 2.5, y0 + dy / d * 2.5, z0 + dz / d * 2.5, dx / d * v, dy / d * v, dz / d * v, { s: 0.035, life: Math.max(0.03, T), c: c.map((q) => q * 7 * bright), k: SPR.dot, add: 1, len: 2.6 }); }
+  muzzle(x, y, z, dx, dz, k = 1) { this.add(x, y, z, 0, 0, 0, { s: 0.24 * k, life: 0.05, c: [9, 5.4, 2.2], k: SPR.flash, add: 1 }); this.add(x + dx * 0.25 * k, y, z + dz * 0.25 * k, dx * 2, 0, dz * 2, { s: 0.3 * k, life: 0.055, c: [6, 3, 1], k: SPR.flash, add: 1 }); if (Math.random() < 0.4) this.add(x + dx * 0.3, y, z + dz * 0.3, dx * 1.5, 0.35, dz * 1.5, { s: 0.12 * k, g: 0.7 * k, life: 0.8, c: [0.75, 0.75, 0.78], a: 0.16, lit: 1, drag: 2 }); }
+  /** A bullet striking: sand spits up, water jumps, stone sparks. */
+  impact(x, y, z, surf, k = 1) {
+    const R = Math.random; if (surf === 'none') return; if (surf === 'water') { this.add(x, y + 0.45 * k, z, 0, 1.2, 0, { s: 0.42 * k, g: 0.8, life: 0.42, c: [0.8, 0.9, 1], a: 0.8, k: SPR.splash, lit: 1, spin: 0 }); this.add(x, y + 0.04, z, 0, 0, 0, { s: 0.2, g: 1.6, life: 0.5, c: [0.7, 0.8, 0.9], a: 0.25, k: SPR.ring, lit: 1 }); return; }
+    if (surf === 'flesh') { for (let i = 0; i < 3; i++) this.add(x, y, z, (R() - 0.5) * 2.4, R() * 1.8, (R() - 0.5) * 2.4, { s: 0.07 + R() * 0.09, g: 0.35, life: 0.35 + R() * 0.25, c: [0.16, 0.2, 0.05], a: 0.85, k: i ? SPR.clod : SPR.smoke, grav: 6, lit: 1 }); return; }
+    const c = surf === 'sand' ? [1.05, 0.92, 0.7] : surf === 'stone' ? [0.85, 0.84, 0.8] : [0.5, 0.4, 0.28]; if (surf === 'stone') for (let i = 0; i < 3; i++) this.add(x, y + 0.05, z, (R() - 0.5) * 7, R() * 5, (R() - 0.5) * 7, { s: 0.02, life: 0.22, c: [8, 4.6, 1.6], k: SPR.dot, add: 1, len: 0.14, grav: 9 });
+    this.add(x, y + 0.2 * k, z, (R() - 0.5) * 0.5, 2.6 * k, (R() - 0.5) * 0.5, { s: 0.16 * k, g: 0.75 * k, life: 0.5, c, a: 0.9, k: SPR.clod, lit: 1, grav: 7 }); this.add(x, y + 0.12, z, (R() - 0.5) * 0.8, 0.9 * k, (R() - 0.5) * 0.8, { s: 0.16 * k, g: 0.8 * k, life: 0.9, c, a: 0.42, lit: 1, drag: 2.2 });
+  }
+  blast(x, y, z, r, surf, kind = 'shell') {
+    const R = Math.random, k = r / 6, C = surf === 'sand' ? [0.95, 0.83, 0.62] : surf === 'water' ? [0.75, 0.85, 0.95] : surf === 'stone' ? [0.62, 0.6, 0.57] : [0.36, 0.28, 0.2], up = surf === 'water' ? 1.5 : 1;
+    if (kind === 'gas') { for (let i = 0; i < 26; i++) { const a = R() * 6.28, v = 2 + R() * 5; this.add(x, y + 0.5, z, Math.cos(a) * v, R() * 3.5, Math.sin(a) * v, { s: 0.6, g: 1.5, life: 2.2 + R() * 2.6, c: [0.42, 0.62, 0.16], a: 0.42, lit: 1, drag: 2.2 }); } for (let i = 0; i < 24; i++) this.add(x, y + 0.6, z, (R() - 0.5) * 11, 2 + R() * 6, (R() - 0.5) * 11, { s: 0.1 + R() * 0.2, life: 0.9 + R() * 0.5, c: [0.2, 0.22, 0.05], a: 1, k: SPR.clod, lit: 1, grav: 11 }); return; }
+    const fire = kind !== 'slam' && kind !== 'erupt' && kind !== 'spit'; if (kind === 'spit') { for (let i = 0; i < 18; i++) this.add(x, y + 0.2, z, (R() - 0.5) * 9, 1.5 + R() * 4.5, (R() - 0.5) * 9, { s: 0.18 + R() * 0.3, g: 0.5, life: 0.9, c: [0.35, 0.6, 0.12], a: 0.8, k: R() < 0.5 ? SPR.clod : SPR.smoke, lit: 1, grav: 8 }); return; }
+    if (fire) { this.add(x, y + 0.8 * k, z, 0, 0, 0, { s: 3.4 * k, life: 0.1, c: [14, 9, 4.5], k: SPR.flash, add: 1 }); for (let i = 0; i < 9 * k; i++) { const a = R() * 6.28, v = (1 + R() * 4) * k; this.add(x, y + 0.6 * k, z, Math.cos(a) * v, (1 + R() * 5) * k, Math.sin(a) * v, { s: (0.5 + R() * 0.6) * k, g: 1.8 * k, life: 0.3 + R() * 0.32, c: [2.9, 1.05 + R() * 0.4, 0.22], a: 0.7, add: 1, drag: 3 }); } for (let i = 0; i < 16 * k; i++) this.add(x, y + 0.4, z, (R() - 0.5) * 26 * k, 4 + R() * 15 * k, (R() - 0.5) * 26 * k, { s: 0.03, life: 0.5 + R() * 0.8, c: [8, 3.6, 1], k: SPR.dot, add: 1, len: 0.22, grav: 12, drag: 0.8 }); }
+    for (let i = 0; i < 15 * k; i++) { const a = R() * 6.28, v = (0.5 + R() * 3.2) * k; this.add(x + Math.cos(a) * 0.4, y + 0.2, z + Math.sin(a) * 0.4, Math.cos(a) * v, (5 + R() * 9) * Math.sqrt(k) * up, Math.sin(a) * v, { s: (0.35 + R() * 0.5) * k, g: 1.6 * k, life: 0.85 + R() * 0.75, c: C, a: 0.95, k: surf === 'water' ? SPR.smoke : SPR.clod, lit: 1, grav: 10 }); }
+    for (let i = 0; i < 15 * k; i++) { const a = R() * 6.28, v = (1.5 + R() * 4.5) * k; this.add(x, y + 0.5 * k, z, Math.cos(a) * v, (0.6 + R() * 2.6) * k, Math.sin(a) * v, { s: (0.8 + R() * 0.7) * k, g: 1.1 * k, life: 2.4 + R() * 3.4, c: fire && surf !== 'water' ? [C[0] * 0.42, C[1] * 0.43, C[2] * 0.46] : C, a: 0.42, lit: 1, drag: 1.7 }); }
+    this.add(x, y + 0.15, z, 0, 0, 0, { s: 1.2 * k, g: 26 * k, life: 0.26, c: C, a: 0.25, k: SPR.ring, lit: 1 });
+  }
+  fire(x, y, z, k = 1) { const R = Math.random; this.add(x + (R() - 0.5) * k, y, z + (R() - 0.5) * k, (R() - 0.5) * 0.4, 1.6 + R() * 1.6, (R() - 0.5) * 0.4, { s: 0.5 * k, g: -0.36 * k, life: 0.7 + R() * 0.4, c: [2.1, 0.75 + R() * 0.3, 0.14], a: 0.55, add: 1 }); if (R() < 0.3) this.add(x, y + 1.2 * k, z, 0.5 + R() * 0.4, 2.2, (R() - 0.5) * 0.4, { s: 0.6 * k, g: 0.9 * k, life: 3.2, c: [0.14, 0.13, 0.13], a: 0.42, lit: 1, drag: 0.2 }); if (R() < 0.2) this.add(x, y + 0.6, z, (R() - 0.5) * 2, 3 + R() * 2, (R() - 0.5) * 2, { s: 0.035, life: 1.5, c: [7, 2.8, 0.7], k: SPR.dot, add: 1, drag: 0.6 }); }
+  dust(x, y, z, n, c, k = 1) { const R = Math.random; for (let i = 0; i < n; i++) this.add(x + (R() - 0.5) * k, y + 0.15, z + (R() - 0.5) * k, (R() - 0.5) * 2 * k, 0.5 + R() * 1.4 * k, (R() - 0.5) * 2 * k, { s: 0.3 * k, g: 0.6 * k, life: 1.1 + R() * 0.9, c, a: 0.38, lit: 1, drag: 1.6 }); }
+  splash(x, z, k = 1) { const R = Math.random; for (let i = 0; i < 4; i++) this.add(x + (R() - 0.5) * 0.7 * k, 0.25 * k, z + (R() - 0.5) * 0.7 * k, (R() - 0.5) * 1.6, 1.4 + R() * 1.6, (R() - 0.5) * 1.6, { s: 0.2 * k, g: 0.5 * k, life: 0.55, c: [0.75, 0.85, 0.95], a: 0.55, k: SPR.smoke, lit: 1, grav: 5 }); this.add(x, 0.06, z, 0, 0, 0, { s: 0.4 * k, g: 1.5 * k, life: 0.8, c: [0.7, 0.8, 0.9], a: 0.25, k: SPR.ring, lit: 1 }); }
+}
+
+/** Rain: streaks in a box that travels with the camera, with rings where they land. */
+export class Rain {
+  constructor(n = 9000) {
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(n * 4); for (let i = 0; i < a.length; i++) a[i] = Math.random(); g.setAttribute('aR', new THREE.InstancedBufferAttribute(a, 4)); this.g = g; this.max = n;
+    this.u = { uTime: U.uTime, uDyn: U.uDyn, uArea: U.uArea, uBox: { value: new THREE.Vector4(0, 0, 0, 40) }, uWind: { value: 2 }, uK: { value: 1 } };
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: this.u, vertexShader: 'attribute vec4 aR; uniform float uTime, uWind; uniform vec4 uBox, uArea; uniform sampler2D uDyn; varying float vA; varying vec3 vL; void main() { float S = uBox.w, v = 13. + aR.w * 5.; vec3 b = vec3(aR.x * S, aR.y * S - uTime * v, aR.z * S); b.x -= uTime * uWind; vec3 p = mod(b - uBox.xyz, S) - S * .5 + uBox.xyz; vec3 d = normalize(vec3(-uWind, -v, 0.)); vec3 c = normalize(cameraPosition - p), s = normalize(cross(d, c)); float w = .0025 + .00036 * distance(p, cameraPosition); vL = texture2D(uDyn, (p.xz - uArea.xy) * uArea.zw).rgb; p += s * position.x * w + d * position.y * .62; vA = (1. - position.y * .6) * smoothstep(1.2, 6., distance(p, cameraPosition)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }', fragmentShader: 'uniform float uK; varying float vA; varying vec3 vL; void main() { gl_FragColor = vec4((vec3(.07, .085, .11) + vL * .16) * vA * uK, 1.); }' });
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 6; this.mesh.visible = false;
+  }
+  update(camera, look, k) { this.mesh.visible = k > 0.02; this.g.instanceCount = Math.round(this.max * Math.min(1, k)); const d = camera.position.distanceTo(look), S = Math.min(90, 22 + d * 0.5), f = Math.min(d, S * 0.42) / (d || 1); this.u.uBox.value.set(camera.position.x + (look.x - camera.position.x) * f, camera.position.y + (look.y - camera.position.y) * f, camera.position.z + (look.z - camera.position.z) * f, S); this.u.uK.value = 0.55 + k * 0.45; }
+}
+
+/** The visible shafts of searchlights. */
+export class Beams {
+  constructor(ground, cap = 20) {
+    const P = [], I = [], n = 18; for (let r = 0; r <= 10; r++) for (let i = 0; i <= n; i++) P.push(Math.cos((i / n) * 6.2832), Math.sin((i / n) * 6.2832), r / 10); for (let r = 0; r < 10; r++) for (let i = 0; i < n; i++) { const a = r * (n + 1) + i; I.push(a, a + n + 1, a + 1, a + 1, a + n + 1, a + n + 2); }
+    const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); this.a = new Float32Array(cap * 12); this.ib = new THREE.InstancedInterleavedBuffer(this.a, 12, 1); ['aA', 'aB', 'aC'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(this.ib, 4, i * 4))); this.n = 0; this.cap = cap; this.uK = { value: 1 };
+    // aA: origin, length | aB: direction, spread | aC: colour, start radius
+    const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uTime: U.uTime, uK: this.uK, uHeight: ground.uHeight, uGrid: ground.uGrid }, vertexShader: 'attribute vec4 aA, aB, aC; varying float vT, vF; varying vec3 vC, vP; void main() { vec3 d = aB.xyz, s = normalize(cross(d, vec3(0., 1., .001))), u = cross(s, d); float t = position.z, r = aC.w + t * aA.w * aB.w; vec3 n = s * position.x + u * position.y; vec3 p = aA.xyz + d * t * aA.w + n * r; vT = t; vC = aC.rgb; vP = p; vec3 v = normalize(cameraPosition - p); float q = abs(dot(n, normalize(v - d * dot(v, d)))); vF = q * q; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }',
+      fragmentShader: 'varying float vT, vF; varying vec3 vC, vP; uniform float uTime, uK; uniform sampler2D uHeight; uniform vec4 uGrid; float h(vec3 p) { return fract(sin(dot(p, vec3(12.98, 78.23, 37.7))) * 43758.5); } float n3(vec3 p) { vec3 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(mix(h(i), h(i + vec3(1, 0, 0)), f.x), mix(h(i + vec3(0, 1, 0)), h(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h(i + vec3(0, 0, 1)), h(i + vec3(1, 0, 1)), f.x), mix(h(i + vec3(0, 1, 1)), h(i + vec3(1)), f.x), f.y), f.z); } void main() { float haze = .6 + .6 * n3(vP * .22 + vec3(uTime * .5, 0., uTime * .2)); float a = vF * (exp(-vT * 3.2) * .9 + .1) * (1. - smoothstep(.75, 1., vT)) * haze; float gy = max(0., texture2D(uHeight, (vP.xz - uGrid.xy + .5) / uGrid.zw).r); a *= smoothstep(-.2, 5., vP.y - gy + 1. - vT * 1.); gl_FragColor = vec4(vC * a * uK, 1.); }' });
+    this.mesh = new THREE.Mesh(g, m); this.mesh.frustumCulled = false; this.mesh.renderOrder = 4;
+  }
+  begin() { this.n = 0; }
+  add(x, y, z, dx, dy, dz, len, spread, r, g, b, r0) { if (this.n >= this.cap) return; this.a.set([x, y, z, len, dx, dy, dz, spread, r, g, b, r0], this.n++ * 12); }
+  end() { this.g.instanceCount = this.n; this.mesh.visible = this.n > 0; this.ib.needsUpdate = true; }
+}

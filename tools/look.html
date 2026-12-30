@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000"><canvas id="c" style="width:1600px;height:900px"></canvas><script type="importmap">{"imports":{"three":"/vendor/three/three.module.js"}}</script>
+<script type="module">
+// The empty battlefield from any point of view, for checking the scenery.
+import * as THREE from 'three'; import { Stage, Rig } from '/js/view/stage.js'; import { Ground } from '/js/view/ground.js'; import { Scenery } from '/js/view/scenery.js'; import { Lights } from '/js/view/lights.js'; import { buildMap } from '/js/sim/map.js'; import { U } from '/js/view/shade.js';
+const map = buildMap(), st = new Stage(document.getElementById('c'), { preserve: true }), g = await new Ground().init(map), sc = await new Scenery(map).init(), li = new Lights(); st.scene.add(g.group, sc.group); st.auto = false; const rig = new Rig(st.camera); rig.ground = (x, z) => Math.max(0, map.height(x, z));
+window.st = st; window.U = U; window.rig = rig; window.map = map; window.THREE = THREE;
+window.view = (x, z, dist, { yaw = Math.PI / 2, tilt = null, w = 1600, h = 900, lamps = 1, t = 30, day = 0, cb } = {}) => { st.resize(w, h, 1); U.uTime.value = t; Object.assign(rig, { x, z, tx: x, tz: z, dist, tdist: dist, yaw, tyaw: yaw, tilt }); rig.update(0); st.camera.updateMatrixWorld(); st.camera.matrixWorldInverse.copy(st.camera.matrixWorld).invert(); st.aim(rig.look, dist * 0.75); if (day) { st.moon.intensity = 3; st.hemi.intensity = 6; } li.begin(); if (lamps) for (const l of map.lamps) li.pool(l.x, l.z, l.r * 1.2, 1.9 * l.power, 1.25 * l.power, 0.62 * l.power, 0.03); cb?.(li); li.render(st.renderer); g.flush(st.renderer); sc.update(st.camera); st.render(0); };
+window.ready = true;
+</script></body>
