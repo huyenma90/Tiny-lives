@@ -18,7 +18,7 @@ export class Scenery {
     const kinds = new Map(); for (const s of this.map.statics) { if (!kinds.has(s.k)) kinds.set(s.k, []); kinds.get(s.k).push(s); } const kit = await texture('ground/kit.webp'), q = new THREE.Quaternion(), e = new THREE.Euler();
     for (const [k, items] of kinds) {
       for (const s of items) { q.setFromEuler(e.set(s.tx || 0, s.yaw || 0, s.tz || 0, 'YXZ')); s.q = q.clone(); s.shade = Math.abs(Math.sin(s.x * 12.7 + s.z * 3.1)); }
-      const cap = items.length + 4; let p; if (BUILDS[k]) p = new Prop(build(k), { map: kit, capacity: cap }); else { const a = await model(k); p = new Prop(a.meta, { map: a.map, normalMap: a.normalMap, capacity: cap, params: k === 'oak' ? { alphaTest: 0.42, color: 0x8b9a6c } : {}, sway: k === 'oak' ? 0.012 : 0, emissive: k === 'lamp' ? 'if (vL.y > 4.05 && vL.y < 4.55 && vL.x < -.12) outgoingLight += vec3(1., .72, .38) * 9. * vI.w;' : k === 'house' || k === 'church' ? '' : '' }); }
+      const cap = items.length + 4; let p; if (BUILDS[k]) p = new Prop(build(k), { map: kit, capacity: cap }); else { const a = await model(k); p = new Prop(a.meta, { map: a.map, normalMap: a.normalMap, capacity: cap, params: k === 'oak' ? { alphaTest: 0.42, color: 0x8b9a6c } : k === 'barn' ? { normalScale: new THREE.Vector2(0.45, 0.45) } : {}, sway: k === 'oak' ? 0.012 : 0, emissive: k === 'lamp' ? 'if (vL.y > 4.05 && vL.y < 4.55 && vL.x < -.12) outgoingLight += vec3(1., .72, .38) * 9. * vI.w;' : k === 'house' || k === 'church' ? '' : '' }); }
       this.sets.push({ k, prop: p, items, near: FAR[k]?.[0] ?? 60, far: FAR[k]?.[1] ?? 400, r: RADIUS[k] || 3 }); this.group.add(p.group);
     }
     await this._hedges(); await this._grass(); this._signs(); this._glass(); return this;

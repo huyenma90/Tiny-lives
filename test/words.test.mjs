@@ -13,6 +13,11 @@ test('every line exists in Vietnamese and English, with the same blanks to fill'
   for (const [k, l] of Object.entries(STORY)) l.forEach((p, i) => { assert.equal(p.length, 2, `${k} ${i}`); assert.equal(!p[0], !p[1], `${k} ${i}`); }); assert.ok(NAMES.length >= NIGHTS.length);
 });
 
+test('the men call out what they do, never who is speaking', async () => {
+  const { LINES } = await import('../js/lines.js'), me = /(?<![\p{L}'])(tôi|tao|tớ|mình|I|I'm|I'll|I've|me|my)(?![\p{L}])/iu;
+  for (const [k, l] of Object.entries(LINES)) for (const p of l) { assert.equal(p.length, 2, k); for (const s of p) assert.ok(!me.test(s.replace('một mình', '').replace('Một mình', '')), `${k}: ${s}`); }
+});
+
 test('everything with a name has one', () => {
   const need = [...Object.keys(UNITS).flatMap((k) => [`u.${k}`, `u.${k}.d`]), ...[...BUILD_MENU, 'hq'].map((k) => `s.${k}`), ...BUILD_MENU.map((k) => `s.${k}.d`), ...Object.keys(SUPPORT).flatMap((k) => [`c.${k}`, `c.${k}.d`]), ...Object.keys(TECH).flatMap((k) => [`t.${k}`, `t.${k}.d`]), ...Object.keys(MONSTERS).flatMap((k) => [`k.${k}`, `k.${k}.d`, `k.${k}.w`]), ...Object.keys(SKIES).map((k) => `sky.${k}`)]; assert.deepEqual(need.filter((k) => !has(k)), []);
 });

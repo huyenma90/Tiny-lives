@@ -58,7 +58,7 @@ export const STRUCTS = {
   workshop: { gold: 240, hp: 700, box: [3.0, 2.3], build: 16, detour: 8, men: 60, h: 2.8, cat: 'sup', tech: 'workshop', income: 110, max: 4 },
 };
 // (the hangar goes on one of the plots beside the airstrip, and brings its own plane)
-export const BUILD_MENU = ['bags', 'wire', 'hedgehog', 'mines', 'foxhole', 'trench', 'teeth', 'nest', 'casemate', 'mortarpit', 'pak40', 'flak88', 'flaktower', 'tower', 'searchlight', 'lamp', 'dump', 'aid', 'workshop', 'hangar'];
+export const BUILD_MENU = ['dump', 'bags', 'wire', 'hedgehog', 'mines', 'foxhole', 'trench', 'teeth', 'nest', 'casemate', 'mortarpit', 'pak40', 'flak88', 'flaktower', 'tower', 'searchlight', 'lamp', 'aid', 'workshop', 'hangar'];
 export const HIRE_MENU = ['rifle', 'smg', 'mg', 'flamer', 'sniper', 'engineer', 'medic', 'mortar', 'halftrack', 'panzer'];
 
 /** Calls for help from outside. Each has a number of uses per night. */

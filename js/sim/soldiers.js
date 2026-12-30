@@ -4,8 +4,9 @@ import { HQ, coast } from './map.js';
 import { inBox } from './nav.js';
 import { UNITS, WEAPONS, STRUCTS } from './data.js';
 import { speak, postWords, JOBS } from './speak.js';
-import { stepMedic } from './medic.js';
+import { stepMedic, tended } from './medic.js';
 import { spray, tank } from './flame.js';
+import { dodge, friends, held } from './ownfire.js';
 import { BESIDE, calm, company, nerves, shake, swamped } from './morale.js';
 
 const FIRST = ['Hans', 'Karl', 'Otto', 'Franz', 'Emil', 'Werner', 'Paul', 'Kurt', 'Heinz', 'Josef', 'Georg', 'Walter', 'Fritz', 'Ernst', 'Anton', 'Willi', 'Rolf', 'Bruno', 'Erich', 'Max'], LAST = ['Keller', 'Brandt', 'Vogel', 'Schuster', 'Lang', 'Weber', 'Kraus', 'Berger', 'Huber', 'Seidel', 'Richter', 'Franke', 'Lorenz', 'Winter', 'Sommer', 'Beck', 'Pohl', 'Ritter', 'Haas', 'Jung'];
@@ -28,8 +29,10 @@ export function stepSoldier(sim, m, dt) {
   if (m.fall > 0) { m.fall -= dt * lerp(13, 5.2, clamp(((m.drop ?? 99) - m.fall - 5) / 5)); m.anim = 'hang'; if (m.fall <= 0) { m.fall = 0; sim.emit('land', { x: m.x, y: m.y, z: m.z }); speak(sim, m, 'land'); } return; }
   if (m.hero) return stepHero(sim, m, dt);
   if (m.k === 'medic') return stepMedic(sim, m, dt);
+  if (m.dodge && dodge(sim, m, dt)) return;
   if (m.ride && ride(sim, m, dt)) return;
   if (m.daze > 0) { m.daze -= dt; m.anim = 'cower'; m.speed = 0; return; } // hands over his ears
+  if (m.nurse && tended(sim, m)) { m.thinkT -= dt; if (m.thinkT <= 0) { m.thinkT = 0.4; m.target = pickTarget(sim, m, armNow(sim, m)); } m.y = m.at && m.post && m.post.h ? m.post.y : sim.map.height(m.x, m.z); return; }
   m.thinkT -= dt; if (m.thinkT <= 0) { m.thinkT = 0.34 + sim.R() * 0.2; think(sim, m); }
   if (m.reloadT > 0) { m.reloadT -= dt; if (m.reloadT <= 0) { const a = armNow(sim, m); if (a.mags > 0) { a.mags--; a.mag = a.d.mag; } } }
   const goal = m.goal; if (goal) walk(sim, m, dt); else m.speed = 0;
@@ -62,10 +65,10 @@ function think(sim, m) {
 function pickTarget(sim, m, a) {
   const d = a.d, R = d.range * (m.post?.high ? 1.12 : 1), ey = m.y + (m.u?.vehicle ? 2.4 : 1.3); let best = null, bs = -1e9, near = 1e9; const list = sim.monsters, bx = m.at && m.post && m.post.s ? m.post.yaw : null, tight = gunHere(m)?.def.roof ? 1.0 : 2.0, keen = a.w === 'mg42' ? 2.2 : d.scope ? 1.5 : 1; // machine-gunners also fire at what they only hear
   if (d.shell && !d.direct) { // mortars look for the thickest crowd, away from their own men
-    for (let i = 0; i < Math.min(26, list.length); i++) { const q = list[(sim.R() * list.length) | 0], r = Math.hypot(q.x - m.x, q.z - m.z); if (r < near) near = r; if (q.under || q.air > 1 || r < d.min || r > d.range || q.y < -2.2) continue; let n = 0; sim.mb.each(q.x, q.z, 6, (o) => { n += o.def.hp > 500 ? 5 : 1; }); let own = 0; sim.sb.each(q.x, q.z, 8, () => { own++; }); const v = n * (0.5 + sim.lightAt(q.x, q.z)) - own * 4; if (v > bs) { bs = v; best = q; } } m.near = near; return bs > 0 ? best : null; }
+    for (let i = 0; i < Math.min(26, list.length); i++) { const q = list[(sim.R() * list.length) | 0], r = Math.hypot(q.x - m.x, q.z - m.z); if (r < near) near = r; if (q.under || q.air > 1 || r < d.min || r > d.range || q.y < -2.2) continue; let n = 0; sim.mb.each(q.x, q.z, 6, (o) => { n += o.def.hp > 500 ? 5 : 1; }); const v = n * (0.5 + sim.lightAt(q.x, q.z)) - friends(sim, q.x, q.z, d.blast * (1 + 0.2 * sim.lvl('shells')) + 2.5) * 40; if (v > bs) { bs = v; best = q; } } m.near = near; return bs > 0 ? best : null; }
   for (let i = 0; i < list.length; i++) {
     const q = list[i]; if (q.dead || q.under) continue; const dx = q.x - m.x, dz = q.z - m.z, r = Math.hypot(dx, dz); if (r < near) near = r; if (r > R || (q.y < -1.1 && !q.air) || r > sim.seeAt(q.x, q.z) * keen) continue; const lit = sim.lightAt(q.x, q.z), up = q.air > 1; if (q.def.hide && lit < (d.scope ? 0.25 : 0.42) && r > 13) continue; if (lit < 0.3 && r > (24 + 95 * lit * sim.sky().sight) * (d.scope ? 1.8 : d.air && up ? 3 : 1)) continue;
-    let v = 40 / (r + 6) + lit * 0.5 + (q === m.target ? 0.5 : 0) - (m.fear > 0.4 ? r * 0.02 : 0); if (d.direct) v += Math.min(3, q.def.hp / 700) - (r < 8 ? 3 : 0); else if (d.scope) v += (q.def.danger || 0) * 1.6 - (q.hp < d.dmg * 0.4 ? 0.8 : 0) + Math.min(1, r / 60); else if (d.air) v += up ? 5 : q.def.armour ? 0.4 : 0; else if (q.def.armour) v -= 0.8; if (bx != null && Math.abs(angDiff(bx, Math.atan2(dx, dz))) > tight) v -= 5; if (v > bs) { if (r > 9 && !sim.sees(m.x, ey, m.z, q.x, q.y + (q.air || 0) + q.def.h * 0.75, q.z, r > 40 ? 9 : 6)) continue; bs = v; best = q; }
+    let v = 40 / (r + 6) + lit * 0.5 + (q === m.target ? 0.5 : 0) - (m.fear > 0.4 ? r * 0.02 : 0); if (d.direct) v += Math.min(3, q.def.hp / 700) - (r < 8 ? 3 : 0); else if (d.scope) v += (q.def.danger || 0) * 1.6 - (q.hp < d.dmg * 0.4 ? 0.8 : 0) + Math.min(1, r / 60); else if (d.air) v += up ? 5 : q.def.armour ? 0.4 : 0; else if (q.def.armour) v -= 0.8; if (bx != null && Math.abs(angDiff(bx, Math.atan2(dx, dz))) > tight) v -= 5; if (v > bs && d.direct && !m.vehicle && friends(sim, q.x, q.z, d.blast + 1, m)) v -= 9; if (v > bs) { if (r > 9 && !sim.sees(m.x, ey, m.z, q.x, q.y + (q.air || 0) + q.def.h * 0.75, q.z, r > 40 ? 9 : 6)) continue; bs = v; best = q; }
   }
   m.near = near; return bs > -3 ? best : null;
 }
@@ -141,7 +144,7 @@ function nadeAt(sim, m, T) {
 function toss(sim, m) { const o = m.toss, R = sim.R; m.toss = null; sim.shells.push({ k: 'nade', x0: m.x + Math.sin(m.yaw) * 0.4, z0: m.z + Math.cos(m.yaw) * 0.4, y0: m.y + 1.7, x: o.x + R.range(-0.9, 0.9), z: o.z + R.range(-0.9, 0.9), t: 0, T: 0.75 + Math.hypot(o.x - m.x, o.z - m.z) / 26, dmg: NADE.dmg * (1 + 0.15 * sim.lvl('shells')), blast: NADE.blast, crater: 1.1, h: 3.2, by: m, stun: 1, side: 0 }); }
 
 export function shoot(sim, m, a, T, r, gun, kneel) {
-  if (a.d.flame) return spray(sim, m, a, T, r);
+  if (a.d.flame) return spray(sim, m, a, T, r); if (a.d.shell && held(sim, m, T, a.d.blast)) { m.fireT = 0.7; m.target = null; return; }
   const d = a.d, R = sim.R, crew = gun ? 0.45 + 0.55 * (gun.help || 0) : m.k === 'mortar' && !gun ? 0.75 : 1; m.shotT = sim.t; m.animT = d.shell ? m.animT : 0;
   if (d.burst) { m.burst = m.burst > 0 ? m.burst - 1 : d.burst; m.fireT = m.burst === 1 ? d.rest * (0.7 + R() * 0.8) : 1 / d.rate; if (m.burst === 1) m.burst = 0; } else m.fireT = (1 / (d.rate * crew * (d.shell ? 1 + 0.2 * sim.lvl('loaders') : 1))) * (0.85 + R() * 0.35);
   const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), hy = gun?.def.roof ? m.y + 1.0 : m.anim === 'gunner' ? m.y + 1.06 : kneel ? m.y + 1.0 : m.y + 1.43; sim.stats.shots++;
@@ -207,7 +210,7 @@ export function stepVehicle(sim, v, dt) {
   v.x += Math.sin(v.yaw) * v.speed * dt; v.z += Math.cos(v.yaw) * v.speed * dt; const h = (a, b) => sim.map.height(v.x + Math.sin(v.yaw) * a + Math.cos(v.yaw) * b, v.z + Math.cos(v.yaw) * a - Math.sin(v.yaw) * b), f = h(2.2, 0), b = h(-2.2, 0), l = h(0, 1.2), r = h(0, -1.2); v.y = (f + b + l + r) / 4; v.tx = Math.atan2(b - f, 4.4); v.tz = Math.atan2(l - r, 2.4);
   if (v.speed > 1.5) { sim.mb.each(v.x, v.z, 3, (m) => { if (!m.def.crush && !m.air && inBox({ x: v.x, z: v.z, yaw: v.yaw, hw: 1.6, hd: 3.4 }, m.x, m.z, 0.2)) sim.hurt(m, 260 * dt, { x: v.x, z: v.z }); }); if (sim.tick % 4 === 0) sim.emit('tracks', { x: v.x, y: v.y, z: v.z, yaw: v.yaw }); }
   const T = v.target && !v.target.dead && (v.k === 'panzer' ? !v.hold : v.gunner?.up) ? v.target : null, a = v.arm; if (!T) { v.turret *= 1 - dt * 0.5; return; } const dx = T.x - v.x, dz = T.z - v.z, rr = Math.hypot(dx, dz), want = angDiff(v.yaw, Math.atan2(dx, dz)); v.turret = turnTo(v.turret, want, dt * 1.3); v.pitch = clamp(Math.atan2(T.y + T.def.h * 0.5 - v.y - 2.1, rr), -0.2, 0.35); if (Math.abs(angDiff(v.turret, want)) > 0.1) return; const wy = v.yaw + v.turret, fx = Math.sin(wy), fz = Math.cos(wy);
-  if (v.k === 'panzer') { if (v.fireT <= 0 && rr > 7) { v.fireT = 1 / (a.d.rate * (1 + 0.2 * sim.lvl('loaders'))); v.recoil = 0.5; const T2 = rr / 280, x = T.x + Math.sin(T.yaw) * (T.speed || 0) * T2 + sim.R.range(-0.7, 0.7), z = T.z + Math.cos(T.yaw) * (T.speed || 0) * T2 + sim.R.range(-0.7, 0.7); sim.shells.push({ k: 'ap', x0: v.x + fx * 4, z0: v.z + fz * 4, y0: v.y + 2.1, x, z, y1: Math.max(sim.map.height(x, z), T.y + T.def.h * 0.3), t: 0, T: T2, dmg: a.d.dmg * (1 + 0.25 * sim.lvl('shells')), blast: a.d.blast, crater: a.d.crater, h: 0, by: v, stun: 1, side: 0 }); sim.emit('cannon', { x: v.x + fx * 4.2, y: v.y + 2.1 - 4.2 * (Math.sin(v.tx || 0) * Math.cos(v.turret) - Math.sin(v.tz || 0) * Math.sin(v.turret)), z: v.z + fz * 4.2, yaw: wy, w: 'tank', tx: x, tz: z }); } }
+  if (v.k === 'panzer') { if (v.fireT <= 0 && rr > 7 && held(sim, v, T, a.d.blast)) v.fireT = 0.6; else if (v.fireT <= 0 && rr > 7) { v.fireT = 1 / (a.d.rate * (1 + 0.2 * sim.lvl('loaders'))); v.recoil = 0.5; const T2 = rr / 280, x = T.x + Math.sin(T.yaw) * (T.speed || 0) * T2 + sim.R.range(-0.7, 0.7), z = T.z + Math.cos(T.yaw) * (T.speed || 0) * T2 + sim.R.range(-0.7, 0.7); sim.shells.push({ k: 'ap', x0: v.x + fx * 4, z0: v.z + fz * 4, y0: v.y + 2.1, x, z, y1: Math.max(sim.map.height(x, z), T.y + T.def.h * 0.3), t: 0, T: T2, dmg: a.d.dmg * (1 + 0.25 * sim.lvl('shells')), blast: a.d.blast, crater: a.d.crater, h: 0, by: v, stun: 1, side: 0 }); sim.emit('cannon', { x: v.x + fx * 4.2, y: v.y + 2.1 - 4.2 * (Math.sin(v.tx || 0) * Math.cos(v.turret) - Math.sin(v.tz || 0) * Math.sin(v.turret)), z: v.z + fz * 4.2, yaw: wy, w: 'tank', tx: x, tz: z }); } }
   if (v.mg <= 0 && rr < 70) { v.burst = v.burst > 0 ? v.burst - 1 : 14; v.mg = v.burst === 0 ? 0.9 : 0.075; const R = sim.R, hit = R() < 0.42 * (1 - rr / 110); let tx = T.x, ty = T.y + T.def.h * 0.6, tz = T.z, surf = 'flesh'; if (hit) sim.hurt(T, 24 * (1 + 0.22 * sim.lvl('mgtech')), { x: v.x, z: v.z, by: v, small: 1 }); else { tx += R.range(-2.4, 2.4); tz += R.range(-2.4, 2.4); ty = Math.max(0, sim.map.height(tx, tz)); surf = sim.map.surface(tx, tz); } if (R() < 0.35) sim.stun(tx, tz, 2.6, 0.8); const o = v.k === 'panzer' ? 1.7 : 0.6; sim.emit('shot', { x: v.x + fx * o, y: v.y + (v.k === 'panzer' ? 1.95 : 2.15), z: v.z + fz * o, tx, ty, tz, w: 'mg42', surf }); }
 }
 void HQ; void TAU; void STRUCTS;

@@ -43,7 +43,7 @@ Lính ghép từ một mô hình người mặc quân phục Thế chiến thứ
 - Băng 25 viên của súng trường theo đúng yêu cầu. Khẩu G43 thật dùng băng 10 viên.
 
 ## 11. Đêm yên lặng
-Game chỉ còn tiếng sóng, tiếng súng, tiếng bom đạn và tiếng lính. Đã bỏ nhạc nền, tiếng gió, tiếng sấm, tiếng rè điện đài và tiếng gầm của quái. Đêm mưa có tiếng mưa nhẹ hạt.
+Trong trận chỉ còn tiếng sóng, tiếng súng, tiếng bom đạn và tiếng lính (màn hình chính và phim thì xem mục 31). Đã bỏ nhạc nền, tiếng gió, tiếng sấm, tiếng rè điện đài và tiếng gầm của quái. Đêm mưa có tiếng mưa nhẹ hạt.
 - **Quái không phát ra tiếng.** Bạn biết chúng tới nhờ nghe lính hô.
 - **Mỗi quyết định của lính đi kèm một câu nói:** hết đạn quay về, có đạn trở lại, đông quá rút lui, đi xây gì, giữ súng nào, sang cánh nào, bị vòng ra sau lưng. Chữ hiện trên đầu người nói. Danh sách câu nằm trong `js/lines.js`.
 - **Chỉ nghe và thấy lời nói khi ở gần.** Giọng to nhỏ theo khoảng cách từ ống kính tới người lính: nghe rõ trong vài mét, còn khoảng một phần năm ở 40 mét, im hẳn từ 65 mét. Chữ trên đầu chỉ hiện trong 48 mét. Lùi máy quay ra nhìn cả bãi biển thì chỉ còn tiếng sóng và tiếng súng. Lời của lính không còn hiện ở cột tin bên trái.
@@ -158,3 +158,33 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Đang cầm một công trình mà giữ chuột phải và kéo thì công trình đứng yên tại chỗ và quay mặt về phía con trỏ. Thả chuột ra rồi bấm trái là đặt ngay ở đó; đưa chuột đi tiếp thì nó lại theo con trỏ.
 - Bấm chuột phải một cái, không kéo, vẫn là thôi đặt. Khi tay không thì giữ chuột phải vẫn xoay góc nhìn, còn lúc đang cầm công trình thì xoay góc nhìn bằng Q và E.
 - *Đã cân nhắc:* kéo ngang bao nhiêu thì xoay bấy nhiêu độ. Bỏ, vì phải kéo thử mới biết nó quay tới đâu, còn quay mặt theo con trỏ thì nhìn là biết ngay hướng quay ra.
+
+## 31. Âm thanh ở màn hình chính và giọng đọc
+- Vào trang là có tiếng sóng và một bản piano chậm, buồn. Nhạc tắt dần khi vào trận, vì trong trận chỉ có tiếng sóng, tiếng súng và tiếng người.
+- Nhiều trình duyệt không cho trang phát tiếng khi người chơi chưa bấm gì. Game thử phát ngay khi mở; nếu bị chặn thì tiếng bắt đầu ở lần bấm chuột, chạm hoặc gõ phím đầu tiên, ở bất cứ chỗ nào trên trang.
+- Đoạn mở đầu, đoạn thất thủ và cảnh kết có một giọng nam trầm đọc từng câu, tiếng Việt và tiếng Anh. Mỗi cảnh dài theo câu đọc, nên chữ và tiếng luôn khớp nhau.
+- *Đã cân nhắc:* đọc sẵn cả đoạn thành một tệp dài. Bỏ, vì khi máy chậm hoặc người chơi tạm dừng thì tiếng sẽ lệch với hình.
+
+## 32. Lính chỉ hô hành động
+- Tiếng hô của lính không có "tôi", "mình" hay "I": "Hết đạn rồi! Quay về lấy đạn!", không phải "Tôi hết đạn rồi, tôi quay về". Có bài kiểm tra giữ luật này cho cả hai thứ tiếng. Lời dẫn trong phim vẫn xưng "chúng tôi".
+
+## 33. Quân y băng bó tại chỗ
+- Không có ai ngã xuống thì tổ quân y tìm người còn đứng được mà máu dưới 65%. Một người băng bó, người kia đứng canh, mất tối đa 7 giây và người bị thương hồi gần đầy máu. Có người ngã thì họ bỏ dở để đi cứu người ngã trước.
+- Họ tính nguy hiểm như khi đi cứu, nhưng dè dặt hơn, và không tới nếu có quái trong vòng 9 mét quanh người bị thương. Người được băng bó đứng yên và không bắn cho tới khi xong.
+- *Đã cân nhắc:* đưa cả người bị thương nhẹ về lều. Bỏ, vì phòng tuyến sẽ trống người.
+
+## 34. Vụ nổ không phân biệt quân ta
+- Đạn cối, đạn xe tăng, pháo, bom, mìn, lựu đạn và bình xăng nổ đều làm bị thương lính trong tầm nổ như với quái. Xe thì vỏ thép chịu được phần lớn. Người trong lô cốt an toàn, người trong hố cá nhân và chiến hào hay tránh được.
+- Vì vậy người bắn phải nhìn trước: pháo, xe tăng và súng cối không bắn vào chỗ có quân ta đứng gần. Khi gọi pháo kích hoặc máy bay, lính trong vùng đó hô lên rồi chạy ra ngoài. Vòng ngắm chuyển sang đỏ và có lời nhắc nếu quân ta còn ở trong.
+- Vụ nổ của quân ta không phá công sự của mình.
+- *Đã cân nhắc:* cho nổ hỏng cả công sự. Bỏ, vì công sự đứng đúng chỗ quái dồn tới, nên càng bắn đỡ thì càng tự phá phòng tuyến.
+
+## 35. Lửa soi sáng
+- Luồng lửa của súng phun lửa và con quái đang cháy soi sáng một khoảng quanh chúng, nên lính đứng gần nhìn và bắn trúng được những con vừa bước vào vùng sáng. Lửa tắt thì tối lại.
+
+## 36. Soát lỗi hiển thị
+- Kho đạn đứng đầu mục Công sự. Trên máy tính mọi thẻ hiện ra cùng lúc, chia thành hai hàng; trên điện thoại vẫn là một hàng cuộn ngang, có dấu mũi tên khi còn thẻ bên phải.
+- Quân y không cầm súng trên tay khi đi lại. Cáng được hai người khiêng, hoặc nằm cạnh người đang được băng bó.
+- Bao cát giữ nguyên hình, mỗi bao đọc độ cao của mặt đất tại một điểm giữa bao. Trước đây từng góc bao tự bám đất nên bao ở mép hố bị kéo dài.
+- Ánh chói của đèn pha được vẽ lại từng khung hình. Trước đây nó cộng dồn khi tạm dừng làm trắng cả màn hình.
+- Khi nhìn từ trên xuống, tán cây ở sát máy quay tự nhường chỗ để không che lính phía sau.

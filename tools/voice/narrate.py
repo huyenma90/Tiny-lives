@@ -1,0 +1,25 @@
+# python narrate.py vi|en <voice,voice...> [takes]   Reads the story of the films (STORY in js/i18n.js) aloud; takes go to nar/<lang>/<voice>/.
+# Same installs as speak.py. Afterwards: python -I narrate_pack.py nar/<lang>/<voice> <game>/assets/voice/story-<lang>.bin
+import sys, json, subprocess, os, soundfile as sf, numpy as np
+L = sys.argv[1]; voices = sys.argv[2].split(','); takes = int(sys.argv[3]) if len(sys.argv) > 3 else 3
+S = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "globalThis.document={documentElement:{}}; const {STORY} = await import('" + os.path.abspath(os.path.join(os.path.dirname(__file__), '../../js/i18n.js')) + "'); console.log(JSON.stringify(STORY))"]))
+# what a voice should say where the subtitle is written another way
+SAID = {'Normandie, tháng 6 năm 1944.': 'Noóc-măng-đi, tháng sáu, năm một nghìn chín trăm bốn mươi bốn.', 'Berlin': 'Béc-lin', 'Normandy, June 1944.': 'Normandy. June, nineteen forty-four.'}
+jobs = []
+for film, ls in S.items():
+    for i, l in enumerate(ls):
+        t = l[0 if L == 'vi' else 1]
+        if not t: continue
+        for a, b in SAID.items(): t = t.replace(a, b)
+        jobs.append((film, i, t))
+if L == 'vi':
+    from vieneu import Vieneu; tts = Vieneu(); SR = 48000; say = lambda t, v, k: tts.infer(t, voice=v, temperature=[0.7, 0.85, 0.6, 0.95][k % 4], max_new_frames=600)
+else:
+    from kokoro_onnx import Kokoro; vs = {n: np.fromfile(f'kk/voices/{n}.bin', dtype=np.float32).reshape(-1, 1, 256) for n in voices}; np.savez('kk/nar.npz', **vs); K = Kokoro('kk/onnx/model.onnx', 'kk/nar.npz'); SR = 24000; say = lambda t, v, k: K.create(t, voice=v, speed=[0.86, 0.9, 0.82][k % 3], lang='en-gb' if v[0] == 'b' else 'en-us')[0]
+for v in voices:
+    d = f"nar/{L}/{v.replace(' ', '_')}"; os.makedirs(d, exist_ok=True); json.dump(jobs, open(f'{d}/jobs.json', 'w'), ensure_ascii=False)
+    for film, i, t in jobs:
+        for k in range(takes):
+            f = f'{d}/{film}-{i}-{k}.wav'
+            if not os.path.exists(f): sf.write(f, np.asarray(say(t, v, k), dtype=np.float32).reshape(-1), SR)
+    print('done', v, flush=True)

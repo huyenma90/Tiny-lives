@@ -26,6 +26,17 @@ test('whoever is in the tent at the end lives, whoever is not dies', () => {
   const sim = quiet(), s = tent(sim), a = drop(sim, -60, 10), b = drop(sim, -50, 30); run(sim, 0.1); a.bed = s; sim._win(); assert.equal(sim.stats.lost, 1); assert.equal(sim.stats.saved, 1); assert.ok(sim.soldiers.includes(a)); assert.ok(!sim.soldiers.includes(b));
 });
 
+test('with nobody on the ground they go to a man who is hurt and bind his wound where he stands', () => {
+  const sim = quiet(), s = tent(sim); team(sim, -90, 28); const m = sim._soldier('rifle', -60, 14); m.order = { cx: -60, cz: 14, x: -60, z: 14 }; m.hp = m.max * 0.3; let near = 0, knelt = 0; const at = run(sim, 60, () => { const t = sim.crews[0]; if (t?.st === 'tend' && t.near) { near++; if (m.anim === 'treat') knelt++; assert.equal(t.h, m); assert.equal(t.a.anim, 'tend'); } return m.hp >= m.max; });
+  assert.ok(at < 40, `well again after ${at.toFixed(0)} s`); assert.ok(near > 40 && knelt > 40, 'one winds the bandage, the other holds out his arm'); assert.equal(sim.stats.down, 0); assert.equal(sim.stats.dressed, 1);
+  run(sim, 30); const t = sim.crews[0]; assert.equal(t.st, 'wait'); assert.ok(Math.hypot(t.a.x - s.x, t.a.z - s.z) < 9, 'back at the tent'); assert.equal(m.nurse, null);
+});
+
+test('a man who has fallen comes before a man who is only hurt, and nobody binds wounds with a creature at his elbow', () => {
+  const sim = quiet(); tent(sim); team(sim, -90, 28); const m = sim._soldier('rifle', -40, 14); m.order = { cx: -40, cz: 14, x: -40, z: 14 }; m.hp = m.max * 0.4; run(sim, 3); assert.equal(sim.crews[0].h, m); const d = drop(sim, -66, 20); run(sim, 1); assert.equal(sim.crews[0].c, d); assert.equal(sim.crews[0].h, null); assert.equal(m.nurse, null);
+  const two = quiet(); tent(two); team(two, -90, 28); const h = two._soldier('rifle', -60, 14); h.order = { cx: -60, cz: 14, x: -60, z: 14 }; h.hp = h.max * 0.3; run(two, 40, () => two.crews[0].st === 'tend'); assert.equal(two.crews[0].st, 'tend'); const q = beast(two, 'drowned', -54, 14); q.hp = 1e6; q.stun = 1e9; q.def = { ...q.def, speed: 0, aggro: 0 }; run(two, 0.2); assert.notEqual(two.crews[0].st, 'tend'); assert.equal(h.nurse, null);
+});
+
 test('medics stay away while too many creatures stand over him, and go once they are gone', () => {
   const sim = quiet(); tent(sim); team(sim, -90, 28).forEach((q) => { q.smoke = 0; }); const m = drop(sim, -40, 14), foes = []; for (let i = 0; i < 14; i++) { const q = beast(sim, 'drowned', -38 + (i % 4), 9 + i * 0.7); q.hp = 1e6; q.stun = 1e9; q.def = { ...q.def, speed: 0, aggro: 0 }; foes.push(q); }
   run(sim, 0.2); assert.ok(danger(sim, -40, 14) > 5); sim.crews.forEach((t) => { t.a.smoke = t.b.smoke = 0; }); let went = 0; run(sim, 12, () => { for (const q of sim.soldiers) q.smoke = 0; went += sim.crews[0]?.st === 'go' ? 1 : 0; }); assert.equal(went, 0, 'nobody walks into that');
