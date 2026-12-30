@@ -59,11 +59,12 @@ function jobSpot(s, m) { const r = s.def.box ? Math.max(...s.def.box) + 0.9 : 2.
 
 /** Scores every free post: how much of the monsters' road it covers, cover, height, distance, light, who is already there. */
 function choosePost(sim, m) {
+  let foes = 0; sim.mb.each(HQ.x, HQ.z, 80, () => { foes++; }); let guards = 0; for (const o of sim.alive) if (o !== m && o.post?.s?.k === 'hq') guards++; sim.rear = foes < 3 && guards >= Math.floor(sim.alive.length / 10); // one man in ten watches the command post, the rest go to the front
   const R = m.arm.d.range, wasS = m.post ? score(sim, m, m.post, R) + 0.55 : -1e9; let best = null, bs = wasS; if (m.k === 'mortar') return mortarPost(sim, m);
   for (const p of sim.posts) { if (p.by || p.role != null) continue; if (p.crew >= 0) { const g = p.s.def.gun; if (g === 'mortar' || (g !== 'mg42' && m.k === 'mg')) continue; } const v = score(sim, m, p, R); if (v > bs) { bs = v; best = p; } } if (best) take(sim, m, best);
 }
 function score(sim, m, p, R) {
-  const d = Math.hypot(p.x - m.x, p.z - m.z); let v = p.val * (R < 60 ? 0.7 : 1.1) + p.cover * 0.7 + p.high * 0.3 + (p.s ? 0.45 : 0) - d / 150 + ((m.id * 7.13 + p.x * 3.7) % 1) * 0.22; const h = sim.heat; if (h) { const b = clamp(Math.floor((p.z + 180) / 36), 0, 9); v += h[b] * 0.7; }
+  const d = Math.hypot(p.x - m.x, p.z - m.z); let v = p.val * (R < 60 ? 0.7 : 1.1) + p.cover * 0.7 + p.high * 0.3 + (p.s ? 0.45 : 0) - (p.s?.k === 'hq' && sim.rear ? 2.2 : 0) - d / 150 + ((m.id * 7.13 + p.x * 3.7) % 1) * 0.22; const h = sim.heat; if (h) { const b = clamp(Math.floor((p.z + 180) / 36), 0, 9); v += h[b] * 0.7; }
   if (p.crew >= 0) { const g = p.s.def.gun; v += g === 'mg42' ? (m.k === 'mg' ? 3 : 1.0) : 2.0 - p.crew * 0.25; } else if (m.k === 'mg' && p.s?.def.roof) v += 0.5;
   if (m.back > 0) v += (m.x - p.x) * 0.05; let foes = 0; if (d > 4) sim.mb.each(p.x, p.z, 7, () => { foes++; }); if (foes > 1) v -= foes * 0.6; let mates = 0; sim.sb.each(p.x, p.z, 3.2, (o) => { if (o !== m) mates++; }); return v - mates * 0.12;
 }

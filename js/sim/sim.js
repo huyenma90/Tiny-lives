@@ -49,7 +49,7 @@ export class Sim {
     this.nav.setStructures(this.structs); if (!this.nav.ready) { for (let i = 0; i < 4; i++) this.nav.flow(i); this.nav.ready = true; this._lanes(); } else this.nav.renew(); const old = new Map(this.posts.map((p) => [p.key, p])), out = []; const add = (p) => { const o = old.get(p.key); if (o) { o.ok = 1; p.by = o.by; Object.assign(o, p); out.push(o); } else out.push(p); };
     this.map.posts.forEach((q, i) => add({ key: `m${i}`, x: q.x, z: q.z, y: this.map.height(q.x, q.z), yaw: Math.PI / 2, stance: q.stand ? 'aim' : 'kneel', cover: q.cover, high: q.high, by: 0, s: null, crew: -1, ...(q.role != null ? { role: q.role, pair: q.pair } : {}) }));
     for (const s of this.structs) { if (s.dead || s.built < 1) continue; (s.def.posts || []).forEach((p, i) => { const [x, z] = place(s, p[0], p[1]); add({ key: `s${s.id}-${i}`, x, z, y: s.y + p[4], h: p[4], yaw: s.yaw + (p[5] || 0), stance: p[2], cover: p[3], high: p[4] > 2 ? 1 : 0, by: 0, s, crew: i < (s.def.crew || 0) ? i : -1 }); }); }
-    const live = new Set(out); for (const m of this.soldiers) if (m.post && !live.has(m.post)) { m.post = null; m.busy = 0; } this.posts = out; for (const s of this.structs) if (s.def.crew) { s.crew = out.filter((p) => p.s === s && p.crew >= 0); }
+    const live = new Set(out); for (const m of this.soldiers) if (m.post && !live.has(m.post)) { m.post = null; m.at = false; m.busy = 0; m.thinkT = 0; } this.posts = out; for (const s of this.structs) if (s.def.crew) { s.crew = out.filter((p) => p.s === s && p.crew >= 0); }
     for (const p of out) p.val ??= this._postValue(p);
   }
   /** Sample points along the ways monsters will probably come. */
@@ -74,7 +74,7 @@ export class Sim {
   cancel(s) { if (s.def.fixed || s.dead) return; const back = s.built < 1 ? s.paid || 0 : Math.round((s.def.gold || 0) * 0.4 * (s.hp / s.max)); this.gold += back; s.dead = true; s.gone = true; this.structs.splice(this.structs.indexOf(s), 1); this._restruct(); this.emit('cancel', { x: s.x, z: s.z, back }); }
   order(men, x, z) { const n = men.length, w = Math.ceil(Math.sqrt(n)); men.forEach((m, i) => { const ox = ((i % w) - (w - 1) / 2) * 1.7, oz = (Math.floor(i / w) - (w - 1) / 2) * 1.7; m.order = { x: x + ox, z: z + oz, cx: x, cz: z }; this._release(m); m.path = null; m.thinkT = 0; m.job = null; }); this.emit('order', { x, z }); }
   free(men) { for (const m of men) { m.order = null; this._release(m); m.thinkT = 0; } }
-  _release(m) { if (m.post) { if (m.post.by === m.id) m.post.by = 0; m.post = null; } }
+  _release(m) { if (m.post) { if (m.post.by === m.id) m.post.by = 0; m.post = null; } m.at = false; }
   supportLeft(k) { const d = SUPPORT[k]; if (d.tech && !this.lvl(d.tech)) return -1; return (this.support[k]?.left ?? 0); }
   canSupport(k) { const d = SUPPORT[k], s = this.support[k]; if (d.tech && !this.lvl(d.tech)) return 'locked'; if (!s || s.left <= 0) return 'uses'; if (s.cd > 0) return 'wait'; if (this.gold < d.gold) return 'gold'; return ''; }
   call(k, x, z) {
@@ -101,8 +101,8 @@ export class Sim {
     const p = this.progress(), next = p + dt / this.len; for (const w of this.waves) { if (p < w.a || w.out >= w.n) continue; const due = Math.min(w.n, Math.ceil(w.n * clamp((next - w.a) / (w.b - w.a)))); while (w.out < due) { if (this.monsters.length > 1400) return; w.out++; let z; const R = this.R; const pick = w.lane === 'a' ? ['n', 'c', 's'][Math.floor((w.out / 14 + w.a * 10) % 3)] : w.lane; z = pick === 'n' ? R.range(-150, -40) : pick === 's' ? R.range(40, 150) : R.range(-45, 45); spawnMonster(this, w.type, coast(z) + R.range(124, 142), z, this.plan().hard || 1); if (w.out === 1 && MONSTERS[w.type].boss) this.emit('boss', { k: w.type, z }); } }
   }
   step(dt = DT) {
-    if (this.phase === 'won' || this.phase === 'lost') { this.t += dt; this._shells(dt); return; }
-    this.t += dt; this.tick++; this.phaseT -= dt; if (this.phase === 'prep' && this.phaseT <= 0) this.startNight();
+    const over = this.phase === 'won' || this.phase === 'lost'; // the field stays alive behind the last page
+    this.t += dt; this.tick++; if (!over) this.phaseT -= dt; if (this.phase === 'prep' && this.phaseT <= 0) this.startNight();
     if (this.phase === 'night') { this._spawn(dt); if (this.phaseT <= 0) this._dawn(); } else if (this.phase === 'dawn' && this.phaseT <= 0) this._win();
     for (const s of Object.values(this.support)) if (s.cd > 0) s.cd -= dt;
     this._queue(dt); this.alive = this.soldiers.filter((s) => !s.dead); this.mb.fill(this.monsters); this.sb.fill(this.alive); if (this.tick % 5 === 1) this._lights(); if (this.nav.tick()) { this._lanes(); this.valI = 0; } if (this.valI < this.posts.length) for (let i = 0; i < 12 && this.valI < this.posts.length; i++, this.valI++) this.posts[this.valI].val = this._postValue(this.posts[this.valI]);
@@ -145,7 +145,7 @@ export class Sim {
   wreck(s) {
     if (s.dead) return; if (s.k === 'hq') { this._lose(); return; } s.dead = true; s.hp = 0; this.emit('wreck', { k: s.k, x: s.x, y: s.y, z: s.z, yaw: s.yaw }); for (const m of this.soldiers) if (m.post?.s === s) { this._release(m); m.at = false; m.y = this.map.height(m.x, m.z); if (s.k === 'casemate' || s.k === 'tower') this.hitMan(m, 55, { blast: 1 }); } const i = this.structs.indexOf(s); if (i >= 0) this.structs.splice(i, 1); this.pending = true;
   }
-  _lose() { this.phase = 'lost'; this.hq.dead = true; this.hq.hp = 0; this.emit('fall', { x: HQ.x, z: HQ.z }); }
+  _lose() { this.phase = 'lost'; this.hq.dead = true; this.hq.hp = 0; this.pending = true; this.emit('fall', { x: HQ.x, z: HQ.z }); for (const m of this.soldiers) if (!m.dead && m.at && m.post?.s === this.hq) this.hitMan(m, 9999, { blast: 1 }); }
   /** An explosion: hurts monsters fully, men and works a little unless it is the enemy's. */
   blast(x, y, z, r, dmg, { crater = 0, k = 'shell', hurtsAll = 0, by = null, foe = 0 } = {}) {
     if (k === 'gas' || !foe) this.mb.each(x, z, r + 3, (m) => { if (m.under) return; const d = Math.max(0, Math.hypot(m.x - x, m.z - z) - m.r); if (d < r && !(m.air > r)) this.hurt(m, dmg * (k === 'gas' ? 0.35 : 1) * (1 - 0.7 * (d / r)), { x, z, by }); });
