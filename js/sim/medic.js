@@ -3,11 +3,12 @@
 // Whoever has not been brought in when the night is over is dead.
 // While nobody lies out there they go round to the men who are hurt but still standing, and bind their wounds on the spot.
 import { HQ } from './map.js';
-import { clamp, lerp, turnTo } from './util.js';
+import { angDiff, clamp, lerp, turnTo } from './util.js';
 import { place } from './sim.js';
 import { speak } from './speak.js';
 import { company, calm } from './morale.js';
 import { goTo, walk, shoot } from './soldiers.js';
+import { tubeAt } from './drill.js';
 
 /** By level of the aid station: seconds to patch a man up, how many at once, how much of his strength he gets back. */
 export const CARE = [[24, 4, 0.7], [11, 8, 1]];
@@ -30,6 +31,7 @@ export function veil(list, x0, z0, x1, z1) { let v = 0; const dx = x1 - x0, dz =
 /** Down, not dead. He keeps his place on the ground; the pose decides on which side of it his body lies. */
 export function fall(sim, s, from) {
   const w = s.post?.s, up = s.up ? s.ride : null; if (up) { s.x = up.x - Math.sin(up.yaw) * 4; s.z = up.z - Math.cos(up.yaw) * 4; } else if (w?.def.box && !w.def.dig && s.at && (w.def.roof || s.post.h > 0.5 || w.k === 'hq')) [s.x, s.z] = w.k === 'hq' ? place(w, 5.6 + sim.R.range(-2.5, 2.5), 12) : place(w, sim.R.range(-1, 1), -w.def.box[1] - 1.2); // out of the door and no further
+  s.slip = null; if (s.k === 'mortar' && s.at && s.post) { const [tx, tz] = tubeAt(s.post), a = Math.atan2(s.x - tx, s.z - tz), b = a + Math.PI / 2; s.slip = [s.x, s.z]; s.x += Math.sin(a) * 1.15; s.z += Math.cos(a) * 1.15; from = Math.abs(angDiff(from, b)) < Math.PI / 2 ? b : b + Math.PI; } // away from the tube, so that the next man can kneel there
   sim._release(s); s.y = sim.map.height(s.x, s.z); s.up = s.inside = false; if (s.ride?.gunner === s) s.ride.gunner = null; s.ride = null; Object.assign(s, { down: true, fellT: sim.t, back: 0, order: null, job: null, goal: null, path: null, target: null, daze: 0, dodge: null, fetchT: 0, want: 'idle', bed: null, litter: null, care: 0, tryT: 0, side: s.k !== 'flamer' && sim.R() < 0.6 ? 0 : 1, yaw: from }); sim.wounded.push(s); sim.stats.down++;
 }
 /** Where his body lies, seen from the spot he stood on. */

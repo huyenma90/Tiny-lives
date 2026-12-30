@@ -226,3 +226,16 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 ## 44. Pháo chống tăng bắn xa hơn
 - PaK 40 bắn xa 190 m thay vì 150 m. Điều quan trọng hơn là ban đêm: pháo thủ có ống ngắm, nên ở chỗ tối họ thấy mục tiêu xa gấp hơn hai lần trước (ví dụ 110 m thay vì 40 m ở nơi ánh sáng yếu). Pháo 88 dùng cùng loại ống ngắm, tầm tối đa vẫn 190 m.
 - *Đã cân nhắc:* chỉ tăng con số tầm bắn. Bỏ, vì ban đêm thứ giới hạn khẩu pháo là bóng tối chứ không phải tầm đạn, nên người chơi sẽ không thấy khác gì.
+
+## 45. Tổ súng cối luôn đủ hai người
+- Một tổ súng cối chiếm 2 chỗ quân số, và thẻ gọi lính ghi rõ số 2 (tổ quân y cũng vậy). Khi chỉ còn 1 chỗ, game nói rõ tổ cần 2 chỗ thay vì báo chung là hết chỗ.
+- Khi một người trong tổ ngã xuống, người còn lại giữ nòng và lính súng trường gần nhất chạy tới nạp đạn. Người ngã được quân y cứu về thì lấy lại chỗ cũ, còn lính súng trường quay về việc của mình.
+- Không gọi người chơi đang nhập vai, lính đang theo lệnh, lính đang giữ một khẩu súng cố định, đang đi lấy đạn hoặc đang có quái ở gần. Quái đã vào cách súng cối 50 m thì chưa gọi ai tới.
+- Người đang chạy tới mà bị quái chặn đường thì dừng lại chiến đấu như lính súng trường. Cả hai người của tổ cùng ngã thì khẩu súng cối im tiếng cho tới khi quân y đưa được một người trở lại.
+- *Đã cân nhắc:* lúc nào cũng gọi người thay ngay. Bản nháp làm vậy rút lính khỏi tuyến đầu đúng lúc nguy nhất, có đêm 18 lính chạy vào chỗ chết, và hai trận khó đang thắng thành thua. Với luật hiện nay, 6 đêm khó mất 157 lính so với 153 trước đây.
+- *Đã cân nhắc:* tính cả tổ là 1 chỗ. Bỏ, vì đó là hai người thật trên chiến trường.
+
+## 46. Bảng quân số từng loại
+- Bảng nằm dưới ô quân số, chỉ hiện những loại đang có mặt. Bấm ô quân số để ẩn hoặc hiện bảng. Trên điện thoại bảng chỉ còn hình và số.
+- Bấm một loại thì mọi lính loại đó có vòng vàng dưới chân và chấm vàng trên bản đồ nhỏ, kể cả lính mới ra sau đó. Lính ngồi trong xe thì vòng nằm quanh xe. Bấm lại hoặc bấm Esc để tắt.
+- *Đã cân nhắc:* bấm vào bảng thì chọn luôn cả loại lính đó để ra lệnh. Bỏ, vì chỉ một cú chạm nhầm xuống đất là cả đội rời vị trí. Muốn ra lệnh thì vẫn có nút "Chọn cùng loại".

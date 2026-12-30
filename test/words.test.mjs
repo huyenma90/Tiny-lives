@@ -19,7 +19,7 @@ test('the men call out what they do, never who is speaking', async () => {
 });
 
 test('everything with a name has one', () => {
-  const need = [...Object.keys(UNITS).flatMap((k) => [`u.${k}`, `u.${k}.d`]), ...[...BUILD_MENU, 'hq'].map((k) => `s.${k}`), ...BUILD_MENU.map((k) => `s.${k}.d`), ...Object.keys(SUPPORT).flatMap((k) => [`c.${k}`, `c.${k}.d`]), ...Object.keys(TECH).flatMap((k) => [`t.${k}`, `t.${k}.d`]), ...Object.keys(MONSTERS).flatMap((k) => [`k.${k}`, `k.${k}.d`, `k.${k}.w`]), ...Object.keys(SKIES).map((k) => `sky.${k}`)]; assert.deepEqual(need.filter((k) => !has(k)), []);
+  const need = [...Object.keys(UNITS).flatMap((k) => [`u.${k}`, `u.${k}.d`, `q.${k}`]), ...[...BUILD_MENU, 'hq'].map((k) => `s.${k}`), ...BUILD_MENU.map((k) => `s.${k}.d`), ...Object.keys(SUPPORT).flatMap((k) => [`c.${k}`, `c.${k}.d`]), ...Object.keys(TECH).flatMap((k) => [`t.${k}`, `t.${k}.d`]), ...Object.keys(MONSTERS).flatMap((k) => [`k.${k}`, `k.${k}.d`, `k.${k}.w`]), ...Object.keys(SKIES).map((k) => `sky.${k}`)]; assert.deepEqual(need.filter((k) => !has(k)), []);
 });
 
 test('no line is asked for that was never written', () => {
