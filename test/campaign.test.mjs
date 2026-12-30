@@ -1,0 +1,52 @@
+// The twenty nights, the creatures that came with them, snipers, flak towers, grenades, and what comrades are worth.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Sim, DT } from '../js/sim/sim.js';
+import { spawnMonster } from '../js/sim/monsters.js';
+import { NIGHTS, LAST, TECH, MONSTERS, nightPlan } from '../js/sim/data.js';
+import { nerves, scare, swamped } from '../js/sim/morale.js';
+
+const HQ_YAW = Math.PI / 2;
+const quiet = (seed = 3) => { const sim = new Sim({ seed }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
+const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); each?.(sim); sim.events.length = 0; } };
+const beast = (sim, k, x, z) => { const m = spawnMonster(sim, k, x, z); m.rise = -1; m.out = true; return m; };
+const crewed = (sim, k, x, z, kind = 'rifle') => { const s = sim._put(k, x, z, HQ_YAW, 1); sim._restruct(); for (const p of sim.posts.filter((q) => q.s === s && (q.crew >= 0 || !s.def.gun))) { const m = sim._soldier(kind, p.x, p.z); m.post = p; p.by = m.id; m.at = true; m.y = p.y; } return s; };
+
+test('twenty nights, each fuller than the last few, with something new on most of them', () => {
+  assert.equal(NIGHTS.length, 20); assert.equal(LAST, 19); const n = (i) => nightPlan(i).w.reduce((a, w) => a + w[1], 0), hp = (i) => nightPlan(i).w.reduce((a, w) => a + w[1] * MONSTERS[w[0]].hp, 0) * nightPlan(i).hard;
+  assert.ok(n(LAST) > 2000, `${n(LAST)} on the last night`); for (let i = 5; i < 20; i++) assert.ok(hp(i) > hp(i - 5), `night ${i + 1} is harder than night ${i - 4}`); assert.ok(NIGHTS.filter((q) => q.new.length).length >= 14); assert.ok(Object.keys(TECH).length >= 36);
+});
+
+test('a hound leaps over sandbags to get at a man', () => {
+  const sim = quiet(); for (const z of [-5, 0, 5]) sim._put('bags', -36, z, HQ_YAW, 1); sim._restruct(); const m = sim._soldier('rifle', -42, 0); m.hp = m.max = 1e5; m.arm.mag = m.arm.mags = 0; m.order = { x: -42, z: 0, cx: -42, cz: 0 }; beast(sim, 'hound', -22, 0).hp = 1e6; let high = 0; run(sim, 12, () => { for (const q of sim.monsters) high = Math.max(high, q.hopY || 0); }); assert.ok(high > 0.8, 'off the ground'); assert.ok(m.hp < m.max, 'and catches him as he runs');
+});
+
+test('a howler freezes the men near it and puts the lamps out, unless the power station is safe', () => {
+  for (const safe of [0, 1]) { const sim = quiet(); sim.tech.power = safe; const s = sim._put('searchlight', -50, 0, HQ_YAW, 1); sim._restruct(); const m = sim._soldier('rifle', -44, 4); m.arm.mag = m.arm.mags = 0; m.hp = m.max = 1e5; const q = beast(sim, 'howler', -34, 2); q.hp = q.max = 1e6; q.howlT = 0; let daze = 0, out = 0, fear = 0; run(sim, 6, () => { daze = Math.max(daze, m.daze || 0); fear = Math.max(fear, m.fear); out = Math.max(out, s.out || 0); }); assert.ok(daze > 0.5 && fear > 0.2, 'he covers his ears'); assert.equal(out > 0, !safe); }
+});
+
+test('a butcher passes the men by and goes for the works', () => {
+  const sim = quiet(); const s = sim._put('casemate', -44, 0, HQ_YAW, 1); sim._restruct(); for (const z of [-9, 9]) { const m = sim._soldier('rifle', -30, z); m.hp = m.max = 1e5; m.arm.mag = m.arm.mags = 0; m.order = { x: -30, z, cx: -30, cz: z }; } const q = beast(sim, 'butcher', -16, 0); q.hp = 1e6; run(sim, 14); assert.ok(s.hp < s.max, 'the bunker is being torn down');
+});
+
+test('a flak tower takes what flies first, and brings it down', () => {
+  const sim = quiet(); sim.fliers = true; const s = crewed(sim, 'flaktower', -60, 0); for (let i = 0; i < 6; i++) { const r = beast(sim, 'ray', -10 + i * 2, -10 + i * 4); r.air = MONSTERS.ray.fly; } for (let i = 0; i < 6; i++) beast(sim, 'drowned', -30, -8 + i * 3).hp = 1e6; const first = []; run(sim, 25, () => { for (const m of sim.soldiers) if (m.post?.crew === 0 && m.target) first.push(m.target.k); }); assert.ok(first.slice(0, 40).filter((k) => k === 'ray').length > 30, `${first.length}: ${first.slice(0, 40).join()}`); assert.ok(sim.stats.by.ray >= 3, `${sim.stats.by.ray} of 6 down`); void s;
+});
+
+test('a sniper picks the dangerous one out of the crowd', () => {
+  const sim = quiet(); sim.tech.sniper = 1; const m = sim._soldier('sniper', -70, 0); for (let i = 0; i < 10; i++) beast(sim, 'drowned', -20, -9 + i * 2).hp = 1e6; const h = beast(sim, 'howler', -8, 3); h.howlT = 99; h.hp = 1e6; const seen = {}; run(sim, 6, () => { if (m.target) seen[m.target.k] = (seen[m.target.k] || 0) + 1; }); assert.ok((seen.howler || 0) > (seen.drowned || 0), JSON.stringify(seen));
+});
+
+test('grenades fly into a crowd, and only so many of them', () => {
+  const sim = quiet(); sim.tech.nades = 1; for (const z of [-3, 0, 3]) { const m = sim._soldier('rifle', -40, z); m.hp = m.max = 1e6; m.order = { x: -40, z, cx: -40, cz: z }; } for (let i = 0; i < 14; i++) beast(sim, 'drowned', -18 + (i % 4), -3 + (i % 5) * 1.4); let thrown = 0; run(sim, 25, () => { for (const e of sim.events) void e; for (const q of sim.shells) if (q.k === 'nade' && !q.seen) { q.seen = 1; thrown++; } if (sim.monsters.length < 9) for (let i = 0; i < 8; i++) beast(sim, 'drowned', -18 + (i % 4), -3 + (i % 5) * 1.4); }); assert.ok(thrown >= 1 && thrown <= 6, `${thrown} thrown`);
+});
+
+test('men who stand together keep their nerve, a man alone loses his', () => {
+  const after = (n) => { const sim = quiet(), set = []; for (let i = 0; i < n; i++) { const m = sim._soldier('rifle', -40, i * 2.5); m.hp = m.max = 1e6; m.arm.mag = m.arm.mags = 0; set.push(m); } run(sim, 0.5); for (const m of set) nerves(sim, m, 99); for (const m of set) { m.fear = 0; scare(sim, m, 0.4); } const hit = set[0].fear; for (const m of set) m.thinkT = 99; run(sim, 2); return [hit, set[0].fear]; }, [a, a2] = after(1), [b, b2] = after(5);
+  assert.ok(b < a * 0.7, `the same blow frightens him less in company: ${b} against ${a}`); assert.ok(b - b2 > (a - a2) * 1.5, 'and he recovers sooner'); assert.ok(swamped({ hp: 10, max: 10, bond: 0 }, 8) && !swamped({ hp: 10, max: 10, bond: 1 }, 8), 'and holds against more of them');
+});
+
+test('a man alone with something coming panics; the fall of a friend shakes those beside him', () => {
+  const sim = quiet(), m = sim._soldier('rifle', -40, 0); for (let i = 0; i < 30; i++) nerves(sim, m, 7); assert.ok(m.fear > 0.6); assert.equal(nerves(sim, m, 5), 'alone', 'he runs');
+  const S = quiet(), men = [0, 2, 4].map((z) => S._soldier('rifle', -40, z)), far = S._soldier('rifle', -40, 60); S.step(DT); S.hitMan(men[1], 1e6); assert.ok(men[0].fear > 0.08 && men[2].fear > 0.08); assert.equal(far.fear, 0);
+});

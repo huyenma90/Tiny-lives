@@ -90,3 +90,22 @@ Khi trời sáng, quái ngừng lên bờ nhưng những con còn sống vẫn t
 
 ## 19. Nhiều lính hơn, lính rẻ hơn, quái trâu hơn
 Quân số tối đa tăng từ 36 lên 64, mỗi lần nâng cấp sở chỉ huy thêm 32. Lính súng trường còn 25 vàng (trước là 40), tiểu liên 40 (60), xạ thủ súng máy 70 (110), công binh 35 (55), tổ súng cối 110 (170). Đổi lại mọi quái cần thêm 40% sát thương để hạ, riêng trùm thêm 15%.
+
+## 20. Chiến dịch 20 đêm
+- Chiến dịch dài 20 đêm thay vì 10. Mười sáu đêm có quái mới hoặc thời tiết mới, bốn đêm còn lại trộn những loại nguy hiểm nhất. Leviathan xuất hiện ở đêm 10, và quay lại hai con cùng Nhện mẹ ở đêm 20.
+- **Năm loại quái mới:** chó biển (đêm 5, chạy rất nhanh, nhảy qua bao cát và kẽm gai), kẻ gào thét (đêm 8, tiếng gào làm lính ôm tai đứng yên và tắt đèn vài giây), cá đuối bay (đêm 11, lượn vòng trên trời và phun mật xuống), kẻ phá công sự (đêm 13, bỏ qua lính để đập công sự), nhện mẹ (đêm 15, trùm, liên tục đẻ quái nhỏ).
+- **Nâng cấp:** 16 mục mới và 9 mục cũ có thêm cấp. Mua hết cần khoảng 125 chiến công, nhiều hơn số kiếm được trong 20 đêm, nên người chơi phải chọn.
+- Tiếng gào không phát ra âm thanh, vì đêm trong game chỉ có tiếng sóng, súng đạn và tiếng lính. Người chơi thấy nó qua vòng sóng trên mặt đất, đèn tắt và lính kêu lên.
+- *Đã cân nhắc:* chỉ kéo dài lịch cũ bằng cách tăng số lượng. Bỏ, vì đêm 11 tới 20 sẽ không có gì mới để đối phó.
+
+## 21. Lính bắn tỉa và tháp phòng không
+- **Lính bắn tỉa:** súng Kar98k có ống ngắm, tầm 150 mét, một phát 250 sát thương, bắn chậm. Tự tìm tháp canh, vách dốc hoặc nóc sở chỉ huy để đứng, và ngắm con nguy hiểm trước.
+- **Tháp phòng không:** bệ bê tông đặt pháo Flak 38 bốn nòng, ba người điều khiển. Ưu tiên quái bay, đạn nổ trên không làm bị thương cả con bên cạnh. Trời trống thì bắn quái dưới đất.
+- Cá đuối bay ở ngoài tầm với của phần lớn súng cá nhân, nên từ đêm 11 tháp phòng không thật sự cần thiết.
+
+## 22. Tinh thần đồng đội
+- Mỗi lính biết có bao nhiêu người đứng trong vòng 9 mét. Từ bốn người trở lên là vững nhất: sợ ít hơn một nửa so với khi ở một mình, bình tĩnh lại nhanh gấp đôi, và chịu được nhiều quái vây quanh hơn trước khi rút.
+- Ở một mình mà quái tới gần thì nỗi sợ tự tăng, sợ quá thì bỏ chạy về phía có đồng đội. Trong lô cốt thì không.
+- Thấy đồng đội ngã xuống hoặc bỏ chạy ngay bên cạnh, những người xung quanh cũng dao động. Người đang bỏ chạy không làm ai yên tâm.
+- Khi chọn chỗ đứng, lính hơi ưu tiên chỗ gần đồng đội, nhưng vẫn không đứng chồng lên nhau.
+- Bấm vào một người lính sẽ thấy tinh thần của người đó và số đồng đội bên cạnh.

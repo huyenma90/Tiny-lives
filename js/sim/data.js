@@ -4,6 +4,8 @@ export const WEAPONS = {
   g43: { dmg: 34, rate: 0.95, mag: 25, mags: 3, range: 78, acc: 0.72, reload: 2.4, spread: 0.012, snd: 'rifle', model: 'gewehr' },
   mp40: { dmg: 17, rate: 8, mag: 50, mags: 2, range: 40, acc: 0.6, reload: 2.2, spread: 0.035, burst: 6, rest: 0.45, snd: 'smg', model: 'mp40' },
   mg42: { dmg: 22, rate: 12, mag: 150, mags: 2, range: 105, acc: 0.52, reload: 4.6, spread: 0.022, burst: 18, rest: 0.55, stun: 2.6, snd: 'mg', model: 'mg42' },
+  kar98: { dmg: 250, rate: 0.4, mag: 5, mags: 9, range: 150, acc: 0.98, reload: 2.8, spread: 0.004, pierce: 0.7, scope: 1, snd: 'rifle', model: 'kar98' },
+  flak38: { dmg: 42, rate: 12, mag: 200, mags: 4, range: 140, acc: 0.62, reload: 3.6, spread: 0.016, burst: 14, rest: 0.45, pierce: 0.5, air: 1, burstAt: 2.2, snd: 'flak38' },
   mortar: { shell: 1, dmg: 190, blast: 6.6, rate: 0.27, mag: 1, mags: 26, range: 175, min: 26, crater: 2.3, snd: 'mortar' },
   pak: { shell: 1, direct: 1, dmg: 620, blast: 3.2, rate: 0.27, mag: 1, mags: 40, range: 150, crater: 1.6, snd: 'pak' },
   flak: { shell: 1, direct: 1, dmg: 900, blast: 5.2, rate: 0.24, mag: 1, mags: 40, range: 190, crater: 2.4, snd: 'flak' },
@@ -15,6 +17,7 @@ export const UNITS = {
   rifle: { gold: 25, hp: 100, w: 'g43', n: 1, speed: 4.5 },
   smg: { gold: 40, hp: 115, w: 'mp40', n: 1, speed: 4.9 },
   mg: { gold: 70, hp: 100, w: 'mg42', n: 1, speed: 4.0 },
+  sniper: { gold: 85, hp: 90, w: 'kar98', n: 1, speed: 4.4, tech: 'sniper' },
   engineer: { gold: 35, hp: 100, w: 'mp40', n: 1, speed: 4.7, build: 2.6 },
   mortar: { gold: 110, hp: 95, w: 'mortar', n: 2, speed: 4.0, tech: 'mortar' },
   halftrack: { gold: 420, hp: 1500, vehicle: 'halftrack', w: 'mg42', speed: 5.2, tech: 'halftrack', box: [1.3, 3.1] },
@@ -41,6 +44,7 @@ export const STRUCTS = {
   mortarpit: { gold: 140, hp: 620, box: [2.2, 2.2], build: 10, detour: 8, men: 1, h: 0.8, cat: 'gun', gun: 'mortar', crew: 2, tech: 'mortar', posts: [[-0.62, -0.5, 'crew', 0.55, 0, 0.5], [0.72, 0.1, 'loader', 0.55, 0, -1.2]], gunAt: [0, 0, 0.1], ward: 'shut', aim: 1.3, punch: 1.1 },
   pak40: { gold: 300, hp: 900, box: [1.9, 2.2], build: 14, detour: 10, men: 1, h: 1.4, cat: 'gun', gun: 'pak', crew: 2, tech: 'pak40', posts: [[-0.75, -0.75, 'crew', 0.6, 0, 0.1], [0.8, -1.2, 'crew', 0.6, 0, -0.3]], gunAt: [0, 0, 0], ward: 'shut' },
   flak88: { gold: 560, hp: 1600, box: [3.4, 3.4], build: 24, detour: 14, men: 1, h: 2.2, cat: 'gun', gun: 'flak', crew: 3, tech: 'flak88', posts: [[-1.35, -1.6, 'crew', 0.55, 0, 0.2], [1.35, -1.8, 'crew', 0.55, 0, -0.2], [0.3, -3, 'crew', 0.5, 0, 0]], gunAt: [0, 0, 0], ward: 'shut' },
+  flaktower: { gold: 320, hp: 1900, box: [2.95, 2.95], build: 20, detour: 12, men: 60, h: 4.2, cat: 'gun', gun: 'flak38', crew: 3, tech: 'flak38', posts: [[0, -1.85, 'crew', 0.6, 3.4, 0], [-1.75, -0.7, 'crew', 0.6, 3.4, 0.5], [1.75, 0.3, 'crew', 0.6, 3.4, -0.6]], gunAt: [0, 3.4, 0.1], muzzle: [1.3, 2.2, 0.34], ward: 'shut' },
   tower: { gold: 160, hp: 700, box: [1.9, 1.9], build: 14, detour: 8, men: 60, h: 10, cat: 'gun', tech: 'tower', posts: [[-0.7, 0.9, 'kneel', 0.5, 7.7], [0.7, 0.9, 'kneel', 0.5, 7.7]], light: { len: 70, wide: 0.16, power: 0.9, y: 9 }, ward: 'shut' },
   searchlight: { gold: 110, hp: 420, box: [1.4, 1.7], build: 9, detour: 6, men: 60, h: 2.6, cat: 'sup', light: { len: 135, wide: 0.105, power: 1.5, y: 2.2 } },
   lamp: { gold: 25, hp: 120, box: [0.3, 0.3], build: 3, detour: 1, men: 60, h: 5, cat: 'sup', pool: 15 },
@@ -50,8 +54,8 @@ export const STRUCTS = {
   workshop: { gold: 240, hp: 700, box: [3.0, 2.3], build: 16, detour: 8, men: 60, h: 2.8, cat: 'sup', tech: 'workshop', income: 110, max: 4 },
 };
 // (the hangar goes on one of the plots beside the airstrip, and brings its own plane)
-export const BUILD_MENU = ['bags', 'wire', 'hedgehog', 'mines', 'foxhole', 'trench', 'teeth', 'nest', 'casemate', 'mortarpit', 'pak40', 'flak88', 'tower', 'searchlight', 'lamp', 'dump', 'aid', 'workshop', 'hangar'];
-export const HIRE_MENU = ['rifle', 'smg', 'mg', 'engineer', 'mortar', 'halftrack', 'panzer'];
+export const BUILD_MENU = ['bags', 'wire', 'hedgehog', 'mines', 'foxhole', 'trench', 'teeth', 'nest', 'casemate', 'mortarpit', 'pak40', 'flak88', 'flaktower', 'tower', 'searchlight', 'lamp', 'dump', 'aid', 'workshop', 'hangar'];
+export const HIRE_MENU = ['rifle', 'smg', 'mg', 'sniper', 'engineer', 'mortar', 'halftrack', 'panzer'];
 
 /** Calls for help from outside. Each has a number of uses per night. */
 export const SUPPORT = {
@@ -65,41 +69,61 @@ export const flightOf = (t) => { const d = SUPPORT.para; return (t - d.lead - ((
 
 /**
  * Monsters. r: body radius, reach: how far a blow carries, aggro: how near a man must be to draw it,
- * gold: bounty, armour: share of small-arms damage it shrugs off.
+ * gold: bounty, armour: share of small-arms damage it shrugs off, danger: how much a sniper wants it dead,
+ * leap: jumps over low works, howl: a scream that frightens men and puts out lamps, siege: goes for the works and breaks them faster,
+ * hover: flies and spits from this far off, brood: what it brings forth, how many, and how often.
  */
 export const MONSTERS = {
   drowned: { hp: 84, speed: 2.05, r: 0.42, h: 1.78, reach: 1.35, dmg: 13, cd: 1.5, hit: 0.5, aggro: 14, gold: 1, look: ['drowned', 'husk'] },
   runner: { hp: 56, speed: 5.0, r: 0.4, h: 1.72, reach: 1.3, dmg: 10, cd: 1.1, hit: 0.5, aggro: 22, gold: 2, look: ['husk'] },
   crawler: { hp: 58, speed: 3.1, r: 0.5, h: 0.75, reach: 1.5, dmg: 15, cd: 1.3, hit: 0.55, aggro: 12, gold: 2, low: 1, underwire: 1, look: ['crawler'] },
-  bloater: { hp: 420, speed: 1.6, r: 0.75, h: 2.3, reach: 1.7, dmg: 0, cd: 9, hit: 0.2, aggro: 9, gold: 6, blast: 6, burst: 170, look: ['bloater'] },
-  stalker: { hp: 190, speed: 4.6, r: 0.48, h: 1.9, reach: 1.5, dmg: 34, cd: 1.3, hit: 0.5, aggro: 34, gold: 6, hide: 1, look: ['stalker'] },
-  ripper: { hp: 420, speed: 3.1, r: 0.5, h: 2.05, reach: 1.9, dmg: 42, cd: 1.0, hit: 0.5, aggro: 15, gold: 7, regen: 9, look: ['ripper'] },
-  brute: { hp: 2300, speed: 3.1, r: 1.25, h: 3.6, reach: 3.0, dmg: 130, cd: 2.0, hit: 0.5, aggro: 9, gold: 30, armour: 0.35, crush: 2.2, charge: 6.2, look: ['brute'] },
-  mantis: { hp: 150, speed: 7.5, r: 0.7, h: 1.7, reach: 2.0, dmg: 28, cd: 1.2, hit: 0.5, aggro: 200, gold: 8, fly: 7, look: ['mantis'] },
-  goonch: { hp: 1500, speed: 2.2, r: 0.95, h: 2.9, reach: 2.4, dmg: 70, cd: 2.0, hit: 0.5, aggro: 9, gold: 30, armour: 0.5, spit: { range: 46, dmg: 75, blast: 3.4, cd: 6.5 }, look: ['goonch'] },
+  bloater: { hp: 420, speed: 1.6, r: 0.75, h: 2.3, reach: 1.7, dmg: 0, cd: 9, hit: 0.2, aggro: 9, gold: 6, blast: 6, burst: 170, danger: 1.5, look: ['bloater'] },
+  stalker: { hp: 190, speed: 4.6, r: 0.48, h: 1.9, reach: 1.5, dmg: 34, cd: 1.3, hit: 0.5, aggro: 34, gold: 6, hide: 1, danger: 1.6, look: ['stalker'] },
+  ripper: { hp: 420, speed: 3.1, r: 0.5, h: 2.05, reach: 1.9, dmg: 42, cd: 1.0, hit: 0.5, aggro: 15, gold: 7, regen: 9, danger: 1.4, look: ['ripper'] },
+  brute: { hp: 2300, speed: 3.1, r: 1.25, h: 3.6, reach: 3.0, dmg: 130, cd: 2.0, hit: 0.5, aggro: 9, gold: 30, armour: 0.35, crush: 2.2, charge: 6.2, danger: 1.2, look: ['brute'] },
+  mantis: { hp: 150, speed: 7.5, r: 0.7, h: 1.7, reach: 2.0, dmg: 28, cd: 1.2, hit: 0.5, aggro: 200, gold: 8, fly: 7, danger: 2, look: ['mantis'] },
+  goonch: { hp: 1500, speed: 2.2, r: 0.95, h: 2.9, reach: 2.4, dmg: 70, cd: 2.0, hit: 0.5, aggro: 9, gold: 30, armour: 0.5, spit: { range: 46, dmg: 75, blast: 3.4, cd: 6.5 }, danger: 2.2, look: ['goonch'] },
+  hound: { hp: 120, speed: 7.6, r: 0.5, h: 1.45, reach: 1.7, dmg: 22, cd: 1.0, hit: 0.5, aggro: 38, gold: 3, leap: 1, look: ['hound'] },
+  howler: { hp: 260, speed: 2.3, r: 0.48, h: 2.2, reach: 1.6, dmg: 24, cd: 1.6, hit: 0.5, aggro: 12, gold: 12, danger: 3, howl: { r: 30, cd: 13 }, look: ['howler'] },
+  butcher: { hp: 1350, speed: 2.4, r: 0.95, h: 3.1, reach: 2.6, dmg: 62, cd: 1.7, hit: 0.5, aggro: 7, gold: 24, armour: 0.4, siege: 3, danger: 1.8, look: ['butcher'] },
+  ray: { hp: 170, speed: 6.4, r: 0.85, h: 1.6, reach: 0.4, dmg: 0, cd: 2, hit: 0.5, aggro: 200, gold: 9, fly: 11, hover: 22, spit: { range: 36, dmg: 46, blast: 2.6, cd: 6 }, danger: 2.6, look: ['ray'] },
+  matron: { hp: 15000, speed: 2.3, r: 3, h: 6.2, reach: 6, dmg: 170, cd: 2.8, hit: 0.5, aggro: 13, gold: 300, armour: 0.4, crush: 3, boss: 1, brood: { k: 'crawler', n: 5, cd: 9 }, danger: 1.5, look: ['matron'] },
   worm: { hp: 9000, speed: 6, r: 2.4, h: 3.4, reach: 7, dmg: 260, cd: 3.2, hit: 0.5, aggro: 60, gold: 200, armour: 0.45, burrow: 1, boss: 1, look: ['worm'] },
-  leviathan: { hp: 42000, speed: 1.9, r: 5.5, h: 13, reach: 11, dmg: 420, cd: 3.4, hit: 0.5, aggro: 14, gold: 1500, armour: 0.55, crush: 5, spit: { range: 95, dmg: 150, blast: 7, cd: 7, n: 3 }, brood: 14, boss: 1, look: ['leviathan'] },
+  leviathan: { hp: 42000, speed: 1.9, r: 5.5, h: 13, reach: 11, dmg: 420, cd: 3.4, hit: 0.5, aggro: 14, gold: 1500, armour: 0.55, crush: 5, spit: { range: 95, dmg: 150, blast: 7, cd: 7, n: 3 }, brood: { k: 'drowned', n: 9, cd: 14 }, boss: 1, look: ['leviathan'] },
 };
 
 /** Each night: length, sky, and what comes out of the water. [type, count, from, to, lanes] with times as shares of the night. */
 export const NIGHTS = [
-  { len: 200, sky: 'clear', new: ['drowned'], w: [['drowned', 50, 0, 0.18, 'n'], ['drowned', 65, 0.22, 0.42, 's'], ['drowned', 110, 0.5, 0.78, 'a']] },
-  { len: 220, sky: 'fog', new: ['crawler'], w: [['drowned', 90, 0, 0.3, 'a'], ['crawler', 35, 0.2, 0.42, 's'], ['drowned', 80, 0.42, 0.62, 'n'], ['crawler', 35, 0.55, 0.78, 'a'], ['drowned', 70, 0.65, 0.82, 'c']] },
-  { len: 240, sky: 'rain', new: ['bloater', 'runner'], w: [['drowned', 110, 0, 0.3, 'a'], ['runner', 40, 0.22, 0.4, 'n'], ['bloater', 7, 0.3, 0.6, 'a'], ['crawler', 50, 0.4, 0.6, 's'], ['drowned', 120, 0.5, 0.8, 'a'], ['runner', 45, 0.66, 0.82, 's']] },
-  { len: 250, sky: 'clear', new: ['stalker'], w: [['drowned', 140, 0, 0.35, 'a'], ['stalker', 12, 0.15, 0.4, 's'], ['crawler', 60, 0.3, 0.55, 'n'], ['bloater', 10, 0.35, 0.7, 'a'], ['stalker', 18, 0.55, 0.8, 'a'], ['drowned', 130, 0.5, 0.82, 'a']] },
-  { len: 265, sky: 'fog', new: ['brute'], w: [['drowned', 160, 0, 0.35, 'a'], ['brute', 2, 0.22, 0.34, 'n'], ['runner', 70, 0.3, 0.5, 's'], ['stalker', 18, 0.4, 0.65, 'a'], ['brute', 4, 0.55, 0.78, 'a'], ['drowned', 170, 0.5, 0.82, 'a'], ['bloater', 12, 0.6, 0.8, 'a']] },
-  { len: 280, sky: 'rain', new: ['mantis', 'ripper'], w: [['drowned', 180, 0, 0.35, 'a'], ['mantis', 14, 0.15, 0.35, 'a'], ['ripper', 24, 0.3, 0.55, 's'], ['crawler', 90, 0.35, 0.6, 'n'], ['mantis', 20, 0.55, 0.75, 'a'], ['brute', 5, 0.5, 0.8, 'a'], ['ripper', 30, 0.62, 0.82, 'a'], ['drowned', 170, 0.5, 0.82, 'a']] },
-  { len: 290, sky: 'clear', new: ['worm'], w: [['drowned', 200, 0, 0.35, 'a'], ['worm', 1, 0.28, 0.3, 'c'], ['stalker', 35, 0.3, 0.6, 'a'], ['runner', 110, 0.35, 0.6, 'a'], ['worm', 1, 0.6, 0.62, 's'], ['brute', 6, 0.5, 0.8, 'n'], ['bloater', 18, 0.5, 0.8, 'a'], ['drowned', 200, 0.5, 0.83, 'a'], ['mantis', 20, 0.6, 0.8, 'a']] },
-  { len: 300, sky: 'seafog', new: ['goonch'], w: [['drowned', 230, 0, 0.36, 'a'], ['goonch', 4, 0.15, 0.35, 's'], ['ripper', 50, 0.3, 0.6, 'a'], ['crawler', 130, 0.3, 0.6, 'a'], ['goonch', 8, 0.5, 0.78, 'a'], ['mantis', 34, 0.45, 0.8, 'a'], ['stalker', 40, 0.5, 0.82, 'n'], ['drowned', 240, 0.5, 0.84, 'a']] },
-  { len: 310, sky: 'rain', new: [], w: [['drowned', 260, 0, 0.36, 'a'], ['runner', 170, 0.12, 0.45, 'a'], ['brute', 8, 0.25, 0.5, 'a'], ['worm', 1, 0.3, 0.32, 'n'], ['goonch', 9, 0.4, 0.75, 'a'], ['ripper', 70, 0.45, 0.8, 'a'], ['bloater', 30, 0.4, 0.8, 'a'], ['worm', 2, 0.6, 0.66, 'a'], ['mantis', 45, 0.5, 0.82, 'a'], ['drowned', 270, 0.5, 0.84, 'a']] },
-  { len: 330, sky: 'storm', new: ['leviathan'], w: [['drowned', 300, 0, 0.36, 'a'], ['crawler', 150, 0.1, 0.4, 'a'], ['brute', 8, 0.2, 0.45, 'a'], ['leviathan', 1, 0.38, 0.4, 'c'], ['stalker', 60, 0.4, 0.75, 'a'], ['ripper', 60, 0.45, 0.8, 'a'], ['goonch', 8, 0.45, 0.8, 'a'], ['mantis', 40, 0.45, 0.8, 'a'], ['runner', 160, 0.5, 0.82, 'a'], ['drowned', 280, 0.45, 0.84, 'a']] },
+  { len: 200, sky: 'clear', new: ['drowned'], w: [['drowned', 75, 0, 0.18, 'n'], ['drowned', 100, 0.22, 0.42, 's'], ['drowned', 165, 0.5, 0.78, 'a']] },
+  { len: 215, sky: 'fog', new: ['crawler'], w: [['drowned', 170, 0, 0.3, 'a'], ['crawler', 65, 0.2, 0.42, 's'], ['drowned', 150, 0.42, 0.62, 'n'], ['crawler', 65, 0.55, 0.78, 'a'], ['drowned', 130, 0.65, 0.82, 'c']] },
+  { len: 230, sky: 'rain', new: ['bloater', 'runner'], w: [['drowned', 215, 0, 0.3, 'a'], ['runner', 75, 0.22, 0.4, 'n'], ['bloater', 13, 0.3, 0.6, 'a'], ['crawler', 95, 0.4, 0.6, 's'], ['drowned', 230, 0.5, 0.8, 'a'], ['runner', 85, 0.66, 0.82, 's']] },
+  { len: 240, sky: 'clear', new: ['stalker'], w: [['drowned', 290, 0, 0.35, 'a'], ['stalker', 24, 0.15, 0.4, 's'], ['crawler', 125, 0.3, 0.55, 'n'], ['bloater', 20, 0.35, 0.7, 'a'], ['stalker', 36, 0.55, 0.8, 'a'], ['drowned', 270, 0.5, 0.82, 'a']] },
+  { len: 250, sky: 'fog', new: ['hound'], w: [['drowned', 320, 0, 0.35, 'a'], ['hound', 48, 0.16, 0.3, 'n'], ['stalker', 25, 0.3, 0.55, 's'], ['hound', 65, 0.42, 0.56, 's'], ['bloater', 23, 0.4, 0.75, 'a'], ['drowned', 305, 0.5, 0.82, 'a'], ['hound', 80, 0.68, 0.82, 'a']] },
+  { len: 260, sky: 'rain', new: ['brute'], w: [['drowned', 360, 0, 0.35, 'a'], ['brute', 2, 0.2, 0.32, 'n'], ['runner', 145, 0.3, 0.5, 's'], ['stalker', 38, 0.4, 0.65, 'a'], ['brute', 6, 0.52, 0.78, 'a'], ['drowned', 370, 0.5, 0.82, 'a'], ['bloater', 27, 0.6, 0.8, 'a']] },
+  { len: 265, sky: 'clear', new: ['mantis'], w: [['drowned', 390, 0, 0.35, 'a'], ['mantis', 31, 0.14, 0.32, 'a'], ['hound', 95, 0.3, 0.5, 'n'], ['crawler', 175, 0.35, 0.6, 's'], ['mantis', 52, 0.52, 0.74, 'a'], ['brute', 6, 0.5, 0.8, 'a'], ['drowned', 390, 0.5, 0.82, 'a']] },
+  { len: 270, sky: 'seafog', new: ['howler'], w: [['drowned', 420, 0, 0.36, 'a'], ['howler', 9, 0.18, 0.4, 'a'], ['crawler', 210, 0.28, 0.55, 'a'], ['stalker', 56, 0.35, 0.65, 's'], ['howler', 16, 0.5, 0.8, 'a'], ['hound', 120, 0.55, 0.78, 'n'], ['drowned', 420, 0.5, 0.83, 'a']] },
+  { len: 275, sky: 'rain', new: ['ripper'], w: [['drowned', 455, 0, 0.36, 'a'], ['ripper', 58, 0.2, 0.45, 's'], ['runner', 235, 0.3, 0.55, 'a'], ['brute', 9, 0.35, 0.7, 'a'], ['howler', 16, 0.4, 0.8, 'a'], ['ripper', 90, 0.52, 0.8, 'a'], ['bloater', 44, 0.5, 0.8, 'a'], ['drowned', 440, 0.5, 0.83, 'a']] },
+  { len: 300, sky: 'storm', new: ['leviathan'], w: [['drowned', 515, 0, 0.36, 'a'], ['crawler', 270, 0.1, 0.4, 'a'], ['brute', 8, 0.2, 0.45, 'a'], ['leviathan', 1, 0.36, 0.38, 'c'], ['stalker', 80, 0.4, 0.7, 'a'], ['ripper', 95, 0.45, 0.78, 'a'], ['mantis', 60, 0.45, 0.78, 'a'], ['runner', 230, 0.5, 0.8, 'a'], ['drowned', 460, 0.46, 0.83, 'a']] },
+  { len: 280, sky: 'clear', new: ['ray'], w: [['drowned', 540, 0, 0.36, 'a'], ['ray', 32, 0.14, 0.34, 'a'], ['hound', 275, 0.28, 0.5, 'a'], ['ripper', 135, 0.34, 0.62, 'n'], ['ray', 59, 0.5, 0.76, 'a'], ['howler', 32, 0.45, 0.8, 'a'], ['brute', 16, 0.5, 0.8, 's'], ['drowned', 540, 0.5, 0.83, 'a']] },
+  { len: 285, sky: 'fog', new: ['worm'], w: [['drowned', 575, 0, 0.36, 'a'], ['worm', 1, 0.24, 0.26, 'c'], ['stalker', 165, 0.3, 0.6, 'a'], ['runner', 310, 0.35, 0.6, 'a'], ['worm', 1, 0.56, 0.58, 's'], ['mantis', 110, 0.45, 0.78, 'a'], ['bloater', 90, 0.5, 0.8, 'a'], ['ripper', 140, 0.5, 0.8, 'n'], ['drowned', 575, 0.5, 0.83, 'a']] },
+  { len: 290, sky: 'rain', new: ['butcher'], w: [['drowned', 615, 0, 0.36, 'a'], ['butcher', 12, 0.18, 0.36, 's'], ['hound', 345, 0.3, 0.55, 'a'], ['howler', 39, 0.35, 0.78, 'a'], ['butcher', 27, 0.5, 0.78, 'a'], ['ray', 59, 0.45, 0.78, 'a'], ['crawler', 340, 0.45, 0.75, 'n'], ['drowned', 600, 0.5, 0.83, 'a']] },
+  { len: 295, sky: 'seafog', new: ['goonch'], w: [['drowned', 655, 0, 0.36, 'a'], ['goonch', 10, 0.16, 0.36, 's'], ['ripper', 230, 0.3, 0.6, 'a'], ['crawler', 385, 0.3, 0.6, 'a'], ['goonch', 20, 0.5, 0.78, 'a'], ['mantis', 145, 0.45, 0.8, 'a'], ['stalker', 205, 0.5, 0.82, 'n'], ['drowned', 655, 0.5, 0.84, 'a']] },
+  { len: 300, sky: 'clear', new: ['matron'], w: [['drowned', 665, 0, 0.36, 'a'], ['crawler', 400, 0.12, 0.4, 'a'], ['matron', 1, 0.26, 0.28, 'n'], ['hound', 400, 0.35, 0.6, 'a'], ['butcher', 27, 0.4, 0.75, 'a'], ['matron', 1, 0.56, 0.58, 's'], ['ray', 75, 0.5, 0.8, 'a'], ['howler', 42, 0.5, 0.8, 'a'], ['drowned', 665, 0.5, 0.83, 'a']] },
+  { len: 300, sky: 'storm', new: [], w: [['drowned', 655, 0, 0.36, 'a'], ['mantis', 165, 0.1, 0.36, 'a'], ['ray', 95, 0.24, 0.5, 'a'], ['runner', 445, 0.3, 0.6, 'a'], ['mantis', 220, 0.5, 0.78, 'a'], ['ray', 120, 0.55, 0.8, 'a'], ['bloater', 125, 0.45, 0.8, 'a'], ['drowned', 690, 0.5, 0.83, 'a']] },
+  { len: 305, sky: 'fog', new: [], w: [['drowned', 675, 0, 0.36, 'a'], ['hound', 515, 0.1, 0.36, 'a'], ['stalker', 255, 0.25, 0.55, 'a'], ['howler', 70, 0.3, 0.8, 'a'], ['worm', 2, 0.4, 0.5, 'a'], ['hound', 625, 0.52, 0.78, 'a'], ['ripper', 285, 0.45, 0.8, 'a'], ['drowned', 710, 0.5, 0.83, 'a']] },
+  { len: 310, sky: 'rain', new: [], w: [['drowned', 720, 0, 0.36, 'a'], ['brute', 29, 0.14, 0.4, 'a'], ['butcher', 41, 0.25, 0.55, 'a'], ['goonch', 26, 0.35, 0.7, 'a'], ['worm', 1, 0.36, 0.38, 'n'], ['brute', 35, 0.5, 0.78, 'a'], ['butcher', 47, 0.55, 0.8, 'a'], ['crawler', 515, 0.4, 0.75, 'a'], ['drowned', 755, 0.5, 0.83, 'a']] },
+  { len: 315, sky: 'seafog', new: [], w: [['drowned', 800, 0, 0.36, 'a'], ['matron', 1, 0.2, 0.22, 's'], ['stalker', 305, 0.25, 0.55, 'a'], ['howler', 75, 0.3, 0.8, 'a'], ['ray', 120, 0.4, 0.78, 'a'], ['matron', 1, 0.5, 0.52, 'n'], ['goonch', 30, 0.45, 0.78, 'a'], ['hound', 670, 0.5, 0.78, 'a'], ['ripper', 335, 0.5, 0.8, 'a'], ['drowned', 800, 0.5, 0.84, 'a']] },
+  { len: 330, sky: 'storm', new: [], w: [['drowned', 880, 0, 0.36, 'a'], ['hound', 625, 0.08, 0.3, 'a'], ['brute', 31, 0.16, 0.45, 'a'], ['leviathan', 1, 0.3, 0.32, 'n'], ['ray', 125, 0.35, 0.7, 'a'], ['butcher', 44, 0.4, 0.75, 'a'], ['howler', 70, 0.4, 0.85, 'a'], ['leviathan', 1, 0.58, 0.6, 's'], ['matron', 1, 0.66, 0.68, 'c'], ['ripper', 345, 0.5, 0.85, 'a'], ['mantis', 220, 0.5, 0.85, 'a'], ['goonch', 25, 0.5, 0.85, 'a'], ['drowned', 1020, 0.46, 0.94, 'a']] },
 ];
-/** After the tenth night it goes on, worse each time. */
-const CROWD = [1.5, 1.95, 2.05, 2.3, 2.25, 2.15, 2.05, 2.1, 1.9, 2.0], TOUGH = 0.05, TOUGHER = 0.08; // the works hold better than flesh, so from the sixth night on creatures are also harder to kill and to keep out
+/** The campaign is won on the morning after this night, counted from 0. */
+export const LAST = NIGHTS.length - 1;
 /** Many men stand against them now, so every creature takes this much more killing than its card in the table says. */
 export const HARDY = 1.4;
+/** How much harder creatures are to kill, and how much harder they hit, as the nights go by. */
+const TOUGH = (n) => 1 + n * 0.05 + Math.max(0, n - 4) * 0.16 + Math.max(0, n - 9) * 0.16;
 export function nightPlan(n) {
-  if (n < NIGHTS.length) { const b = NIGHTS[n], k = CROWD[n]; return { ...b, hard: 1 + n * TOUGH + Math.max(0, n - 4) * TOUGHER, w: b.w.map(([t, c, a, e, l]) => [t, MONSTERS[t].hp > 1000 ? c : Math.round(c * k), a, e, l]) }; } const k = 1.75 + (n - NIGHTS.length + 1) * 0.16, b = NIGHTS[7 + (n % 3)]; return { ...b, new: [], len: b.len, w: b.w.map(([t, c, a, e, l]) => [t, MONSTERS[t].boss ? Math.max(1, Math.round(c * (0.6 + k * 0.4))) : Math.round(c * k), a, e, l]), hard: 1 + n * TOUGH + (n - NIGHTS.length + 1) * 0.08 };
+  const hard = TOUGH(n); if (n <= LAST) return { ...NIGHTS[n], hard };
+  const over = n - LAST, k = 1 + over * 0.08, b = NIGHTS[LAST - 4 + (n % 5)]; return { ...b, new: [], hard, w: b.w.map(([t, c, a, e, l]) => [t, MONSTERS[t].boss ? c : Math.round(c * k), a, e, l]) }; // after the twentieth night it goes on, worse each time
 }
 /**
  * The weather. aim: what is left of a man's chance to hit; see: how many metres off he can still make something out;
@@ -115,11 +139,11 @@ export const SKIES = {
 
 /** Improvements bought with merit between nights. */
 export const TECH = {
-  aim: { cat: 'men', cost: [1, 2, 3] }, vigor: { cat: 'men', cost: [1, 2] }, boots: { cat: 'men', cost: [1] }, aid: { cat: 'men', cost: [1] },
-  mags: { cat: 'arms', cost: [1, 2] }, ap: { cat: 'arms', cost: [2, 3] }, mgtech: { cat: 'arms', cost: [2, 3] }, mortar: { cat: 'arms', cost: [1] }, shells: { cat: 'arms', cost: [2], need: 'mortar' }, pak40: { cat: 'arms', cost: [2] }, flak88: { cat: 'arms', cost: [3], need: 'pak40' },
-  concrete: { cat: 'works', cost: [1] }, walls: { cat: 'works', cost: [1, 2] }, tower: { cat: 'works', cost: [1] }, lens: { cat: 'works', cost: [1] }, workshop: { cat: 'works', cost: [1] },
-  halftrack: { cat: 'heavy', cost: [2] }, panzer: { cat: 'heavy', cost: [3], need: 'halftrack' }, barrage: { cat: 'heavy', cost: [2, 2] }, para: { cat: 'heavy', cost: [2] }, stuka: { cat: 'heavy', cost: [3, 2] },
-  hq: { cat: 'hq', cost: [2, 3] },
+  aim: { cat: 'men', cost: [1, 2, 3] }, vigor: { cat: 'men', cost: [1, 2, 3] }, boots: { cat: 'men', cost: [1, 2] }, nerve: { cat: 'men', cost: [1, 2] }, sniper: { cat: 'men', cost: [1] }, optics: { cat: 'men', cost: [2, 2], need: 'sniper' }, nades: { cat: 'men', cost: [2, 2] }, aid: { cat: 'men', cost: [1, 2] },
+  mags: { cat: 'arms', cost: [1, 2] }, ap: { cat: 'arms', cost: [2, 3] }, mgtech: { cat: 'arms', cost: [2, 3] }, mortar: { cat: 'arms', cost: [1] }, shells: { cat: 'arms', cost: [2, 3], need: 'mortar' }, pak40: { cat: 'arms', cost: [2] }, flak88: { cat: 'arms', cost: [3], need: 'pak40' }, flak38: { cat: 'arms', cost: [2] }, fuse: { cat: 'arms', cost: [2], need: 'flak38' }, loaders: { cat: 'arms', cost: [2, 2] },
+  concrete: { cat: 'works', cost: [1] }, walls: { cat: 'works', cost: [1, 2, 3] }, tools: { cat: 'works', cost: [1, 2] }, barbs: { cat: 'works', cost: [1] }, sappers: { cat: 'works', cost: [1, 2] }, camo: { cat: 'works', cost: [1, 2] }, tower: { cat: 'works', cost: [1] }, lens: { cat: 'works', cost: [1] }, power: { cat: 'works', cost: [1] }, workshop: { cat: 'works', cost: [1] },
+  halftrack: { cat: 'heavy', cost: [2] }, panzer: { cat: 'heavy', cost: [3], need: 'halftrack' }, plate: { cat: 'heavy', cost: [2], need: 'halftrack' }, barrage: { cat: 'heavy', cost: [2, 2, 3] }, para: { cat: 'heavy', cost: [2, 2] }, stuka: { cat: 'heavy', cost: [3, 2, 3] }, bright: { cat: 'heavy', cost: [1] },
+  hq: { cat: 'hq', cost: [2, 3, 4] }, supply: { cat: 'hq', cost: [2, 2] }, radio: { cat: 'hq', cost: [2] },
 };
 /** How many men the command post can feed: at first, and for each of its improvements. */
 export const ROOM = [64, 32];
