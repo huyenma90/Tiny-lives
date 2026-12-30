@@ -76,6 +76,8 @@ export class Sound {
     }
   }
   /** Propellers coming over: one plane, or a sky full of them. */
+  /** Lets a running sound die away. */
+  hush(g, s = 2) { if (!g || !this.ctx) return; const t = this.ctx.currentTime; g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0.0001, t, s / 3); }
   engines(dur, loud, many) {
     if (!this.ctx) return null; const c = this.ctx, t = c.currentTime, g = c.createGain(), f = c.createBiquadFilter(), end = t + dur; f.type = 'lowpass'; f.frequency.setValueAtTime(220, t); f.frequency.linearRampToValueAtTime(900, t + dur * 0.5); f.frequency.linearRampToValueAtTime(260, end); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(loud, t + dur * 0.45); g.gain.setValueAtTime(loud, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0008, end); f.connect(g).connect(this.duck);
     for (let i = 0; i < 3 + many * 2; i++) { const o = c.createOscillator(), v = c.createGain(), h = (i % 3 === 2 ? 112 : 56) * (1 + ((i * 7) % 5 - 2) * 0.011); o.type = 'sawtooth'; o.frequency.setValueAtTime(h * 1.03, t); o.frequency.linearRampToValueAtTime(h * 0.96, end); v.gain.value = 0.34 / Math.sqrt(3 + many * 2); o.connect(v).connect(f); o.start(t); o.stop(end); } const n = c.createBufferSource(), k = c.createGain(); n.buffer = this.brown; n.loop = true; k.gain.value = 0.35; n.connect(k).connect(f); n.start(t); n.stop(end); return g;

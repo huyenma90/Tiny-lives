@@ -3,7 +3,9 @@ import { STORY, pick } from './i18n.js';
 import { Sim } from './sim/sim.js';
 import { coast, HQ } from './sim/map.js';
 import { spawnMonster } from './sim/monsters.js';
+import { speak } from './sim/speak.js';
 import { clamp, lerp, smooth } from './sim/util.js';
+import { Raid, lastStand } from './view/raid.js';
 
 const E = Math.PI / 2; // looking out to sea
 /** A stage for the prologue: the garrison at its posts and nothing else going on. */
@@ -12,7 +14,7 @@ export function stageSim(map, sky = 'storm', { men = 14 } = {}) {
 }
 const wave = (s, n, x0, x1, z0, z1, k = 'drowned') => { for (let i = 0; i < n; i++) { const z = s.R.range(z0, z1); const m = spawnMonster(s, k, coast(z) + s.R.range(x0, x1), z); m.lane = 3; } };
 
-/** Each shot: length, camera from and to [x, z, distance, yaw, tilt], the line that is spoken, what happens. */
+/** Each shot: length, camera from and to [x, z, distance, yaw, tilt, metres above the ground it looks at], the line that is spoken, what happens. */
 const PRO = [
   { d: 5, open: 1, a: [96, 26, 34, E + 0.16, 0.05], b: [104, 20, 34, E + 0.1, 0.05], s: 1 },
   { d: 7, a: [0, -40, 210, E + 0.5, 0.42], b: [10, 10, 150, E + 0.1, 0.34], s: 2 },
@@ -30,15 +32,28 @@ const END = [
   { d: 5, a: [-150, -10, 44, -E - 0.3, 0.09], b: [-160, -10, 40, -E - 0.1, 0.09], s: 3 },
   { d: 9, a: [HQ.x, 0, 90, E + 3, 0.5], b: [HQ.x + 30, 0, 300, E + 2.8, 0.75], s: 4, fade: 1 },
 ];
+/** A man near the middle of the wall. */
+const near = (s, x, z) => s.soldiers.reduce((b, m) => (m.dead || m.inside ? b : !b || Math.hypot(m.x - x, m.z - z) < Math.hypot(b.x - x, b.z - z) ? m : b), null);
+const cut = (t, more) => (g, s) => { g.battle.raid.cut(t); more?.(g, s, g.battle.raid); };
+/** The last morning. `cut` sets the clock of the air raid (view/raid.js): bombs from -2.4, men jump from 22 and land from about 34. */
 const WIN = [
-  { d: 6, a: [40, -30, 60, E + 0.3, 0.14], b: [50, 10, 50, E, 0.12], s: 0 }, { d: 9, a: [-160, 6, 44, E + 2.6, 0.22], b: [-166, 2, 34, E + 2.9, 0.26], s: 1 }, { d: 7, a: [90, 0, 60, E, 0.09], b: [120, 0, 40, E, 0.07], s: 2 }, { d: 7, a: [-30, 0, 60, E + 0.4, 0.3], b: [-10, 0, 190, E, 0.5], s: 3, fade: 1 },
+  { d: 6.5, open: 1, a: [74, -14, 40, E + 0.22, 0.07], b: [81, -16, 35, E + 0.18, 0.06], s: 0, on: (g, s) => { const low = g.settings.quality === 'low'; g.battle.raid = new Raid(g.battle, s, { low }); lastStand(s, { many: low ? 260 : 430 }); g.battle.raid.cut(-26); } },
+  { d: 8.5, a: [-10, -13, 12, E + 0.98, 0.17], b: [-9, -9, 11, E + 0.8, 0.13], s: 1, on: cut(-17, (g, s, r) => { r.hums.push(g.sound.engines(34, 0.62, 5)); }), mid: [5.5, (g, s) => speak(s, near(s, -13, -12), 'planes')] },
+  { d: 6.3, a: [10, 6, 46, E - 0.16, -0.03, 128], b: [-10, 2, 46, E + 0.1, 0.02, 130], s: 2, on: cut(-8.5) },
+  { d: 6.5, a: [18, 4, 62, E + 0.42, 0.13, 6], b: [26, 0, 66, E + 0.3, 0.16, 8], s: 3, on: cut(-2.8) },
+  { d: 7, a: [40, 30, 190, E + 0.95, 0.3], b: [40, -10, 210, E + 0.75, 0.34], s: 0, still: 1, on: cut(4) },
+  { d: 4.5, a: [-9, 6, 12, E - 0.95, 0.15], b: [-8, 8, 11, E - 0.75, 0.1], s: 0, still: 1, on: cut(15.5, (g, s, r) => { s.monsters.length = 0; r.hums.push(g.sound.engines(26, 0.4, 3)); }) },
+  { d: 8.5, a: [-20, 10, 60, E + 0.3, -0.12, 52], b: [-20, -4, 66, E + 0.05, -0.06, 48], s: 4, on: cut(22.5) },
+  { d: 9, a: [14, 8, 26, E + 2.5, 0.05, 5], b: [16, 0, 24, E + 2.2, 0.09, 1], s: 5, on: cut(33.5), mid: [2, (g, s) => { speak(s, near(s, -11, 4), 'saved'); s.cheerT = 5; }] },
+  { d: 8.5, a: [-10, -20, 90, E + 2.6, 0.2], b: [-14, 10, 170, E + 2.9, 0.34], s: 6, on: cut(45) },
+  { d: 8, a: [84, 0, 60, E, 0.08], b: [118, 0, 40, E, 0.06], s: 7, fade: 1, on: cut(54) },
 ];
 export class Film {
   constructor(game, kind, onEnd) { this.g = game; this.shots = { pro: PRO, end: END, win: WIN }[kind]; this.lines = STORY[kind]; this.onEnd = onEnd; this.i = -1; this.t = 0; this.say = game.ui.story(() => this.stop()); this._next(); }
-  _next() { this.i++; this.t = 0; const s = this.shots[this.i]; if (!s) return this.stop(); s.on?.(this.g, this.g.sim); const l = this.lines[s.s]; this.say(l && l[0] ? pick(l) : ''); }
-  stop() { if (this.done) return; this.done = true; this.g.stage.final.uniforms.uBlack.value = 0; this.onEnd(); }
+  _next() { this.i++; this.t = 0; const s = this.shots[this.i]; if (!s) return this.stop(); s.on?.(this.g, this.g.sim); this.mid = s.mid; const l = s.still ? null : this.lines[s.s]; this.say(l && l[0] ? pick(l) : ''); }
+  stop() { if (this.done) return; this.done = true; this.g.rig.lift = 0; this.g.battle.raid?.finish(); this.g.stage.final.uniforms.uBlack.value = 0; this.onEnd(); }
   /** Moves the camera; returns nothing. */
-  step(dt) { if (this.done) return; this.t += dt; const s = this.shots[this.i], f = clamp(this.t / s.d), k = f * f * (3 - 2 * f) * 0.5 + f * 0.5, r = this.g.rig, L = (n) => lerp(s.a[n], s.b[n], k); r.x = r.tx = L(0); r.z = r.tz = L(1); r.dist = r.tdist = L(2); r.yaw = r.tyaw = L(3); r.tilt = L(4); r.y = r.ground(r.x, r.z); const edge = 0.4, b = Math.max(1 - smooth(0, s.open ? 1.6 : edge, this.t), smooth(s.d - (s.fade ? 3 : edge), s.d, this.t)); this.g.stage.final.uniforms.uBlack.value = b; if (this.t >= s.d) this._next(); }
+  step(dt) { if (this.done) return; this.t += dt; const s = this.shots[this.i], f = clamp(this.t / s.d), k = f * f * (3 - 2 * f) * 0.5 + f * 0.5, r = this.g.rig, L = (n) => lerp(s.a[n] || 0, s.b[n] || 0, k); r.x = r.tx = L(0); r.z = r.tz = L(1); r.dist = r.tdist = L(2); r.yaw = r.tyaw = L(3); r.tilt = L(4); r.lift = L(5); r.y = r.ground(r.x, r.z); const edge = 0.4, b = Math.max(1 - smooth(0, s.open ? 1.6 : edge, this.t), smooth(s.d - (s.fade ? 3 : edge), s.d, this.t)); this.g.stage.final.uniforms.uBlack.value = b; if (this.mid && this.t >= this.mid[0]) { const f = this.mid[1]; this.mid = null; f(this.g, this.g.sim); } if (this.t >= s.d) this._next(); }
 }
 /** The slow drift along the coast behind the title. */
 export function titleCam(rig, t) { rig.tilt = 0.17; rig.x = rig.tx = 20 + Math.sin(t * 0.03) * 8; rig.z = rig.tz = -14 + Math.sin(t * 0.021) * 26; rig.dist = rig.tdist = 46 + 10 * Math.sin(t * 0.027); rig.yaw = rig.tyaw = E + 0.62 + 0.24 * Math.sin(t * 0.019 + 0.4); rig.y = rig.ground(rig.x, rig.z); }

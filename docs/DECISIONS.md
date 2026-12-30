@@ -136,3 +136,11 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Một bình phun được khoảng 10 giây, hết thì phải chạy về kho đạn. Cấp 2 thêm 50% nhiên liệu và 30% sát thương.
 - Không phun khi có đồng đội đứng trong luồng lửa hoặc có tường chắn. Khi người mang bình ngã xuống, bình xăng đôi khi nổ.
 - Tiếng phun là tiếng gầm trầm, không có tiếng xè xè.
+
+## 27. Cảnh kết ở sáng đêm 20
+- Các đêm khác, trời sáng rồi vẫn phải dọn sạch bãi mới thắng. Riêng đêm 20, giữ được sở chỉ huy tới lúc trời sáng là thắng, vì máy bay ném bom sẽ diệt đợt quái cuối. Người bị thương đêm đó đều được tính là cứu kịp.
+- Phim dài khoảng một phút rưỡi, dựng ngay trên chiến trường của người chơi, giữ nguyên công sự và hố bom của đêm vừa qua: đợt quái cuối tràn lên lúc bình minh, 270 máy bay ném bom rải hơn 660 quả bom xuống bãi biển, rồi hơn 300 lính dù nhảy xuống. Chất lượng đồ họa thấp thì ít hơn một chút.
+- Bom không rơi trúng lính, xe và người bị thương. Bom trong phim không làm thay đổi vàng, số quái diệt được hay số lính mất.
+- Phi công và lính dù là quân Đồng minh, tới cứu chính đơn vị Đức mà họ định đánh. Lời kết để ngỏ: phòng tuyến còn, nhưng biển vẫn còn đó.
+- Bấm "Bỏ qua" lúc nào cũng tới thẳng bảng tổng kết. Sau đêm 20 vẫn chơi tiếp được và khó dần.
+- *Đã cân nhắc:* quay sẵn thành video. Bỏ, vì video nặng và không có công sự mà người chơi đã xây.
