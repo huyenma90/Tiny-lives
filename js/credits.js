@@ -50,5 +50,7 @@ export const CREDITS = [
   ["Kokoro-82M (English voices)", "hexgrad", "Apache 2.0", "https://huggingface.co/hexgrad/Kokoro-82M"],
   ["Beach Ocean Waves", "jasinski", "CC0", "https://opengameart.org/content/beach-ocean-waves"],
   ["Water Waves", "transitking", "CC0", "https://opengameart.org/content/water-waves"],
+  ["Water drops", "CeoxBlackJ", "CC0", "https://opengameart.org/content/water-drops"],
+  ["Rain gutter loop", "ogrebane", "CC0", "https://opengameart.org/content/rain-gutter-loop"],
   ["three.js", "three.js authors", "MIT", "https://threejs.org"],
 ];

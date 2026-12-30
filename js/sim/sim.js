@@ -3,11 +3,12 @@ import { rng, clamp, lerp, angDiff, turnTo, TAU } from './util.js';
 import { buildMap, coast, HQ, X0, X1, Z0, Z1 } from './map.js';
 import { Nav, inBox } from './nav.js';
 import { LightGrid } from './light.js';
-import { UNITS, STRUCTS, MONSTERS, WEAPONS, SUPPORT, flightOf, SKIES, TECH, START, PREP, nightPlan } from './data.js';
+import { UNITS, STRUCTS, MONSTERS, WEAPONS, SUPPORT, flightOf, SKIES, TECH, START, ROOM, PREP, nightPlan } from './data.js';
 import { stepSoldier, newSoldier, stepVehicle, newVehicle, callGunner, leaveCar } from './soldiers.js';
 import { stepMonsters, spawnMonster } from './monsters.js';
 import { speak, nearest } from './speak.js';
 import { shelterOf, thrownAt } from './shelter.js';
+import { sortie, poseAt, standOf } from './flight.js';
 
 export const DT = 0.05;
 export const HQ_YAW = Math.PI / 2;
@@ -23,7 +24,7 @@ class Buckets {
 export class Sim {
   constructor({ seed = 1944, map = null, save = null } = {}) {
     this.seed = seed; this.map = map || buildMap(seed); this.R = rng(seed * 7 + (save?.night || 0) * 131 + 1); this.nav = new Nav(this.map); this.light = new LightGrid();
-    this.t = 0; this.tick = 0; this.phase = 'prep'; this.phaseT = PREP; this.night = 0; this.gold = START.gold; this.merit = START.merit; this.tech = {}; this.soldiers = []; this.vehicles = []; this.monsters = []; this.corpses = []; this.structs = []; this.shells = []; this.events = []; this.flares = []; this.fires = []; this.gas = []; this.queue = []; this.waves = []; this.support = {}; this.id = 1; this.hero = null; this.input = null; this.stats = this._stats(); this.total = { kills: 0, lost: 0, nights: 0 }; this.mb = new Buckets(4); this.sb = new Buckets(6); this.posts = []; this.lane = [];
+    this.t = 0; this.tick = 0; this.phase = 'prep'; this.phaseT = PREP; this.night = 0; this.gold = START.gold; this.merit = START.merit; this.tech = {}; this.soldiers = []; this.vehicles = []; this.monsters = []; this.corpses = []; this.structs = []; this.shells = []; this.events = []; this.flares = []; this.fires = []; this.gas = []; this.queue = []; this.waves = []; this.support = {}; this.wing = []; this.id = 1; this.hero = null; this.input = null; this.stats = this._stats(); this.total = { kills: 0, lost: 0, nights: 0 }; this.mb = new Buckets(4); this.sb = new Buckets(6); this.posts = []; this.lane = [];
     this.hq = this._put('hq', HQ.x, HQ.z, HQ_YAW, 1); if (save) this._load(save); else this._opening(); this._restruct(); this.beginPrep();
   }
   _stats() { return { kills: 0, lost: 0, gold: 0, shots: 0, by: {} }; }
@@ -60,16 +61,24 @@ export class Sim {
   _postValue(p) { let v = 0; const y = p.y + 1.3; for (const [x, z, h] of this.lane) { const d = Math.hypot(x - p.x, z - p.z); if (d < 6 || d > 80) continue; const w = d < 45 ? 1 : 1 - (d - 45) / 45; if (this.sees(p.x, y, p.z, x, h, z, 5)) v += w; } return v / 34; }
   /** Nothing of the ground between two points. */
   sees(x0, y0, z0, x1, y1, z1, n = 7) { for (let i = 1; i < n; i++) { const t = i / n; if (this.map.height(lerp(x0, x1, t), lerp(z0, z1, t)) > lerp(y0, y1, t) + 0.05) return false; } return true; }
-  lightAt(x, z) { return this.light.at(x, z); }
+  /** Light at a place. Fog throws it back, so even a searchlight shows little inside the bank. */
+  lightAt(x, z) { const v = this.light.at(x, z), f = this.fogAt(x, z); return f ? this.light.ambient + (v - this.light.ambient) * (1 - 0.72 * f) : v; }
+  /** Where the fog bank ends, going inland: far out at the start, over nearly the whole beach by the first third of the night, gone with the sun. */
+  _bank() { if (!this.sky().bank) { this.bank = null; return; } const p = this.phase === 'night' ? this.progress() : this.phase === 'prep' ? 0 : 1, ease = (k) => k * k * (3 - 2 * k), away = this.phase === 'dawn' ? 0.5 + 0.5 * clamp(this.dawnT / 18) : ease(clamp((p - 0.86) / 0.14)) * 0.5; this.bank = { x: lerp(lerp(140, -6 + 5 * Math.sin(this.t * 0.06), ease(clamp((p - 0.03) / 0.27))), 170, away), k: 1 - away * 0.6 }; }
+  fogAt(x) { const b = this.bank; return b ? b.k * clamp((x - b.x) / 9 + 0.5) : 0; }
+  /** How far off something standing at x, z can still be made out tonight, in metres. */
+  seeAt(x, z) { return lerp(this.sky().see, 24, this.fogAt(x, z)); }
 
   // --- what the player does -------------------------------------------------------------------------------------
-  cap() { return 36 + 18 * this.lvl('hq'); }
+  cap() { return ROOM[0] + ROOM[1] * this.lvl('hq'); }
   men() { let n = this.queue.length; for (const s of this.soldiers) if (!s.dead) n++; return n + this.vehicles.reduce((a, v) => a + (v.dead ? 0 : v.k === 'halftrack' ? 1 : 2), 0); }
   canHire(k) { const u = UNITS[k]; if (u.tech && !this.lvl(u.tech)) return 'locked'; if (this.gold < u.gold) return 'gold'; if (this.men() + (u.vehicle ? (k === 'halftrack' ? 1 : 2) : u.n) > this.cap()) return 'cap'; return ''; }
   hire(k) { const why = this.canHire(k); if (why) return why; const u = UNITS[k]; this.gold -= u.gold; const team = u.n > 1 ? this.id++ : 0; for (let i = 0; i < (u.n || 1); i++) this.queue.push({ k, team, role: i }); this.emit('hire', { k }); return ''; }
   /** Why something cannot stand there, or '' if it can. */
+  /** The free plot nearest to a point, for works that only stand on plots. */
+  plot(x, z) { let best = null, bd = 1e9; for (const q of this.map.strip.slots) { if (this.structs.some((s) => !s.dead && s.k === 'hangar' && Math.hypot(s.x - q.x, s.z - q.z) < 4)) continue; const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; best = q; } } return best; }
   canPlace(k, x, z, yaw = HQ_YAW) {
-    const d = STRUCTS[k]; if (d.tech && !this.lvl(d.tech)) return 'locked'; if (!this.map.inside(x, z)) return 'place'; if (this.map.height(x, z) < 0.35) return 'water'; if (this.map.slope(x, z) > (d.box && d.box[0] > 1.5 ? 0.55 : 0.8)) return 'steep'; if (d.max && this.structs.filter((s) => !s.dead && s.k === k).length >= d.max) return 'max'; const [hw, hd] = d.box || [2.6, 2.6];
+    const d = STRUCTS[k], A = this.map.strip; if (d.slots) { if (d.tech && !this.lvl(d.tech)) return 'locked'; const q = this.plot(x, z); if (!q) return 'max'; if (Math.hypot(q.x - x, q.z - z) > 1) return 'plot'; return this.gold < d.gold ? 'gold' : ''; } if (x > A.x - 40 && x < A.x + A.hw + 5 && Math.abs(z) < A.len / 2 + 4) return 'strip'; if (d.tech && !this.lvl(d.tech)) return 'locked'; if (!this.map.inside(x, z)) return 'place'; if (this.map.height(x, z) < 0.35) return 'water'; if (this.map.slope(x, z) > (d.box && d.box[0] > 1.5 ? 0.55 : 0.8)) return 'steep'; if (d.max && this.structs.filter((s) => !s.dead && s.k === k).length >= d.max) return 'max'; const [hw, hd] = d.box || [2.6, 2.6];
     const q = { x, z, yaw, hw, hd }; for (const b of this.map.blocks) if (overlap(q, b, 0.2)) return 'place'; for (const s of this.structs) if (!s.dead && (s.def.box || k === 'mines') && overlap(q, { x: s.x, z: s.z, yaw: s.yaw, hw: (s.def.box || [2.4, 2.4])[0], hd: (s.def.box || [2.4, 2.4])[1] }, k === s.k && ['bags', 'wire'].includes(k) ? -0.45 : 0.05)) return 'place';
     if (Math.hypot(x - HQ.x - 11, z - HQ.z - 6) < 4) return 'place'; if (this.gold < d.gold) return 'gold'; return '';
   }
@@ -81,12 +90,12 @@ export class Sim {
   free(men) { for (const m of men) { m.order = null; this._release(m); m.thinkT = 0; } }
   _release(m) { if (m.post) { if (m.post.by === m.id) m.post.by = 0; m.post = null; } m.at = false; }
   supportLeft(k) { const d = SUPPORT[k]; if (d.tech && !this.lvl(d.tech)) return -1; return (this.support[k]?.left ?? 0); }
-  canSupport(k) { const d = SUPPORT[k], s = this.support[k]; if (d.tech && !this.lvl(d.tech)) return 'locked'; if (!s || s.left <= 0) return 'uses'; if (s.cd > 0) return 'wait'; if (this.gold < d.gold) return 'gold'; return ''; }
+  canSupport(k) { const d = SUPPORT[k], s = this.support[k]; if (d.tech && !this.lvl(d.tech)) return 'locked'; if (k === 'stuka') { this._hangars(); return !this.wing.length ? 'hangar' : this.wing.some((p) => p.state === 'ready') ? '' : 'flying'; } if (!s || s.left <= 0) return 'uses'; if (s.cd > 0) return 'wait'; if (this.gold < d.gold) return 'gold'; return ''; }
   call(k, x, z) {
-    const why = this.canSupport(k); if (why) return why; const d = SUPPORT[k], s = this.support[k]; s.left--; s.cd = d.cd; this.gold -= d.gold; this.emit('support', { k, x, z });
+    const why = this.canSupport(k); if (why) return why; const d = SUPPORT[k], s = this.support[k]; if (k !== 'stuka') { s.left--; s.cd = d.cd; } this.gold -= d.gold; this.emit('support', { k, x, z });
     if (k === 'flare') { const f = { x, z, y: this.map.height(x, z) + 42, t: -1.6, last: d.last, r: d.r }; this.flares.push(f); this.emit('flareup', { x, z }); }
     if (k === 'barrage') for (let i = 0; i < d.shells + 4 * (this.lvl('barrage') - 1); i++) { const a = this.R.range(0, TAU), r = Math.sqrt(this.R()) * d.r; this.shells.push({ k: 'arty', x0: X0, z0: z, y0: 90, x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, t: -1.8 - i * 0.42, T: 1.3, dmg: d.dmg, blast: d.blast, crater: 3, side: 0, h: 60 }); }
-    if (k === 'stuka') { this.emit('stuka', { x, z }); this.shells.push({ k: 'bomb', x0: x - 30, z0: z, y0: 60, x, z, t: -4.6, T: 1.5, dmg: d.dmg, blast: d.blast, crater: 5, side: 0, h: 0 }); }
+    if (k === 'stuka') { const p = this.wing.find((q) => q.state === 'ready'); Object.assign(p, { state: 'fly', t: 0, plan: sortie(this.map, p.slot, x, z), tx: x, tz: z, did: {} }); this._ready(); this.emit('scramble', { x: p.slot.x, z: p.slot.z, id: p.id }); nearest(this, this.map.strip.x, p.slot.z, 'scramble', 400); }
     if (k === 'para') { const top = this.map.height(x, z) + d.alt; this.emit('ju52', { x, z, y: top }); for (let i = 0; i < d.men; i++) { const t = d.lead + i * d.gap; this.queue.push({ k: i % 4 === 3 ? 'smg' : 'rifle', drop: [x + this.R.range(-0.5, 0.5), clamp(z + flightOf(t) - 6, Z0 + 6, Z1 - 6), top - 1.6], wait: t }); } } // one after another through the door as the plane passes over
     return '';
   }
@@ -98,7 +107,7 @@ export class Sim {
   // --- the course of a night --------------------------------------------------------------------------------------
   plan() { return nightPlan(this.night); }
   sky() { return SKIES[this.plan().sky]; }
-  beginPrep() { this.phase = 'prep'; this.phaseT = PREP; this.stats = this._stats(); this.monsters.length = 0; this.shells.length = 0; this.fires.length = 0; this.gas.length = 0; this.flares.length = 0; this._charges(); this.light.ambient = 0.1 + 0.12 * this.sky().moon; for (const m of this.soldiers) { m.hp = m.max; m.thinkT = this.R() * 0.5; } this.waves = this.plan().w.map(([type, n, a, b, lane]) => ({ type, n, a, b, lane, out: 0 })); }
+  beginPrep() { this.phase = 'prep'; this.fogged = false; this._bank(); this.phaseT = PREP; this.stats = this._stats(); this.monsters.length = 0; this.shells.length = 0; this.fires.length = 0; this.gas.length = 0; this.flares.length = 0; this._charges(); for (const p of this.wing) Object.assign(p, { state: 'ready', plan: null, t: 0, armT: 0 }); this._hangars(); if (this.lvl('stuka')) this._ready(); this.light.ambient = 0.1 + 0.12 * this.sky().moon; for (const m of this.soldiers) { m.hp = m.max; m.thinkT = this.R() * 0.5; } this.waves = this.plan().w.map(([type, n, a, b, lane]) => ({ type, n, a, b, lane, out: 0 })); }
   startNight() { if (this.phase !== 'prep') return; this.gold += Math.round(this.phaseT * 0.6); this.phase = 'night'; this.phaseT = this.plan().len; this.len = this.phaseT; this.emit('nightfall', {}); }
   /** Share of the night gone by, 0 to 1. */
   progress() { return this.phase === 'night' ? 1 - this.phaseT / this.len : this.phase === 'prep' ? 0 : 1; }
@@ -107,11 +116,11 @@ export class Sim {
   }
   step(dt = DT) {
     const over = this.phase === 'won' || this.phase === 'lost'; // the field stays alive behind the last page
-    this.t += dt; this.tick++; if (!over) this.phaseT -= dt; if (this.phase === 'prep' && this.phaseT <= 0) this.startNight();
-    if (this.phase === 'night') { this._spawn(dt); if (this.phaseT <= 0) this._dawn(); } else if (this.phase === 'dawn' && this.phaseT <= 0) this._win();
+    this.t += dt; this.tick++; this._bank(); if (this.bank && this.phase === 'night' && !this.fogged && this.bank.x < 40) { this.fogged = true; nearest(this, 5, 0, 'fogin', 170); } if (!over) this.phaseT -= dt; if (this.phase === 'prep' && this.phaseT <= 0) this.startNight();
+    if (this.phase === 'night') { this._spawn(dt); if (this.phaseT <= 0) this._dawn(); } else if (this.phase === 'dawn') this._morning(dt);
     for (const s of Object.values(this.support)) if (s.cd > 0) s.cd -= dt;
     this._queue(dt); this.alive = this.soldiers.filter((s) => !s.dead); this.mb.fill(this.monsters); this.sb.fill(this.alive); if (this.tick % 5 === 1) this._lights(); if (this.nav.tick()) { this._lanes(); this.valI = 0; } if (this.valI < this.posts.length) for (let i = 0; i < 12 && this.valI < this.posts.length; i++, this.valI++) this.posts[this.valI].val = this._postValue(this.posts[this.valI]);
-    this._calls(dt); this._structs(dt); for (const m of this.alive) if (!m.dead) stepSoldier(this, m, dt); for (const v of this.vehicles) stepVehicle(this, v, dt); stepMonsters(this, dt); this._shells(dt); this._hazards(dt);
+    this._calls(dt); this._air(dt); this._structs(dt); for (const m of this.alive) if (!m.dead) stepSoldier(this, m, dt); for (const v of this.vehicles) stepVehicle(this, v, dt); stepMonsters(this, dt); this._shells(dt); this._hazards(dt);
     this.soldiers = this.soldiers.filter((s) => !s.dead); this.vehicles = this.vehicles.filter((v) => !v.gone); if (this.pending) { this.pending = false; this._restruct(); }
   }
   /** What nobody decides alone: the alarm at the command post, and daybreak. */
@@ -120,7 +129,9 @@ export class Sim {
     if (this.cheerT > 0 && this.alive.length) { const was = this.cheerT; this.cheerT -= dt; if (Math.floor(was / 0.8) !== Math.floor(this.cheerT / 0.8)) speak(this, this.alive[(this.tick * 7) % this.alive.length], 'dawn'); }
   }
   _queue(dt) { this.qT = (this.qT || 0) - dt; for (let i = 0; i < this.queue.length; i++) { const q = this.queue[i]; if (q.drop) { q.wait -= dt; if (q.wait <= 0) { this.queue.splice(i--, 1); const s = this._soldier(q.k, q.drop[0], q.drop[1]); s.fall = s.drop = Math.max(6, q.drop[2] - s.y); s.yaw = 0; s.order = null; } continue; } if (this.qT > 0) continue; this.queue.splice(i--, 1); this.qT = 0.55; const [x, z] = place(this.hq, 5.6, 10.6); if (UNITS[q.k].vehicle) { const v = newVehicle(this, q.k, HQ.x - 2, HQ.z - 19); this.vehicles.push(v); } else { const s = this._soldier(q.k, x + this.R.range(-0.4, 0.4), z + this.R.range(-0.5, 0.5), { team: q.team, role: q.role }); s.yaw = HQ_YAW; speak(this, s, 'ready'); } } }
-  _dawn() { this.phase = 'dawn'; this.phaseT = 7; this.emit('dawn', {}); for (const m of this.monsters) { m.burnT = this.R.range(0.3, 5.5); } this.cheerT = 1.6; }
+  /** Daybreak: nothing more comes out of the sea, but what is already here fights on until the last of it is dead. */
+  _dawn() { this.phase = 'dawn'; this.phaseT = 0; this.dawnT = 0; this.clearT = 0; for (const w of this.waves) w.out = w.n; this.emit('dawn', { n: this.monsters.length }); }
+  _morning(dt) { this.dawnT += dt; const a = 0.1 + 0.12 * this.sky().moon; this.light.ambient = lerp(a, 1, clamp(this.dawnT / 14)); if (this.monsters.some((m) => !m.dead)) { this.clearT = 0; return; } if (!this.clearT) { this.emit('clear', {}); this.cheerT = 2.4; } this.clearT += dt; if (this.clearT > 4) this._win(); }
   _win() { this.phase = 'won'; const n = this.night, hp = this.hq.hp / this.hq.max; this.reward = { gold: START.grant(n) + this.structs.filter((s) => s.k === 'workshop' && s.built >= 1 && !s.dead).length * STRUCTS.workshop.income, merit: 2 + (hp > 0.75 ? 1 : 0) + (this.stats.lost <= 4 ? 1 : 0), hp }; this.total.nights++; this.emit('won', {}); }
   /** Moves on to the next evening. */
   nextNight() { if (this.phase !== 'won') return; this.gold += this.reward.gold; this.merit += this.reward.merit; this.night++; this.hq.hp = Math.min(this.hq.max, this.hq.hp + this.hq.max * 0.35); for (const s of this.structs) if (s !== this.hq && !s.dead) { s.hp = Math.min(s.max, s.hp + s.max * 0.25); if (s.mines) s.mines = s.mines.filter((m) => m.live); } this.structs = this.structs.filter((s) => !s.dead && !(s.mines && !s.mines.length)); this.corpses.length = 0; this.reward = null; this._restruct(); this.beginPrep(); }
@@ -129,6 +140,23 @@ export class Sim {
     const L = this.light; L.clear(); for (const l of this.map.lamps) if (!l.out) L.pool(l.x, l.z, l.r * 1.25, 0.95 * l.power); L.pool(HQ.x, HQ.z, 26, 0.4);
     for (const s of this.structs) { if (s.dead || s.built < 1) continue; const d = s.def; if (d.pool) L.pool(s.x, s.z, d.pool * 1.25, 0.95); if (d.light) L.beam(s.x, s.z, s.beam, d.light.len * (1 + 0.3 * this.lvl('lens')), d.light.wide, d.light.power); }
     for (const f of this.flares) if (f.t > 0) L.pool(f.x, f.z, f.r, 1.0); for (const f of this.fires) L.pool(f.x, f.z, 10, 0.7); for (const v of this.vehicles) if (!v.dead) L.beam(v.x, v.z, v.yaw, 34, 0.2, 0.7); if (this.hero && !this.hero.dead) L.beam(this.hero.x, this.hero.z, this.hero.yaw, 26, 0.22, 0.6);
+  }
+  // --- the airstrip -------------------------------------------------------------------------------------------------
+  /** Every finished hangar has one plane. */
+  _hangars() { for (const s of this.structs) if (s.k === 'hangar' && !s.dead && s.built >= 1 && !this.wing.some((p) => p.s === s)) { const slot = this.map.strip.slots.find((q) => Math.hypot(q.x - s.x, q.z - s.z) < 4) || s; this.wing.push({ id: this.id++, s, slot, state: 'ready', t: 0, plan: null, armT: 0 }); } }
+  rearm() { return STRUCTS.hangar.rearm * (this.lvl('stuka') > 1 ? 0.55 : 1); }
+  /** What the button shows: planes standing by, and how long until the next one is. */
+  _ready() { const u = this.support.stuka || (this.support.stuka = { left: 0, cd: 0 }); let wait = 1e9; u.left = 0; for (const p of this.wing) { if (p.state === 'ready') u.left++; else wait = Math.min(wait, p.state === 'arm' ? p.armT : p.plan.end - p.t + this.rearm()); } u.cd = u.left || wait > 1e8 ? 0 : clamp(wait / (55 + this.rearm())); u.wait = u.left || wait > 1e8 ? 0 : wait; }
+  _air(dt) {
+    if (this.tick % 10 === 3) this._hangars(); if (!this.wing.length) { if (this.support.stuka) this.support.stuka.left = this.support.stuka.cd = 0; return; }
+    for (let i = this.wing.length - 1; i >= 0; i--) { const p = this.wing[i], gone = p.s.dead; if (p.state !== 'fly') { if (gone) { const g = standOf(this.map, p.slot); this.wing.splice(i, 1); this.blast(g.x, this.map.height(g.x, g.z) + 1, g.z, 7, 240, { k: 'shell' }); this.fires.push({ x: g.x, z: g.z, t: 30 }); this.emit('wreck', { k: 'plane', x: g.x, y: this.map.height(g.x, g.z), z: g.z, yaw: 0 }); continue; } if (p.state === 'arm' && (p.armT -= dt) <= 0) { p.state = 'ready'; this.emit('armed', { x: p.slot.x, z: p.slot.z }); } continue; }
+      const F = p.plan, M = F.marks, was = p.t; p.t += dt; const hit = (t) => was < t && p.t >= t;
+      if (hit(M.drop - 5.2)) this.emit('stuka', { x: p.tx, z: p.tz }); if (hit(M.drop - 1.2)) nearest(this, p.tx, p.tz, 'bombrun', 60);
+      if (hit(M.drop)) { const o = poseAt(F, M.drop), d = SUPPORT.stuka; let bx = p.tx, bz = p.tz, bn = -1; for (let q = 0; q < 26; q++) { const a = q ? this.R.range(0, TAU) : 0, r = q ? Math.sqrt(this.R()) * d.seek : 0, x = p.tx + Math.cos(a) * r, z = p.tz + Math.sin(a) * r; let n = 0; this.mb.each(x, z, 8, (m) => { if (!m.dead && !m.under && Math.hypot(m.x - x, m.z - z) < 8) n += 1 + m.def.hp / 800; }); n -= r * 0.02; if (n > bn && !this.soldiers.some((s) => !s.dead && Math.hypot(s.x - x, s.z - z) < 11 && Math.hypot(s.x - x, s.z - z) < Math.hypot(s.x - p.tx, s.z - p.tz))) { bn = n; bx = x; bz = z; } } // the pilot aims for the thickest of it
+        this.shells.push({ k: 'bomb', x0: o.x, z0: o.z, y0: o.y - 1, x: bx, z: bz, t: 0, T: 0.85, dmg: d.dmg, blast: d.blast, crater: 5, side: 0, h: 0 }); p.did.drop = 1; }
+      if (hit(M.touch)) this.emit('touch', { x: this.map.strip.x, z: poseAt(F, M.touch).z }); if (gone && p.t > M.drop + 7) { this.wing.splice(i, 1); continue; } if (p.t >= F.end) { p.state = 'arm'; p.armT = this.rearm(); p.plan = null; }
+    }
+    this._ready();
   }
   /** Searchlights hunt by themselves: the thickest crowd in reach, else they sweep. */
   _structs(dt) {
@@ -147,11 +175,11 @@ export class Sim {
     if (m.dead || m.under) return; if (small && m.def.armour) dmg *= 1 - m.def.armour; m.hp -= dmg; if (!quiet) m.flash = 1; if (x != null) { m.kx = (m.x - x); m.kz = (m.z - z); } if (m.hp <= 0) this.kill(m, by);
   }
   kill(m, by = null) {
-    if (m.dead) return; m.dead = true; m.anim = 'die'; m.animT = 0; const g = Math.round(m.def.gold * (by?.hero ? 1.5 : 1)); if (this.phase !== 'dawn') { this.gold += g; this.stats.gold += g; this.stats.kills++; this.total.kills++; this.stats.by[m.k] = (this.stats.by[m.k] || 0) + 1; if (by) by.kills = (by.kills || 0) + 1; } this.emit('die', { m, x: m.x, y: m.y, z: m.z, k: m.k });
+    if (m.dead) return; m.dead = true; m.anim = 'die'; m.animT = 0; const g = Math.round(m.def.gold * (by?.hero ? 1.5 : 1)); this.gold += g; this.stats.gold += g; this.stats.kills++; this.total.kills++; this.stats.by[m.k] = (this.stats.by[m.k] || 0) + 1; if (by) by.kills = (by.kills || 0) + 1; this.emit('die', { m, x: m.x, y: m.y, z: m.z, k: m.k });
     if (m.def.burst) { this.blast(m.x, m.y + 0.6, m.z, m.def.blast, m.def.burst, { k: 'gas', hurtsAll: 1 }); this.gas.push({ x: m.x, z: m.z, r: 5, t: 6 }); m.gone = true; } else { this.corpses.push(m); if (this.corpses.length > 420) this.corpses.shift(); }
   }
   hitMan(s, dmg, { x = null, z = null, blast = 0, open = 0 } = {}) { if (s.dead || s.fall > 0) return; const cov = open ? 0 : s.at && s.post ? s.post.cover : s.up ? 0.5 : 0; dmg *= 1 - cov * (blast ? 0.75 : 0.35); s.hp -= dmg; s.flash = 1; s.fear = Math.min(1, s.fear + dmg / 90); if (s.hp <= 0) { s.dead = true; this._release(s); this.stats.lost++; this.total.lost++; this.emit('mandown', { s, x: s.x, y: s.y, z: s.z, from: x == null ? s.yaw : Math.atan2(x - s.x, z - s.z), hero: s === this.hero }); nearest(this, s.x, s.z, 'down', 22, s); } else if (dmg > 6 || s.hp < s.max * 0.5) speak(this, s, 'hurt', 0.6); }
-  hitStruct(s, dmg) { if (s.dead) return; if (s.k === 'hq' && this.phase === 'dawn') return; s.hp -= dmg; s.flash = 1; if (s.hp <= 0) this.wreck(s); }
+  hitStruct(s, dmg) { if (s.dead) return; s.hp -= dmg; s.flash = 1; if (s.hp <= 0) this.wreck(s); }
   wreck(s) {
     if (s.dead) return; if (s.k === 'hq') { this._lose(); return; } s.dead = true; s.hp = 0; this.emit('wreck', { k: s.k, x: s.x, y: s.y, z: s.z, yaw: s.yaw }); for (const m of this.soldiers) if (m.post?.s === s) { this._release(m); m.at = false; m.y = this.map.height(m.x, m.z); if (s.k === 'casemate' || s.k === 'tower') this.hitMan(m, 55, { blast: 1 }); } const i = this.structs.indexOf(s); if (i >= 0) this.structs.splice(i, 1); this.pending = true;
   }

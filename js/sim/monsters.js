@@ -2,12 +2,12 @@
 import { clamp, angDiff, turnTo, TAU } from './util.js';
 import { HQ, coast, X1 } from './map.js';
 import { inBox, cellOf } from './nav.js';
-import { MONSTERS } from './data.js';
+import { MONSTERS, HARDY } from './data.js';
 import { shelterOf, shutTo, inFront, wayRound } from './shelter.js';
 import { speak } from './speak.js';
 
 export function spawnMonster(sim, k, x, z, hard = 1) {
-  const def = MONSTERS[k], R = sim.R, look = def.look[R() < 0.62 ? 0 : def.look.length - 1], hp = def.hp * R.range(0.85, 1.15) * hard, scale = def.boss ? 1 : R.range(0.9, 1.12);
+  const def = MONSTERS[k], R = sim.R, look = def.look[R() < 0.62 ? 0 : def.look.length - 1], hp = def.hp * (def.boss ? 1.15 : HARDY) * R.range(0.85, 1.15) * hard, scale = def.boss ? 1 : R.range(0.9, 1.12);
   const m = { id: sim.id++, k, def, look, hard, x: Math.min(X1 - 4, x), z, y: 0, yaw: -Math.PI / 2, hp, max: hp, scale, r: def.r * scale, anim: 'idle', animT: R() * 3, phase: R() * 4, stun: 0, flash: 0, cd: R() * def.cd, atk: 0, target: null, tk: '', thinkT: R() * 0.4, speed: 0, shade: R(), sway: R() * TAU, air: def.fly || 0, under: !!def.burrow, rise: -1, wet: 1, spitT: def.spit ? def.spit.cd * R.range(0.6, 1.2) : 0, broodT: def.brood || 0, charge: 0, dead: false, kx: 0, kz: 0, pace: R.range(0.86, 1.14), out: false, lane: 0, off: R.range(-9, 9) };
   const q = R(); m.lane = z < -45 ? (q < 0.5 ? 1 : q < 0.75 ? 3 : 0) : z > 45 ? (q < 0.5 ? 2 : q < 0.75 ? 3 : 0) : q < 0.55 ? 3 : q < 0.7 ? 1 : q < 0.85 ? 2 : 0;
   m.y = sim.map.height(m.x, m.z); sim.monsters.push(m); return m;
@@ -39,13 +39,12 @@ const gap = (m, t) => { if (m.tk !== 's' || !t.def.box) return Math.hypot(t.x - 
 
 function stepOne(sim, m, dt) {
   const d = m.def, R = sim.R; m.flash = Math.max(0, m.flash - dt * 6); m.animT += dt; if (m.stun > 0) m.stun -= dt; m.cd -= dt; if (d.regen && m.hp < m.max) m.hp = Math.min(m.max, m.hp + d.regen * dt);
-  if (m.burnT != null) { m.burnT -= dt; if (m.burnT < 1.2 && sim.tick % 6 === m.id % 6) sim.emit('smoulder', { x: m.x, y: m.y + (m.air || 0) + 1, z: m.z, r: m.r }); if (m.burnT <= 0) { m.under = false; m.def = { ...d, burst: 0 }; sim.emit('ash', { x: m.x, y: m.y + 1, z: m.z, r: m.r }); m.air = 0; sim.kill(m); return; } }
   if (d.burrow) return worm(sim, m, dt); if (m.rise >= 0) { m.rise += dt; m.anim = 'rise'; m.speed = 0; if (m.rise > 1.55) { m.rise = -1; m.out = true; } m.y = sim.map.height(m.x, m.z); return; }
   m.thinkT -= dt; if (m.thinkT <= 0) { m.thinkT = 0.35 + R() * 0.3; if (!(m.atk > 0)) choose(sim, m); if (d.brood && sim.phase === 'night' && (m.broodT -= 0.5) <= 0) { m.broodT = d.brood; for (let i = 0; i < 9; i++) { const a = R.range(0, TAU); spawnMonster(sim, 'drowned', m.x + Math.sin(a) * 7, m.z + Math.cos(a) * 7).out = true; } } }
   if (m.target && (m.target.dead || m.target.gone)) { m.target = null; m.atk = 0; }
   // A blow that has begun is finished.
   if (m.atk > 0) { const was = m.atk; m.atk -= dt; const T = m.target, dur = Math.min(d.cd * 0.85, 1.5); if (T) m.yaw = turnTo(m.yaw, Math.atan2(T.x - m.x, T.z - m.z), dt * 5); const at = dur * (1 - d.hit); if (was > at && m.atk <= at && T && !T.dead && gap(m, T) < d.reach + 0.6) strike(sim, m, T); m.speed = 0; m.y = sim.map.height(m.x, m.z); return; }
-  if (d.spit && !d.fly) { m.spitT -= dt; if (m.spitT <= 0 && sim.phase === 'night') spit(sim, m); if (m.spitAnim > 0) { m.spitAnim -= dt; m.anim = 'attack'; m.speed = 0; return; } }
+  if (d.spit && !d.fly) { m.spitT -= dt; if (m.spitT <= 0 && (sim.phase === 'night' || sim.phase === 'dawn')) spit(sim, m); if (m.spitAnim > 0) { m.spitAnim -= dt; m.anim = 'attack'; m.speed = 0; return; } }
   const T = m.target, hole = T && m.tk === 'm' && !d.fly && !d.crush ? shelterOf(T) : null, round = hole?.def.ward === 'front' && inFront(hole, m.x, m.z) && Math.hypot(T.x - m.x, T.z - m.z) < 9 ? hole : null; m.lap = round ? (m.lap || 0) + dt : Math.max(0, (m.lap || 0) - dt * 2);
   if (T && m.cd <= 0 && (!round || m.lap > 6) && gap(m, T) < d.reach && Math.abs((T.y ?? m.y) - m.y - (m.air || 0)) < (m.tk === 's' ? 30 : 2.6)) { if (d.burst) { sim.kill(m); return; } m.cd = d.cd * R.range(0.85, 1.2); m.atk = Math.min(d.cd * 0.85, 1.5); m.anim = 'attack'; m.animT = 0; m.alt = R() < 0.5; m.speed = 0; if (m.air) m.air = Math.max(0.2, m.air); return; }
   // Where to
@@ -73,7 +72,7 @@ function strike(sim, m, T) {
 }
 /** Bile thrown in an arc at guns and huddled men. */
 function spit(sim, m) {
-  const s = m.def.spit, R = sim.R; m.spitT = s.cd * R.range(0.8, 1.3); let T = null, bs = 0; for (const o of sim.alive) { const r = Math.hypot(o.x - m.x, o.z - m.z); if (r < 9 || r > s.range) continue; let n = 1; sim.sb.each(o.x, o.z, 4, () => { n++; }); const v = n + (o.post?.crew >= 0 ? 2 : 0) - r * 0.02 + R(); if (v > bs) { bs = v; T = o; } } if (!T) { const q = sim.structs.find((o) => o.def.box && !o.def.pass && Math.hypot(o.x - m.x, o.z - m.z) < s.range); if (!q) { m.spitT = 1.5; return; } T = q; }
+  const s = m.def.spit, R = sim.R, reach = Math.min(s.range, sim.seeAt(m.x, m.z) * 1.4); m.spitT = s.cd * R.range(0.8, 1.3); let T = null, bs = 0; for (const o of sim.alive) { const r = Math.hypot(o.x - m.x, o.z - m.z); if (r < 9 || r > reach) continue; let n = 1; sim.sb.each(o.x, o.z, 4, () => { n++; }); const v = n + (o.post?.crew >= 0 ? 2 : 0) - r * 0.02 + R(); if (v > bs) { bs = v; T = o; } } if (!T) { const q = sim.structs.find((o) => o.def.box && !o.def.pass && Math.hypot(o.x - m.x, o.z - m.z) < s.range); if (!q) { m.spitT = 1.5; return; } T = q; }
   m.yaw = Math.atan2(T.x - m.x, T.z - m.z); m.spitAnim = 0.9; m.animT = 0; m.anim = 'attack'; const r = Math.hypot(T.x - m.x, T.z - m.z); for (let i = 0; i < (s.n || 1); i++) { const o = i ? 5 : 1.2; sim.shells.push({ k: 'spit', x0: m.x + Math.sin(m.yaw) * m.r, z0: m.z + Math.cos(m.yaw) * m.r, y0: m.y + m.def.h * 0.75, x: T.x + R.range(-o, o), z: T.z + R.range(-o, o), t: -0.45 - i * 0.15, T: 0.9 + r / 34, dmg: s.dmg, blast: s.blast, crater: 0, h: 5 + r * 0.16, side: 1 }); } sim.emit('spit', { x: m.x, y: m.y + m.def.h * 0.7, z: m.z });
 }
 /** The worm travels under the sand, bursts out beneath the works, thrashes, and goes down again. */
