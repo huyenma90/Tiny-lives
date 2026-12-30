@@ -1,8 +1,8 @@
 # Những sinh mạng bé nhỏ · Tiny Lives
 
-Normandie, tháng 6 năm 1944. Một đơn vị Đức bị cắt liên lạc chờ quân Đồng minh đổ bộ, nhưng thứ bước lên từ biển không phải là người. Mỗi đêm bạn có một phút chuẩn bị, rồi phải giữ sở chỉ huy cho tới khi trời sáng.
+Normandie, tháng 6 năm 1944. Một đơn vị Đức bị cắt liên lạc chờ quân Đồng minh đổ bộ, nhưng thứ bước lên từ biển không phải là người. Mỗi đêm bạn có một phút chuẩn bị, rồi phải giữ sở chỉ huy cho tới khi trời sáng. Chiến dịch dài 20 đêm.
 
-*Normandy, June 1944. A German unit cut off from its command waits for the Allied landing, but what walks out of the sea is not human. Each night you get one minute to prepare, then hold the command post until daylight. In Vietnamese and English.*
+*Normandy, June 1944. A German unit cut off from its command waits for the Allied landing, but what walks out of the sea is not human. Each night you get one minute to prepare, then hold the command post until daylight. The campaign lasts twenty nights. In Vietnamese and English.*
 
 **Chơi / Play:** https://huyenma90.github.io/Tiny-lives/
 
@@ -17,13 +17,14 @@ Normandie, tháng 6 năm 1944. Một đơn vị Đức bị cắt liên lạc ch
 | Ra lệnh cho lính | Chọn lính, bấm chuột phải | Chọn lính, chạm chỗ đến |
 | Nhập vai lính súng trường | Bấm F: vào vai người đang chọn, hoặc người gần giữa màn hình nhất | Nút Nhập vai |
 
-Lính tự tìm việc: xây công sự đang dở, tìm chỗ nấp hoặc chỗ cao để bắn, hết đạn thì tự chạy tới điểm nạp gần nhất. Bạn thua khi sở chỉ huy thất thủ, không phải khi hết lính. Trời sáng thì quái ngừng lên bờ, nhưng bạn chỉ thắng khi lính đã dọn sạch những con còn lại. Mưa làm lính bắn trượt nhiều hơn, sương mù làm họ nhìn gần hơn. Quái phải phá lô cốt hoặc ổ súng mới chạm được lính bên trong. Hố cá nhân và chiến hào né đòn từ phía trước nhưng hở lưng. Súng máy trên xe bán xích chỉ bắn khi có một lính trèo lên thùng xe.
+Lính tự tìm việc: xây công sự đang dở, tìm chỗ nấp hoặc chỗ cao để bắn, hết đạn thì tự chạy tới điểm nạp gần nhất. Bạn thua khi sở chỉ huy thất thủ, không phải khi hết lính. Trời sáng thì quái ngừng lên bờ, nhưng bạn chỉ thắng khi lính đã dọn sạch những con còn lại. Mưa làm lính bắn trượt nhiều hơn, sương mù làm họ nhìn gần hơn. Quái phải phá lô cốt hoặc ổ súng mới chạm được lính bên trong. Hố cá nhân và chiến hào né đòn từ phía trước nhưng hở lưng. Súng máy trên xe bán xích chỉ bắn khi có một lính trèo lên thùng xe. Lính đứng gần đồng đội thì vững tinh thần, lính ở một mình dễ hoảng và bỏ chạy.
 
 | Lính | Đạn mang theo |
 |---|---|
 | Súng trường | 3 băng, mỗi băng 25 viên |
 | Tiểu liên | 2 băng, mỗi băng 50 viên |
 | Súng máy | 2 băng, mỗi băng 150 viên, làm choáng nhẹ quái quanh chỗ bắn |
+| Bắn tỉa | 10 băng, mỗi băng 5 viên, bắn rất xa và ngắm con nguy hiểm trước |
 | Súng cối | Tổ 2 người, đạn nổ để lại hố trên cát và đất |
 
 ## For developers
@@ -33,7 +34,7 @@ No build step. The site is plain ES modules with three.js in `vendor/`.
 ```
 npm start          # serve the folder on a local port
 npm test           # rules, words, whole campaigns without graphics
-npm run balance    # a simple bot plays ten nights and prints the result of each
+npm run balance    # a simple bot plays the campaign and prints the result of each
 ```
 
 | Folder | What it holds |

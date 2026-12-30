@@ -11,7 +11,7 @@ import { UI } from './ui.js';
 import { Film, stageSim, titleCam } from './story.js';
 import { Sim, DT, HQ_YAW } from './sim/sim.js';
 import { buildMap, coast } from './sim/map.js';
-import { STRUCTS, SUPPORT, MONSTERS } from './sim/data.js';
+import { STRUCTS, SUPPORT, MONSTERS, LAST } from './sim/data.js';
 import { fullMags } from './sim/soldiers.js';
 import { inBox } from './sim/nav.js';
 import { clamp, lerp } from './sim/util.js';
@@ -50,7 +50,7 @@ class Game {
   resume() { const s = this.loadSave(); if (!s) return this.newGame(); this.holds.clear(); this.map.heal(); this.ground.changed(); this.sim = new Sim({ map: this.map, save: s }); this.brief(); }
   async brief() { this.mode = 'brief'; this.film = null; this._deselect(); this.rig.tilt = null; this.battle.freshNight(); this.battle.first = false; const sim = this.sim; this.lookAt(-70, 0, 140, true); const page = this.ui.brief(sim, () => this.play()); const go = async () => { try { await Promise.all([this.battle.prepare(sim, (f) => page.step(f * 0.9)), this.sound.voices(lang())]); await this.warm(); if (this.sim === sim) page.ready(); } catch (e) { console.error(e); setTimeout(go, 1500); } }; await go(); }
   play() { this.mode = 'play'; this.acc = 0; this.speed = 1; this.warn = {}; this.ui.field(this.sim); this.lookAt(-70, 0, 120, true); if (this.sim.night < 2 && !touch) this.ui.say(t('look.hint'), '', 30); }
-  _won() { const sim = this.sim, last = sim.night === 9; this.leave(true); this.mode = 'won'; this.wonT = 0; const r = sim.reward, s = sim.save(); s.gold += r.gold; s.merit += r.merit; s.night++; s.hq = Math.min(1, s.hq + 0.35); write(SAVE, s); this._cancel(); this._deselect(); const show = () => this.ui.result(sim, () => { sim.reward.merit = 0; sim.nextNight(); write(SAVE, sim.save()); this.brief(); }, last); this.after = last ? () => { this.mode = 'film'; this.film = new Film(this, 'win', () => { this.film = null; this.mode = 'won'; this.ui.clear(); show(); }); } : show; }
+  _won() { const sim = this.sim, last = sim.night === LAST; this.leave(true); this.mode = 'won'; this.wonT = 0; const r = sim.reward, s = sim.save(); s.gold += r.gold; s.merit += r.merit; s.night++; s.hq = Math.min(1, s.hq + 0.35); write(SAVE, s); this._cancel(); this._deselect(); const show = () => this.ui.result(sim, () => { sim.reward.merit = 0; sim.nextNight(); write(SAVE, sim.save()); this.brief(); }, last); this.after = last ? () => { this.mode = 'film'; this.film = new Film(this, 'win', () => { this.film = null; this.mode = 'won'; this.ui.clear(); show(); }); } : show; }
   _lost() { this.leave(true); this._cancel(); this._deselect(); this.mode = 'falling'; this.fallT = 0; this.ui.shout(''); this.rig.tilt = null; this.lookAt(-172, 0, 70); this.ui.hud.el.hidden = true; }
   techChanged() { this.ui.update(this.sim); this.battle.prepare(this.sim); }
   relabel() { this.sound.voices(lang()); this.saveSettings(); if (this.ui.hud) { const s = this.sim; this.ui.field(s); if (s.hero) this.ui.heroOn(s.hero); } else if (this.mode === 'title') this.ui.title(); }

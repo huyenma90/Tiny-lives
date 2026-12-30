@@ -7,6 +7,7 @@ import { UNITS, STRUCTS, MONSTERS, WEAPONS, SUPPORT, flightOf, SKIES, TECH, STAR
 import { stepSoldier, newSoldier, stepVehicle, newVehicle, callGunner, leaveCar } from './soldiers.js';
 import { stepMonsters, spawnMonster } from './monsters.js';
 import { speak, nearest } from './speak.js';
+import { scare, shake } from './morale.js';
 import { shelterOf, thrownAt } from './shelter.js';
 import { sortie, poseAt, standOf } from './flight.js';
 
@@ -92,22 +93,23 @@ export class Sim {
   supportLeft(k) { const d = SUPPORT[k]; if (d.tech && !this.lvl(d.tech)) return -1; return (this.support[k]?.left ?? 0); }
   canSupport(k) { const d = SUPPORT[k], s = this.support[k]; if (d.tech && !this.lvl(d.tech)) return 'locked'; if (k === 'stuka') { this._hangars(); return !this.wing.length ? 'hangar' : this.wing.some((p) => p.state === 'ready') ? '' : 'flying'; } if (!s || s.left <= 0) return 'uses'; if (s.cd > 0) return 'wait'; if (this.gold < d.gold) return 'gold'; return ''; }
   call(k, x, z) {
-    const why = this.canSupport(k); if (why) return why; const d = SUPPORT[k], s = this.support[k]; if (k !== 'stuka') { s.left--; s.cd = d.cd; } this.gold -= d.gold; this.emit('support', { k, x, z });
-    if (k === 'flare') { const f = { x, z, y: this.map.height(x, z) + 42, t: -1.6, last: d.last, r: d.r }; this.flares.push(f); this.emit('flareup', { x, z }); }
+    const why = this.canSupport(k); if (why) return why; const d = SUPPORT[k], s = this.support[k]; if (k !== 'stuka') { s.left--; s.cd = d.cd * (1 - 0.35 * this.lvl('radio')); } this.gold -= d.gold; this.emit('support', { k, x, z });
+    if (k === 'flare') { const f = { x, z, y: this.map.height(x, z) + 42, t: -1.6, last: d.last * (1 + 0.5 * this.lvl('bright')), r: d.r }; this.flares.push(f); this.emit('flareup', { x, z }); }
     if (k === 'barrage') for (let i = 0; i < d.shells + 4 * (this.lvl('barrage') - 1); i++) { const a = this.R.range(0, TAU), r = Math.sqrt(this.R()) * d.r; this.shells.push({ k: 'arty', x0: X0, z0: z, y0: 90, x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, t: -1.8 - i * 0.42, T: 1.3, dmg: d.dmg, blast: d.blast, crater: 3, side: 0, h: 60 }); }
     if (k === 'stuka') { const p = this.wing.find((q) => q.state === 'ready'); Object.assign(p, { state: 'fly', t: 0, plan: sortie(this.map, p.slot, x, z), tx: x, tz: z, did: {} }); this._ready(); this.emit('scramble', { x: p.slot.x, z: p.slot.z, id: p.id }); nearest(this, this.map.strip.x, p.slot.z, 'scramble', 400); }
     if (k === 'para') { const top = this.map.height(x, z) + d.alt; this.emit('ju52', { x, z, y: top }); for (let i = 0; i < d.men; i++) { const t = d.lead + i * d.gap; this.queue.push({ k: i % 4 === 3 ? 'smg' : 'rifle', drop: [x + this.R.range(-0.5, 0.5), clamp(z + flightOf(t) - 6, Z0 + 6, Z1 - 6), top - 1.6], wait: t }); } } // one after another through the door as the plane passes over
     return '';
   }
   canLearn(k) { const t = TECH[k], l = this.lvl(k); if (l >= t.cost.length) return 'max'; if (t.need && !this.lvl(t.need)) return 'need'; if (this.merit < t.cost[l]) return 'merit'; return ''; }
-  learn(k) { const why = this.canLearn(k); if (why) return why; this.merit -= TECH[k].cost[this.lvl(k)]; const f = this.structs.map((s) => s.hp / s.max); this.tech[k] = this.lvl(k) + 1; this.structs.forEach((s, i) => { s.max = this._maxHp(s.k); s.hp = s.max * f[i]; }); for (const m of this.soldiers) m.max = this.manHp(m.k); this._charges(); return ''; }
+  learn(k) { const why = this.canLearn(k); if (why) return why; this.merit -= TECH[k].cost[this.lvl(k)]; const f = this.structs.map((s) => s.hp / s.max); this.tech[k] = this.lvl(k) + 1; this.structs.forEach((s, i) => { s.max = this._maxHp(s.k); s.hp = s.max * f[i]; }); for (const m of this.soldiers) m.max = this.manHp(m.k); for (const v of this.vehicles) { const f = v.hp / v.max; v.max = this.carHp(v.k); v.hp = v.max * f; } this._charges(); return ''; }
+  carHp(k) { return UNITS[k].hp * (1 + 0.4 * this.lvl('plate')); }
   manHp(k) { return UNITS[k].hp * (1 + 0.25 * this.lvl('vigor')); }
-  _charges() { for (const [k, d] of Object.entries(SUPPORT)) { const u = d.uses + (k !== 'flare' && this.lvl(k) > 1 ? 1 : 0); if (!d.tech || this.lvl(d.tech)) this.support[k] = { left: u, cd: 0 }; } }
+  _charges() { for (const [k, d] of Object.entries(SUPPORT)) { const l = this.lvl(k), u = d.uses + (k === 'flare' ? 4 * this.lvl('bright') : k === 'stuka' ? 0 : (l > 1 ? 1 : 0) + (l > 2 ? 1 : 0) + this.lvl('radio')); if (!d.tech || this.lvl(d.tech)) this.support[k] = { left: u, cd: 0 }; } }
 
   // --- the course of a night --------------------------------------------------------------------------------------
   plan() { return nightPlan(this.night); }
   sky() { return SKIES[this.plan().sky]; }
-  beginPrep() { this.phase = 'prep'; this.fogged = false; this._bank(); this.phaseT = PREP; this.stats = this._stats(); this.monsters.length = 0; this.shells.length = 0; this.fires.length = 0; this.gas.length = 0; this.flares.length = 0; this._charges(); for (const p of this.wing) Object.assign(p, { state: 'ready', plan: null, t: 0, armT: 0 }); this._hangars(); if (this.lvl('stuka')) this._ready(); this.light.ambient = 0.1 + 0.12 * this.sky().moon; for (const m of this.soldiers) { m.hp = m.max; m.thinkT = this.R() * 0.5; } this.waves = this.plan().w.map(([type, n, a, b, lane]) => ({ type, n, a, b, lane, out: 0 })); }
+  beginPrep() { this.phase = 'prep'; this.fogged = false; this._bank(); this.phaseT = PREP; this.stats = this._stats(); this.monsters.length = 0; this.shells.length = 0; this.fires.length = 0; this.gas.length = 0; this.flares.length = 0; this._charges(); for (const p of this.wing) Object.assign(p, { state: 'ready', plan: null, t: 0, armT: 0 }); this._hangars(); if (this.lvl('stuka')) this._ready(); this.light.ambient = 0.1 + 0.12 * this.sky().moon; this.fliers = this.plan().w.some((w) => MONSTERS[w[0]].fly); for (const s of this.structs) s.out = 0; for (const m of this.soldiers) { m.thrown = 0; m.daze = 0; m.hp = m.max; m.thinkT = this.R() * 0.5; } this.waves = this.plan().w.map(([type, n, a, b, lane]) => ({ type, n, a, b, lane, out: 0 })); }
   startNight() { if (this.phase !== 'prep') return; this.gold += Math.round(this.phaseT * 0.6); this.phase = 'night'; this.phaseT = this.plan().len; this.len = this.phaseT; this.emit('nightfall', {}); }
   /** Share of the night gone by, 0 to 1. */
   progress() { return this.phase === 'night' ? 1 - this.phaseT / this.len : this.phase === 'prep' ? 0 : 1; }
@@ -132,13 +134,13 @@ export class Sim {
   /** Daybreak: nothing more comes out of the sea, but what is already here fights on until the last of it is dead. */
   _dawn() { this.phase = 'dawn'; this.phaseT = 0; this.dawnT = 0; this.clearT = 0; for (const w of this.waves) w.out = w.n; this.emit('dawn', { n: this.monsters.length }); }
   _morning(dt) { this.dawnT += dt; const a = 0.1 + 0.12 * this.sky().moon; this.light.ambient = lerp(a, 1, clamp(this.dawnT / 14)); if (this.monsters.some((m) => !m.dead)) { this.clearT = 0; return; } if (!this.clearT) { this.emit('clear', {}); this.cheerT = 2.4; } this.clearT += dt; if (this.clearT > 4) this._win(); }
-  _win() { this.phase = 'won'; const n = this.night, hp = this.hq.hp / this.hq.max; this.reward = { gold: START.grant(n) + this.structs.filter((s) => s.k === 'workshop' && s.built >= 1 && !s.dead).length * STRUCTS.workshop.income, merit: 2 + (hp > 0.75 ? 1 : 0) + (this.stats.lost <= 4 ? 1 : 0), hp }; this.total.nights++; this.emit('won', {}); }
+  _win() { this.phase = 'won'; const n = this.night, hp = this.hq.hp / this.hq.max; this.reward = { gold: Math.round(START.grant(n) * (1 + 0.2 * this.lvl('supply'))) + this.structs.filter((s) => s.k === 'workshop' && s.built >= 1 && !s.dead).length * STRUCTS.workshop.income, merit: (n > 8 ? 3 : 2) + (hp > 0.75 ? 1 : 0) + (this.stats.lost <= 4 + n * 0.5 ? 1 : 0), hp }; this.total.nights++; this.emit('won', {}); }
   /** Moves on to the next evening. */
-  nextNight() { if (this.phase !== 'won') return; this.gold += this.reward.gold; this.merit += this.reward.merit; this.night++; this.hq.hp = Math.min(this.hq.max, this.hq.hp + this.hq.max * 0.35); for (const s of this.structs) if (s !== this.hq && !s.dead) { s.hp = Math.min(s.max, s.hp + s.max * 0.25); if (s.mines) s.mines = s.mines.filter((m) => m.live); } this.structs = this.structs.filter((s) => !s.dead && !(s.mines && !s.mines.length)); this.corpses.length = 0; this.reward = null; this._restruct(); this.beginPrep(); }
+  nextNight() { if (this.phase !== 'won') return; this.gold += this.reward.gold; this.merit += this.reward.merit; this.night++; this.hq.hp = Math.min(this.hq.max, this.hq.hp + this.hq.max * 0.35); for (const s of this.structs) if (s !== this.hq && !s.dead) { s.hp = Math.min(s.max, s.hp + s.max * 0.25); if (s.mines) { if (this.lvl('sappers') > 1) this._layMines(s); else s.mines = s.mines.filter((m) => m.live); } } this.structs = this.structs.filter((s) => !s.dead && !(s.mines && !s.mines.length)); this.corpses.length = 0; this.reward = null; this._restruct(); this.beginPrep(); }
 
   _lights() {
     const L = this.light; L.clear(); for (const l of this.map.lamps) if (!l.out) L.pool(l.x, l.z, l.r * 1.25, 0.95 * l.power); L.pool(HQ.x, HQ.z, 26, 0.4);
-    for (const s of this.structs) { if (s.dead || s.built < 1) continue; const d = s.def; if (d.pool) L.pool(s.x, s.z, d.pool * 1.25, 0.95); if (d.light) L.beam(s.x, s.z, s.beam, d.light.len * (1 + 0.3 * this.lvl('lens')), d.light.wide, d.light.power); }
+    for (const s of this.structs) { if (s.dead || s.built < 1 || s.out > 0) continue; const d = s.def; if (d.pool) L.pool(s.x, s.z, d.pool * 1.25, 0.95); if (d.light) L.beam(s.x, s.z, s.beam, d.light.len * (1 + 0.3 * this.lvl('lens')), d.light.wide, d.light.power); }
     for (const f of this.flares) if (f.t > 0) L.pool(f.x, f.z, f.r, 1.0); for (const f of this.fires) L.pool(f.x, f.z, 10, 0.7); for (const v of this.vehicles) if (!v.dead) L.beam(v.x, v.z, v.yaw, 34, 0.2, 0.7); if (this.hero && !this.hero.dead) L.beam(this.hero.x, this.hero.z, this.hero.yaw, 26, 0.22, 0.6);
   }
   // --- the airstrip -------------------------------------------------------------------------------------------------
@@ -153,7 +155,7 @@ export class Sim {
       const F = p.plan, M = F.marks, was = p.t; p.t += dt; const hit = (t) => was < t && p.t >= t;
       if (hit(M.drop - 5.2)) this.emit('stuka', { x: p.tx, z: p.tz }); if (hit(M.drop - 1.2)) nearest(this, p.tx, p.tz, 'bombrun', 60);
       if (hit(M.drop)) { const o = poseAt(F, M.drop), d = SUPPORT.stuka; let bx = p.tx, bz = p.tz, bn = -1; for (let q = 0; q < 26; q++) { const a = q ? this.R.range(0, TAU) : 0, r = q ? Math.sqrt(this.R()) * d.seek : 0, x = p.tx + Math.cos(a) * r, z = p.tz + Math.sin(a) * r; let n = 0; this.mb.each(x, z, 8, (m) => { if (!m.dead && !m.under && Math.hypot(m.x - x, m.z - z) < 8) n += 1 + m.def.hp / 800; }); n -= r * 0.02; if (n > bn && !this.soldiers.some((s) => !s.dead && Math.hypot(s.x - x, s.z - z) < 11 && Math.hypot(s.x - x, s.z - z) < Math.hypot(s.x - p.tx, s.z - p.tz))) { bn = n; bx = x; bz = z; } } // the pilot aims for the thickest of it
-        this.shells.push({ k: 'bomb', x0: o.x, z0: o.z, y0: o.y - 1, x: bx, z: bz, t: 0, T: 0.85, dmg: d.dmg, blast: d.blast, crater: 5, side: 0, h: 0 }); p.did.drop = 1; }
+        this.shells.push({ k: 'bomb', x0: o.x, z0: o.z, y0: o.y - 1, x: bx, z: bz, t: 0, T: 0.85, dmg: d.dmg * (this.lvl('stuka') > 2 ? 1.4 : 1), blast: d.blast * (this.lvl('stuka') > 2 ? 1.25 : 1), crater: 5, side: 0, h: 0 }); p.did.drop = 1; }
       if (hit(M.touch)) this.emit('touch', { x: this.map.strip.x, z: poseAt(F, M.touch).z }); if (gone && p.t > M.drop + 7) { this.wing.splice(i, 1); continue; } if (p.t >= F.end) { p.state = 'arm'; p.armT = this.rearm(); p.plan = null; }
     }
     this._ready();
@@ -161,24 +163,24 @@ export class Sim {
   /** Searchlights hunt by themselves: the thickest crowd in reach, else they sweep. */
   _structs(dt) {
     for (const s of this.structs) {
-      if (s.team) { s.builders = s.team.size; if (this.tick % 20 === 0) s.team.clear(); } if (s.dead) continue; if (s.flash > 0) s.flash -= dt * 5; if (s.recoil > 0) s.recoil = Math.max(0, s.recoil - dt * 1.4); if (s.burn > 0) s.burn -= dt; const d = s.def; if (s.built < 1) continue;
+      if (s.team) { s.builders = s.team.size; if (this.tick % 20 === 0) s.team.clear(); } if (s.dead) continue; if (s.flash > 0) s.flash -= dt * 5; if (s.recoil > 0) s.recoil = Math.max(0, s.recoil - dt * 1.4); if (s.burn > 0) s.burn -= dt; if (s.out > 0) s.out -= dt; const d = s.def; if (s.built < 1) continue;
       if (d.light) { s.scan = (s.scan || 0) - dt; if (s.scan <= 0) { s.scan = 0.7; let best = null, bv = 0; const len = d.light.len * (1 + 0.3 * this.lvl('lens')) * 0.92; if (!s.fix) for (let i = 0; i < 40 && this.monsters.length; i++) { const m = this.monsters[Math.floor(this.R() * this.monsters.length)], r = Math.hypot(m.x - s.x, m.z - s.z); if (r > len || r < 8 || m.under) continue; const a = Math.atan2(m.x - s.x, m.z - s.z); let v = 60 / (r + 25) + (m.def.hide ? 0.7 : 0) + (m.def.boss ? 1.5 : 0) - Math.abs(angDiff(s.beam, a)) * 0.35; for (const o of this.structs) if (o !== s && o.def.light && !o.dead && Math.abs(angDiff(o.beam, Math.atan2(m.x - o.x, m.z - o.z))) < 0.09) v -= 0.6; if (v > bv) { bv = v; best = m; } } s.aim = best; } if (s.aim && (s.aim.dead || s.aim.under)) s.aim = null; const want = s.fix != null ? s.fix : s.aim ? Math.atan2(s.aim.x - s.x, s.aim.z - s.z) : s.yaw + Math.sin(this.t * 0.16 + s.sweep) * 0.75; s.beam = turnTo(s.beam, want, dt * (s.aim ? 0.55 : 0.3)); s.turret = angDiff(s.yaw, s.beam); }
-      if (d.heal && this.tick % 10 === 0) this.sb.each(s.x, s.z, d.reach, (m) => { if (m.hp < m.max && Math.hypot(m.x - s.x, m.z - s.z) < d.reach) m.hp = Math.min(m.max, m.hp + d.heal * dt * 10); });
-      if (s.mines) for (const q of s.mines) { if (!q.live) continue; let hit = false; this.mb.each(q.x, q.z, 1.2, (m) => { if (!hit && !m.under && !(m.air > 1) && Math.hypot(m.x - q.x, m.z - q.z) < 0.55 + m.r * 0.6) hit = true; }); if (hit) { q.live = false; this.blast(q.x, q.y, q.z, d.blast, d.dmg, { crater: 1.5, k: 'mine' }); } }
-      if (d.dps && this.tick % 4 === 0) this.mb.each(s.x, s.z, 3.2, (m) => { if (m.def.underwire || m.under || m.air > 1 || m.def.crush) return; if (inBox({ x: s.x, z: s.z, yaw: s.yaw, hw: d.box[0], hd: d.box[1] }, m.x, m.z, 0.2)) { this.hurt(m, d.dps * dt * 4, { quiet: 1 }); s.hp -= 0.35; if (s.hp <= 0) this.wreck(s); } });
+      if (d.heal && this.tick % 10 === 0) { const best = this.lvl('aid') > 1, far = d.reach * (best ? 1.4 : 1); this.sb.each(s.x, s.z, far, (m) => { if (m.hp < m.max && Math.hypot(m.x - s.x, m.z - s.z) < far) m.hp = Math.min(m.max, m.hp + d.heal * (best ? 1.8 : 1) * dt * 10); }); }
+      if (s.mines) for (const q of s.mines) { if (!q.live) continue; let hit = false; this.mb.each(q.x, q.z, 1.2, (m) => { if (!hit && !m.under && !(m.air > 1) && Math.hypot(m.x - q.x, m.z - q.z) < 0.55 + m.r * 0.6) hit = true; }); if (hit) { q.live = false; this.blast(q.x, q.y, q.z, d.blast, d.dmg * (1 + 0.35 * this.lvl('sappers')), { crater: 1.5, k: 'mine' }); } }
+      if (d.dps && this.tick % 4 === 0) this.mb.each(s.x, s.z, 3.2, (m) => { if (m.def.underwire || m.under || m.air > 1 || m.def.crush) return; if (inBox({ x: s.x, z: s.z, yaw: s.yaw, hw: d.box[0], hd: d.box[1] }, m.x, m.z, 0.2)) { this.hurt(m, d.dps * (1 + 1.2 * this.lvl('barbs')) * dt * 4, { quiet: 1 }); s.hp -= 0.35; if (s.hp <= 0) this.wreck(s); } });
     }
     for (const l of this.map.lamps) if (l.hp != null && l.hp <= 0) l.out = true;
   }
 
   // --- harm ---------------------------------------------------------------------------------------------------------
   hurt(m, dmg, { quiet = 0, x = null, z = null, by = null, small = 0 } = {}) {
-    if (m.dead || m.under) return; if (small && m.def.armour) dmg *= 1 - m.def.armour; m.hp -= dmg; if (!quiet) m.flash = 1; if (x != null) { m.kx = (m.x - x); m.kz = (m.z - z); } if (m.hp <= 0) this.kill(m, by);
+    if (m.dead || m.under) return; if (small && m.def.armour) dmg *= 1 - m.def.armour * small; m.hp -= dmg; if (!quiet) m.flash = 1; if (x != null) { m.kx = (m.x - x); m.kz = (m.z - z); } if (m.hp <= 0) this.kill(m, by);
   }
   kill(m, by = null) {
     if (m.dead) return; m.dead = true; m.anim = 'die'; m.animT = 0; const g = Math.round(m.def.gold * (by?.hero ? 1.5 : 1)); this.gold += g; this.stats.gold += g; this.stats.kills++; this.total.kills++; this.stats.by[m.k] = (this.stats.by[m.k] || 0) + 1; if (by) by.kills = (by.kills || 0) + 1; this.emit('die', { m, x: m.x, y: m.y, z: m.z, k: m.k });
     if (m.def.burst) { this.blast(m.x, m.y + 0.6, m.z, m.def.blast, m.def.burst, { k: 'gas', hurtsAll: 1 }); this.gas.push({ x: m.x, z: m.z, r: 5, t: 6 }); m.gone = true; } else { this.corpses.push(m); if (this.corpses.length > 420) this.corpses.shift(); }
   }
-  hitMan(s, dmg, { x = null, z = null, blast = 0, open = 0 } = {}) { if (s.dead || s.fall > 0) return; const cov = open ? 0 : s.at && s.post ? s.post.cover : s.up ? 0.5 : 0; dmg *= 1 - cov * (blast ? 0.75 : 0.35); s.hp -= dmg; s.flash = 1; s.fear = Math.min(1, s.fear + dmg / 90); if (s.hp <= 0) { s.dead = true; this._release(s); this.stats.lost++; this.total.lost++; this.emit('mandown', { s, x: s.x, y: s.y, z: s.z, from: x == null ? s.yaw : Math.atan2(x - s.x, z - s.z), hero: s === this.hero }); nearest(this, s.x, s.z, 'down', 22, s); } else if (dmg > 6 || s.hp < s.max * 0.5) speak(this, s, 'hurt', 0.6); }
+  hitMan(s, dmg, { x = null, z = null, blast = 0, open = 0 } = {}) { if (s.dead || s.fall > 0) return; const cov = open ? 0 : s.at && s.post ? s.post.cover : s.up ? 0.5 : 0; dmg *= 1 - cov * (blast ? 0.75 : 0.35); s.hp -= dmg; s.flash = 1; scare(this, s, dmg / 90); if (s.hp <= 0) { s.dead = true; this._release(s); this.stats.lost++; this.total.lost++; this.emit('mandown', { s, x: s.x, y: s.y, z: s.z, from: x == null ? s.yaw : Math.atan2(x - s.x, z - s.z), hero: s === this.hero }); nearest(this, s.x, s.z, 'down', 22, s); shake(this, s, 11, 0.3); } else if (dmg > 6 || s.hp < s.max * 0.5) speak(this, s, 'hurt', 0.6); }
   hitStruct(s, dmg) { if (s.dead) return; s.hp -= dmg; s.flash = 1; if (s.hp <= 0) this.wreck(s); }
   wreck(s) {
     if (s.dead) return; if (s.k === 'hq') { this._lose(); return; } s.dead = true; s.hp = 0; this.emit('wreck', { k: s.k, x: s.x, y: s.y, z: s.z, yaw: s.yaw }); for (const m of this.soldiers) if (m.post?.s === s) { this._release(m); m.at = false; m.y = this.map.height(m.x, m.z); if (s.k === 'casemate' || s.k === 'tower') this.hitMan(m, 55, { blast: 1 }); } const i = this.structs.indexOf(s); if (i >= 0) this.structs.splice(i, 1); this.pending = true;

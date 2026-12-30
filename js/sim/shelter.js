@@ -20,6 +20,7 @@ export function wayRound(work, man, m, out) {
 }
 /** Something thrown lands among men in a work. Returns what is left of the harm: 0 is a miss. */
 export function thrownAt(sim, work, kind, from, memo) {
+  if (kind === 'spit' && sim.lvl('camo') && sim.R() < 0.25 * sim.lvl('camo')) return 0; // nets and turf: they aim at the wrong place
   if (work.def.roof) { if (kind === 'gas') return 0.2; if (kind !== 'spit' || !from) return 0; if (memo.has(work)) return memo.get(work); const open = inFront(work, from[0], from[1]) && sim.R() < work.def.slit; memo.set(work, open ? 1 : 0); if (open) nearest(sim, work.x, work.z, 'slit', 6); if (open) sim.emit('slit', { x: work.x + Math.sin(work.yaw) * work.def.box[1], y: work.y + 1.5, z: work.z + Math.cos(work.yaw) * work.def.box[1] }); return open ? 1 : 0; }
   if (work.def.duck && kind === 'spit' && sim.R() < work.def.duck) return 0; return 1;
 }
