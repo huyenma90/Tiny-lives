@@ -1,5 +1,5 @@
 // The film at the start, the one at the end, and what the camera does behind the title.
-import { STORY, pick } from './i18n.js';
+import { STORY, pick, lang } from './i18n.js';
 import { Sim } from './sim/sim.js';
 import { coast, HQ } from './sim/map.js';
 import { spawnMonster } from './sim/monsters.js';
@@ -48,12 +48,21 @@ const WIN = [
   { d: 8.5, a: [-10, -20, 90, E + 2.6, 0.2], b: [-14, 10, 170, E + 2.9, 0.34], s: 6, on: cut(45) },
   { d: 8, a: [84, 0, 60, E, 0.08], b: [118, 0, 40, E, 0.06], s: 7, fade: 1, on: cut(54) },
 ];
+/** Seconds between the cut and the narrator's first word: the subtitle fades in meanwhile. */
+const LEAD = 0.7;
 export class Film {
-  constructor(game, kind, onEnd) { this.g = game; this.shots = { pro: PRO, end: END, win: WIN }[kind]; this.lines = STORY[kind]; this.onEnd = onEnd; this.i = -1; this.t = 0; this.say = game.ui.story(() => this.stop()); this._next(); }
-  _next() { this.i++; this.t = 0; const s = this.shots[this.i]; if (!s) return this.stop(); s.on?.(this.g, this.g.sim); this.mid = s.mid; const l = s.still ? null : this.lines[s.s]; this.say(l && l[0] ? pick(l) : ''); }
-  stop() { if (this.done) return; this.done = true; this.g.rig.lift = 0; this.g.battle.raid?.finish(); this.g.stage.final.uniforms.uBlack.value = 0; this.onEnd(); }
+  constructor(game, kind, onEnd) { this.g = game; this.shots = { pro: PRO, end: END, win: WIN }[kind]; this.lines = STORY[kind]; this.kind = kind; this.onEnd = onEnd; this.i = -1; this.t = 0; this.say = game.ui.story(() => this.stop()); this._next(); }
+  _next() { this.i++; this.t = 0; const s = this.shots[this.i]; if (!s) return this.stop(); s.on?.(this.g, this.g.sim); this.mid = s.mid; const l = s.still ? null : this.lines[s.s]; this.d = s.d; this.due = false; if (!l || !l[0]) return this.say('');
+    this.say(pick(l)); this.due = true; this._read(); }
+  /** The narrator reads the line of this shot, and the shot stays up until it is read to the end. If the browser has only just allowed
+   *  sound, or his recordings are still on their way, he comes in a moment later. */
+  _read() {
+    const s = this.shots[this.i], snd = this.g.sound; if (this.t > 3) this.due = false; if (!this.due || !snd.canTell(lang(), this.kind, s.s)) return;
+    const wait = Math.max(0.05, LEAD - this.t); this.due = false; this.d = Math.max(this.d, this.t + wait + snd.length(lang(), this.kind, s.s) + (s.fade ? 1.6 : 0.5)); snd.tell(lang(), this.kind, s.s, wait);
+  }
+  stop() { if (this.done) return; this.done = true; this.g.sound.quiet(); this.g.rig.lift = 0; this.g.battle.raid?.finish(); this.g.stage.final.uniforms.uBlack.value = 0; this.onEnd(); }
   /** Moves the camera; returns nothing. */
-  step(dt) { if (this.done) return; this.t += dt; const s = this.shots[this.i], f = clamp(this.t / s.d), k = f * f * (3 - 2 * f) * 0.5 + f * 0.5, r = this.g.rig, L = (n) => lerp(s.a[n] || 0, s.b[n] || 0, k); r.x = r.tx = L(0); r.z = r.tz = L(1); r.dist = r.tdist = L(2); r.yaw = r.tyaw = L(3); r.tilt = L(4); r.lift = L(5); r.y = r.ground(r.x, r.z); const edge = 0.4, b = Math.max(1 - smooth(0, s.open ? 1.6 : edge, this.t), smooth(s.d - (s.fade ? 3 : edge), s.d, this.t)); this.g.stage.final.uniforms.uBlack.value = b; if (this.mid && this.t >= this.mid[0]) { const f = this.mid[1]; this.mid = null; f(this.g, this.g.sim); } if (this.t >= s.d) this._next(); }
+  step(dt) { if (this.done) return; this.t += dt; if (this.due) this._read(); const s = this.shots[this.i], f = clamp(this.t / this.d), k = f * f * (3 - 2 * f) * 0.5 + f * 0.5, r = this.g.rig, L = (n) => lerp(s.a[n] || 0, s.b[n] || 0, k); r.x = r.tx = L(0); r.z = r.tz = L(1); r.dist = r.tdist = L(2); r.yaw = r.tyaw = L(3); r.tilt = L(4); r.lift = L(5); r.y = r.ground(r.x, r.z); const edge = 0.4, b = Math.max(1 - smooth(0, s.open ? 1.6 : edge, this.t), smooth(this.d - (s.fade ? 3 : edge), this.d, this.t)); this.g.stage.final.uniforms.uBlack.value = b; if (this.mid && this.t >= this.mid[0]) { const f = this.mid[1]; this.mid = null; f(this.g, this.g.sim); } if (this.t >= this.d) this._next(); }
 }
 /** The slow drift along the coast behind the title. */
 export function titleCam(rig, t) { rig.tilt = 0.17; rig.x = rig.tx = 20 + Math.sin(t * 0.03) * 8; rig.z = rig.tz = -14 + Math.sin(t * 0.021) * 26; rig.dist = rig.tdist = 46 + 10 * Math.sin(t * 0.027); rig.yaw = rig.tyaw = E + 0.62 + 0.24 * Math.sin(t * 0.019 + 0.4); rig.y = rig.ground(rig.x, rig.z); }

@@ -1,20 +1,34 @@
 // A quiet night: the surf, light rain when it rains, the guns, the shells, and the men calling to one another. Nothing else.
 // Surf and rain are recorded (assets/sound), the voices are spoken ahead of time (assets/voice, tools/voice), the weapons are made here.
+// Music belongs to the title screen alone. The films have a narrator, who speaks over the same surf and rain.
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 /** How far a shout carries, in metres, and how much of it is left at a distance: all of it within a few steps, none beyond. */
 export const EARSHOT = 65;
 export const carry = (d) => { const k = clamp(1 - Math.max(0, d - 5) / (EARSHOT - 5)); return k * k; };
+/** Loudness of the title music against the surf. */
+const TUNE = 0.8;
+/** How near the surf sounds behind the title. */
+export const SHORE = 0.62;
 /** From the lens itself, height and all, so drawing back for the whole beach leaves the men behind. */
 const away = (at, cam) => Math.hypot(at.x - cam.x, at.z - cam.z, cam.y - (at.y ?? cam.gy ?? 0) - 1.6);
 export class Sound {
-  constructor() { this.vol = 0.8; this.ctx = null; this.busy = new Map(); this.packs = {}; this.lang = 'vi'; this.talk = []; }
-  /** Browsers only allow sound after a click. */
+  constructor() { this.vol = 0.8; this.ctx = null; this.busy = new Map(); this.packs = {}; this.lang = 'vi'; this.talk = []; this.title = false; }
+  /** Tries for sound the moment the page is there. Most browsers refuse until the visitor has pressed something, so then the very first click, touch or key brings it in. */
+  wake() {
+    this.title = true; this.start(); const on = ['pointerdown', 'pointerup', 'click', 'keydown', 'touchend'], go = () => { this.start(); if (!this.ctx || this.ctx.state === 'running') off(); }, off = () => on.forEach((n) => removeEventListener(n, go, true)); on.forEach((n) => addEventListener(n, go, true)); if (this.ctx) this.ctx.onstatechange = () => { if (this.ctx.state === 'running') { off(); if (this.title) this.mood({ sea: SHORE }); this.music(this.title); } };
+  }
+  /** Soft music for the title screen, faded in and out. It streams, so it costs neither waiting nor memory. */
+  music(on) {
+    this.title = on; const c = this.ctx; if (!c || c.state !== 'running') return; let m = this.tune; if (!m) { if (!on) return; const el = new Audio(new URL('../assets/sound/title.mp3', import.meta.url).href); el.loop = true; m = this.tune = { el, g: c.createGain() }; m.g.gain.value = 0; c.createMediaElementSource(el).connect(m.g).connect(this.out); }
+    const T = c.currentTime; clearTimeout(m.off); m.g.gain.cancelScheduledValues(T); m.g.gain.setTargetAtTime(on ? TUNE : 0, T, on ? 1.4 : 0.8); if (on) m.el.play().catch(() => {}); else m.off = setTimeout(() => { m.el.pause(); m.el.currentTime = 0; }, 4500);
+  }
+  /** Sets the sound going, if the browser allows it by now. */
   start() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.ctx = new A(); this.out = c.createGain(); this.out.gain.value = this.vol; const k = c.createDynamicsCompressor(); k.threshold.value = -16; k.ratio.value = 7; k.attack.value = 0.003; k.release.value = 0.2; this.out.connect(k).connect(c.destination); this.fx = c.createGain(); this.fx.connect(this.out); this.amb = c.createGain(); this.amb.connect(this.out);
     const n = c.sampleRate * 3, b = this.noise = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const br = this.brown = c.createBuffer(1, n, c.sampleRate), e = br.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { l = (l + 0.02 * d[i]) / 1.02; e[i] = l * 3.5; } for (let i = 0; i < 4000; i++) { const f = i / 4000; e[n - 4000 + i] = e[n - 4000 + i] * (1 - f) + e[i] * f; }
     // an echo rolling along the bluff
     const ir = c.createBuffer(2, c.sampleRate * 2.4, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const q = ir.getChannelData(ch); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / q.length, 3.2) * (i < 600 ? i / 600 : 1); } this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = 0.22; this.rev.connect(rg).connect(this.out);
-    this.sea = c.createGain(); this.sea.gain.value = 0; this.far = c.createBiquadFilter(); this.far.type = 'lowpass'; this.far.frequency.value = 6000; this.far.connect(this.sea).connect(this.amb); this.rain = c.createGain(); this.rain.gain.value = 0; this.rain.connect(this.amb); this.duck = c.createGain(); this.duck.connect(this.fx); this.mouths = c.createGain(); this.mouths.connect(this.out); this._loop('sea', this.far, 46); this._loop('rain', this.rain, 40); this.voices(this.lang);
+    this.sea = c.createGain(); this.sea.gain.value = 0; this.far = c.createBiquadFilter(); this.far.type = 'lowpass'; this.far.frequency.value = 6000; this.far.connect(this.sea).connect(this.amb); this.rain = c.createGain(); this.rain.gain.value = 0; this.rain.connect(this.amb); this.duck = c.createGain(); this.duck.connect(this.fx); this.mouths = c.createGain(); this.mouths.connect(this.out); this._loop('sea', this.far, 46); this._loop('rain', this.rain, 40);
   }
   setVolume(v) { this.vol = v; if (this.out) this.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
   /** A recording that joins up without a seam: the surf, and rain put together from single drops. */
@@ -24,18 +38,32 @@ export class Sound {
 
   // --- voices -----------------------------------------------------------------------------------------------------------
   /** Fetches the spoken lines of one language. Without them the men's words are only written. */
-  voices(lang) {
-    this.lang = lang; return this.packs[lang] ||= (async () => { try { const r = await fetch(new URL(`../assets/voice/${lang}.bin`, import.meta.url)); if (!r.ok) throw new Error(r.status); const b = await r.arrayBuffer(), n = new DataView(b).getUint32(4, true), idx = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); return this.packs[`${lang}!`] = { idx, b, at: 8 + n, made: new Map() }; } catch (e) { console.warn('no voices', e); return null; } })();
+  voices(lang) { this.lang = lang; return this._pack(lang); }
+  /** The narrator of the films. */
+  story(lang) { return this._pack(`story-${lang}`); }
+  _pack(lang) {
+    return this.packs[lang] ||= (async () => { try { const r = await fetch(new URL(`../assets/voice/${lang}.bin`, import.meta.url)); if (!r.ok) throw new Error(r.status); const b = await r.arrayBuffer(), n = new DataView(b).getUint32(4, true), idx = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); return this.packs[`${lang}!`] = { idx, b, at: 8 + n, made: new Map() }; } catch (e) { console.warn('no voices', e); return null; } })();
   }
   /** Which wording this man can speak: [variant, voice, start, bytes], or null. */
   line(k, who) { const p = this.packs[`${this.lang}!`], l = p?.idx[k]; if (!l) return null; const v = who % 5, mine = l.filter((c) => c[1] === v); return (mine.length ? mine : l)[Math.floor(Math.random() * (mine.length || l.length))]; }
+  /** How many seconds the narrator needs for a line, or 0 if there is no recording at hand. */
+  length(lang, film, i) { return this.packs[`story-${lang}!`]?.idx[film]?.[i]?.[2] || 0; }
+  canTell(lang, film, i) { return this.ctx?.state === 'running' && this.length(lang, film, i) > 0; }
+  /** Reads one line of a film. Everything else steps back while he speaks. */
+  async tell(lang, film, i, wait = 0.6) {
+    this.quiet(); const c = this.ctx, P = this.packs[`story-${lang}!`], l = P?.idx[film]?.[i]; if (!l || !c || c.state !== 'running') return; const me = this.teller = { g: c.createGain() }, from = c.currentTime; let buf; try { buf = await c.decodeAudioData(P.b.slice(P.at + l[0], P.at + l[0] + l[1])); } catch { return; } if (this.teller !== me) return;
+    const t = Math.max(c.currentTime, from + wait), w = c.createGain(), end = t + buf.duration; me.q = c.createBufferSource(); me.q.buffer = buf; w.gain.value = 0.1; me.g.gain.value = 1.15; me.q.connect(me.g).connect(this.out); me.g.connect(w).connect(this.rev); me.q.start(t); me.end = end;
+    for (const [g, low] of [[this.amb, 0.5], [this.duck, 0.42], [this.mouths, 0.3]]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(low, Math.max(0, t - 0.2), 0.18); g.gain.setTargetAtTime(1, end, 0.5); }
+  }
+  /** The narrator stops, at once but without a click. */
+  quiet() { const m = this.teller; this.teller = null; if (!m?.q || !this.ctx || m.end < this.ctx.currentTime) return; const T = this.ctx.currentTime; m.g.gain.setTargetAtTime(0, T, 0.05); m.q.stop(T + 0.4); for (const g of [this.amb, this.duck, this.mouths]) { g.gain.cancelScheduledValues(T); g.gain.setTargetAtTime(1, T, 0.3); } }
   /** Says it aloud where he stands, louder the nearer the camera is, and not at all from far off. Two men at most speak at once, and a warning cuts in before small talk. */
   async say(clip, at, cam, urgent) {
     if (!this.ctx || this.ctx.state !== 'running' || !clip) return; const d = away(at, cam), g = carry(d); if (g < 0.004) return; const P = this.packs[`${this.lang}!`], T = this.ctx.currentTime; this.talk = this.talk.filter((q) => q.end > T); const loud = this.talk.filter((q) => q.urgent).length; if (this.talk.length >= 2 && !(urgent && loud < 2)) return; if (T - (this.lastSay || -9) < (urgent ? 0.35 : 1.3)) return;
     this.lastSay = T; const me = { end: T + 3, urgent, at }; this.talk.push(me);
     let buf = P.made.get(clip[2]); if (!buf) { try { buf = await this.ctx.decodeAudioData(P.b.slice(P.at + clip[2], P.at + clip[2] + clip[3])); } catch { return; } P.made.set(clip[2], buf); if (P.made.size > 90) P.made.delete(P.made.keys().next().value); }
     const c = this.ctx, t = c.currentTime + Math.min(0.25, d / 900), q = c.createBufferSource(), f = c.createBiquadFilter(), s = c.createStereoPanner(), v = c.createGain(), w = c.createGain(); q.buffer = buf; q.playbackRate.value = 0.97 + ((at.id * 37) % 9) * 0.009; f.type = 'lowpass'; Object.assign(me, { f, s, v }); this._place(me, cam, 0); w.gain.value = 0.2 + 0.4 * (1 - g); q.connect(f).connect(v).connect(s).connect(this.mouths); s.connect(w).connect(this.rev); q.start(t); me.end = t + buf.duration;
-    this.duck.gain.setTargetAtTime(1 - (urgent ? 0.5 : 0.3) * Math.min(1, g * 2), t, 0.05); this.duck.gain.setTargetAtTime(1, t + buf.duration, 0.25); // the guns step back a little so the words are heard
+    if (!(this.teller?.end > t)) { this.duck.gain.setTargetAtTime(1 - (urgent ? 0.5 : 0.3) * Math.min(1, g * 2), t, 0.05); this.duck.gain.setTargetAtTime(1, t + buf.duration, 0.25); } // the guns step back a little so the words are heard
   }
   /** Where a voice comes from and how loud it is. It follows the camera while he is still speaking. */
   _place(q, cam, ease = 0.08) { const T = this.ctx.currentTime, d = away(q.at, cam), dx = q.at.x - cam.x, dz = q.at.z - cam.z, set = (p, v) => { if (ease) p.setTargetAtTime(v, T, ease); else p.value = v; }; set(q.v.gain, 1.7 * carry(d)); set(q.f.frequency, clamp(11000 * Math.exp(-d / 60), 2200, 11000)); set(q.s.pan, clamp((-dx * Math.cos(cam.yaw) + dz * Math.sin(cam.yaw)) / (d + 14), -0.8, 0.8)); }

@@ -6,7 +6,8 @@ import * as THREE from 'three';
 export const U = {
   uTime: { value: 0 }, uDyn: { value: null }, uArea: { value: new THREE.Vector4(0, 0, 1, 1) }, // light map, and world xz -> uv: offset, scale
   uFogC: { value: new THREE.Color(0x0a1118) }, uFogD: { value: 0.0022 }, uFogH: { value: new THREE.Vector2(6, 0.0) }, uBank: { value: new THREE.Vector4(400, 0, 9, 0.16) }, // where the sea fog ends, how much of it there is, how high it stands, how dense
-  uWet: { value: 0 }, uSkyC: { value: new THREE.Color(0x26384a) }, uGust: { value: 0.4 },
+  uWet: { value: 0 }, uThin: { value: 0 }, // leaves nearer to the eye than this many metres make way, so that a tree never hides the men behind it
+  uSkyC: { value: new THREE.Color(0x26384a) }, uGust: { value: 0.4 },
 };
 
 export const BANK = /* glsl */`uniform vec4 uBank;

@@ -60,6 +60,7 @@ export const CREDITS = [
   ["Rocketbox avatars (motion)", "Microsoft", "MIT", "https://github.com/microsoft/Microsoft-Rocketbox"],
   ["VieNeu-TTS (Vietnamese voices)", "pnnbao-ump", "Apache 2.0", "https://huggingface.co/pnnbao-ump/VieNeu-TTS-v3-Turbo"],
   ["Kokoro-82M (English voices)", "hexgrad", "Apache 2.0", "https://huggingface.co/hexgrad/Kokoro-82M"],
+  ["I want to go home (title music, after Nostalgic Piano by Rafael Krux)", "Eldritch Grim", "CC0", "https://opengameart.org/content/i-want-to-go-home"],
   ["Beach Ocean Waves", "jasinski", "CC0", "https://opengameart.org/content/beach-ocean-waves"],
   ["Water Waves", "transitking", "CC0", "https://opengameart.org/content/water-waves"],
   ["Water drops", "CeoxBlackJ", "CC0", "https://opengameart.org/content/water-drops"],

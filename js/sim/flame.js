@@ -9,6 +9,11 @@ export const FLAME = { reach: 17, wide: 0.19, last: 4, dps: 42 };
 export const tank = (sim, d) => Math.round(d.mag * (1 + 0.5 * Math.max(0, sim.lvl('flamer') - 1)));
 
 export function ignite(sim, m, s, by = null) { if (m.dead || m.under || (m.y < -0.35 && !m.air)) return; m.burn = Math.max(m.burn || 0, s * (sim.sky().rain ? 0.7 : 1)); if (by) m.burnBy = by; }
+/** Fire is light: whoever stands near the jet, or near something that burns, can be seen and shot at. */
+export function flameLight(sim, L) {
+  for (const m of sim.alive) if (m.k === 'flamer' && m.shotT && sim.t - m.shotT < 1.1) { const x = Math.sin(m.yaw), z = Math.cos(m.yaw); L.pool(m.x, m.z, 11, 0.6); L.pool(m.x + x * 9, m.z + z * 9, 20, 0.95); L.pool(m.x + x * 20, m.z + z * 20, 14, 0.5); }
+  let n = 0; for (const q of sim.monsters) if (q.burn > 0 && !q.dead && (q.id + sim.tick) % 3 && n++ < 24) L.pool(q.x, q.z, 9, 0.6);
+}
 /** One creature on fire. */
 export function smoulder(sim, m, dt) { m.burn -= dt; if (m.y < -0.35 && !m.air) { m.burn = 0; return; } sim.hurt(m, FLAME.dps * (m.def.armour ? 0.6 : 1) * (1 + 0.3 * Math.max(0, sim.lvl('flamer') - 1)) * dt, { quiet: 1, by: m.burnBy }); }
 
@@ -24,7 +29,7 @@ export function spray(sim, m, a, T, r) {
 export function patch(sim, x, z, t) { if (x > coast(z) + 60 && sim.map.height(x, z) < 0.05) return; let n = 0; for (const f of sim.fires) if (f.hot) n++; if (n > 36) { const i = sim.fires.findIndex((f) => f.hot); sim.fires.splice(i, 1); } sim.fires.push({ x, z, t: t * (sim.sky().rain ? 0.6 : 1), hot: 1 }); }
 export function singe(sim) { for (const f of sim.fires) if (f.hot) sim.mb.each(f.x, f.z, 1.7, (m) => { if (Math.hypot(m.x - f.x, m.z - f.z) < 1.7 && !(m.air > 1.5)) ignite(sim, m, 1.6); }); }
 /** The tank on a fallen man's back goes up now and then, and takes what stands over him with it. */
-export function burst(sim, m) { sim.emit('fireball', { x: m.x, y: m.y + 0.8, z: m.z }); patch(sim, m.x, m.z, 6); sim.mb.each(m.x, m.z, 5, (q) => { if (Math.hypot(q.x - m.x, q.z - m.z) < 5) { sim.hurt(q, 180, { x: m.x, z: m.z, by: m }); ignite(sim, q, FLAME.last, m); } }); }
+export function burst(sim, m) { sim.sb.each(m.x, m.z, 4.5, (o) => { const d = Math.hypot(o.x - m.x, o.z - m.z); if (o !== m && !o.dead && d < 4.5) sim.hitMan(o, 80 * (1 - 0.6 * d / 4.5), { x: m.x, z: m.z, blast: 1 }); }); sim.emit('fireball', { x: m.x, y: m.y + 0.8, z: m.z }); patch(sim, m.x, m.z, 6); sim.mb.each(m.x, m.z, 5, (q) => { if (Math.hypot(q.x - m.x, q.z - m.z) < 5) { sim.hurt(q, 180, { x: m.x, z: m.z, by: m }); ignite(sim, q, FLAME.last, m); } }); }
 
 /** A house or a rise in the ground between him and what he wants to burn. */
 function walled(sim, m, T, r) { if (!sim.sees(m.x, m.y + 1.2, m.z, T.x, T.y + (T.air || 0) + T.def.h * 0.6, T.z, 3)) return true; const n = Math.ceil(r / 1.2); for (const b of sim.map.blocks) if (b.h > 1.4 && Math.hypot(b.x - m.x, b.z - m.z) < r + b.hw + b.hd) for (let i = 1; i < n; i++) if (inBox(b, m.x + (T.x - m.x) * i / n, m.z + (T.z - m.z) * i / n, 0)) return true; return false; }

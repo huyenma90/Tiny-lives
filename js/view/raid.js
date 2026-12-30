@@ -54,7 +54,7 @@ export class Raid {
     if (B.raidKit) return B.raidKit; return (B.raidKit = (async () => {
       const [b17, c47, man, gun, kit] = await Promise.all([model('b17'), model('c47'), model('trooper'), model('gewehr'), texture('ground/kit.webp')]), P = (n, a, capacity, o = {}) => { const p = new Prop(a.meta, { map: a.map, normalMap: a.normalMap, capacity, ...o }); B.props[n] = p; B.group.add(p.group); };
       P('raid:b17', b17, 300, { shadow: false }); P('raid:c47', c47, 60, { shadow: false }); P('raid:bomb', { meta: build('bomb'), map: kit }, 520, { shadow: false }); P('raid:chute', { meta: build('chute'), map: kit }, 360, { slump: 5.3, emissive: 'if (vL.y > 5.2) outgoingLight += diffuseColor.rgb * vec3(1., .74, .5) * .55 * uSkyC.r * 2.4;' }); P('raid:cloth', { meta: build('cloth'), map: kit }, 360);
-      const c = new Crowd(man.meta, { map: man.map, normalMap: man.normalMap, capacity: 360, params: { roughness: 1, metalness: 1 } }), g = new Crowd(gun.meta, { map: gun.map, bones: c.bones, rigidTo: man.meta.weapon, capacity: 360, params: { roughness: 1, metalness: 1 } }); B.crowds['raid:men'] = c; B.crowds['raid:guns'] = g; B.group.add(c.group, g.group); this.ready = true; return true;
+      const c = new Crowd(man.meta, { map: man.map, normalMap: man.normalMap, capacity: 360, params: { roughness: 1, metalness: 1, side: THREE.DoubleSide } }), g = new Crowd(gun.meta, { map: gun.map, bones: c.bones, rigidTo: man.meta.weapon, capacity: 360, params: { roughness: 1, metalness: 1 } }); B.crowds['raid:men'] = c; B.crowds['raid:guns'] = g; B.group.add(c.group, g.group); this.ready = true; return true;
     })());
   }
   /** Jumps to a moment without playing what lies between. */

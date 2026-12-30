@@ -7,6 +7,11 @@ import { HEIGHT } from './ground.js';
 const PARS = /* glsl */`${HEIGHT}
 uniform vec3 uLo, uSpan, uPivA, uPivB; uniform float uClock; uniform float uTall, uSway, uGust, uSlump, uDrape;
 attribute vec4 iA, iQ, iP, iS; attribute vec4 aMat;
+#ifdef HUB
+attribute vec3 aHub; // the point whose ground carries this piece, and 1 if the piece keeps its shape
+#else
+#define aHub vec3(lp.xz, 0.)
+#endif
 varying vec4 vMat; varying vec4 vI; varying vec3 vL;
 vec3 qTurn(vec3 v, vec4 q) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 // iA: x y z scale | iQ: rotation | iP: turret yaw, barrel pitch, recoil, share built | iS: shade, flash, burnt, glow
@@ -24,10 +29,11 @@ vec3 qPart(vec3 p, float w) {
   if (part > .5 && part < 2.5) { float c = cos(iP.x), s = sin(iP.x); p -= uPivA * w; p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); p += uPivA * w; }
   return p;
 }`;
-const patch = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}`)
+const patch = (s, hub) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${hub ? '#define HUB\n' : ''}${PARS}`)
   .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = qPart(normal, 0.); if (uDrape > 0.) { vec2 g = qSlant((position * uSpan + uLo).xz); objectNormal = normalize(vec3(objectNormal.x - g.x * objectNormal.y, objectNormal.y, objectNormal.z - g.y * objectNormal.y)); } objectNormal = qTurn(objectNormal, qSet());')
-  .replace('#include <begin_vertex>', 'vec3 lp = position * uSpan + uLo; vL = lp; vec3 at = qPart(lp, 1.); if (uDrape > 0.) at.y += qLie(lp.xz) - .3 * (1. - smoothstep(.0, .07, lp.y)); vec3 transformed = qTurn(at * iA.w, qSet()) + iA.xyz; if (uSway > 0.) { float sw = uSway * max(0., lp.y) * iA.w * (.6 + uGust); transformed.x += sin(uGust * 0. + uClock * 1.7 + iA.x * .3 + lp.z * .8) * sw - sw * .5; transformed.z += sin(uClock * 1.3 + iA.z * .3 + lp.x) * sw * .6; } vMat = aMat; vI = iS; vI.x = iS.x + 4. * floor(clamp(iP.w, 0., 1.) * 250.);'); };
-const FRAG = '#include <common>\nvarying vec4 vMat; varying vec4 vI; varying vec3 vL; uniform float uTall; uniform vec3 uLo; float hsh(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); }';
+  .replace('#include <begin_vertex>', 'vec3 lp = position * uSpan + uLo; vL = lp; vec3 at = qPart(lp, 1.); if (uDrape > 0.) at.y += qLie(aHub.xy) - .3 * (1. - smoothstep(.0, .07, lp.y)) * (1. - aHub.z); vec3 transformed = qTurn(at * iA.w, qSet()) + iA.xyz; if (uSway > 0.) { float sw = uSway * max(0., lp.y) * iA.w * (.6 + uGust); transformed.x += sin(uGust * 0. + uClock * 1.7 + iA.x * .3 + lp.z * .8) * sw - sw * .5; transformed.z += sin(uClock * 1.3 + iA.z * .3 + lp.x) * sw * .6; } vMat = aMat; vI = iS; vI.x = iS.x + 4. * floor(clamp(iP.w, 0., 1.) * 250.);'); };
+const FRAG = '#include <common>\nvarying vec4 vMat; varying vec4 vI; varying vec3 vL; uniform float uTall, uThin; uniform vec3 uLo; float hsh(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); }';
+const THIN = 'if (uThin > 0. && distance(vW, cameraPosition) < uThin * (.72 + .28 * fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00584)))))) discard;';
 const RAISE = 'float built = floor(vI.x / 4.) / 250.; if (built < 0.995 && (vL.y - uLo.y) > uTall * built + 0.12 * hsh(floor(vL.xz * 6.))) discard;';
 
 let depthMat = null;
@@ -36,20 +42,20 @@ export class Prop {
   constructor(m, { map = null, normalMap = null, capacity = 64, shadow = true, pivots = null, params = {}, emissive = '', sway = 0, slump = 0, drape = 0, ground = null } = {}) {
     this.meta = m; this.group = new THREE.Group(); this.lods = [];
     const raw = !!m.lods[0].isBufferGeometry, lo = raw ? [0, 0, 0] : m.bbox[0], sp = raw ? [1, 1, 1] : m.bbox[1].map((x, k) => x - m.bbox[0][k]), pv = pivots || m.pivots || [[0, 0, 0], [0, 0, 0]];
-    const u = { uClock: U.uTime, uGust: U.uGust, uLo: { value: new THREE.Vector3(...lo) }, uSpan: { value: new THREE.Vector3(...sp) }, uPivA: { value: new THREE.Vector3(...pv[0]) }, uPivB: { value: new THREE.Vector3(...pv[1]) }, uTall: { value: (m.bbox[1][1] - m.bbox[0][1]) || 1 }, uSway: { value: sway }, uSlump: { value: slump }, uDrape: { value: drape }, uHeight: ground?.uHeight || { value: null }, uGrid: ground?.uGrid || { value: new THREE.Vector4(0, 0, 4, 4) } };
+    const u = { uClock: U.uTime, uGust: U.uGust, uThin: U.uThin, uLo: { value: new THREE.Vector3(...lo) }, uSpan: { value: new THREE.Vector3(...sp) }, uPivA: { value: new THREE.Vector3(...pv[0]) }, uPivB: { value: new THREE.Vector3(...pv[1]) }, uTall: { value: (m.bbox[1][1] - m.bbox[0][1]) || 1 }, uSway: { value: sway }, uSlump: { value: slump }, uDrape: { value: drape }, uHeight: ground?.uHeight || { value: null }, uGrid: ground?.uGrid || { value: new THREE.Vector4(0, 0, 4, 4) } };
     if (raw) u.uTall.value = m.bbox[1][1];
     const mat = this.material = new THREE.MeshStandardMaterial({ map, normalMap, side: THREE.DoubleSide, roughness: 1, metalness: 1, ...params });
-    dress(mat, { uniforms: u, key: `prop${emissive.length}${raw ? 'c' : ''}${params.alphaTest ? 'a' : ''}`, vertex: patch, fragment: (s) => {
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', FRAG).replace('#include <map_fragment>', `#include <map_fragment>\n ${RAISE} diffuseColor.rgb *= mix(1., 0.75 + 0.5 * fract(vI.x), step(0.001, vMat.z)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.12 + 0.004, vI.z * (0.75 + 0.25 * hsh(floor(vL.xz * 3.))));`)
+    dress(mat, { uniforms: u, key: `prop${emissive.length}${raw ? 'c' : ''}${params.alphaTest ? 'a' : ''}`, vertex: (s) => patch(s, raw), fragment: (s) => {
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', FRAG).replace('#include <map_fragment>', `#include <map_fragment>\n ${params.alphaTest ? THIN : ''} ${RAISE} diffuseColor.rgb *= mix(1., 0.75 + 0.5 * fract(vI.x), step(0.001, vMat.z)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.12 + 0.004, vI.z * (0.75 + 0.25 * hsh(floor(vL.xz * 3.))));`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vMat.x, vMat.x * 0.5, uWet);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;')
         .replace('#include <normal_fragment_maps>', params.alphaTest ? '#include <normal_fragment_maps>\n normal = normalize(mix(normal * (gl_FrontFacing ? 1. : 1.), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz), .75));' : '#include <normal_fragment_maps>')
         .replace('#include <opaque_fragment>', `${emissive} outgoingLight += vec3(1.0, 0.7, 0.42) * vI.y * (0.15 + diffuseColor.rgb); \n#include <opaque_fragment>`);
     } });
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
-    depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); patch(s); s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', ''); s.fragmentShader = s.fragmentShader.replace('#include <common>', FRAG).replace('#include <map_fragment>', `#include <map_fragment>\n${RAISE}`); }; depth.customProgramCacheKey = () => `pd${params.alphaTest ? 'a' : ''}`; if (params.alphaTest) { depth.map = map; depth.alphaTest = params.alphaTest; }
+    depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); patch(s, raw); s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', ''); s.fragmentShader = s.fragmentShader.replace('#include <common>', FRAG).replace('#include <map_fragment>', `#include <map_fragment>\n${RAISE}`); }; depth.customProgramCacheKey = () => `pd${raw ? 'c' : ''}${params.alphaTest ? 'a' : ''}`; if (params.alphaTest) { depth.map = map; depth.alphaTest = params.alphaTest; }
     for (const l of m.lods) {
       const g = new THREE.InstancedBufferGeometry();
-      if (raw) { g.setIndex(l.index); for (const k of ['position', 'normal', 'uv', 'aMat', 'color']) if (l.attributes[k]) g.setAttribute(k, l.attributes[k]); if (l.attributes.color) mat.vertexColors = true; } else { g.setIndex(new THREE.BufferAttribute(l.idx, 1)); g.setAttribute('position', new THREE.BufferAttribute(l.pos, 4, true)); g.setAttribute('normal', new THREE.BufferAttribute(l.nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(l.uv, 2, true)); g.setAttribute('aMat', new THREE.BufferAttribute(l.mat, 4, true)); }
+      if (raw) { g.setIndex(l.index); for (const k of ['position', 'normal', 'uv', 'aMat', 'aHub', 'color']) if (l.attributes[k]) g.setAttribute(k, l.attributes[k]); if (l.attributes.color) mat.vertexColors = true; } else { g.setIndex(new THREE.BufferAttribute(l.idx, 1)); g.setAttribute('position', new THREE.BufferAttribute(l.pos, 4, true)); g.setAttribute('normal', new THREE.BufferAttribute(l.nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(l.uv, 2, true)); g.setAttribute('aMat', new THREE.BufferAttribute(l.mat, 4, true)); }
       const data = new Float32Array(capacity * 16), ib = new THREE.InstancedInterleavedBuffer(data, 16, 1); ib.setUsage(THREE.DynamicDrawUsage); ['iA', 'iQ', 'iP', 'iS'].forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(ib, 4, i * 4)));
       g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);
       const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.castShadow = shadow; mesh.receiveShadow = true; mesh.customDepthMaterial = depth; mesh.visible = false; this.group.add(mesh); this.lods.push({ mesh, g, data, ib, n: 0, cap: capacity });
