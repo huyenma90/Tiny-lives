@@ -71,7 +71,7 @@ export class Crowd {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMat; varying vec4 vI;')
         .replace('#include <map_fragment>', '#include <map_fragment>\n if (vI.z > .001) discard; diffuseColor.rgb *= mix(vec3(1.), vec3(0.74 + 0.5 * fract(vI.x * 7.13), 0.76 + 0.46 * fract(vI.x * 7.13 + 0.06 * fract(vI.x * 3.7)), 0.72 + 0.5 * fract(vI.x * 7.13 + 0.1 * fract(vI.x * 5.1))), vMat.z);')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vMat.x, vMat.x * 0.55, uWet);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;')
-        .replace('#include <opaque_fragment>', `${emissive || ''} outgoingLight += vec3(1.0, 0.72, 0.5) * vI.y * diffuseColor.rgb; outgoingLight += (uSkyC * 1.1 + dynAt(vW.xz) * .12) * pow(1. - abs(dot(normal, normalize(vViewPosition))), 2.5) * ${rigid ? '.25' : '.8'}; \n#include <opaque_fragment>`);
+        .replace('#include <opaque_fragment>', `${emissive || ''} outgoingLight += vec3(1.0, 0.72, 0.5) * vI.y * diffuseColor.rgb; outgoingLight += (uSkyC * 1.1 + dynAt(vW.xz) * .12) * pow(max(0., 1. - abs(dot(normal, normalize(vViewPosition)))), 2.5) * ${rigid ? '.25' : '.8'}; \n#include <opaque_fragment>`);
     } });
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); if (rigid) depth.defines = { ...depth.defines, RIGID: '' };
     depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); patchDepth(s); }; depth.customProgramCacheKey = () => `cd${rigid ? 'r' : ''}`;

@@ -14,7 +14,7 @@ const wave = (s, n, x0, x1, z0, z1, k = 'drowned') => { for (let i = 0; i < n; i
 
 /** Each shot: length, camera from and to [x, z, distance, yaw, tilt], the line that is spoken, what happens. */
 const PRO = [
-  { d: 4.5, black: 1, a: [60, 0, 60, E, 0.1], b: [60, 0, 60, E, 0.1], s: 1, on: (g) => g.sound.ui('static') },
+  { d: 5, open: 1, a: [96, 26, 34, E + 0.16, 0.05], b: [104, 20, 34, E + 0.1, 0.05], s: 1, on: (g) => g.sound.ui('static') },
   { d: 7, a: [0, -40, 210, E + 0.5, 0.42], b: [10, 10, 150, E + 0.1, 0.34], s: 2 },
   { d: 7.5, a: [-166, 6, 46, E + 2.5, 0.22], b: [-168, 2, 34, E + 2.9, 0.3], s: 3, on: (g) => g.sound.ui('static') },
   { d: 6.5, a: [-6, -2, 9, E - 2.5, 0.1], b: [-6, 5, 8, E - 2.2, 0.12], s: 4 },
@@ -38,7 +38,7 @@ export class Film {
   _next() { this.i++; this.t = 0; const s = this.shots[this.i]; if (!s) return this.stop(); s.on?.(this.g, this.g.sim); const l = this.lines[s.s]; this.say(l && l[0] ? pick(l) : ''); }
   stop() { if (this.done) return; this.done = true; this.g.stage.final.uniforms.uBlack.value = 0; this.onEnd(); }
   /** Moves the camera; returns nothing. */
-  step(dt) { if (this.done) return; this.t += dt; const s = this.shots[this.i], f = clamp(this.t / s.d), k = f * f * (3 - 2 * f) * 0.5 + f * 0.5, r = this.g.rig, L = (n) => lerp(s.a[n], s.b[n], k); r.x = r.tx = L(0); r.z = r.tz = L(1); r.dist = r.tdist = L(2); r.yaw = r.tyaw = L(3); r.tilt = L(4); r.y = r.ground(r.x, r.z); const edge = 0.7, b = s.black ? 1 : Math.max(1 - smooth(0, edge, this.t), smooth(s.d - (s.fade ? 3 : edge), s.d, this.t)); this.g.stage.final.uniforms.uBlack.value = b; if (this.t >= s.d) this._next(); }
+  step(dt) { if (this.done) return; this.t += dt; const s = this.shots[this.i], f = clamp(this.t / s.d), k = f * f * (3 - 2 * f) * 0.5 + f * 0.5, r = this.g.rig, L = (n) => lerp(s.a[n], s.b[n], k); r.x = r.tx = L(0); r.z = r.tz = L(1); r.dist = r.tdist = L(2); r.yaw = r.tyaw = L(3); r.tilt = L(4); r.y = r.ground(r.x, r.z); const edge = 0.4, b = Math.max(1 - smooth(0, s.open ? 1.6 : edge, this.t), smooth(s.d - (s.fade ? 3 : edge), s.d, this.t)); this.g.stage.final.uniforms.uBlack.value = b; if (this.t >= s.d) this._next(); }
 }
 /** The slow drift along the coast behind the title. */
 export function titleCam(rig, t) { rig.tilt = 0.17; rig.x = rig.tx = 20 + Math.sin(t * 0.03) * 8; rig.z = rig.tz = -14 + Math.sin(t * 0.021) * 26; rig.dist = rig.tdist = 46 + 10 * Math.sin(t * 0.027); rig.yaw = rig.tyaw = E + 0.62 + 0.24 * Math.sin(t * 0.019 + 0.4); rig.y = rig.ground(rig.x, rig.z); }
