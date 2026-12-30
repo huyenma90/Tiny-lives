@@ -6,13 +6,20 @@ import { MONSTERS } from './data.js';
 
 export function spawnMonster(sim, k, x, z, hard = 1) {
   const def = MONSTERS[k], R = sim.R, look = def.look[R() < 0.62 ? 0 : def.look.length - 1], hp = def.hp * R.range(0.85, 1.15) * hard, scale = def.boss ? 1 : R.range(0.9, 1.12);
-  const m = { id: sim.id++, k, def, look, x: Math.min(X1 - 4, x), z, y: 0, yaw: -Math.PI / 2, hp, max: hp, scale, r: def.r * scale, anim: 'idle', animT: R() * 3, phase: R() * 4, stun: 0, flash: 0, cd: R() * def.cd, atk: 0, target: null, tk: '', thinkT: R() * 0.4, speed: 0, shade: R(), sway: R() * TAU, air: def.fly || 0, under: !!def.burrow, rise: -1, wet: 1, spitT: def.spit ? def.spit.cd * R.range(0.6, 1.2) : 0, broodT: def.brood || 0, charge: 0, dead: false, kx: 0, kz: 0, pace: R.range(0.86, 1.14), out: false };
+  const m = { id: sim.id++, k, def, look, x: Math.min(X1 - 4, x), z, y: 0, yaw: -Math.PI / 2, hp, max: hp, scale, r: def.r * scale, anim: 'idle', animT: R() * 3, phase: R() * 4, stun: 0, flash: 0, cd: R() * def.cd, atk: 0, target: null, tk: '', thinkT: R() * 0.4, speed: 0, shade: R(), sway: R() * TAU, air: def.fly || 0, under: !!def.burrow, rise: -1, wet: 1, spitT: def.spit ? def.spit.cd * R.range(0.6, 1.2) : 0, broodT: def.brood || 0, charge: 0, dead: false, kx: 0, kz: 0, pace: R.range(0.86, 1.14), out: false, lane: 0, off: R.range(-9, 9) };
+  const q = R(); m.lane = z < -45 ? (q < 0.5 ? 1 : q < 0.75 ? 3 : 0) : z > 45 ? (q < 0.5 ? 2 : q < 0.75 ? 3 : 0) : q < 0.55 ? 3 : q < 0.7 ? 1 : q < 0.85 ? 2 : 0;
   m.y = sim.map.height(m.x, m.z); sim.monsters.push(m); return m;
 }
 
-const D = [0, 0];
+const D = [0, 0], E = [0, 0];
+/** Which way to the command post for this one: head-on over the beach, then its own lane, a little beside the others. */
+function way(sim, m) {
+  const n = sim.nav; n.dir(m.x, m.z, D, m.lane); if (m.x > -130) { const b = m.z + m.off; if (!n.solid[cellOf(m.x, b)]) { n.dir(m.x, b, E, m.lane); D[0] = D[0] * 0.45 + E[0] * 0.55; D[1] = D[1] * 0.45 + E[1] * 0.55; } }
+  const u = m.x - coast(m.z), k = clamp((u - 9) / 30) * 0.9; if (k > 0) { D[0] = D[0] * (1 - k) - k; D[1] *= 1 - k; } const c = crowd, i = clamp(Math.floor((m.x + 240) / 6), 1, 78), j = clamp(Math.floor((m.z + 210) / 6), 1, 68) * 80 + i, g = clamp((c[j + 80] - c[j - 80]) * 0.05, -0.5, 0.5); D[1] -= g; const l = Math.hypot(D[0], D[1]) || 1; D[0] /= l; D[1] /= l;
+}
+const crowd = new Float32Array(80 * 70);
 export function stepMonsters(sim, dt) {
-  const list = sim.monsters; let k = 0; const heat = new Float32Array(10);
+  const list = sim.monsters; let k = 0; const heat = new Float32Array(10); crowd.fill(0); for (const m of list) crowd[clamp(Math.floor((m.z + 210) / 6), 0, 69) * 80 + clamp(Math.floor((m.x + 240) / 6), 0, 79)]++;
   for (let i = 0; i < list.length; i++) { const m = list[i]; if (!m.dead) stepOne(sim, m, dt); if (!m.dead) { list[k++] = m; heat[clamp(Math.floor((m.z + 180) / 36), 0, 9)]++; } } list.length = k; const top = Math.max(12, ...heat); sim.heat = heat.map((h, i) => (h + 0.5 * ((heat[i - 1] || 0) + (heat[i + 1] || 0))) / top / 1.6);
   for (const c of sim.corpses) c.animT += dt;
 }
@@ -39,7 +46,7 @@ function stepOne(sim, m, dt) {
   if (d.spit && !d.fly) { m.spitT -= dt; if (m.spitT <= 0 && sim.phase === 'night') spit(sim, m); if (m.spitAnim > 0) { m.spitAnim -= dt; m.anim = 'attack'; m.speed = 0; return; } }
   const T = m.target; if (T && m.cd <= 0 && gap(m, T) < d.reach && Math.abs((T.y ?? m.y) - m.y - (m.air || 0)) < (m.tk === 's' ? 30 : 2.6)) { if (d.burst) { sim.kill(m); return; } m.cd = d.cd * R.range(0.85, 1.2); m.atk = Math.min(d.cd * 0.85, 1.5); m.anim = 'attack'; m.animT = 0; m.alt = R() < 0.5; m.speed = 0; if (m.air) m.air = Math.max(0.2, m.air); return; }
   // Where to
-  const g = T ? gap(m, T) : 0; let ux, uz; if (T && (g < 9 || d.fly || m.tk === 'm')) { const l = Math.hypot(T.x - m.x, T.z - m.z) || 1; ux = (T.x - m.x) / l; uz = (T.z - m.z) / l; if (g > 14 && !d.fly) { sim.nav.dir(m.x, m.z, D); ux = ux * 0.5 + D[0] * 0.5; uz = uz * 0.5 + D[1] * 0.5; } } else { sim.nav.dir(m.x, m.z, D); ux = D[0]; uz = D[1]; if (d.fly) { const l = Math.hypot(HQ.x - m.x, HQ.z - m.z) || 1; ux = (HQ.x - m.x) / l; uz = (HQ.z - m.z) / l; } const w = Math.sin(sim.t * 0.5 + m.sway) * 0.34; const a = ux, b = uz; ux = a - b * w; uz = b + a * w; }
+  const g = T ? gap(m, T) : 0; let ux, uz; if (T && (g < 9 || d.fly || m.tk === 'm')) { const l = Math.hypot(T.x - m.x, T.z - m.z) || 1; ux = (T.x - m.x) / l; uz = (T.z - m.z) / l; if (g > 14 && !d.fly) { way(sim, m); ux = ux * 0.5 + D[0] * 0.5; uz = uz * 0.5 + D[1] * 0.5; } } else { way(sim, m); ux = D[0]; uz = D[1]; if (d.fly) { const l = Math.hypot(HQ.x - m.x, HQ.z - m.z) || 1; ux = (HQ.x - m.x) / l; uz = (HQ.z - m.z) / l; } const w = Math.sin(sim.t * 0.5 + m.sway) * 0.34; const a = ux, b = uz; ux = a - b * w; uz = b + a * w; }
   let sp = d.speed * m.pace; if (T && g < d.reach * 0.7) sp = 0; if (m.stun > 0) sp *= 0.45; if (m.y < -0.4) sp *= 0.85; else { const s = sim.map.slope(m.x, m.z); sp *= 1 - 0.35 * clamp(s); }
   if (d.charge) { m.charge -= dt; if (m.charge < -7 && T && g > 7 && g < 26) { m.charge = 3; sim.emit('roar', { x: m.x, y: m.y + 3, z: m.z, k: m.k }); } if (m.charge > 0) sp = d.charge; }
   if (d.fly) { const want = T && Math.hypot(T.x - m.x, T.z - m.z) < 11 ? (T.y - m.y) * (T.at ? 1 : 0) + 0.1 : d.fly; m.air += clamp(want - m.air, -dt * 7, dt * 4); if (m.stun > 0) m.air = Math.max(1.5, m.air - dt * 4); }

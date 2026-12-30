@@ -15,9 +15,11 @@ export { inBox };
 
 export class Nav {
   constructor(map) {
-    this.map = map; this.base = new Float32Array(N); this.solid = new Uint8Array(N); this.extra = new Float32Array(N); this.men = new Float32Array(N); this.dist = new Float32Array(N); this.dx = new Float32Array(N); this.dz = new Float32Array(N); this.heap = new Heap(N * 4);
+    this.map = map; this.base = new Float32Array(N); this.solid = new Uint8Array(N); this.extra = new Float32Array(N); this.men = new Float32Array(N); this.lanes = [0, 1, 2, 3].map(() => ({ dist: new Float32Array(N), dx: new Float32Array(N), dz: new Float32Array(N), bias: new Float32Array(N).fill(1) })); this.heap = new Heap(N * 4);
     this.g = new Float32Array(N); this.from = new Int32Array(N); this.seen = new Int32Array(N); this.stamp = 0; this.dirty = true;
     for (let c = 0; c < N; c++) { const x = cx(c), z = cz(c), s = Math.max(map.slope(x, z), map.slope(x + 0.7, z), map.slope(x - 0.7, z)), y = map.height(x, z), rd = map.roadDist(x, z); this.base[c] = (1 + 2.6 * s * s) * (rd < 0.5 ? 0.82 : 1) * (y < 0 ? 1.1 : 1); if (s > 1.35) this.solid[c] = 1; if (y < -7.5) this.solid[c] = 1; }
+    // Four ways up from the beach: wherever is easiest, by the northern draw, by the southern draw, straight over the bluff.
+    for (let c = 0; c < N; c++) { const x = cx(c), z = cz(c), k = x > -125 && x < 30 ? 1 : 0; if (!k) continue; this.lanes[1].bias[c] = z < -45 ? 0.85 : 2.4; this.lanes[2].bias[c] = z > 48 ? 0.85 : 2.4; this.lanes[3].bias[c] = Math.abs(z) < 42 ? 0.6 : 2.6; }
     for (const b of map.blocks) this._stamp(b, 0.5, (c) => { this.solid[c] = 1; });
     for (const w of map.walls) this._stamp({ x: w.x, z: w.z, yaw: w.yaw, hw: 0.6, hd: 2 }, 0.3, (c) => { this.base[c] += 3; });
     for (const h of map.hedges) this._stamp({ x: h.x, z: h.z, yaw: 0, hw: 0.9, hd: 0.9 }, 0.2, (c) => { this.base[c] += 5; });
@@ -30,19 +32,20 @@ export class Nav {
     this.dirty = true;
   }
   near(x, z) { return this.byCell?.get(cellOf(x, z)); }
-  /** Dijkstra outwards from the command post. */
-  flow() {
-    const { dist, heap, base, solid, extra } = this; dist.fill(1e9); heap.n = 0; this.dirty = false; const g = { x: HQ.x, z: HQ.z, yaw: Math.PI / 2, hw: 11, hd: 9.5 }; this._stamp(g, 1, (c) => { dist[c] = 0; heap.push(c, 0); });
+  /** Dijkstra outwards from the command post, one lane at a time. */
+  flow(lane = 0) {
+    const { heap, base, solid, extra } = this, { dist, dx, dz, bias } = this.lanes[lane]; dist.fill(1e9); heap.n = 0; if (!lane) this.todo = [1, 2, 3]; this.dirty = false; const g = { x: HQ.x, z: HQ.z, yaw: Math.PI / 2, hw: 11, hd: 9.5 }; this._stamp(g, 1, (c) => { dist[c] = 0; heap.push(c, 0); });
     const O = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
-    while (heap.n) { const c = heap.pop(), d = dist[c]; if (heap.top > d + 1e-3) continue; const i = c % NX, j = (c / NX) | 0; for (const [a, b, w] of O) { const p = i + a, q = j + b; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const n = q * NX + p; if (solid[n]) continue; if (a && b && (solid[j * NX + p] || solid[q * NX + i])) continue; const nd = d + w * C * base[n] + extra[n] * w; if (nd < dist[n] - 1e-3) { dist[n] = nd; heap.push(n, nd); } } }
-    for (let c = 0; c < N; c++) { const i = c % NX, j = (c / NX) | 0; let bx = 0, bz = 0, best = dist[c]; for (const [a, b] of O) { const p = i + a, q = j + b; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const n = q * NX + p; if (a && b && (solid[j * NX + p] || solid[q * NX + i])) continue; if (dist[n] < best) { best = dist[n]; bx = a; bz = b; } } const l = Math.hypot(bx, bz) || 1; this.dx[c] = bx / l; this.dz[c] = bz / l; }
+    while (heap.n) { const c = heap.pop(), d = dist[c]; if (heap.top > d + 1e-3) continue; const i = c % NX, j = (c / NX) | 0; for (const [a, b, w] of O) { const p = i + a, q = j + b; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const n = q * NX + p; if (solid[n]) continue; if (a && b && (solid[j * NX + p] || solid[q * NX + i])) continue; const nd = d + w * C * base[n] * bias[n] + extra[n] * w; if (nd < dist[n] - 1e-3) { dist[n] = nd; heap.push(n, nd); } } }
+    for (let c = 0; c < N; c++) { const i = c % NX, j = (c / NX) | 0; let bx = 0, bz = 0, best = dist[c]; for (const [a, b] of O) { const p = i + a, q = j + b; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const n = q * NX + p; if (a && b && (solid[j * NX + p] || solid[q * NX + i])) continue; if (dist[n] < best) { best = dist[n]; bx = a; bz = b; } } const l = Math.hypot(bx, bz) || 1; dx[c] = bx / l; dz[c] = bz / l; }
   }
   /** The way downhill at a point, blended between the four nearest cells. */
-  dir(x, z, out) {
+  dir(x, z, out, lane = 0) {
+    const { dist, dx, dz } = this.lanes[lane];
     const fx = (x - X0) / C - 0.5, fz = (z - Z0) / C - 0.5, i = Math.max(0, Math.min(NX - 2, Math.floor(fx))), j = Math.max(0, Math.min(NZ - 2, Math.floor(fz))), u = Math.max(0, Math.min(1, fx - i)), v = Math.max(0, Math.min(1, fz - j)), c = j * NX + i, w = [(1 - u) * (1 - v), u * (1 - v), (1 - u) * v, u * v], k = [c, c + 1, c + NX, c + NX + 1]; let a = 0, b = 0;
-    for (let q = 0; q < 4; q++) if (!this.solid[k[q]] && this.dist[k[q]] < 1e8) { a += this.dx[k[q]] * w[q]; b += this.dz[k[q]] * w[q]; } const l = Math.hypot(a, b); if (l > 1e-4) { out[0] = a / l; out[1] = b / l; } else { const x1 = HQ.x - x, z1 = HQ.z - z, m = Math.hypot(x1, z1) || 1; out[0] = x1 / m; out[1] = z1 / m; } return out;
+    for (let q = 0; q < 4; q++) if (!this.solid[k[q]] && dist[k[q]] < 1e8) { a += dx[k[q]] * w[q]; b += dz[k[q]] * w[q]; } const l = Math.hypot(a, b); if (l > 1e-4) { out[0] = a / l; out[1] = b / l; } else { const x1 = HQ.x - x, z1 = HQ.z - z, m = Math.hypot(x1, z1) || 1; out[0] = x1 / m; out[1] = z1 / m; } return out;
   }
-  toHQ(x, z) { return this.dist[cellOf(x, z)]; }
+  toHQ(x, z) { return this.lanes[0].dist[cellOf(x, z)]; }
   walkable(c) { return !this.solid[c] && this.men[c] < 50; }
   /** A* for a man. Returns way points [x, z, x, z, ...] or null. */
   path(x0, z0, x1, z1, limit = 9000, wide = false) {

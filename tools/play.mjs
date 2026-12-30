@@ -13,7 +13,7 @@ export function fight(sim) {
   let max = 0, ms = 0, n = 0; const T0 = performance.now(); while (sim.phase !== 'won' && sim.phase !== 'lost') { const a = performance.now(); sim.step(DT); const b = performance.now() - a; ms = Math.max(ms, b); n++; max = Math.max(max, sim.monsters.length); sim.events.length = 0;
     if (sim.phase === 'night' && sim.tick % 40 === 0) { if (sim.gold > 60) sim.hire(sim.R() < 0.7 ? 'rifle' : 'smg'); const m = sim.monsters; if (m.length > 25) for (const k of ['stuka', 'barrage', 'para', 'flare']) if (!sim.canSupport(k)) { const q = m[(sim.R() * m.length) | 0]; if (q.x < coast(q.z) + 60) { if (k === 'para') sim.call(k, -110, q.z); else sim.call(k, q.x, q.z); break; } } } } return { max, worst: ms, avg: (performance.now() - T0) / n };
 }
-if (process.argv[1] === new URL(import.meta.url).pathname) {
+if (typeof process !== 'undefined' && process.argv[1] === new URL(import.meta.url).pathname) {
   const nights = +process.argv[2] || 3, sim = new Sim({ seed: +process.argv[3] || 1944 }); for (let i = 0; i < nights; i++) { shop(sim); const men = sim.men(), r = fight(sim); console.log(`night ${sim.night + 1} ${sim.phase} men ${men}->${sim.men()} lost ${sim.stats.lost} kills ${sim.stats.kills} hq ${(sim.hq.hp / sim.hq.max * 100) | 0}% at ${(sim.progress() * 100) | 0}% gold ${sim.gold} most ${r.max} left ${sim.monsters.length} step ${r.avg.toFixed(2)}ms worst ${r.worst.toFixed(0)}ms`); if (sim.phase === 'lost') break; sim.nextNight(); }
 }
 void UNITS; void STRUCTS; void PREP; void HQ; void HQ_YAW;

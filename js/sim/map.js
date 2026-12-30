@@ -128,5 +128,6 @@ export function buildMap(seed = 1944) {
   for (let i = 0; i < 11; i++) { const z = -140 + i * 27 + R.range(-4, 4), x = -103 + R.range(-6, 6); if (map.blocks.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + 3) || map.roadDist(x, z) < 1) continue; map.posts.push({ x, z, cover: 0.2, high: 0, role: 0, pair: i + 1 }, { x: x + 0.25, z: z - 1.15, cover: 0.2, high: 0, role: 1, pair: i + 1 }); }
   for (const s of map.statics) s.y = map.height(s.x, s.z) + (s.dy || 0);
   for (const l of map.lamps) l.y = map.height(l.x, l.z) + 4.7;
+  const whole = H.slice(); map.heal = () => { H.set(whole); for (const l of map.lamps) { l.out = false; } map.version++; };
   return map;
 }

@@ -30,9 +30,10 @@ export class Prop {
     const u = { uClock: U.uTime, uGust: U.uGust, uLo: { value: new THREE.Vector3(...lo) }, uSpan: { value: new THREE.Vector3(...sp) }, uPivA: { value: new THREE.Vector3(...pv[0]) }, uPivB: { value: new THREE.Vector3(...pv[1]) }, uTall: { value: (m.bbox[1][1] - m.bbox[0][1]) || 1 }, uSway: { value: sway } };
     if (raw) u.uTall.value = m.bbox[1][1];
     const mat = this.material = new THREE.MeshStandardMaterial({ map, normalMap, side: THREE.DoubleSide, roughness: 1, metalness: 1, ...params });
-    dress(mat, { uniforms: u, key: `prop${emissive.length}${raw ? 'c' : ''}`, vertex: patch, fragment: (s) => {
+    dress(mat, { uniforms: u, key: `prop${emissive.length}${raw ? 'c' : ''}${params.alphaTest ? 'a' : ''}`, vertex: patch, fragment: (s) => {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', FRAG).replace('#include <map_fragment>', `#include <map_fragment>\n ${RAISE} diffuseColor.rgb *= mix(1., 0.75 + 0.5 * fract(vI.x), step(0.001, vMat.z)); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.12 + 0.004, vI.z * (0.75 + 0.25 * hsh(floor(vL.xz * 3.))));`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vMat.x, vMat.x * 0.5, uWet);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;')
+        .replace('#include <normal_fragment_maps>', params.alphaTest ? '#include <normal_fragment_maps>\n normal = normalize(mix(normal * (gl_FrontFacing ? 1. : 1.), normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz), .75));' : '#include <normal_fragment_maps>')
         .replace('#include <opaque_fragment>', `${emissive} outgoingLight += vec3(1.0, 0.7, 0.42) * vI.y * (0.15 + diffuseColor.rgb); \n#include <opaque_fragment>`);
     } });
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });

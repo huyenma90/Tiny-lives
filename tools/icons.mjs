@@ -1,0 +1,5 @@
+// node tools/icons.mjs [names...]   Writes assets/icons/*.webp
+import fs from 'node:fs'; import { serve, launch } from './shot.mjs';
+const [s, port] = await serve(), b = await launch(), want = process.argv.slice(2); fs.mkdirSync('assets/icons', { recursive: true });
+const p0 = await b.newPage(); await p0.goto(`http://localhost:${port}/tools/icons.html`); await p0.waitForFunction('window.ready'); const names = (await p0.evaluate('names')).filter((n) => !want.length || want.includes(n)); await p0.close();
+await Promise.all([0, 1, 2, 3].map(async (w) => { const p = await b.newPage(); p.on('pageerror', (e) => console.log('ERR', e.message)); await p.goto(`http://localhost:${port}/tools/icons.html`); await p.waitForFunction('window.ready'); for (let i = w; i < names.length; i += 4) { try { const u = await p.evaluate((n) => window.make(n), names[i]); fs.writeFileSync(`assets/icons/${names[i]}.webp`, Buffer.from(u.split(',')[1], 'base64')); } catch (e) { console.log(names[i], e.message.slice(0, 200)); } } })); await b.close(); s.close(); console.log(names.length, 'icons');
