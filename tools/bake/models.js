@@ -57,4 +57,11 @@ export const MODELS = {
   house: { kind: 'prop', src: 'f325d9f0', id: 'house', size: [1, 7.5], tex: 1024, normal: true, lods: [5000, 1400] },
   church: { kind: 'prop', src: 'b5eaf6f2', id: 'church', paint: (r, g, b, n) => { const l = 0.3 * r + 0.59 * g + 0.11 * b; return n === 'telha' ? [l * 0.75, l * 0.8, l * 0.88] : [l * 0.76, l * 0.74, l * 0.68]; }, size: [1, 34], tex: 1024, lods: [12000, 3000] },
   barn: { kind: 'prop', src: 'd5825447', id: 'barn', paint: (r, g, b) => { const l = 0.3 * r + 0.59 * g + 0.11 * b; return [l * 0.9 + 14, l * 0.86 + 12, l * 0.74 + 8]; }, size: [1, 7], tex: 1024, normal: true, lods: [1000] },
+  searchlight: { kind: 'prop', src: 'bc623305', id: 'searchlight', rot: [0, -H, 0], part: (p) => (p.y > 1.15 && p.z < 0.75 ? 2 : p.y > 0.8 ? 1 : 0), pivots: [[0, 0, -0.75], [0, 1.95, -0.75]], size: [1, 3.0], tex: 512, lods: [9000, 2000] },
+  lamp: { kind: 'prop', src: '6881aa1e', id: 'lamp', size: [1, 5.4], tex: 256, lods: [2600, 500] },
+  hedgehog: { kind: 'prop', src: '483a5b96', id: 'hedgehog', size: [1, 1.5], tex: 512, lods: [2000, 300], paint: (r, g, b) => { const l = 0.3 * r + 0.59 * g + 0.11 * b; return [l * 0.52 + 22, l * 0.42 + 12, l * 0.34 + 8]; } },
+  oak: { kind: 'prop', src: 'd841c3bc', id: 'oak', size: [1, 10], tex: 1024, alpha: true, lods: [14000, 5000] },
+  grass: { kind: 'prop', src: '6952780b', id: 'grass', size: [0, 4], tex: 1024, alpha: true, lods: [1910] },
+  crate: { kind: 'prop', src: '6a834e91', id: 'crate', size: [0, 1.05], tex: 512, lods: [900] },
+  tower: { kind: 'prop', src: '042f327a', id: 'tower', size: [1, 11], tex: 1024, normal: true, lods: [6000, 1800] },
 };

@@ -1,10 +1,10 @@
 // Stiff things drawn in numbers: weapons on the ground, guns, vehicles, bunkers, houses, obstacles.
 // An instance carries its place, the turn of its turret and barrel, how much of it is built and how burnt it is.
 import * as THREE from 'three';
-import { dress } from './shade.js';
+import { dress, U } from './shade.js';
 
 const PARS = /* glsl */`
-uniform vec3 uLo, uSpan, uPivA, uPivB; uniform float uTall;
+uniform vec3 uLo, uSpan, uPivA, uPivB; uniform float uClock; uniform float uTall, uSway, uGust;
 attribute vec4 iA, iQ, iP, iS; attribute vec4 aMat;
 varying vec4 vMat; varying vec4 vI; varying vec3 vL;
 vec3 qTurn(vec3 v, vec4 q) { return v + 2. * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
@@ -17,17 +17,17 @@ vec3 qPart(vec3 p, float w) {
 }`;
 const patch = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}`)
   .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = qTurn(qPart(normal, 0.), iQ);')
-  .replace('#include <begin_vertex>', 'vec3 lp = position * uSpan + uLo; vL = lp; vec3 transformed = qTurn(qPart(lp, 1.) * iA.w, iQ) + iA.xyz; vMat = aMat; vI = iS; vI.x = iS.x + 4. * floor(clamp(iP.w, 0., 1.) * 250.);'); };
+  .replace('#include <begin_vertex>', 'vec3 lp = position * uSpan + uLo; vL = lp; vec3 transformed = qTurn(qPart(lp, 1.) * iA.w, iQ) + iA.xyz; if (uSway > 0.) { float sw = uSway * max(0., lp.y) * iA.w * (.6 + uGust); transformed.x += sin(uGust * 0. + uClock * 1.7 + iA.x * .3 + lp.z * .8) * sw - sw * .5; transformed.z += sin(uClock * 1.3 + iA.z * .3 + lp.x) * sw * .6; } vMat = aMat; vI = iS; vI.x = iS.x + 4. * floor(clamp(iP.w, 0., 1.) * 250.);'); };
 const FRAG = '#include <common>\nvarying vec4 vMat; varying vec4 vI; varying vec3 vL; uniform float uTall; uniform vec3 uLo; float hsh(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); }';
 const RAISE = 'float built = floor(vI.x / 4.) / 250.; if (built < 0.995 && (vL.y - uLo.y) > uTall * built + 0.12 * hsh(floor(vL.xz * 6.))) discard;';
 
 let depthMat = null;
 export class Prop {
   /** `m`: an unpacked bake, or { lods: [BufferGeometry...], bbox } made in code. */
-  constructor(m, { map = null, normalMap = null, capacity = 64, shadow = true, pivots = null, params = {}, emissive = '' } = {}) {
+  constructor(m, { map = null, normalMap = null, capacity = 64, shadow = true, pivots = null, params = {}, emissive = '', sway = 0 } = {}) {
     this.meta = m; this.group = new THREE.Group(); this.lods = [];
     const raw = !!m.lods[0].isBufferGeometry, lo = raw ? [0, 0, 0] : m.bbox[0], sp = raw ? [1, 1, 1] : m.bbox[1].map((x, k) => x - m.bbox[0][k]), pv = pivots || m.pivots || [[0, 0, 0], [0, 0, 0]];
-    const u = { uLo: { value: new THREE.Vector3(...lo) }, uSpan: { value: new THREE.Vector3(...sp) }, uPivA: { value: new THREE.Vector3(...pv[0]) }, uPivB: { value: new THREE.Vector3(...pv[1]) }, uTall: { value: (m.bbox[1][1] - m.bbox[0][1]) || 1 } };
+    const u = { uClock: U.uTime, uGust: U.uGust, uLo: { value: new THREE.Vector3(...lo) }, uSpan: { value: new THREE.Vector3(...sp) }, uPivA: { value: new THREE.Vector3(...pv[0]) }, uPivB: { value: new THREE.Vector3(...pv[1]) }, uTall: { value: (m.bbox[1][1] - m.bbox[0][1]) || 1 }, uSway: { value: sway } };
     if (raw) u.uTall.value = m.bbox[1][1];
     const mat = this.material = new THREE.MeshStandardMaterial({ map, normalMap, side: THREE.DoubleSide, roughness: 1, metalness: 1, ...params });
     dress(mat, { uniforms: u, key: `prop${emissive.length}${raw ? 'c' : ''}`, vertex: patch, fragment: (s) => {
@@ -36,7 +36,7 @@ export class Prop {
         .replace('#include <opaque_fragment>', `${emissive} outgoingLight += vec3(1.0, 0.7, 0.42) * vI.y * (0.15 + diffuseColor.rgb); \n#include <opaque_fragment>`);
     } });
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
-    depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); patch(s); s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', ''); s.fragmentShader = s.fragmentShader.replace('#include <common>', FRAG).replace('#include <map_fragment>', RAISE); }; depth.customProgramCacheKey = () => 'pd';
+    depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); patch(s); s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', ''); s.fragmentShader = s.fragmentShader.replace('#include <common>', FRAG).replace('#include <map_fragment>', `#include <map_fragment>\n${RAISE}`); }; depth.customProgramCacheKey = () => `pd${params.alphaTest ? 'a' : ''}`; if (params.alphaTest) { depth.map = map; depth.alphaTest = params.alphaTest; }
     for (const l of m.lods) {
       const g = new THREE.InstancedBufferGeometry();
       if (raw) { g.setIndex(l.index); for (const k of ['position', 'normal', 'uv', 'aMat', 'color']) if (l.attributes[k]) g.setAttribute(k, l.attributes[k]); if (l.attributes.color) mat.vertexColors = true; } else { g.setIndex(new THREE.BufferAttribute(l.idx, 1)); g.setAttribute('position', new THREE.BufferAttribute(l.pos, 4, true)); g.setAttribute('normal', new THREE.BufferAttribute(l.nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(l.uv, 2, true)); g.setAttribute('aMat', new THREE.BufferAttribute(l.mat, 4, true)); }

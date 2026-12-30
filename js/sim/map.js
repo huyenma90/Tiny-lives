@@ -1,0 +1,132 @@
+// The battlefield: a stretch of the Calvados coast modelled on Omaha. The sea is east (+x), the command post west.
+// Across the slope: tidal flat with obstacles, shingle bank and sea wall, grass flat, a 20 m bluff cut by two draws,
+// then the plateau with hedgerows, village and headquarters.
+import { rng, fbm, noise, clamp, lerp, smooth, distLine, TAU } from './util.js';
+
+export const X0 = -240, X1 = 240, Z0 = -210, Z1 = 210, W = X1 - X0 + 1, D = Z1 - Z0 + 1; // metres, one height sample per metre
+export const HQ = { x: -172, z: 0, r: 11 };
+export const DRAWS = [{ z: -78, w: 15, name: 'D-1 Vierville' }, { z: 82, w: 16, name: 'E-3 Colleville' }];
+export const LAYERS = ['sand', 'grass', 'shingle', 'mud', 'road', 'cobble'];
+
+/** Where the shingle bank runs, as x for a given z: a shallow crescent. */
+export const coast = (z) => 18 * Math.min(1.6, (z / 200) ** 2) + 2.5 * Math.sin(z * 0.043) - 4;
+const drawAt = (x, z) => { let k = 0; for (const d of DRAWS) k = Math.max(k, Math.exp(-(((z - d.z - 9 * Math.sin((x + 40) * 0.035)) / d.w) ** 2) * 1.2)); return k; };
+/** The headlands at both ends, where the bluff comes down to the beach as a cliff. */
+const cliffAt = (z) => Math.max(smooth(-158, -182, z), smooth(168, 190, z));
+
+export const ROADS = [
+  { w: 3.2, k: 'cobble', line: [[-205, 0], [-172, 16], [-150, 17], [-128, 6], [-122, -30], [-118, -66], [-100, -80], [-70, -87], [-40, -84], [-16, -76]] },
+  { w: 3.0, k: 'road', line: [[-150, 17], [-126, 40], [-116, 70], [-98, 86], [-66, 75], [-40, 74], [-16, 80]] },
+  { w: 2.6, k: 'road', line: [[-16, -150], [-15, -110], [-16, -76], [-19, -40], [-20, 0], [-18, 40], [-16, 80], [-10, 120], [-6, 150]] },
+  { w: 2.6, k: 'road', line: [[-122, -30], [-150, -58], [-172, -92], [-186, -130]] },
+  { w: 2.4, k: 'road', line: [[-126, 40], [-158, 62], [-180, 100], [-190, 140]] },
+];
+
+function baseHeight(x, z) {
+  const c = coast(z), u = x - c, k = cliffAt(z), flatK = 1 - k; let y;
+  if (u >= 0) { y = 3.1 - 0.0295 * u - 0.00006 * u * u; y += 0.24 * Math.sin(u * 0.115 + Math.sin(z * 0.02) * 1.5 + noise(z * 0.03, 3) * 2) * smooth(14, 40, u) * (1 - smooth(105, 150, u)); y += (fbm(x * 0.05, z * 0.05, 3) - 0.5) * 0.3; } else {
+    y = 3.1 + 1.5 * smooth(0, -6, u); y += 0.9 * smooth(-8, -34, u) + (fbm(x * 0.09, z * 0.09, 3) - 0.5) * 1.5 * smooth(-8, -16, u) * smooth(-44, -34, u);
+    const wob = (fbm(z * 0.045, 8, 3) - 0.5) * 26, a = lerp(-38, 2, k), b = lerp(-88, -9, k), t = clamp((u + wob * flatK - a) / (b - a)), top = lerp(24, 26, k);
+    const s = lerp(t * t * (3 - 2 * t), Math.pow(t, 0.7), k), gully = (fbm(z * 0.13, x * 0.03, 3) - 0.5) * 5 * Math.sin(Math.PI * t) * flatK;
+    const bluff = 5.4 + (top - 5.4) * s + gully * (t > 0 && t < 1 ? 1 : 0), plate = (fbm(x * 0.016, z * 0.016, 4) - 0.5) * 5 * smooth(-90, -125, u);
+    y = lerp(y, bluff, smooth(0, 0.03, t)) + plate;
+    const d = drawAt(x, z) * smooth(-24, -40, u) * (1 - smooth(-150, -118, -u * -1)); void d;
+    const cut = drawAt(x, z) * flatK, ramp = 5.2 + (y - 5.2) * smooth(-30, -138, u) * smooth(-20, -60, u); if (cut > 0.01) y = lerp(y, Math.min(y, ramp), clamp(cut * 1.35));
+  }
+  return y;
+}
+
+export function buildMap(seed = 1944) {
+  const R = rng(seed), H = new Float32Array(W * D), L = new Uint8Array(W * D * 4), hard = new Uint8Array(W * D);
+  const at = (i, j) => j * W + i;
+  const hqLevel = baseHeight(HQ.x, HQ.z);
+  for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) {
+    const x = X0 + i, z = Z0 + j; let y = baseHeight(x, z);
+    y = lerp(y, hqLevel, 1 - smooth(20, 46, Math.hypot(x - HQ.x, (z - HQ.z) * 0.9)));
+    H[at(i, j)] = y;
+  }
+  const map = {
+    H, L, hard, W, D, seed, statics: [], lamps: [], trenches: [], posts: [], walls: [], blocks: [], version: 0,
+    height(x, z) { const a = clamp(x - X0, 0, W - 1.001), b = clamp(z - Z0, 0, D - 1.001), i = a | 0, j = b | 0, f = a - i, g = b - j, k = j * W + i; return (H[k] * (1 - f) + H[k + 1] * f) * (1 - g) + (H[k + W] * (1 - f) + H[k + W + 1] * f) * g; },
+    slope(x, z) { return Math.hypot(this.height(x + 1, z) - this.height(x - 1, z), this.height(x, z + 1) - this.height(x, z - 1)) / 2; },
+    inside: (x, z) => x > X0 + 2 && x < X1 - 2 && z > Z0 + 2 && z < Z1 - 2,
+    surface(x, z) { if (this.height(x, z) < 0) return 'water'; const i = clamp(Math.round(x - X0), 0, W - 1), j = clamp(Math.round(z - Z0), 0, D - 1), k = (j * W + i) * 4; if (hard[j * W + i]) return 'stone'; const [g, s, r] = [L[k], L[k + 1], L[k + 2]]; return r > 120 ? 'dirt' : g > 120 ? 'dirt' : s > 120 ? 'stone' : 'sand'; },
+    /** A shell hole: a bowl with a low rim. Returns the touched area in samples. */
+    crater(x, z, r, depth) {
+      const e = r * 1.7, i0 = Math.max(0, Math.floor(x - e - X0)), i1 = Math.min(W - 1, Math.ceil(x + e - X0)), j0 = Math.max(0, Math.floor(z - e - Z0)), j1 = Math.min(D - 1, Math.ceil(z + e - Z0));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const k = at(i, j); if (hard[k]) continue; const d = Math.hypot(X0 + i - x, Z0 + j - z) / r; if (d > 1.7) continue; H[k] += d < 1 ? -depth * (1 - d * d) + depth * 0.22 * d * d : depth * 0.22 * (1 - smooth(1, 1.7, d)); }
+      this.version++; return [i0, j0, i1, j1];
+    },
+  };
+
+  // --- roads: levelled across, and painted ---------------------------------------------------------------
+  const roadW = new Float32Array(W * D), roadK = new Uint8Array(W * D);
+  for (const r of ROADS) {
+    const fine = []; for (let i = 1; i < r.line.length; i++) { const [ax, az] = r.line[i - 1], [bx, bz] = r.line[i], n = Math.ceil(Math.hypot(bx - ax, bz - az)); for (let k = 0; k < n; k++) fine.push([lerp(ax, bx, k / n), lerp(az, bz, k / n)]); }
+    const lev = fine.map(([x, z]) => map.height(x, z)); for (let p = 0; p < 8; p++) for (let i = 1; i < lev.length - 1; i++) lev[i] = (lev[i - 1] + lev[i] * 2 + lev[i + 1]) / 4;
+    const e = Math.ceil(r.w + 5), best = new Map();
+    fine.forEach(([x, z], n) => { for (let j = Math.round(z - Z0) - e; j <= Math.round(z - Z0) + e; j++) for (let i = Math.round(x - X0) - e; i <= Math.round(x - X0) + e; i++) { if (i < 0 || j < 0 || i >= W || j >= D) continue; const d = Math.hypot(X0 + i - x, Z0 + j - z), k = at(i, j), b = best.get(k); if (!b || d < b[0]) best.set(k, [d, lev[n]]); } });
+    for (const [k, [d, y]] of best) { H[k] = lerp(H[k], y, 1 - smooth(r.w * 0.6, r.w + 4.5, d)); const w = 1 - smooth(r.w * 0.7, r.w * 1.05, d + (noise((k % W) * 0.4, Math.floor(k / W) * 0.4) - 0.5) * 1.6); if (w > roadW[k]) { roadW[k] = w; roadK[k] = r.k === 'cobble' ? 1 : 0; } }
+  }
+  map.roadDist = (x, z) => Math.min(...ROADS.map((r) => distLine(r.line, x, z) - r.w));
+
+  // --- ground cover: L = grass, shingle, mud, road; what is left over is sand -----------------------------
+  for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) {
+    const k = at(i, j), x = X0 + i, z = Z0 + j, u = x - coast(z), n = fbm(x * 0.11, z * 0.11, 4), y = H[k], sl = map.slope(x, z);
+    let g = smooth(-9, -17, u + (n - 0.5) * 16), sh = smooth(1.5, -1.5, u + (n - 0.5) * 3) * smooth(-10, -6.5, u) + 0.35 * smooth(0.62, 0.75, n) * smooth(12, 2, u) * smooth(-2, 1, u), m = 0;
+    m = smooth(0.7, 1.15, sl) * (u < -4 ? 1 : 0) + smooth(0.6, 0.72, n) * g * 0.6 + (1 - smooth(16, 40, Math.hypot(x - HQ.x, z - HQ.z) + (n - 0.5) * 22)) * 0.75; m = clamp(m); if (y < 0.4) g = 0;
+    const r = roadW[k]; m *= 1 - r; sh *= 1 - r; L[k * 4] = g * 255; L[k * 4 + 1] = clamp(sh) * 255; L[k * 4 + 2] = m * 255; L[k * 4 + 3] = r > 0.02 ? (roadK[k] ? 128 + r * 127 : r * 127) : 0;
+  }
+
+  // --- what stands on it ----------------------------------------------------------------------------------
+  const put = (k, x, z, yaw = 0, o = {}) => { const s = { k, x, z, y: map.height(x, z) + (o.dy || 0), yaw, s: o.s || 1, ...o }; map.statics.push(s); return s; };
+  const block = (x, z, hw, hd, yaw = 0, h = 6) => map.blocks.push({ x, z, hw, hd, yaw, h });
+  const level = (x, z, r, soft = 3) => { const y = map.height(x, z); for (let j = Math.max(0, Math.floor(z - r - soft - Z0)); j <= Math.min(D - 1, z + r + soft - Z0); j++) for (let i = Math.max(0, Math.floor(x - r - soft - X0)); i <= Math.min(W - 1, x + r + soft - X0); i++) { const d = Math.hypot(X0 + i - x, Z0 + j - z); H[at(i, j)] = lerp(H[at(i, j)], y, 1 - smooth(r, r + soft, d)); } return y; };
+  const lamp = (x, z, o = {}) => { map.lamps.push({ x, z, y: map.height(x, z) + 4.7, r: 15, power: 1, ...o }); if (!o.bare) put('lamp', x, z, o.yaw || 0); };
+
+  // Village along the road to Vierville, farms towards Colleville, the church of Saint-Laurent behind.
+  const homes = [[-136, -46, 1.2], [-106, -52, -1.9], [-140, -76, 2.6], [-98, -104, 0.3], [-152, -112, 1.5], [-104, 36, 2.2], [-140, 78, -0.6], [-96, 112, 1.1], [-160, 96, 0.4]];
+  homes.forEach(([x, z, yaw], i) => { const barn = i % 3 === 1; level(x, z, 9, 4); put(barn ? 'barn' : 'house', x, z, yaw, { s: barn ? 0.95 : 0.9 }); if (barn) block(x, z, 4.1, 7.6, yaw, 6); else { const c = Math.cos(yaw), s = Math.sin(yaw), q = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c]; const [ax, az] = q(4.6, 0.8), [bx, bz] = q(-2.6, -4.6); block(ax, az, 2.6, 6.8, yaw, 7); block(bx, bz, 4.6, 2.8, yaw, 7); } });
+  level(-168, -76, 17, 6); put('church', -168, -76, 0.25, { s: 0.8 }); block(-168, -76, 17, 6.5, 0.25, 14);
+  { const c = [-168, -76]; for (let i = 0; i < 26; i++) { const x = c[0] - 16 + (i % 9) * 3.4 + R.range(-0.4, 0.4), z = c[1] + 15 + Math.floor(i / 9) * 3.2; put('grave', x, z, R.range(-0.1, 0.1), { s: R.range(0.8, 1.1), tz: R.range(-0.08, 0.08) }); } }
+  // Two seaside villas on the promenade, burnt out before the story starts.
+  put('ruin', -31, -28, 1.5708, { s: 1 }); block(-31, -28, 4.4, 5.4, 0, 4); put('ruin', -30, 32, 1.7, { s: 1.05 }); block(-30, 32, 4.4, 5.4, 0, 4);
+
+  // Headquarters and what surrounds it.
+  lamp(HQ.x + 15, 12, { yaw: 2.6 }); lamp(HQ.x + 15, -12, { yaw: 0.5 }); lamp(HQ.x - 14, 14, { yaw: 2 }); lamp(HQ.x - 14, -15, { yaw: 1 });
+  lamp(-140, 20.5, { yaw: 3.1 }); lamp(-131, -1, { yaw: 1.2, r: 14 }); lamp(-127, -24, { yaw: 1.6, r: 14 }); lamp(-123, -48, { yaw: 1.6, r: 13, power: 0.85 }); lamp(-113.5, -70, { yaw: 1.2, r: 13, power: 0.8 }); lamp(-134, 38, { yaw: 2.2, r: 14 }); lamp(-113, 62, { yaw: 1.9, r: 13, power: 0.85 }); lamp(-95, 80.5, { yaw: 2.8, r: 12, power: 0.7 }); lamp(-88, -80, { yaw: 0.2, r: 12, power: 0.65 }); lamp(-158, -60, { yaw: 1.2, r: 13, power: 0.8 }); lamp(-62, -92, { yaw: 0, r: 10, power: 0.45, flicker: 1 });
+  for (const [x, z] of [[-190, 22], [-195, -20]]) { put('tent', x, z, R.range(-0.2, 0.2)); block(x, z, 2.6, 3.6, 0, 3); }
+  put('opel', -150, 26, 1.9); block(-150, 26, 1.2, 3, 1.9, 3); put('opel', -157, 28.5, 1.8); block(-157, 28.5, 1.2, 3, 1.8, 3); put('opel', -131, -36, 0.1); block(-131, -36, 1.2, 3, 0.1, 3);
+  for (let i = 0; i < 14; i++) { const a = R.range(0, TAU), r = R.range(14, 20); const x = HQ.x + Math.cos(a) * r, z = Math.sin(a) * r; if (map.roadDist(x, z) > 0.5) put(i % 3 ? 'crate' : 'barrel', x, z, R.range(0, TAU)); }
+  // Sandbag arcs and wire close around the command post.
+  map.bagRing = []; for (let i = 0; i < 9; i++) { const a = -1.15 + i * 0.29, r = 25; if (Math.abs(a - 0.62) < 0.2 || Math.abs(a + 0.35) < 0.1) continue; map.bagRing.push([HQ.x + Math.cos(a) * r, Math.sin(a) * r * 1.05, Math.PI / 2 - a]); }
+
+  // The shore: obstacles in thin rows, more of them low on the beach, as they were laid for landing craft.
+  const row = (k, u, z0, z1, step, o = {}) => { for (let z = z0; z < z1; z += step * R.range(0.8, 1.25)) { if (R() < (o.skip || 0)) continue; const x = coast(z) + u + R.range(-3, 3); put(k, x, z + R.range(-1.5, 1.5), o.yaw != null ? o.yaw + R.range(-0.12, 0.12) : R.range(0, TAU), { s: R.range(0.92, 1.1), dy: o.dy ?? -0.12, tx: R.range(-0.06, 0.06), tz: R.range(-0.06, 0.06) }); } };
+  row('stake', 88, -150, 155, 9, { yaw: Math.PI / 2, skip: 0.25 }); row('ramp', 72, -145, 150, 21, { yaw: Math.PI / 2, skip: 0.3 }); row('gate', 98, -130, 140, 34, { yaw: Math.PI / 2, skip: 0.2 });
+  map.hogs = []; for (const [u, step] of [[52, 13], [40, 17]]) for (let z = -150; z < 155; z += step * R.range(0.75, 1.3)) if (R() > 0.35) map.hogs.push([coast(z) + u + R.range(-2.5, 2.5), z, R.range(0, TAU)]);
+  for (const [t, u, z] of [['mines', -3.6, -40], ['mines', -3.8, 28], ['mines', -4.2, 112], ['mines', -3.5, -118]]) put('sign', coast(z) + u, z, Math.PI / 2 + R.range(-0.2, 0.2), { t });
+  put('sign', -112, -58, 1.9, { t: 'vierville' }); put('sign', -121, 60, 1.3, { t: 'colleville' }); put('sign', -146, 12.4, 1.4, { t: 'laurent' }); put('sign', -23.5, -69, 1.5, { t: 'vierville2' });
+
+  // Sea wall: masonry with gaps at the draws and in a few broken places.
+  for (let z = -158; z < 164; z += 4) { const g = DRAWS.some((d) => Math.abs(z - d.z - 4) < 9) || noise(z * 0.07, 5) > 0.74; if (g) continue; const x = coast(z + 2) - 7.2, yaw = Math.atan2(coast(z + 4) - coast(z), 4); map.walls.push({ x, z: z + 2, yaw }); put('wall', x, z + 2, yaw, { dy: -0.5 }); }
+
+  // Trenches on the bluff edge: shallow cuts with a parapet; soldiers use them as ready cover.
+  for (const [x, z, a, len] of [[-86, -36, 0, 22], [-82, 14, 0.12, 24], [-84, 46, -0.1, 16], [-88, -118, 0.1, 18], [-80, 118, -0.12, 18]]) {
+    const dx = Math.sin(a), dz = Math.cos(a), pts = []; for (let t = -len / 2; t <= len / 2; t += 2) { const zig = 1.1 * Math.sin(t * 0.6); pts.push([x + dx * t + dz * zig, z + dz * t - dx * zig]); }
+    for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) { const X = X0 + i, Z = Z0 + j; if (Math.abs(X - x) > 6 || Math.abs(Z - z) > len / 2 + 5) continue; const d = distLine(pts, X, Z), k = at(i, j); if (d < 3.2) { H[k] += d < 0.95 ? -1.05 : d < 2.4 ? 0.32 * (1 - smooth(1.2, 2.4, d)) : 0; const q = 1 - smooth(1.4, 3, d); L[k * 4 + 2] = Math.max(L[k * 4 + 2], q * 255); } }
+    map.trenches.push(pts); pts.forEach(([px, pz], n) => { if (n % 1 === 0) map.posts.push({ x: px, z: pz, cover: 0.62, high: 1, stand: true }); });
+  }
+  for (const w of map.walls) if (R() < 0.7) map.posts.push({ x: w.x - 0.9, z: w.z, cover: 0.45, high: 0 });
+
+  // Hedgerows of the bocage, orchard trees, lone oaks. Kept off the roads and out of the draws.
+  const free = (x, z, m = 1.5) => map.roadDist(x, z) > m && !map.blocks.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + m) && Math.hypot(x - HQ.x, z - HQ.z) > 30;
+  map.hedges = []; for (const [ax, az, bx, bz] of [[-228, -44, -190, -40], [-130, -128, -96, -132], [-126, -154, -126, -104], [-228, 52, -196, 46], [-196, 46, -192, 88], [-104, 128, -152, 124], [-152, 124, -156, 172], [-104, 16, -96, -16], [-96, 60, -92, 40], [-206, -90, -204, -150], [-150, -150, -200, -154], [-120, 150, -90, 156]]) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 2.2); for (let i = 0; i <= n; i++) { const x = lerp(ax, bx, i / n) + R.range(-0.5, 0.5), z = lerp(az, bz, i / n) + R.range(-0.5, 0.5); if (!free(x, z, 2)) continue; map.hedges.push({ x, z, r: R.range(1.3, 1.9), h: R.range(1.8, 3) }); if (R() < 0.13) put('oak', x, z, R.range(0, TAU), { s: R.range(0.6, 1.0) }); } }
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { const x = -146 + i * 8 + R.range(-1, 1), z = 132 + j * 9 + R.range(-1, 1); if (free(x, z)) put('oak', x, z, R.range(0, TAU), { s: R.range(0.38, 0.5) }); }
+  for (let i = 0; i < 60; i++) { const x = R.range(-232, -96), z = R.range(-198, 198); if (free(x, z, 4) && drawAt(x, z) < 0.3) put('oak', x, z, R.range(0, TAU), { s: R.range(0.55, 1.05) }); }
+  // Flat spots behind the crest where a mortar team can set up in the open: a pair of places each.
+  for (let i = 0; i < 11; i++) { const z = -140 + i * 27 + R.range(-4, 4), x = -103 + R.range(-6, 6); if (map.blocks.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + 3) || map.roadDist(x, z) < 1) continue; map.posts.push({ x, z, cover: 0.2, high: 0, role: 0, pair: i + 1 }, { x: x + 0.25, z: z - 1.15, cover: 0.2, high: 0, role: 1, pair: i + 1 }); }
+  for (const s of map.statics) s.y = map.height(s.x, s.z) + (s.dy || 0);
+  for (const l of map.lamps) l.y = map.height(l.x, l.z) + 4.7;
+  return map;
+}

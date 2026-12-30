@@ -5,7 +5,7 @@ import * as THREE from 'three';
 
 export const U = {
   uTime: { value: 0 }, uDyn: { value: null }, uArea: { value: new THREE.Vector4(0, 0, 1, 1) }, // light map, and world xz -> uv: offset, scale
-  uFogC: { value: new THREE.Color(0x0a1118) }, uFogD: { value: 0.0022 }, uFogH: { value: new THREE.Vector2(6, 0.0) }, uWet: { value: 0 }, uSkyC: { value: new THREE.Color(0x26384a) },
+  uFogC: { value: new THREE.Color(0x0a1118) }, uFogD: { value: 0.0022 }, uFogH: { value: new THREE.Vector2(6, 0.0) }, uWet: { value: 0 }, uSkyC: { value: new THREE.Color(0x26384a) }, uGust: { value: 0.4 },
 };
 
 const HEAD = /* glsl */`
@@ -20,7 +20,8 @@ vec3 dynLight(vec3 p, vec3 n) {
 }
 vec3 fogged(vec3 col, vec3 p) {
   vec3 v = p - cameraPosition; float d = length(v), h = uFogH.x, a = max(0.02, abs(v.y)), low = exp(-max(0., min(p.y, cameraPosition.y)) / h);
-  float thick = uFogD * d + uFogH.y * d * low * min(1., h / a) ; float f = 1. - exp(-thick);
+  float thick = uFogD * d + uFogH.y * d * low * min(1., h / a) ; 
+  vec2 o = max(vec2(uArea.x + 6. - p.x, abs(p.z) + uArea.y + 14.), 0.); thick += (o.x + o.y) * .022; float f = 1. - exp(-thick);
   return mix(col, uFogC + dynAt(p.xz) * 0.16, clamp(f, 0., 1.));
 }`;
 

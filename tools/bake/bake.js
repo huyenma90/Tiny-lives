@@ -53,10 +53,10 @@ export function gather(root, { skip, only, cells, bones = null, world = false, m
 }
 
 /** One colour (and optionally normal) atlas for all the materials in `mats`. */
-export async function atlas(mats, grid, size, { paint, normal = false } = {}) {
+export async function atlas(mats, grid, size, { paint, normal = false, alpha = false } = {}) {
   const draw = (pick, fill, fn) => {
     const c = new OffscreenCanvas(size, size), g = c.getContext('2d', { willReadFrequently: true }), s = size / grid;
-    g.fillStyle = fill; g.fillRect(0, 0, size, size);
+    if (!alpha) { g.fillStyle = fill; g.fillRect(0, 0, size, size); }
     mats.forEach((m, i) => {
       const x = (i % grid) * s, y = Math.floor(i / grid) * s, t = pick(m);
       const q = m.userData.rep || 1; if (t?.image) for (let i = 0; i < q; i++) for (let j = 0; j < q; j++) g.drawImage(t.image, x + (i * s) / q, y + (j * s) / q, s / q, s / q); else if (fn) { g.fillStyle = `#${(m.color || new THREE.Color(1, 1, 1)).getHexString()}`; g.fillRect(x, y, s, s); }
@@ -65,7 +65,7 @@ export async function atlas(mats, grid, size, { paint, normal = false } = {}) {
         for (let k = 0; k < p.length; k += 4) {
           let r = p[k], gg = p[k + 1], b = p[k + 2]; if (tint) { r *= tint.r; gg *= tint.g; b *= tint.b; }
           if (paint) [r, gg, b] = paint(r, gg, b, m.name, ((k / 4) % s) / s, Math.floor(k / 4 / s) / s);
-          p[k] = r; p[k + 1] = gg; p[k + 2] = b; p[k + 3] = 255;
+          p[k] = r; p[k + 1] = gg; p[k + 2] = b; if (!alpha) p[k + 3] = 255;
         }
         g.putImageData(d, x, y);
       }
@@ -233,8 +233,8 @@ export async function prop(cfg) {
   const bbox = boundsOf(src.pos), lods = cfg.lods.map((t, i) => lod(src, t, { bbox, sloppy: i > 0, error: cfg.error || 0.02 }));
   for (const l of lods) { delete l.chunks.si; delete l.chunks.sw; }
   const meta = { name: cfg.id, kind: 'static', bbox: bbox.map((b) => b.map((x) => +x.toFixed(4))), size: bbox[1].map((x, k) => +(x - bbox[0][k]).toFixed(2)) };
-  meta.bbox = bbox; if (cfg.pivots) meta.pivots = cfg.pivots; const files = { [`${cfg.id}.bin`]: pack(meta, lods) };
-  for (const [k, b] of Object.entries(await atlas(src.mats, src.grid, cfg.tex || 1024, { paint: cfg.paint, normal: cfg.normal }))) files[cfg.id + k] = b;
+  meta.bbox = bbox; if (cfg.pivots) meta.pivots = cfg.pivots; if (cfg.alpha) meta.alpha = true; const files = { [`${cfg.id}.bin`]: pack(meta, lods) };
+  for (const [k, b] of Object.entries(await atlas(src.mats, src.grid, cfg.tex || 1024, { paint: cfg.paint, normal: cfg.normal, alpha: cfg.alpha }))) files[cfg.id + k] = b;
   return { files, info: { id: cfg.id, size: meta.size, lods: lods.map((l) => l.tris), mats: src.mats.length, ...(cfg.probe ? { by } : {}) } };
 }
 
