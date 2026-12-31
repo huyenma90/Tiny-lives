@@ -4,7 +4,8 @@ import { Prop } from './props.js';
 import { build, BUILDS } from './kit.js';
 import { model, texture } from './assets.js';
 import { rng, fbm } from '../sim/util.js';
-import { coast, HQ, X0, X1, Z0, Z1, W } from '../sim/map.js';
+import { coast, HQ, FLAG, X0, X1, Z0, Z1, W } from '../sim/map.js';
+import { Flag } from './flag.js';
 import { inBox } from '../sim/nav.js';
 import { growth } from './outland.js';
 import { dress } from './shade.js';
@@ -22,7 +23,7 @@ export class Scenery {
       const cap = items.length + 4; let p; if (BUILDS[k]) p = new Prop(build(k), { map: kit, capacity: cap }); else { const a = await model(k); p = new Prop(a.meta, { map: a.map, normalMap: a.normalMap, capacity: cap, params: k === 'oak' ? { alphaTest: 0.42, color: 0x8b9a6c } : k === 'barn' ? { normalScale: new THREE.Vector2(0.45, 0.45) } : {}, sway: k === 'oak' ? 0.012 : 0, emissive: k === 'lamp' ? 'if (vL.y > 4.05 && vL.y < 4.55 && vL.x < -.12) outgoingLight += vec3(1., .72, .38) * 9. * vI.w;' : k === 'house' || k === 'church' ? '' : '' }); }
       this.sets.push({ k, prop: p, items, near: FAR[k]?.[0] ?? 60, far: FAR[k]?.[1] ?? 400, r: RADIUS[k] || 3 }); this.group.add(p.group);
     }
-    await this._hedges(); await this._grass(); this._signs(); this._glass(); return this;
+    await this._hedges(); await this._grass(); this._signs(); this._glass(); this.flag = new Flag({ x: FLAG[0], y: this.map.height(...FLAG), z: FLAG[1] }); this.group.add(this.flag.group); return this;
   }
   /** Leaf cards around a dark core, borrowed from the oak's leaves. */
   async _hedges() {

@@ -17,7 +17,7 @@ const man = (sim, k, p) => { const m = sim._soldier(k, p.x, p.z); m.post = p; p.
 
 test('behind the sea wall, sandbags and trenches they stand up to fire', () => {
   const sim = quiet(), P = sim.posts.filter((p) => !p.s && p.stance === 'aim').slice(8, 11); assert.equal(P.length, 3); for (const [k, z] of [['bags', -30], ['trench', 0], ['foxhole', 30]]) { const s = sim._put(k, -45, z, Math.PI / 2, 1); sim._restruct(); P.push(sim.posts.find((p) => p.s === s)); }
-  const men = P.map((p, i) => man(sim, i === 1 ? 'mg' : 'rifle', p)); for (const p of P) still(beast(sim, 'brute', p.x + 24, p.z)); const fired = new Set(); run(sim, 9, () => { for (const e of sim.events) if (e.t === 'shot') { const m = men.reduce((a, b) => (Math.hypot(a.x - e.x, a.z - e.z) < Math.hypot(b.x - e.x, b.z - e.z) ? a : b)); fired.add(m); assert.ok(e.y - m.y > 1.35, `${m.k} at ${m.post.key} fires ${(e.y - m.y).toFixed(2)} m up`); } });
+  const men = P.map((p, i) => man(sim, i === 1 ? 'mg' : 'rifle', p)); for (const p of P) still(beast(sim, 'brute', p.x + 24, p.z)); const fired = new Set(); run(sim, 9, () => { for (const e of sim.events) if (e.t === 'shot') { const m = men.reduce((a, b) => (Math.hypot(a.x - e.x, a.z - e.z) < Math.hypot(b.x - e.x, b.z - e.z) ? a : b)); fired.add(m); assert.ok(e.y - m.y > 1.35 + 0.95 * Math.sin(m.pitch), `${m.k} at ${m.post.key} fires ${(e.y - m.y).toFixed(2)} m up`); } });
   assert.equal(fired.size, men.length, 'each of them fires');
 });
 

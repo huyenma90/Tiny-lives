@@ -9,6 +9,8 @@ export const X0 = -300 - DEEP, X1 = 240, Z0 = -210, Z1 = 210, W = X1 - X0 + 1, D
 export const HQ = { x: -172 - DEEP, z: 0, r: 11 };
 /** The grass airstrip behind the command post, and the three plots beside it where a hangar fits. */
 /** The two light anti-aircraft towers beside the command post: one on each side, the northern one across the road. */
+/** The flagpole in the middle of the yard. */
+export const FLAG = [HQ.x + 17, -1.5];
 export const FLAKS = [[HQ.x + 3, -22.6], [HQ.x + 3, 22.6]];
 export const STRIP = { x: -220 - DEEP, hw: 8.5, len: 184, slots: [-40, 0, 40].map((z) => ({ x: -246 - DEEP, z })) };
 /** The empty houses: where they stand and which way they look. */
@@ -129,7 +131,8 @@ export function buildMap(seed = 1944) {
   lamp(-186, 21, { yaw: 3.1 }); lamp(-163, 15.5, { yaw: 3.0, r: 14 }); lamp(-145, 3.5, { yaw: 0.3, r: 14 }); lamp(-131.5, -5, { yaw: 1.2, r: 14 }); lamp(-127, -24, { yaw: 1.6, r: 14 }); lamp(-123, -48, { yaw: 1.6, r: 13, power: 0.85 }); lamp(-113.5, -70, { yaw: 1.2, r: 13, power: 0.8 }); lamp(-134, 38, { yaw: 2.2, r: 14 }); lamp(-113, 62, { yaw: 1.9, r: 13, power: 0.85 }); lamp(-95, 80.5, { yaw: 2.8, r: 12, power: 0.7 }); lamp(-88, -80, { yaw: 0.2, r: 12, power: 0.65 }); lamp(-176, -53, { yaw: 0.4, r: 13, power: 0.8 }); lamp(-62, -92, { yaw: 0, r: 10, power: 0.45, flicker: 1 });
   for (const [x, z] of [[-235, 22], [-240, -20]]) { put('tent', x, z, R.range(-0.2, 0.2)); block(x, z, 2.6, 3.6, 0, 3); }
   put('opel', -195, 26, 1.9); block(-195, 26, 1.2, 3, 1.9, 3); put('opel', -202, 28.5, 1.8); block(-202, 28.5, 1.2, 3, 1.8, 3); put('opel', -131, -36, 0.1); block(-131, -36, 1.2, 3, 0.1, 3);
-  for (let i = 0; i < 14; i++) { const a = R.range(0, TAU), r = R.range(14, 20); const x = HQ.x + Math.cos(a) * r, z = Math.sin(a) * r; if (map.roadDist(x, z) > 0.5) { const yaw = R.range(0, TAU); if (!FLAKS.some((f) => Math.hypot(f[0] - x, f[1] - z) < 5)) put(i % 3 ? 'crate' : 'barrel', x, z, yaw); } }
+  block(FLAG[0], FLAG[1], 0.45, 0.45, 0, 0.4);
+  for (let i = 0; i < 14; i++) { const a = R.range(0, TAU), r = R.range(14, 20); const x = HQ.x + Math.cos(a) * r, z = Math.sin(a) * r; if (map.roadDist(x, z) > 0.5) { const yaw = R.range(0, TAU); if (![...FLAKS, FLAG].some((f) => Math.hypot(f[0] - x, f[1] - z) < 5)) put(i % 3 ? 'crate' : 'barrel', x, z, yaw); } }
   // Sandbag arcs and wire close around the command post.
   map.bagRing = []; for (let i = 0; i < 9; i++) { const a = -1.15 + i * 0.29, r = 25; if (Math.abs(a - 0.62) < 0.2 || Math.abs(a + 0.35) < 0.1) continue; map.bagRing.push([HQ.x + Math.cos(a) * r, Math.sin(a) * r * 1.05, Math.PI / 2 - a]); }
 

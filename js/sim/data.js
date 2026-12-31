@@ -12,6 +12,7 @@ export const WEAPONS = {
   pak: { shell: 1, direct: 1, sight: 2.6, dmg: 620, blast: 3.2, rate: 0.27, mag: 1, mags: 40, range: 190, crater: 1.6, snd: 'pak' },
   flak: { shell: 1, direct: 1, sight: 2.6, dmg: 900, blast: 5.2, rate: 0.24, mag: 1, mags: 40, range: 190, crater: 2.4, snd: 'flak' },
   tank: { shell: 1, direct: 1, dmg: 460, blast: 4.2, rate: 0.2, mag: 1, mags: 999, range: 120, crater: 1.9, snd: 'pak' },
+  kwk36: { shell: 1, direct: 1, dmg: 900, blast: 4.8, rate: 0.17, mag: 1, mags: 999, range: 150, crater: 2.2, snd: 'pak' }, // the 88 of the Tiger
 };
 
 /** Soldiers for hire. `n` is how many men come out of the bunker for the price. */
@@ -25,7 +26,9 @@ export const UNITS = {
   mortar: { gold: 110, hp: 95, w: 'mortar', n: 2, speed: 4.0, tech: 'mortar' },
   medic: { gold: 70, hp: 120, w: 'm712', n: 2, speed: 5, tech: 'aid' },
   halftrack: { gold: 420, hp: 1500, vehicle: 'halftrack', w: 'mg42', speed: 5.2, tech: 'halftrack', box: [1.3, 3.1] },
-  panzer: { gold: 780, hp: 4200, vehicle: 'panzer', w: 'tank', speed: 4.2, tech: 'panzer', box: [1.6, 3.4] },
+  // tank: where its turret turns (metres before the middle of the hull), how far the muzzle is from there and from the trunnions, how high it lies, how fast the turret goes round, the commander's hatch in the turret (to the left, up, before the ring), and where the machine gun beside the gun fires (before the ring, up)
+  panzer: { gold: 780, hp: 4200, vehicle: 'panzer', w: 'tank', speed: 4.2, tech: 'panzer', box: [1.6, 3.4], tank: { ring: -0.55, tube: 4.15, arm: 2.45, high: 2.12, turn: 1.3, hatch: [0, 1.62, -0.53], coax: [2, 2.02] } },
+  tiger: { gold: 1450, hp: 7600, vehicle: 'tiger', w: 'kwk36', speed: 3.4, tech: 'tiger', box: [1.8, 3.3], tank: { ring: 0.15, tube: 5.65, arm: 4.62, high: 2.28, turn: 0.8, hatch: [0.47, 1.8, -0.62], coax: [1.75, 2.3] } },
 };
 
 /**
@@ -67,7 +70,7 @@ export const seats = (k) => (UNITS[k].vehicle ? 0 : UNITS[k].n);
 /** The men and vehicles on the field, counted by kind. */
 export const head = (sim) => { const n = {}; for (const m of [...sim.soldiers, ...sim.vehicles]) if (!m.dead) n[m.k] = (n[m.k] || 0) + 1; return n; };
 export const BUILD_MENU = ['dump', 'bags', 'wire', 'hedgehog', 'mines', 'foxhole', 'trench', 'teeth', 'nest', 'casemate', 'mortarpit', 'pak40', 'flak88', 'flaktower', 'tower', 'searchlight', 'lamp', 'aid', 'workshop', 'hangar'];
-export const HIRE_MENU = ['rifle', 'smg', 'mg', 'flamer', 'sniper', 'engineer', 'medic', 'mortar', 'halftrack', 'panzer'];
+export const HIRE_MENU = ['rifle', 'smg', 'mg', 'flamer', 'sniper', 'engineer', 'medic', 'mortar', 'halftrack', 'panzer', 'tiger'];
 
 /** Calls for help from outside. Each has a number of uses per night. */
 export const SUPPORT = {
@@ -157,7 +160,7 @@ export const TECH = {
   aim: { cat: 'men', cost: [1, 2, 3] }, vigor: { cat: 'men', cost: [1, 2, 3] }, boots: { cat: 'men', cost: [1, 2] }, nerve: { cat: 'men', cost: [1, 2] }, sniper: { cat: 'men', cost: [1] }, optics: { cat: 'men', cost: [2, 2], need: 'sniper' }, flamer: { cat: 'men', cost: [2, 2] }, nades: { cat: 'men', cost: [2, 2] }, aid: { cat: 'men', cost: [1, 2] },
   mags: { cat: 'arms', cost: [1, 2] }, ap: { cat: 'arms', cost: [2, 3] }, mgtech: { cat: 'arms', cost: [2, 3] }, mortar: { cat: 'arms', cost: [1] }, shells: { cat: 'arms', cost: [2, 3], need: 'mortar' }, pak40: { cat: 'arms', cost: [2] }, flak88: { cat: 'arms', cost: [3], need: 'pak40' }, flak38: { cat: 'arms', cost: [2] }, fuse: { cat: 'arms', cost: [2], need: 'flak38' }, loaders: { cat: 'arms', cost: [2, 2] },
   concrete: { cat: 'works', cost: [1] }, walls: { cat: 'works', cost: [1, 2, 3] }, tools: { cat: 'works', cost: [1, 2] }, barbs: { cat: 'works', cost: [1] }, sappers: { cat: 'works', cost: [1, 2] }, camo: { cat: 'works', cost: [1, 2] }, tower: { cat: 'works', cost: [1] }, lens: { cat: 'works', cost: [1] }, power: { cat: 'works', cost: [1] }, workshop: { cat: 'works', cost: [1] },
-  halftrack: { cat: 'heavy', cost: [2] }, panzer: { cat: 'heavy', cost: [3], need: 'halftrack' }, plate: { cat: 'heavy', cost: [2], need: 'halftrack' }, barrage: { cat: 'heavy', cost: [2, 2, 3] }, para: { cat: 'heavy', cost: [2, 2] }, stuka: { cat: 'heavy', cost: [3, 2, 3] }, bright: { cat: 'heavy', cost: [1] },
+  halftrack: { cat: 'heavy', cost: [2] }, panzer: { cat: 'heavy', cost: [3], need: 'halftrack' }, tiger: { cat: 'heavy', cost: [4], need: 'panzer' }, plate: { cat: 'heavy', cost: [2], need: 'halftrack' }, barrage: { cat: 'heavy', cost: [2, 2, 3] }, para: { cat: 'heavy', cost: [2, 2] }, stuka: { cat: 'heavy', cost: [3, 2, 3] }, bright: { cat: 'heavy', cost: [1] },
   hq: { cat: 'hq', cost: [2, 3, 4] }, supply: { cat: 'hq', cost: [2, 2] }, radio: { cat: 'hq', cost: [2] },
 };
 /** How many men the command post can feed: at first, and for each of its improvements. */

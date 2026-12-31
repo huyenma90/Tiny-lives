@@ -26,3 +26,8 @@ test('a kneeling man has his front foot and his knee on the ground', () => {
   const all = Array.from({ length: Math.floor(L.count / 3) }, (_, i) => i * 3);
   for (const c of ['kneel', 'kfire', 'kreload', 'tube', 'squat', 'tend']) { const P = skin(M.clips[c].start, all), low = (f) => Math.min(...P.filter(f).map((p) => p[1])); assert.ok(Math.abs(low((p) => p[2] > 0.2 && p[0] > 0)) < 0.03, `${c}: front foot`); assert.ok(Math.abs(low((p) => p[2] > -0.2 && p[2] < 0.1 && p[0] < 0)) < 0.04, `${c}: knee ${low((p) => p[2] > -0.2 && p[2] < 0.1 && p[0] < 0).toFixed(3)}`); }
 });
+test('a man who aims up or down bends at the waist, and weapon and hands go along whole', () => {
+  const B = M.bend; assert.equal(B.of.length, M.bones); for (const b of [M.weapon, M.back, M.head, ...M.hands.l, ...M.hands.r]) assert.equal(B.of[b], 1); assert.ok(B.of.filter((x) => x === 0).length >= 10, 'hips and legs stay');
+  const [k, ...v] = B.waist, at = (c) => { const m = bone(M.clips[c].start, k); return m[4] * v[0] + m[5] * v[1] + m[6] * v[2] + m[7] + 0.053; };
+  assert.ok(Math.abs(at('aim') - 1.05) < 0.01, `standing ${at('aim')}`); assert.ok(Math.abs(at('kneel') - 0.62) < 0.01, `kneeling ${at('kneel')}`); assert.ok(Math.abs(at('flame') - 1.01) < 0.01, `with the flamethrower ${at('flame')}`); // the rules count with these for where the muzzle is
+});

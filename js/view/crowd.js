@@ -23,6 +23,9 @@ uniform sampler2D uBones; uniform vec3 uLo, uSpan; uniform float uRigid, uHead, 
 #ifdef PARTS
 uniform vec4 uJoint[PARTS]; uniform float uUp[PARTS];
 #endif
+#ifdef BEND
+uniform vec4 uWaist; float qWaist = 0.;
+#endif
 attribute vec4 iA, iB, iC, iD; attribute vec4 aMat;
 #ifndef RIGID
 attribute vec4 aSI, aSW;
@@ -41,14 +44,30 @@ void addRow(float row, float w) {
 // A pivot of 150 and more: the body is in the air. iD.x, z, w is a turn (axis times angle): of the whole of it about its hips (150), or of piece n alone (200 + n) about the middle given in iB.yzw.
 vec3 qSpin(vec3 p) { vec3 r = vec3(iD.x, iD.z, iD.w); float a = length(r); if (a < 1e-4) return p; r /= a; return mix(r * dot(r, p), p, cos(a)) + cross(r, p) * sin(a); }
 vec3 qJoint(vec4 j) { vec4 p = vec4(j.yzw, 1.); int x = int(j.x + .5) * 3, y = int(iB.x + .5); return vec3(dot(texelFetch(uBones, ivec2(x, y), 0), p), dot(texelFetch(uBones, ivec2(x + 1, y), 0), p), dot(texelFetch(uBones, ivec2(x + 2, y), 0), p)); }
+#ifdef BEND
+/** How high the waist is in one row. A soldier bends there when he aims up or down, and whatever he carries goes along whole. */
+float qBelt(float row) { return dot(texelFetch(uBones, ivec2(int(uWaist.x + .5) * 3 + 1, int(row + .5)), 0), vec4(uWaist.yzw, 1.)) + .053; }
+#endif
 /** The height above which a body bends back from a hit. 98: a beast on all fours, it bends above its legs. */
-float qPivot() { return iD.y > 97. && iD.y < 98.5 ? uLeg : iD.y; }
+float qPivot() {
+  #ifdef BEND
+    if (iD.y < 50.) return qWaist;
+  #endif
+  return iD.y > 97. && iD.y < 98.5 ? uLeg : iD.y;
+}
+/** How far this corner turns with the body. A soldier's own corners say so themselves (aMat.w): by height alone a rifle would be bent flat. */
+float qTurn(vec3 p, float pv) {
+  #ifdef BEND
+    if (iD.y < 50.) return iD.x * aMat.w;
+  #endif
+  return iD.x * smoothstep(pv - 0.18, pv + 0.14, p.y);
+}
 vec3 qPlace(vec3 p, float w) {
   #ifdef PARTS
     if (iD.y > 149.) { bool piece = iD.y > 199.; vec3 c = piece ? iB.yzw : qJoint(uJoint[0]); if (w > .5) p -= c; if (!piece) p = vec3(p.x * cos(iA.w) + p.z * sin(iA.w), p.y, -p.x * sin(iA.w) + p.z * cos(iA.w)); p = qSpin(p);
       if (w > .5) { if (!piece) p += vec3(c.x * cos(iA.w) + c.z * sin(iA.w), c.y, -c.x * sin(iA.w) + c.z * cos(iA.w)); p = p * iC.y + iA.xyz; } return p; }
   #endif
-  float pv = qPivot(), a = iD.x * smoothstep(pv - 0.18, pv + 0.14, p.y), c = cos(a), s = sin(a); vec3 q = p; if (w > .5) q.y -= pv;
+  float pv = qPivot(), a = qTurn(p, pv), c = cos(a), s = sin(a); vec3 q = p; if (w > .5) q.y -= pv;
   q = vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c); if (w > .5) q.y += pv;
   q *= mix(1., iC.y, w); float cy = cos(iA.w), sy = sin(iA.w); q = vec3(q.x * cy + q.z * sy, q.y, -q.x * sy + q.z * cy);
   if (w > .5) { q.y += (q.x * iD.z + q.z * iD.w) * (iD.y > 50. ? 1. : 1. - smoothstep(uLeg * .1, uLeg, p.y)); q += iA.xyz; } return q;
@@ -70,7 +89,11 @@ function patchVertex(s) {
       #ifdef PARTS
         torn = qPiece(posed);
       #endif
-      float pvN = qPivot(), aP = iD.x * smoothstep(pvN - 0.18, pvN + 0.14, posed.y); vec3 objectNormal = normalize(vec3(dot(qR0.xyz, normal), dot(qR1.xyz, normal), dot(qR2.xyz, normal)));
+      
+      #ifdef BEND
+        if (iD.x != 0. && iD.y < 50.) qWaist = (qBelt(iB.x) * (1. - iB.z) + qBelt(iB.y) * iB.z) * (1. - mixPrev) + (mixPrev > 0. ? qBelt(iB.w) * mixPrev : 0.);
+      #endif
+      float aP = qTurn(posed, qPivot()); vec3 objectNormal = normalize(vec3(dot(qR0.xyz, normal), dot(qR1.xyz, normal), dot(qR2.xyz, normal)));
       #ifdef PARTS
         if (iD.y > 149.) objectNormal = qPlace(objectNormal, 0.); else {
       #else
@@ -90,32 +113,38 @@ function patchDepth(s) {
       #ifdef PARTS
         qPiece(posed);
       #endif
+      #ifdef BEND
+        if (iD.x != 0. && iD.y < 50.) qWaist = qBelt(iB.x);
+      #endif
       vec3 transformed = qPlace(posed, 1.); vMat = aMat; vI = vec4(0.);`);
 }
 
 /** Writes into the free fourth byte of each corner which piece of the body it belongs to. */
 function pieces(mat, l, P) { if (P) for (let i = 0; i < l.count; i++) { let b = 0, w = -1; for (let k = 0; k < 4; k++) if (l.sw[i * 4 + k] > w) { w = l.sw[i * 4 + k]; b = l.si[i * 4 + k]; } mat[i * 4 + 3] = parseInt(P.of[b], 36); } return mat; }
 
-/** `rigidTo`: draw a stiff model (a weapon) carried by that bone of another crowd's bone texture. */
+/** The same byte, for a soldier: how far it goes along when he aims up or down. */
+function lean(mat, l, B, rigidTo) { for (let i = 0; i < l.count; i++) { let t = 0, a = 0; if (rigidTo >= 0) { a = B.of[rigidTo]; t = 1; } else for (let k = 0; k < 4; k++) { t += l.sw[i * 4 + k]; a += l.sw[i * 4 + k] * B.of[l.si[i * 4 + k]]; } mat[i * 4 + 3] = Math.round(a / (t || 1) * 255); } return mat; }
+
+/** `bend`: how a soldier bends at the waist, from his own file; also for what he carries. `rigidTo`: draw a stiff model (a weapon) carried by that bone of another crowd's bone texture. */
 export class Crowd {
-  constructor(meta, { map, normalMap = null, bones = null, rigidTo = -1, capacity = 256, shadow = true, params = {}, emissive = null }) {
+  constructor(meta, { map, normalMap = null, bones = null, rigidTo = -1, bend = meta.bend || null, capacity = 256, shadow = true, params = {}, emissive = null }) {
     this.meta = meta; this.group = new THREE.Group(); this.lods = [];
     const rigid = rigidTo >= 0, uniforms = { uBones: { value: bones || boneTexture(meta) }, uLo: { value: new THREE.Vector3(...meta.bbox[0]) }, uSpan: { value: new THREE.Vector3(...meta.bbox[1]).sub(new THREE.Vector3(...meta.bbox[0])) }, uRigid: { value: rigidTo }, uHead: { value: meta.head ?? -9 }, uLeg: { value: (meta.height || 1.8) * 0.5 } };
-    this.bones = uniforms.uBones.value; const P = this.parts = !rigid && PARTS[meta.name] || null; if (P) { uniforms.uJoint = { value: P.joints.map((j) => new THREE.Vector4(...j)) }; uniforms.uUp = { value: P.up }; } const defs = { ...(rigid && { RIGID: '' }), ...(P && { PARTS: P.up.length }) };
+    this.bones = uniforms.uBones.value; const P = this.parts = !rigid && PARTS[meta.name] || null; if (P) { uniforms.uJoint = { value: P.joints.map((j) => new THREE.Vector4(...j)) }; uniforms.uUp = { value: P.up }; } if (bend) uniforms.uWaist = { value: new THREE.Vector4(...bend.waist) }; const defs = { ...(rigid && { RIGID: '' }), ...(bend && { BEND: '' }), ...(P && { PARTS: P.up.length }) };
     const mat = new THREE.MeshStandardMaterial({ map, normalMap, side: rigid ? THREE.DoubleSide : THREE.FrontSide, ...params }); mat.defines = { ...mat.defines, ...defs };
-    dress(mat, { uniforms, key: `crowd${rigid ? 'r' : ''}${emissive ? 'e' : ''}${P ? 'p' + P.up.length : ''}`, vertex: patchVertex, fragment: (s) => {
+    dress(mat, { uniforms, key: `crowd${rigid ? 'r' : ''}${bend ? 'b' : ''}${emissive ? 'e' : ''}${P ? 'p' + P.up.length : ''}`, vertex: patchVertex, fragment: (s) => {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMat; varying vec4 vI; varying vec3 vRaw; float whs(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float wnz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(whs(i), whs(i + vec2(1., 0.)), f.x), mix(whs(i + vec2(0., 1.)), whs(i + vec2(1.)), f.x), f.y); }')
         .replace('#include <map_fragment>', '#include <map_fragment>\n if (vI.z > .001) discard; float qS = fract(vI.x), qW = floor(vI.x) / 7., qB = 0.; if (qW > .05) { vec3 wr = vRaw + qS * 11.; float wn = (wnz(wr.xy * vec2(6., 3.)) + wnz(wr.zy * vec2(6., 3.) + 5.)) * .3 + (wnz(wr.xy * vec2(21., 8.)) + wnz(wr.zy * vec2(21., 8.) + 3.)) * .13 + wnz(wr.xy * 60. + wr.z * 40.) * .14; qB = smoothstep(.665 - .19 * qW, .79 - .19 * qW, wn) * .92; /* it has run down from where it was hit */ } diffuseColor.rgb *= mix(vec3(1.), vec3(0.74 + 0.5 * fract(qS * 7.13), 0.76 + 0.46 * fract(qS * 7.13 + 0.06 * fract(qS * 3.7)), 0.72 + 0.5 * fract(qS * 7.13 + 0.1 * fract(qS * 5.1))), vMat.z); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .006, .007), smoothstep(.02, .3, vI.w)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.18, .008, .006), qB);')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(vMat.x, vMat.x * 0.55, uWet), .35, max(qB * .8, smoothstep(.02, .3, vI.w)));').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;')
         .replace('#include <opaque_fragment>', `${emissive || ''} outgoingLight += vec3(1.0, 0.72, 0.5) * vI.y * diffuseColor.rgb; outgoingLight += (min(uSkyC * 1.1, vec3(.06, .085, .12)) + min(dynAt(vW.xz), vec3(1.)) * .12) * pow(max(0., 1. - abs(dot(normal, normalize(vViewPosition)))), 2.5) * ${rigid ? '.25' : '.8'}; \n#include <opaque_fragment>`);
     } });
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); depth.defines = { ...depth.defines, ...defs };
-    depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); patchDepth(s); }; depth.customProgramCacheKey = () => `cd${rigid ? 'r' : ''}${P ? 'p' + P.up.length : ''}`;
+    depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); patchDepth(s); }; depth.customProgramCacheKey = () => `cd${rigid ? 'r' : ''}${bend ? 'b' : ''}${P ? 'p' + P.up.length : ''}`;
     this.material = mat;
     for (const l of meta.lods) {
       const g = new THREE.InstancedBufferGeometry(); g.setIndex(new THREE.BufferAttribute(l.idx, 1));
       const put = (n, a, size, norm) => g.setAttribute(n, new THREE.BufferAttribute(a, size, norm));
-      put('position', l.pos, 4, true); put('normal', l.nor, 4, true); put('uv', l.uv, 2, true); put('aMat', l.mat4 ||= pieces(Uint8Array.from(l.mat), l, P), 4, true); if (!rigid) { put('aSI', l.si, 4, false); put('aSW', l.sw, 4, true); }
+      put('position', l.pos, 4, true); put('normal', l.nor, 4, true); put('uv', l.uv, 2, true); put('aMat', l.mat4 ||= bend ? lean(Uint8Array.from(l.mat), l, bend, rigidTo) : pieces(Uint8Array.from(l.mat), l, P), 4, true); if (!rigid) { put('aSI', l.si, 4, false); put('aSW', l.sw, 4, true); }
       const data = new Float32Array(capacity * 16), ib = new THREE.InstancedInterleavedBuffer(data, 16, 1); ib.setUsage(THREE.DynamicDrawUsage);
       ['iA', 'iB', 'iC', 'iD'].forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(ib, 4, i * 4)));
       g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);

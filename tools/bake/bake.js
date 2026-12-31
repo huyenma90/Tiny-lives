@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptSimplifier } from '/work/npm/node_modules/meshoptimizer/index.js';
 import { buildSoldier } from './soldier.js';
 import { limp } from './limp.js';
+import { unpack } from '/js/view/crowd.js';
 
 const V3 = THREE.Vector3, M4 = THREE.Matrix4, Q4 = THREE.Quaternion;
 await MeshoptSimplifier.ready;
@@ -220,9 +221,18 @@ export async function creature(cfg) {
   return { files, rig, info: { id: cfg.id, bones: meta.bones, lods: lods.map((l) => l.tris), rows: S.data.length / (meta.bones * 12), size: meta.size, clips: Object.fromEntries(Object.entries(S.clips).map(([k, c]) => [k, `${c.frames}@${c.speed}`])) } };
 }
 
+/** A load on the soldier's back with a hose to what he holds. The load moves with his back, the far end of the hose with the weapon and
+ * all between with something of both, so that it bends as he moves. It is laid out in one pose, `clip`; every point of it is then put
+ * where the two bones together bring it to just that place. */
+async function hoseOn({ clip, points }) {
+  const m = unpack(await (await fetch('/assets/models/soldier.bin')).arrayBuffer()), row = m.clips[clip].start * m.bones * 12, h = (x) => { const s = x & 0x8000 ? -1 : 1, e = (x >> 10) & 31, f = x & 1023; return e ? s * 2 ** (e - 15) * (1 + f / 1024) : (s * 2 ** -14 * f) / 1024; };
+  const bone = (b) => [...m.anim.subarray(row + b * 12, row + b * 12 + 12)].map(h), B = bone(m.back), W = bone(m.weapon), mix = (w) => new M4().set(...B.map((x, i) => x * (1 - w) + W[i] * w), 0, 0, 0, 1), at = (M) => (p) => new V3(...p).applyMatrix4(M);
+  const path = points(at(mix(0)), at(mix(1))), curve = new THREE.CatmullRomCurve3(path, false, 'centripetal'), P = curve.getSpacedPoints(200);
+  return { path: path.map((p) => p.clone().toArray()), meta: { kind: 'skinned', bones: m.bones, height: m.height, head: m.head, clips: {} }, tie(src) { let from = 0; const v = new V3(); for (const [name, n] of src.spans) { for (let i = from; i < from + n; i++) { let w = 0; if (name.startsWith('hose')) { v.fromArray(src.pos, i * 3); let k = 0, d = 1e9; P.forEach((p, q) => { const e = p.distanceToSquared(v); if (e < d) { d = e; k = q; } }); w = Math.round(255 * THREE.MathUtils.smoothstep(k / 200, 0.06, 0.93)) / 255; const I = mix(w).invert(); v.applyMatrix4(I).toArray(src.pos, i * 3); v.fromArray(src.nor, i * 3).transformDirection(I).toArray(src.nor, i * 3); } src.si.splice(i * 4, 4, m.back, m.weapon, 0, 0); src.sw.splice(i * 4, 4, 1 - w, w, 0, 0); } from += n; } } };
+}
 /** Something that does not bend: weapons, vehicles, bunkers, houses. `parts` lets a turret turn on its own. */
 export async function prop(cfg) {
-  const gl = await load(cfg.src), root = gl.scene; cfg.prepare?.(root, gl);
+  const worn = cfg.hose && (await hoseOn(cfg.hose)), gl = cfg.make ? { scene: (await import('./made.js'))[cfg.make](worn?.path), parser: { associations: new Map() }, animations: [] } : await load(cfg.src), root = gl.scene; cfg.prepare?.(root, gl);
   root.traverse((o) => { const i = gl.parser.associations.get(o)?.nodes, m = i != null && gl.parser.json.nodes[i].matrix; if (m) { o.matrix.fromArray(m); o.matrixAutoUpdate = false; } }); // keeps the shear that a position/turn/scale split would lose
   if (cfg.clip != null) { const m = new THREE.AnimationMixer(root); m.clipAction(gl.animations[cfg.clip]).play(); m.setTime(cfg.at || 0); }
   root.updateMatrixWorld(true);
@@ -245,15 +255,15 @@ export async function prop(cfg) {
   each(src.pos, (p) => p.set((p.x - org[0]) * s, (p.y - org[1]) * s, (p.z - org[2]) * s));
   if (cfg.grip) each(src.pos, (p) => { p.y -= cfg.grip[0]; p.z -= cfg.grip[1]; });
   const by = {}; if (cfg.probe) { let at = 0; root.traverse((o) => { void o; }); for (const [name, n] of src.spans) { const [a, b] = boundsOf(src.pos.slice(at * 3, (at + n) * 3)); by[name] = [a, b].map((q) => q.map((x) => +x.toFixed(2)).join(',')).join(' | '); at += n; } }
-  if (cfg.pin) cfg.pin(src, each);
+  if (cfg.pin) cfg.pin(src, each); if (worn) worn.tie(src);
   if (cfg.leaf) { // a door is told from what it hangs on by whole triangles, because the two halves of it share their corners
     const A = [new V3(), new V3(), new V3()], made = new Map(), stride = { pos: 3, nor: 3, uv: 2, si: 4, sw: 4, mat: 4 }; for (let i = 0; i < src.idx.length; i += 3) { const T = [0, 1, 2].map((k) => src.idx[i + k]); T.forEach((q, k) => A[k].fromArray(src.pos, q * 3)); const part = cfg.leaf(...A); if (!part) continue; T.forEach((q, k) => { const key = `${q},${part}`; let n = made.get(key); if (n == null) { n = src.pos.length / 3; made.set(key, n); for (const [a, w] of Object.entries(stride)) for (let j = 0; j < w; j++) src[a].push(src[a][q * w + j]); src.mat[n * 4 + 3] = part; } src.idx[i + k] = n; }); }
     const kept = cfg.part; cfg = { ...cfg, part: kept && ((p, k) => (k > 2 ? k : kept(p, k))) }; console.log(cfg.id, 'loose corners', made.size); }
   if (cfg.part) for (let i = 0; i < src.pos.length / 3; i++) src.mat[i * 4 + 3] = cfg.part(v.fromArray(src.pos, i * 3), src.mat[i * 4 + 3]) || 0;
   const bbox = boundsOf(src.pos), lods = cfg.lods.map((t, i) => lod(src, t, { bbox, sloppy: i > 0, error: cfg.error || 0.02 }));
-  for (const l of lods) { delete l.chunks.si; delete l.chunks.sw; }
+  if (!worn) for (const l of lods) { delete l.chunks.si; delete l.chunks.sw; }
   const meta = { name: cfg.id, kind: 'static', bbox: bbox.map((b) => b.map((x) => +x.toFixed(4))), size: bbox[1].map((x, k) => +(x - bbox[0][k]).toFixed(2)) };
-  meta.bbox = bbox; if (cfg.pivots) meta.pivots = cfg.pivots; if (cfg.alpha) meta.alpha = true; const files = { [`${cfg.id}.bin`]: pack(meta, lods) };
+  if (worn) Object.assign(meta, worn.meta); meta.bbox = bbox; if (cfg.pivots) meta.pivots = cfg.pivots; if (cfg.alpha) meta.alpha = true; const files = { [`${cfg.id}.bin`]: pack(meta, lods) };
   for (const [k, b] of Object.entries(await atlas(src.mats, src.grid, cfg.tex || 1024, { paint: cfg.paint, normal: cfg.normal, alpha: cfg.alpha }))) files[cfg.id + k] = b;
   return { files, info: { id: cfg.id, size: meta.size, lods: lods.map((l) => l.tris), mats: src.mats.length, ...(cfg.probe ? { by } : {}) } };
 }

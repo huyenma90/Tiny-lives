@@ -13,7 +13,7 @@ import { Film, stageSim, titleCam } from './story.js';
 import { Coach } from './coach.js';
 import { Sim, DT, HQ_YAW } from './sim/sim.js';
 import { buildMap, coast, HQ } from './sim/map.js';
-import { STRUCTS, SUPPORT, MONSTERS, LAST, seats } from './sim/data.js';
+import { UNITS, STRUCTS, SUPPORT, MONSTERS, LAST, seats } from './sim/data.js';
 import { fullMags, leaveCar } from './sim/soldiers.js';
 import { HERO, canPlay, strays, zoomOf, mateAhead } from './sim/hero.js';
 import { inBox } from './sim/nav.js';
@@ -92,7 +92,7 @@ class Game {
 
   // --- choosing men ----------------------------------------------------------------------------------------------------
   _deselect() { this.sel.men = []; this.sel.s = null; }
-  selectKind(k) { this.sel.men = (k === 'panzer' || k === 'halftrack' ? this.sim.vehicles : this.sim.soldiers)  .filter((m) => m.k === k && !m.dead && !m.inside); this.sound.ui('click'); this.ui.update(this.sim); }
+  selectKind(k) { this.sel.men = (UNITS[k].vehicle ? this.sim.vehicles : this.sim.soldiers)  .filter((m) => m.k === k && !m.dead && !m.inside); this.sound.ui('click'); this.ui.update(this.sim); }
   screen(x, y, z) { const v = this._v || (this._v = new THREE.Vector3()); v.set(x, y, z).project(this.stage.camera); return v.z > 1 ? null : [(v.x * 0.5 + 0.5) * innerWidth, (0.5 - v.y * 0.5) * innerHeight]; }
   groundAt(sx, sy) { const c = this.stage.camera, v = new THREE.Vector3((sx / innerWidth) * 2 - 1, 1 - (sy / innerHeight) * 2, 0.5).unproject(c).sub(c.position).normalize(), p = c.position; if (v.y > -0.004) return null; let a = 0, s = Math.max(0.5, (p.y - 45) / -v.y), g = (q) => Math.max(0, this.map.height(p.x + v.x * q, p.z + v.z * q)); for (; s < 1400; s += Math.max(0.6, (p.y + v.y * s - g(s)) * 0.5)) { if (p.y + v.y * s <= g(s) + 0.02) break; a = s; } for (let i = 0; i < 12; i++) { const m = (a + s) / 2; if (p.y + v.y * m <= g(m)) s = m; else a = m; } return { x: p.x + v.x * s, z: p.z + v.z * s }; }
   /** The house under the pointer: a click on its wall or its roof means the house, not the ground behind it. */
