@@ -89,7 +89,7 @@ export class Sound {
   /** Interface sounds. */
   ui(k) {
     if (!this.ctx) return; const t = this.ctx.currentTime, v = this.ctx.createGain(); v.gain.value = 0.12; v.connect(this.out);
-    if (k === 'no') this._tone(v, t, { f0: 150, f1: 110, a: 0.7, dur: 0.12 }); else if (k === 'place' || k === 'buy' || k === 'learn') { this._tone(v, t, { f0: 140, f1: 60, a: 1, dur: 0.12 }); this._burst(v, t, { f0: 1200, f1: 300, a: 0.4, dur: 0.1 }); } else if (k === 'click' || k === 'order') this._burst(v, t, { type: 'bandpass', f0: 2000, f1: 1100, q: 2, a: 0.6, dur: 0.045 });
+    if (k === 'no') this._tone(v, t, { f0: 150, f1: 110, a: 0.7, dur: 0.12 }); else if (k === 'buy') { v.gain.value = 0.17; this._tone(v, t, { f0: 150, f1: 62, a: 1, dur: 0.12 }); for (const [w, f, a] of [[0.045, 1480, 0.34], [0.115, 1975, 0.4]]) this._tone(v, t + w, { type: 'triangle', f0: f, f1: f * 0.985, a, dur: 0.16 }); } /* a thump and two coins */ else if (k === 'place' || k === 'buy' || k === 'learn') { this._tone(v, t, { f0: 140, f1: 60, a: 1, dur: 0.12 }); this._burst(v, t, { f0: 1200, f1: 300, a: 0.4, dur: 0.1 }); } else if (k === 'click' || k === 'order') this._burst(v, t, { type: 'bandpass', f0: 2000, f1: 1100, q: 2, a: 0.6, dur: 0.045 });
   }
   /** Only weapons and what they do to things make a sound here. Creatures are silent: you hear the men who see them. */
   event(v, cam) {

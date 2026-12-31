@@ -93,14 +93,28 @@ const can = (sim, m) => m.goal && !m.ride && !m.hero && !(m.fall > 0) && m.k !==
 function saves(sim, v, m, stop) { const w = m.u.speed * (1 + 0.12 * sim.lvl('boots')), g = [m.goal.x, m.goal.z], me = [m.x, m.z], c = [v.x, v.z]; return (1.2 * dist(me, g)) / w - (dist(me, c) / w + 5 + (1.3 * dist(c, stop)) / FAST + 2.5 + (1.2 * dist(stop, g)) / w); }
 /** Where to let them off for a place: a little way behind it, further back if creatures are already there. Null if it is lost. */
 function berth(sim, x, z, back = 12) { const dx = HQ.x - x, dz = HQ.z - z, l = Math.hypot(dx, dz) || 1; if (l < 40) back = 0; for (let k = 0; k < 5; k++) { const r = Math.min(back + k * 12, l - 16), q = sim.nav.roomy(x + (dx / l) * Math.max(0, r), z + (dz / l) * Math.max(0, r)); if (crowd(sim, q[0], q[1], 20) < 3) return q; } return null; }
+/** Beside a man who lies there or waits for them, and just past him, so that the doors at the back are next to him when it stands. */
+function beside(sim, v, s) { const dx = s.x - v.x, dz = s.z - v.z, l = Math.hypot(dx, dz) || 1, X = dx / l, Z = dz / l; let best = null, bs = 13; for (const k of [3, -3]) { const q = sim.nav.roomy(s.x + X * 7 + Z * k, s.z + Z * 7 - X * k), e = Math.hypot(q[0] - s.x, q[1] - s.z); if (e < bs && crowd(sim, q[0], q[1], 20) < 3) { bs = e; best = q; } } return best || berth(sim, s.x, s.z, 6); }
 /** The stop that helps most of the men round about, and who they are. */
 function fares(sim, v, fixed = null) {
   const L = []; sim.sb.each(v.x, v.z, HAIL, (m) => { if (can(sim, m) && Math.hypot(m.x - v.x, m.z - v.z) < HAIL && Math.hypot(m.goal.x - v.x, m.goal.z - v.z) > FAR) L.push(m); }); if (!L.length) return null; if (fixed) return { to: fixed, men: L.filter((m) => saves(sim, v, m, fixed) > 2.5) };
   let best = null, bs = 0; const step = Math.max(1, Math.floor(L.length / 8)); for (let i = 0; i < L.length; i += step) { const to = berth(sim, L[i].goal.x, L[i].goal.z); if (!to) continue; const men = L.filter((m) => saves(sim, v, m, to) > 2.5), s = men.reduce((a, m) => a + saves(sim, v, m, to), 0); if (s > bs) { bs = s; best = { to, men }; } } return best;
 }
-/** Two bearers with a long way before them, who would be quicker by car. */
+/** In the morning, with hardly anything left to shoot at, the wounded come first: a car goes wherever the medics are, however far. */
+const mercy = (sim, v) => sim.phase === 'dawn' && (v.duty || sim.monsters.length < 12) && tents(sim).length > 0;
+/** Where a team is heading: to the man who lies there, to the one whose wound they bind, or to the aid station. */
+const aimOf = (sim, t, st = t.st) => (st === 'go' ? (t.c?.down ? t.c : null) : st === 'see' ? (t.h && !t.h.dead && !t.h.down ? t.h : null) : nearestTent(sim, t.a.x, t.a.z));
+/** Two bearers with a long way before them, who would be quicker by car, and whether to pick them up or to wait for them beside the
+ *  man they are running to. By night only those who are close by, or who are carrying somebody already. */
 function litter(sim, v) {
-  let best = null, bs = 6; for (const t of sim.crews) { if (t.lift || (t.st !== 'carry' && t.st !== 'go') || t.a.dead || t.b.dead) continue; const out = t.st === 'go', s = out ? t.c : nearestTent(sim, t.a.x, t.a.z); if (!s) continue; const w = t.a.u.speed * (t.on ? 0.66 : 0.95), D = Math.hypot(s.x - t.a.x, s.z - t.a.z), d = Math.hypot(v.x - t.a.x, v.z - t.a.z); if (D < 45 || (out && d > 30)) continue; const gain = (1.2 * D) / w - ((1.3 * d) / FAST + 9 + (1.3 * Math.hypot(s.x - v.x, s.z - v.z)) / FAST + (out ? 4 : 3)); if (gain > bs && danger(sim, t.a.x, t.a.z) < 1.2) { bs = gain; best = t; } } return best;
+  const day = mercy(sim, v); let best = null, bs = day ? 1 : 6; /* by day it has nothing better to do */ for (const t of sim.crews) {
+    if (t.lift || t.a.dead || t.b.dead || (t.st !== 'carry' && t.st !== 'go' && !(day && (t.st === 'see' || t.st === 'home')))) continue; const s = aimOf(sim, t), out = t.st === 'go' || t.st === 'see'; if (!s) continue;
+    const u = t.a.u.speed, w = u * (t.on ? 0.66 : 0.95), D = Math.hypot(s.x - t.a.x, s.z - t.a.z), d = Math.hypot(v.x - t.a.x, v.z - t.a.z), c = Math.hypot(s.x - v.x, s.z - v.z), walk = (1.2 * D) / w, come = (1.3 * d) / FAST;
+    if (!day) { if (D < 45 || (out && d > 30)) continue; const gain = walk - (come + 9 + (1.3 * c) / FAST + (out ? 4 : 3)); if (gain > bs && danger(sim, t.a.x, t.a.z) < 1.2) { bs = gain; best = { t }; } continue; }
+    const T = t.st === 'go' && nearestTent(sim, s.x, s.z), B = T ? Math.hypot(T.x - s.x, T.z - s.z) : 0, back = T ? Math.max(0, (1.2 * B) / (u * 0.66) - 12 - (1.3 * B) / FAST) : 0; // what it saves them on the way home, if it is there when they have lifted him
+    const ride = walk - (come + (t.on ? 9 : 6) + (1.3 * Math.max(0, D - w * come)) / FAST + 2.5), meet = back - Math.max(0, (1.3 * c) / FAST - walk - 2.4), gain = Math.max(ride > 3 ? ride + back : 0, meet); if (gain <= bs || danger(sim, t.a.x, t.a.z) > 1.2) continue;
+    if (gain > meet) { bs = gain; best = { t, far: d > 30 }; } else { const to = danger(sim, s.x, s.z) < 1.2 && beside(sim, v, s); if (to) { bs = gain; best = { t, to, far: true }; } }
+  } return best;
 }
 const nearestTent = (sim, x, z) => { let b = null, bd = 1e9; for (const s of tents(sim)) { const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; b = s; } } return b; };
 
@@ -110,13 +124,18 @@ const spent = (sim, v) => { const t = v.run?.team; if (t && t.lift === v && t.st
 export function stepTrucks(sim, go) {
   const L = sim.vehicles.filter((v) => v.k === 'halftrack' && !v.dead && !v.gone); if (!L.length) return; let duty = L.find((v) => v.duty && !v.order) || L.find((v) => !v.order); for (const v of L) v.duty = v === duty;
   for (const v of L) {
-    if (!v.men) continue; if (v.order || v.men.some((m) => m.held)) { if (v.run) spent(sim, v); ordered(sim, v); continue; } const r = v.run; if (r) { r.t += 0.5; run(sim, v, r, go); } if (!v.run || v.run.st === 'home') look(sim, v, go); if (r && !v.run) v.stray = true; if (v.stray && !v.run && !v.duty && !v.aid) { v.stray = false; if (v.home) go(v, ...v.home); }
+    if (!v.men) continue; if (v.men.some((m) => m.held) || (v.order && !lent(sim, v))) { if (v.run) spent(sim, v); ordered(sim, v); continue; } const r = v.run; if (r) { r.t += 0.5; run(sim, v, r, go); } if (!v.run || v.run.st === 'home') look(sim, v, go); if (r && !v.run) v.stray = true; if (v.stray && !v.run && !v.duty && !v.aid && !tending(sim, v)) { v.stray = false; v.back = v.order; if (v.home) go(v, ...v.home); }
   }
 }
+/** When the last creature is dead a car that stands where the player sent it may help with the wounded, and goes back there afterwards. */
+const lent = (sim, v) => sim.phase === 'dawn' && sim.clearT > 0 && v.did === v.order && (v.run ? v.run.o === v.order : !v.path || v.back === v.order);
+/** There is more of this to come: it stays where it is instead of driving home after every trip. */
+const tending = (sim, v) => mercy(sim, v) && sim.crews.some((t) => t.st !== 'wait' && !t.lift) && crowd(sim, v.x, v.z, 14) < 4;
 /** Where the player sent it everybody gets off, and those he put on board stay there. */
 function ordered(sim, v) { const o = v.order; if (!o || v.did !== o || v.path || v.speed > 0.6) return; let i = 0; for (const m of v.men) if (m.up && !m.out) { if (m.held) { const a = i++ * 2.4, r = 2.4 + i * 0.4; m.order = { x: v.x + Math.sin(a) * r * 1.4, z: v.z + Math.cos(a) * r * 1.4, cx: v.x, cz: v.z }; } m.out = true; } if (v.team?.st === 'aboard') v.team.st = 'alight'; }
 function look(sim, v, go) {
-  if (!manned(v) || busy(v)) return; if (!v.men.length) { const t = litter(sim, v); if (t) { v.run = { st: 'fetch', team: t, t: 0, at: null }; t.lift = v; v.aid = null; return; } }
+  if (!manned(v) || busy(v)) return; if (!v.men.length) { const b = litter(sim, v); if (b) { v.run = { st: b.to ? 'meet' : 'fetch', team: b.t, t: 0, at: null, to: b.to, o: v.order, day: sim.phase === 'dawn' }; b.t.lift = v; v.aid = null; if (b.to) go(v, ...b.to); if (b.far) speak(sim, v.driver, 'aidrun'); return; } }
+  if (v.order || tending(sim, v)) return;
   const p = v.duty ? parkOf(sim, v) : null, off = p ? Math.hypot(p[0] - v.x, p[1] - v.z) : 0, f = v.near > 16 && fares(sim, v); if (f && f.men.length > (off > 9 && Math.hypot(v.x - HQ.x, v.z - HQ.z) < 40 ? 2 : 0)) { /* first to the yard, where they come out */ v.run = { st: 'load', to: f.to, t: 0 }; v.path = null; v.aid = null; for (const m of f.men.sort((a, b) => saves(sim, v, b, f.to) - saves(sim, v, a, f.to)).slice(0, LOAD)) take(sim, v, m); return; }
   if (v.run || !v.duty) return; if (off > 7) { v.run = { st: 'home', t: 0, to: p }; v.aid = null; go(v, ...p); if (sim.phase !== 'prep') speak(sim, v.driver, 'fetchmore'); }
 }
@@ -124,19 +143,26 @@ function parkOf(sim, v) { for (const [x, z] of PARK) { const q = sim.nav.roomy(H
 function run(sim, v, r, go) {
   const near = r.to ? Math.hypot(r.to[0] - v.x, r.to[1] - v.z) : 99, t = r.team; if (t && (!sim.crews.includes(t) || t.lift !== v)) { v.run = null; return; }
   if (r.st === 'home') { if (near < 4 || (!v.path && v.speed < 0.5 && !v.hold)) v.run = null; return; }
+  if (r.st === 'meet') { // on its way to the place where they will lift him
+    if (t.st === 'carry') { r.st = 'fetch'; r.to = null; return; } if (!t.c || t.st === 'home' || r.t > 60 || crowd(sim, v.x, v.z, 12) > 5) return spent(sim, v); if (near < 5 || (!v.path && v.speed < 0.6 && !v.hold)) { r.st = 'stay'; r.t = 0; v.path = null; } return;
+  }
   if (r.st === 'fetch') {
-    if (t.st !== 'carry' && t.st !== 'go' && t.st !== 'guard' && t.st !== 'smoke') return spent(sim, v); const d = Math.hypot(t.a.x - v.x, t.a.z - v.z); if (r.t > 45 || crowd(sim, v.x, v.z, 12) > 5) return spent(sim, v);
-    if (d < 13 || (d < 26 && !v.path && r.t > 2)) { r.st = 'load'; r.t = 0; v.path = null; speak(sim, t.a, 'litter'); return; } if (!r.at || Math.hypot(r.at[0] - t.a.x, r.at[1] - t.a.z) > 9 || !v.path) { r.at = [t.a.x, t.a.z]; go(v, t.a.x, t.a.z); } return;
+    if (t.st !== 'carry' && t.st !== 'go' && t.st !== 'guard' && t.st !== 'smoke' && !(r.day && (t.st === 'see' || t.st === 'home' || t.st === 'load'))) return spent(sim, v); const d = Math.hypot(t.a.x - v.x, t.a.z - v.z); if (r.t > 45 || crowd(sim, v.x, v.z, 12) > 5) return spent(sim, v);
+    const g = r.day && !t.on && t.st !== 'load' && aimOf(sim, t); if (g) { // they are on the run: it passes them and stops in front, with its doors towards them
+      const gx = g.x - t.a.x, gz = g.z - t.a.z, D = Math.hypot(gx, gz) || 1, on = Math.min(D - 6, (t.a.u.speed * 1.2 * d) / FAST + 11), q = [t.a.x + (gx / D) * on + (gz / D) * 2.6, t.a.z + (gz / D) * on - (gx / D) * 2.6], same = (Math.sin(v.yaw) * gx + Math.cos(v.yaw) * gz) / D > 0.2, back = -localOf(v, t.a.x, t.a.z)[1];
+      if (same && D > 14 ? back < 3 && !(d < 26 && !v.path && r.t > 2) : d > 13 && !(d < 26 && !v.path && r.t > 2)) { if (!r.at || Math.hypot(r.at[0] - q[0], r.at[1] - q[1]) > 9 || !v.path) { r.at = q; go(v, ...sim.nav.roomy(...q)); } return; }
+    }
+    if (g || d < 13 || (d < 26 && !v.path && r.t > 2)) { r.st = 'load'; r.t = 0; v.path = null; speak(sim, t.a, 'litter'); return; } if (!r.at || Math.hypot(r.at[0] - t.a.x, r.at[1] - t.a.z) > 9 || !v.path) { r.at = [t.a.x, t.a.z]; go(v, t.a.x, t.a.z); } return;
   }
   if (r.st === 'load') {
-    if (t) { if (t.st === 'aboard') { const s = t.was === 'go' ? t.c : nearestTent(sim, v.x, v.z), to = s && (t.was === 'go' ? berth(sim, s.x, s.z, 10) : sim.nav.roomy(...place(s, 0, 13))); if (!to) { t.st = 'alight'; r.st = 'drop'; return; } r.to = to; r.st = 'go'; r.t = 0; go(v, ...to); speak(sim, v.driver, 'depart'); } else if (r.t > 16 && t.st !== 'board') spent(sim, v); return; }
+    if (t) { if (t.st === 'aboard') { const s = aimOf(sim, t, t.was), to = s && (t.was === 'go' || t.was === 'see' ? (r.day ? beside(sim, v, s) : berth(sim, s.x, s.z, 10)) : sim.nav.roomy(...place(s, 0, 13))); if (!to) { t.st = 'alight'; r.st = 'drop'; return; } r.to = to; r.st = 'go'; r.t = 0; go(v, ...to); speak(sim, v.driver, 'depart'); } else if (t.st !== 'board' && (r.t > 16 || (r.day && (t.st === 'wait' || t.st === 'tend' || t.st === 'take')))) spent(sim, v); return; }
     const more = r.t < WAIT - 2 && fares(sim, v, r.to); if (more) for (const m of more.men) if (!take(sim, v, m)) break; const up = v.men.filter((m) => m.up).length, due = v.men.filter((m) => !m.up).length, full = freeSeat(v) < 0, late = r.t > WAIT; if (!v.men.length) { v.run = null; return; }
     if (late) for (const m of [...v.men]) if (!m.up && !(m.climb > 0)) leaveTruck(sim, m); if (up && (due === 0 || late) && !busy(v) && (full || late || r.t > (sim.queue.length || up < 3 ? 7 : 2.5))) { r.st = 'go'; r.t = 0; go(v, ...r.to); speak(sim, v.driver, 'depart'); } else if (late && !up && !busy(v)) spent(sim, v); return;
   }
   if (r.st === 'go') { const met = v.near < 12 && crowd(sim, v.x + Math.sin(v.yaw) * 9, v.z + Math.cos(v.yaw) * 9, 9) > 5; if (near < 4.5 || met || (!v.path && v.speed < 1 && !v.hold) || r.t > 60) { r.st = 'drop'; r.t = 0; v.path = null; } return; }
   if (r.st === 'drop') { if (v.speed > 0.6) return; if (t) { if (t.st === 'aboard') { t.st = 'alight'; return; } if (t.st !== 'alight') { const out = t.was === 'go'; if (out && t.c && ['go', 'load', 'smoke', 'guard'].includes(t.st)) { r.st = 'stay'; r.t = 0; } else spent(sim, v); } return; } let any = false; for (const m of v.men) if (!m.held) { if (!any && !m.out) speak(sim, v.gunner, 'alight'); any = true; m.out = true; } if (!any) v.run = null; return; }
   if (r.st === 'stay') { // it brought the bearers out: the gunner covers them, and it takes them back
-    if (t.st === 'carry') { r.st = 'load'; r.t = 0; speak(sim, t.a, 'litter'); } else if (!t.c || t.st === 'home' || t.st === 'wait' || r.t > 40 || crowd(sim, v.x, v.z, 9) > 5) spent(sim, v); }
+    if (t.st === 'carry') { r.st = 'load'; r.t = 0; speak(sim, t.a, 'litter'); } else if (!t.c || t.st === 'home' || t.st === 'wait' || r.t > (r.day ? 70 : 40) || crowd(sim, v.x, v.z, 9) > 5) spent(sim, v); }
 }
 
 // --- the stretcher ----------------------------------------------------------------------------------------------------------------
@@ -144,7 +170,7 @@ export const ABOARD = new Set(['board', 'aboard', 'alight']);
 /** The nearer of the two stands here when they lift it in, how far through they are when it lies on the bench, how long it all takes. */
 const LINE = -4.5, LAID = 0.74, LIFT = 4.6, LOWER = 3.6;
 /** Where the bearers of a team have to go now if a car is waiting for them, or null. */
-export const liftFor = (t) => { const v = t.lift, r = v?.run; return v && !v.dead && r?.team === t && r.st === 'load' && v.speed < 0.6 && (t.st === 'carry' || t.st === 'go') ? worldOf(v, 0, LINE - SPAN) : null; };
+export const liftFor = (t) => { const v = t.lift, r = v?.run; return v && !v.dead && r?.team === t && r.st === 'load' && v.speed < 0.6 && (t.st === 'carry' || t.st === 'go' || (r.day && (t.st === 'see' || t.st === 'home'))) ? worldOf(v, 0, LINE - SPAN) : null; };
 /** The team's own step while it gets on, rides, and gets off. Whoever is nearer to the doors goes in first. */
 export function stepLift(sim, t, dt) {
   const v = t.lift, { a, b } = t;
@@ -154,7 +180,7 @@ export function stepLift(sim, t, dt) {
   }
   const off = (hurt) => { const lead = t.lead === a ? a : b, last = lead === a ? b : a; for (const [m, z] of [[lead, LINE], [last, LINE - SPAN]]) { [m.x, m.z] = worldOf(v, 0, z); m.y = sim.map.height(m.x, m.z); m.ride = m.loc = m.loc0 = null; m.up = false; m.climb = 0; } if (lead === a) { t.a = b; t.b = a; t.flip = !t.flip; } /* whoever came out first walks in front */ t.loc = t.lead = null; [t.x, t.z] = worldOf(v, 0, LINE - SPAN / 2); t.yaw = v.yaw + Math.PI; if (v.team === t) v.team = null; t.st = t.was; t.t = 0.3; if (hurt) t.lift = null; };
   if (!v || v.dead || v.gone) { off(true); speak(sim, a, 'bailout'); for (const m of [a, b]) sim.hitMan(m, 40, { blast: 1 }); return true; }
-  t.ride = clamp(t.ride + (t.st === 'board' ? dt / LIFT : t.st === 'alight' && v.speed < 0.6 ? -dt / LOWER : 0)); if (t.st === 'board' && t.ride >= 1) { t.st = 'aboard'; a.up = b.up = true; } if (t.st === 'alight') { a.up = b.up = false; if (t.ride <= SET) { off(false); return true; } } return true;
+  const k = t.on ? 1 : 1.7; /* an empty stretcher is quickly in and out */ t.ride = clamp(t.ride + (t.st === 'board' ? (dt * k) / LIFT : t.st === 'alight' && v.speed < 0.6 ? (-dt * k) / LOWER : 0)); if (t.st === 'board' && t.ride >= 1) { t.st = 'aboard'; a.up = b.up = true; } if (t.st === 'alight') { a.up = b.up = false; if (t.ride <= SET) { off(false); return true; } } return true;
 }
 const SET = 0.2, soft = (x) => { const q = clamp(x); return q * q * (3 - 2 * q); };
 /** How high a foot stands `z` metres along the middle of the car: on the ground, on the step, on the floor. */

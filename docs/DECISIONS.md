@@ -420,3 +420,27 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Hồ sơ mở được từ trang đầu và còn lại sau khi chơi lại từ đầu. Máy chỉ nhớ một con số là đã xem tới đêm nào, tệp lưu ván chơi không đổi.
 - Ai đang chơi dở thì lần mở lại đầu tiên sẽ thấy ngay những manh mối của các đêm đã qua.
 - Bà Auvray và tiến sĩ Vogt có giọng đọc riêng. Trang mở ra là đọc, bấm để dừng hoặc nghe lại.
+
+## 80. Chấm trên bản đồ nhỏ theo loại lính đang chọn
+- Bấm một loại trong bảng quân số thì mọi chấm của loại đó trên bản đồ nhỏ to ra và đổi sang vàng, kể cả xe tăng và xe bán xích. Bấm xuống nền đất, hoặc bấm lại loại đó, thì tắt.
+- *Đã cân nhắc:* mỗi loại một màu riêng, hiện cùng lúc. Bỏ, vì hơn mười màu trên một ô bản đồ nhỏ thì không ai đọc được.
+
+## 81. Mìn và cỏ nằm theo dốc
+- Mìn, cỏ và mảnh vụn trước đây đặt nằm ngang nên một mép chìm, một mép hở. Giờ mỗi quả mìn áp sát và nghiêng theo mặt đất ngay dưới nó, và nằm lại cho đúng khi hố đạn làm đất thay đổi.
+
+## 82. Buổi sáng xe bán xích đi đón quân y
+- Hết đêm mà còn người ngã ở xa, xe bán xích tự ra đón. Nó so thời gian tổ cứu thương đi bộ với đi xe, thấy lợi thì vượt lên trước họ, dừng quay cửa sau về phía họ, chở tới sát người ngã, chờ đưa cáng lên rồi về trạm quân y. Giữa các chuyến xe ở lại với tổ cứu thương chứ không về đậu.
+- Trong đêm giữ như cũ: xe chỉ giúp khi lợi rõ rệt, vì việc chính của nó là chở quân và bắn yểm trợ. Xe do người chơi tự đặt chỗ cũng giúp khi bãi biển đã sạch quái, xong thì về đúng chỗ.
+- Trạm quân y đặt sát tuyến đầu, người ngã chỉ cách vài chục mét, thì quân y vẫn đi bộ vì như vậy nhanh hơn.
+
+## 83. Nút mua có phản hồi, chọn lại nâng cấp trong đêm
+- Bấm mua hoặc xây được thì thẻ nhún, lóe sáng, hiện "2 đang ra" hoặc "1 đang xây", số vàng bay lên khỏi túi tiền, có tiếng xu, và sở chỉ huy ra lệnh qua bộ đàm bằng giọng thật. Bấm không được thì thẻ lắc, túi tiền đỏ lên, kèm lý do.
+- Sở chỉ huy chỉ nói tối đa một câu mỗi 5 giây, và không nói khi thượng sĩ đang hướng dẫn, để mua nhanh nhiều lần không thành ồn ào.
+- Nâng cấp chọn trong đêm này thì lấy lại được chiến công cho tới khi trời tối. Nâng cấp của những đêm trước thì khóa. Lính đã gọi hoặc công trình đã đặt nhờ nâng cấp đó thì cũng không lấy lại được, nếu không sẽ dùng miễn phí rồi trả lại.
+- *Đã cân nhắc:* cho đổi lại mọi nâng cấp bất cứ lúc nào. Bỏ theo ý người chơi, và vì lựa chọn mỗi đêm sẽ mất sức nặng.
+
+## 84. Xe không đi xuyên công trình
+- Trước đây đường đi tính theo ô 2 m, còn thân xe thì không bị gì chặn, nên lúc rẽ xe lún vào tháp phòng không tới 1,9 m. Giờ thân xe là vật cứng: chạm nhà, tháp, lô cốt hay tường chắn biển thì trượt dọc theo cạnh.
+- Tài xế chọn đường cách công trình rộng hơn. Bị chặn lại thì lùi ra và tìm đường khác. Sau ba lần vẫn kẹt thì ủi qua vật thấp như bao cát, còn nhà và tháp thì không bao giờ.
+- Đặt công trình đúng chỗ xe đang đậu thì xe tự nhường chỗ. Trận đang chơi dở có xe đứng trong tháp thì khi tải lại xe được đặt ra bên cạnh.
+- Dây kẽm, hố cá nhân và chiến hào thì xe vẫn cán hoặc vượt qua được, như thật.

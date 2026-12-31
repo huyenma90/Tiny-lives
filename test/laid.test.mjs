@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { register } from 'node:module'; import { readFileSync, readdirSync } from 'node:fs';
 const THREE_AT = new URL('../vendor/three/three.module.js', import.meta.url).href;
 register('data:text/javascript,' + encodeURIComponent(`export const resolve = (s, c, next) => (s === 'three' ? { url: ${JSON.stringify(THREE_AT)}, shortCircuit: true } : next(s, c));`));
-const { Battle } = await import('../js/view/battle.js'), { Sim } = await import('../js/sim/sim.js'), { spawnMonster } = await import('../js/sim/monsters.js'), { MONSTERS } = await import('../js/sim/data.js');
+const { Battle } = await import('../js/view/battle.js'), { Sim } = await import('../js/sim/sim.js'), { spawnMonster } = await import('../js/sim/monsters.js'), { MONSTERS } = await import('../js/sim/data.js'), { flatOn } = await import('../js/sim/lay.js');
 const meta = (id) => { const b = readFileSync(new URL(`../assets/models/${id}.bin`, import.meta.url)); return JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0))); };
 const KINDS = Object.keys(MONSTERS).filter((k) => !MONSTERS[k].boss && k !== 'worm'), looks = (k) => [].concat(MONSTERS[k].look);
 
@@ -31,7 +31,15 @@ test('a living creature stands with a dark patch under it that leans with the gr
   assert.equal(v.drawn.length, 1); assert.equal(v.patches.length, 1); assert.ok(Math.hypot(v.drawn[0].tx, v.drawn[0].tz) > 0.2, 'its feet follow the slope'); assert.ok(Math.abs(v.patches[0].y - M.height(x, z)) < 0.05);
 });
 
+test('a mine lies flat on the slope, and no two of them on top of each other', () => {
+  const sim = new Sim({ seed: 4 }), M = sim.map, L = slopes(sim, 0.3, 0.6); for (let i = 0; i < L.length; i += 3) {
+    const [x, z] = L[i], [y, a, b, c, d] = flatOn(M, x, z, 0.17); assert.ok(Math.abs(Math.hypot(a, b, c, d) - 1) < 1e-6);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const v = [dx * 0.16, 0, dz * 0.16], t = [b * v[2] - c * v[1] + d * v[0], c * v[0] - a * v[2] + d * v[1], a * v[1] - b * v[0] + d * v[2]], p = [v[0] + 2 * (b * t[2] - c * t[1]), v[1] + 2 * (c * t[0] - a * t[2]), v[2] + 2 * (a * t[1] - b * t[0])]; const gap = y + p[1] - M.height(x + p[0], z + p[2]); assert.ok(Math.abs(gap) < 0.02, `the rim is ${(gap * 100).toFixed(1)} cm off the ground`); }
+  }
+  for (let i = 0; i < 12; i++) { const s = sim._put('mines', -60 - i * 3, i * 9 - 50, 0, 1); assert.equal(s.mines.length, s.def.count); for (const m of s.mines) for (const o of s.mines) if (o !== m) assert.ok(Math.hypot(m.x - o.x, m.z - o.z) > 0.6); }
+});
+
 test('no remark swallows the code behind it', () => {
   const read = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? read(new URL(e.name + '/', d)) : e.name.endsWith('.js') ? [new URL(e.name, d)] : []));
-  for (const f of read(new URL('../js/', import.meta.url))) for (const [i, l] of readFileSync(f, 'utf8').split('\n').entries()) { const c = l.match(/(?:^|[\s;{}])\/\/(.*)$/)?.[1]; assert.ok(!c || !/\b(if|for|while) \(.*[;{]|\b(const|let) \w+ = |\);\s/.test(c), `${f.pathname.split('/js/')[1]}:${i + 1} ${c?.trim().slice(0, 90)}`); }
+  for (const f of read(new URL('../js/', import.meta.url))) for (const [i, l] of readFileSync(f, 'utf8').split('\n').entries()) { const c = l.match(/(?:^|[\s;{}])\/\/(.*)$/)?.[1]; assert.ok(!c || !/\b(if|for|while) \(.*[;{]|\b(const|let) \w+ = |\);|\bthis\.\w+[.(]|[;{}]\s*$/.test(c), `${f.pathname.split('/js/')[1]}:${i + 1} ${c?.trim().slice(0, 90)}`); }
 });

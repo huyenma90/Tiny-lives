@@ -43,6 +43,16 @@ test('the bearers lift a stretcher in at the back and the car takes it to the te
   let rode = 0, low = 9; run(sim, 170, () => { const t = sim.crews[0]; if (t?.st === 'aboard' && t.on) { rode += DT; low = Math.min(low, far.y - v.y); assert.ok(Math.hypot(far.x - v.x, far.z - v.z) < 2.6, 'he lies in the car'); assert.equal(seated(v), 2); } return sim.stats.saved > 0; }); assert.ok(rode > 4, `${rode} s on the road`); assert.ok(low > 0.7, 'on the bench, not under it'); assert.equal(sim.stats.saved, 1);
 });
 
+test('in the morning a car takes the medics out to a man who lies far away, and brings them back with him', () => {
+  const day = (with_, told) => {
+    const sim = quiet(); sim.tech.aid = 1; sim._put('aid', HQ.x + 40, 22, Math.PI / 2, 1); sim._restruct(); for (let i = 0; i < 2; i++) sim._soldier('medic', HQ.x + 42, 20 + i, { team: 77 }); men(sim, 2, HQ.x + 14, -6); const v = with_ && car(sim); if (told) v.order = { x: -150, z: -20 }; run(sim, 20);
+    const [m] = men(sim, 1, -64, -24); sim.hitMan(m, 1e4); sim._dawn(); let over = false, foot = 0, last = null; sim._win = () => { over = true; }; const rode = new Set(), said = new Set();
+    const t = run(sim, 200, () => { for (const e of sim.events) if (e.t === 'say') said.add(e.k); const T = sim.crews[0]; if (T.st === 'aboard') rode.add(T.on); else if (last && !T.a.ride) foot += Math.min(1, Math.hypot(T.a.x - last[0], T.a.z - last[1])); last = [T.a.x, T.a.z]; return !!m.bed || over; }); assert.ok(m.bed, 'he is in the tent'); return { sim, v, t, foot, rode, said };
+  };
+  const b = day(false), a = day(true); assert.ok(a.rode.has(false) && a.rode.has(true), 'out with the empty stretcher and home with a man on it'); assert.ok(a.said.has('aidrun')); assert.ok(a.t < b.t - 4, `${a.t} s by car, ${b.t} s on foot`); assert.ok(a.foot < b.foot * 0.45, `${a.foot} m on foot instead of ${b.foot}`);
+  const c = day(true, true); assert.ok(c.rode.has(true), 'one that the player sent somewhere helps as well'); run(c.sim, 40); assert.ok(Math.hypot(c.v.x + 150, c.v.z + 20) < 9, `and goes back to its place: ${c.v.x}, ${c.v.z}`);
+});
+
 test('when it is hit for good those on board are thrown clear, and a saved game brings car and crew back', () => {
   const sim = quiet(), v = car(sim), L = men(sim, 6, HQ.x + 12, -12); sim.board(L, v); run(sim, 25); assert.equal(seated(v), 4); v.hp = 1; sim.blast(v.x, v.y + 1, v.z, 3, 4000, { k: 'spit', foe: 1 }); run(sim, 1); assert.ok(v.dead || v.gone); for (const m of L) assert.ok(!m.ride && !m.loc, 'nobody rides a wreck'); for (const a of L) for (const b of L) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 0.7, 'and nobody lies on top of another');
   const again = new Sim({ seed: 3 }); again.tech.halftrack = 1; again.gold = 9e5; assert.equal(again.hire('halftrack'), ''); again.hire('rifle'); again.hire('rifle'); run(again, 25); const back = new Sim({ seed: 3, save: JSON.parse(JSON.stringify(again.save())) }); run(back, 25); assert.equal(back.vehicles.length, 1); assert.ok(manned(back.vehicles[0]));
