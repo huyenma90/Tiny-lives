@@ -44,7 +44,7 @@ test('a team that was made up again survives saving', () => {
 
 test('the roll of men by kind adds up to the army', () => {
   const s = new Sim({ seed: 3 }); s.gold = 9e5; s.merit = 40; for (const k of ['mortar', 'halftrack', 'panzer', 'aid']) s.learn(k); for (const k of ['smg', 'rifle', 'rifle', 'mortar', 'mortar', 'halftrack', 'panzer']) assert.equal(s.hire(k), ''); run(s, 12); const n = head(s); assert.equal(n.mortar, 4); assert.equal(n.panzer, 1);
-  const sum = () => { const h = head(s); return Object.entries(h).reduce((a, [k, v]) => a + (k === 'panzer' ? 0 : v), 0); }; assert.equal(sum(), s.men()); drop(s, pair(s)[0]); run(s, 1); assert.equal(sum(), s.men()); assert.equal(head(s).mortar, 4, 'a rifleman has joined the team');
+  const sum = () => { const h = head(s); return Object.entries(h).reduce((a, [k, v]) => a + (seats(k) ? v : 0), 0); }; assert.equal(sum(), s.men()); drop(s, pair(s)[0]); run(s, 1); assert.equal(sum(), s.men()); assert.equal(head(s).mortar, 4, 'a rifleman has joined the team');
 });
 
 test('nobody is thrown into a lost place: not with the pack close by, and a man caught on the way fights', () => {

@@ -34,7 +34,7 @@ Lính tự tìm việc: xây công sự đang dở, tìm chỗ nấp hoặc ch�
 | Quân y | Mỗi người một súng lục với một băng 20 viên và một quả bom khói |
 | Súng cối | Tổ 2 người, đạn nổ để lại hố trên cát và đất |
 
-Lính hết máu thì ngã xuống chứ chưa chết. Có trạm quân y thì mua được lính quân y, hai người một cáng ra đưa họ về lều. Ai chưa được đưa về lúc trận kết thúc thì chết. Quân y cũng tự tìm đến người bị thương còn đứng được để băng bó. Mọi vụ nổ, kể cả đạn của mình, đều làm bị thương quân ta đứng gần. Xe tăng phải có đủ năm lính trèo lên mới chạy và bắn được.
+Lính hết máu thì ngã xuống chứ chưa chết. Có trạm quân y thì mua được lính quân y, hai người một cáng ra đưa họ về lều. Ai chưa được đưa về lúc trận kết thúc thì chết. Quân y cũng tự tìm đến người bị thương còn đứng được để băng bó. Mọi vụ nổ, kể cả đạn của mình, đều làm bị thương quân ta đứng gần. Xe tăng phải có đủ năm lính trèo lên mới chạy và bắn được. Xe bán xích cần một người lái và một người giữ súng máy, chở thêm bảy lính ra trận rồi quay về đón tốp sau, và đưa cáng thương về trạm quân y. Xe nào cũng vừa chạy vừa bắn.
 
 ## For developers
 

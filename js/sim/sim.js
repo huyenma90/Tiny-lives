@@ -6,7 +6,8 @@ import { LightGrid } from './light.js';
 import { UNITS, STRUCTS, MONSTERS, WEAPONS, SUPPORT, flightOf, SKIES, TECH, START, LAST, ROOM, PREP, nightPlan, DRILL, seats } from './data.js';
 import { stepTeams } from './team.js';
 import { stepCommand } from './command.js';
-import { stepSoldier, newSoldier, stepVehicle, newVehicle, callGunner, leaveCar, CREW } from './soldiers.js';
+import { stepSoldier, newSoldier, stepVehicle, newVehicle, callCrew, drive, leaveCar, CREW } from './soldiers.js';
+import { alight, boardTruck, stepTrucks } from './truck.js';
 import { stepMonsters, spawnMonster } from './monsters.js';
 import { speak, nearest } from './speak.js';
 import { scare, shake } from './morale.js';
@@ -105,8 +106,8 @@ export class Sim {
 
   // --- what the player does -------------------------------------------------------------------------------------
   cap() { return ROOM[0] + ROOM[1] * this.lvl('hq'); }
-  men() { let n = this.queue.length; for (const s of this.soldiers) if (!s.dead) n++; return n + this.vehicles.reduce((a, v) => a + (v.dead ? 0 : v.k === 'halftrack' ? 1 : 0), 0); }
-  canHire(k) { const u = UNITS[k]; if (u.tech && !this.lvl(u.tech)) return 'locked'; if (k === 'medic') { const n = tents(this).length; if (!n) return 'aid'; if (this.soldiers.filter((m) => m.k === k && !m.dead).length + this.queue.filter((q) => q.k === k).length > n * TEAMS * 2 - 2) return 'crews'; } if (this.gold < u.gold) return 'gold'; const free = this.cap() - this.men(); return seats(k) <= free ? '' : free > 0 ? 'pair' : 'cap'; }
+  men() { let n = this.queue.length; for (const s of this.soldiers) if (!s.dead) n++; return n; }
+  canHire(k) { const u = UNITS[k]; if (u.tech && !this.lvl(u.tech)) return 'locked'; if (k === 'medic') { const n = tents(this).length; if (!n) return 'aid'; if (this.soldiers.filter((m) => m.k === k && !m.dead).length + this.queue.filter((q) => q.k === k).length > n * TEAMS * 2 - 2) return 'crews'; } if (this.gold < u.gold) return 'gold'; const free = this.cap() - this.men(); return !seats(k) || seats(k) <= free ? '' : free > 0 ? 'pair' : 'cap'; }
   hire(k) { const why = this.canHire(k); if (why) return why; const u = UNITS[k]; this.gold -= u.gold; const team = u.n > 1 ? this.id++ : 0; for (let i = 0; i < (u.n || 1); i++) this.queue.push({ k, team, role: i }); this.emit('hire', { k }); return ''; }
   /** Why something cannot stand there, or '' if it can. */
   /** The free plot nearest to a point, for works that only stand on plots. */
@@ -118,12 +119,12 @@ export class Sim {
   }
   build(k, x, z, yaw = HQ_YAW) { const why = this.canPlace(k, x, z, yaw); if (why) return why; this.gold -= STRUCTS[k].gold; const s = this._put(k, x, z, yaw, 0); s.paid = STRUCTS[k].gold; this.emit('plan', { k, x, z }); return ''; }
   cancel(s) { if (s.def.fixed || s.given || s.dead) return; const back = s.built < 1 ? s.paid || 0 : Math.round((s.def.gold || 0) * 0.4 * (s.hp / s.max)); this.gold += back; s.dead = true; s.gone = true; this.structs.splice(this.structs.indexOf(s), 1); this._restruct(); this.emit('cancel', { x: s.x, z: s.z, back }); }
-  /** Sends the nearest of these men up onto a half-track to work its gun. */
-  board(men, v) { const L = men.filter((q) => !q.hero && q.k !== 'mortar' && q.k !== 'medic' && q.ride !== v).sort((a, b) => Math.hypot(a.x - v.x, a.z - v.z) - Math.hypot(b.x - v.x, b.z - v.z)), m = L[0]; if (v.k === 'panzer' && !v.dead) { v.empty = false; const free = CREW - (v.crew || []).length; for (const q of L.slice(0, free)) { leaveCar(this, q); callGunner(this, v, q); } return free > 0 && L.length > 0; } if (!m || v.dead || v.k !== 'halftrack' || v.gunner?.up) return false; if (v.gunner) v.gunner.ride = null; callGunner(this, v, m); return true; }
-  /** The crew climbs out and stays out until someone is sent back in. */
-  unload(v) { v.empty = true; for (const m of [...(v.crew || [])]) leaveCar(this, m); if (v.gunner) leaveCar(this, v.gunner); }
-  order(men, x, z) { men = men.filter((m) => m.k !== 'medic'); const n = men.length, w = Math.ceil(Math.sqrt(n)); men.forEach((m, i) => { const ox = ((i % w) - (w - 1) / 2) * 1.7, oz = (Math.floor(i / w) - (w - 1) / 2) * 1.7; m.order = { x: x + ox, z: z + oz, cx: x, cz: z }; leaveCar(this, m); this._release(m); m.path = null; m.thinkT = 0; m.job = null; }); this.emit('order', { x, z }); for (const m of men) if (speak(this, m, 'order')) break; }
-  free(men) { for (const m of men) { m.order = null; this._release(m); m.thinkT = 0; } }
+  /** Sends the nearest of these men into a vehicle: as its crew if it needs one, and as passengers of a half-track. */
+  board(men, v) { const L = men.filter((q) => !q.hero && q.k !== 'mortar' && q.k !== 'medic' && q.ride !== v).sort((a, b) => Math.hypot(a.x - v.x, a.z - v.z) - Math.hypot(b.x - v.x, b.z - v.z)), m = L[0]; if (!m || v.dead) return false; if (v.k === 'panzer') { v.empty = false; const free = CREW - (v.crew || []).length; for (const q of L.slice(0, free)) { leaveCar(this, q); callCrew(this, v, q); } return free > 0; } return boardTruck(this, v, L); }
+  /** Everybody climbs out, and the crew stays out until someone is sent back in. */
+  unload(v) { if (v.k === 'halftrack') { const L = v.men || []; if (L.length) for (const m of [...L]) { m.held = false; alight(this, m); } else { v.empty = true; for (const m of [v.driver, v.gunner]) if (m) alight(this, m); } return; } v.empty = true; for (const m of [...(v.crew || [])]) leaveCar(this, m); }
+  order(men, x, z) { men = men.filter((m) => m.k !== 'medic' && !(m.up && m.ride && m.ride.driver === m) && !(m.up && m.ride && m.ride.gunner === m)); const n = men.length, w = Math.ceil(Math.sqrt(n)); men.forEach((m, i) => { const ox = ((i % w) - (w - 1) / 2) * 1.7, oz = (Math.floor(i / w) - (w - 1) / 2) * 1.7; m.order = { x: x + ox, z: z + oz, cx: x, cz: z }; if (m.ride?.k === 'halftrack') alight(this, m); else leaveCar(this, m); this._release(m); m.path = null; m.thinkT = 0; m.job = null; }); this.emit('order', { x, z }); for (const m of men) if (speak(this, m, 'order')) break; }
+  free(men) { for (const m of men) { m.order = null; if (m.vehicle) { m.did = m.home = null; m.empty = false; } else this._release(m); m.thinkT = 0; } }
   _release(m) { if (m.post) { if (m.post.by === m.id) m.post.by = 0; m.post = null; } m.at = false; }
   supportLeft(k) { const d = SUPPORT[k]; if (d.tech && !this.lvl(d.tech)) return -1; return (this.support[k]?.left ?? 0); }
   canSupport(k) { const d = SUPPORT[k], s = this.support[k]; if (d.tech && !this.lvl(d.tech)) return 'locked'; if (k === 'stuka') { this._hangars(); return !this.wing.length ? 'hangar' : this.wing.some((p) => p.state === 'ready') ? '' : 'flying'; } if (!s || s.left <= 0) return 'uses'; if (s.cd > 0) return 'wait'; if (this.gold < d.gold) return 'gold'; return ''; }
@@ -145,7 +146,7 @@ export class Sim {
   // --- the course of a night --------------------------------------------------------------------------------------
   plan() { return this.drill ? DRILL : nightPlan(this.night); }
   sky() { return SKIES[this.plan().sky]; }
-  beginPrep() { this._guard(0); this.relief = false; this.smokes = []; this.strikes = []; this.crews = []; for (const m of this.soldiers) { m.crew = null; m.bear = 0; m.nurse = null; m.dodge = null; } this.wounded = []; this.bodies = []; this.phase = 'prep'; this.fogged = false; this._bank(); this.phaseT = PREP; this.stats = this._stats(); this.monsters.length = 0; this.shells.length = 0; this.fires.length = 0; this.gas.length = 0; this.flares.length = 0; this._charges(); for (const p of this.wing) Object.assign(p, { state: 'ready', plan: null, t: 0, armT: 0 }); this._hangars(); if (this.lvl('stuka')) this._ready(); this.light.ambient = 0.1 + 0.12 * this.sky().moon; this.fliers = this.plan().w.some((w) => MONSTERS[w[0]].fly); for (const s of this.structs) s.out = 0; for (const m of this.soldiers) { m.thrown = 0; m.daze = 0; m.hp = m.max; m.thinkT = this.R() * 0.5; } this.waves = this.plan().w.map(([type, n, a, b, lane]) => ({ type, n, a, b, lane, out: 0 })); }
+  beginPrep() { this._guard(0); for (const m of this.soldiers) if (m.k === 'medic' && m.ride) leaveCar(this, m); for (const v of this.vehicles) { if (v.run) v.run = null; v.team = null; } this.relief = false; this.smokes = []; this.strikes = []; this.crews = []; for (const m of this.soldiers) { m.crew = null; m.bear = 0; m.nurse = null; m.dodge = null; } this.wounded = []; this.bodies = []; this.phase = 'prep'; this.fogged = false; this._bank(); this.phaseT = PREP; this.stats = this._stats(); this.monsters.length = 0; this.shells.length = 0; this.fires.length = 0; this.gas.length = 0; this.flares.length = 0; this._charges(); for (const p of this.wing) Object.assign(p, { state: 'ready', plan: null, t: 0, armT: 0 }); this._hangars(); if (this.lvl('stuka')) this._ready(); this.light.ambient = 0.1 + 0.12 * this.sky().moon; this.fliers = this.plan().w.some((w) => MONSTERS[w[0]].fly); for (const s of this.structs) s.out = 0; for (const m of this.soldiers) { m.thrown = 0; m.daze = 0; m.hp = m.max; m.thinkT = this.R() * 0.5; } this.waves = this.plan().w.map(([type, n, a, b, lane]) => ({ type, n, a, b, lane, out: 0 })); }
   startNight() { if (this.phase !== 'prep') return; this.gold += Math.round(this.phaseT * 0.6); this.phase = 'night'; this.phaseT = this.plan().len; this.len = this.phaseT; this.emit('nightfall', {}); }
   /** Share of the night gone by, 0 to 1. */
   progress() { return this.phase === 'night' ? 1 - this.phaseT / this.len : this.phase === 'prep' ? 0 : 1; }
@@ -158,7 +159,7 @@ export class Sim {
     if (this.phase === 'night') { this._spawn(dt); if (this.phaseT <= 0) this._dawn(); } else if (this.phase === 'dawn') this._morning(dt);
     for (const s of Object.values(this.support)) if (s.cd > 0) s.cd -= dt;
     this._queue(dt); this.alive = this.soldiers.filter((s) => !s.dead); this.mb.fill(this.monsters); this.sb.fill(this.alive); if (this.tick % 5 === 1) this._lights(); if (this.nav.tick()) { this._lanes(); this.valI = 0; } if (this.valI < this.posts.length) for (let i = 0; i < 12 && this.valI < this.posts.length; i++, this.valI++) this.posts[this.valI].val = this._postValue(this.posts[this.valI]);
-    this._calls(dt); this._air(dt); this._structs(dt); for (let i = this.strikes.length - 1; i >= 0; i--) if ((this.strikes[i].t -= dt) <= 0) this.strikes.splice(i, 1); stepCrews(this, dt); stepDoors(this, dt); if (this.tick % 10 === 3) stepTeams(this); if (this.tick % 10 === 8) stepCommand(this); for (const m of this.alive) if (!m.dead) stepSoldier(this, m, dt); for (const v of this.vehicles) stepVehicle(this, v, dt); stepMonsters(this, dt); this._shells(dt); this._hazards(dt);
+    this._calls(dt); this._air(dt); this._structs(dt); for (let i = this.strikes.length - 1; i >= 0; i--) if ((this.strikes[i].t -= dt) <= 0) this.strikes.splice(i, 1); stepCrews(this, dt); stepDoors(this, dt); if (this.tick % 10 === 3) stepTeams(this); if (this.tick % 10 === 8) stepCommand(this); if (this.tick % 10 === 5) stepTrucks(this, (v, x, z) => drive(this, v, x, z)); for (const m of this.alive) if (!m.dead) stepSoldier(this, m, dt); for (const v of this.vehicles) stepVehicle(this, v, dt); stepMonsters(this, dt); this._shells(dt); this._hazards(dt);
     this.soldiers = this.soldiers.filter((s) => !s.dead); this.vehicles = this.vehicles.filter((v) => !v.gone); if (this.pending) { this.pending = false; this._restruct(); }
   }
   /** What nobody decides alone: the alarm at the command post, and daybreak. */
