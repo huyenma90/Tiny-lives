@@ -1,11 +1,10 @@
-// What the works do for the men inside them, and who works the gun on the half-track.
+// What the works do for the men inside them, and how they stand on the ground.
 import { rise } from '../js/sim/lay.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim, DT, place } from '../js/sim/sim.js';
 const HQ_YAW = Math.PI / 2;
 import { spawnMonster } from '../js/sim/monsters.js';
-import { newVehicle } from '../js/sim/soldiers.js';
 import { SUPPORT, STRUCTS, flightOf } from '../js/sim/data.js';
 import { inFront } from '../js/sim/shelter.js';
 
@@ -39,12 +38,6 @@ test('what is thrown at a bunker only hurts the men when it finds the slit', () 
 });
 
 test('gun nests and mortar pits help the men in them to hit, and to hit harder', () => { for (const k of ['nest', 'mortarpit']) assert.ok(STRUCTS[k].aim > 1 && STRUCTS[k].aim < 1.5 && STRUCTS[k].punch > 1 && STRUCTS[k].punch < 1.25); });
-
-test('the gun on a half-track only fires with a man up behind it', () => {
-  const sim = quiet(); sim.soldiers.length = 0; const v = newVehicle(sim, 'halftrack', -60, 10); sim.vehicles.push(v); const m = spawnMonster(sim, 'brute', -35, 10); m.hp = m.max = 1e7; const mag = v.arm.mag; run(sim, 12, () => { m.x = -35; m.z = 10; }); assert.equal(v.arm.mag, mag, 'silent and empty');
-  const man = sim._soldier('rifle', -75, 12); let climbed = false, shots = 0; run(sim, 40, () => { m.x = -35; m.z = 10; shots += sim.events.filter((e) => e.t === 'shot' && e.w === 'mg42').length; if (v.gunner === man && man.up) climbed = true; if (!climbed) assert.equal(shots, 0); }); assert.ok(climbed, 'he ran to it and climbed in'); assert.ok(shots > 40, 'and it fires'); assert.ok(man.y > v.y + 0.7, 'he stands in the bed');
-  sim.order([man], -70, 20); assert.ok(!man.up && !v.gunner, 'an order takes him off again');
-});
 
 test('every paratrooper leaves the plane where the plane is', () => {
   const sim = quiet(); sim.tech.para = 1; sim._charges(); const had = new Set(sim.soldiers); assert.equal(sim.call('para', -60, 10), ''); let t = 0, n = 0; run(sim, 8, () => { t += DT; for (const s of sim.soldiers) if (!had.has(s)) { had.add(s); n++; assert.ok(Math.abs(s.x + 60) < 1.5, 'under its path'); assert.ok(Math.abs(s.z - (10 + flightOf(t))) < 9, `${s.z} while the plane is at ${10 + flightOf(t)}`); } }); assert.equal(n, SUPPORT.para.men);

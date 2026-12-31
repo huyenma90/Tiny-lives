@@ -5,7 +5,7 @@ import { dress, U } from './shade.js';
 import { HEIGHT } from './ground.js';
 
 const PARS = /* glsl */`${HEIGHT}
-uniform vec3 uLo, uSpan, uPivA, uPivB; uniform float uClock; uniform float uTall, uSway, uGust, uSlump, uDrape;
+uniform vec3 uLo, uSpan, uPivA, uPivB, uPivC; uniform float uClock; uniform float uTall, uSway, uGust, uSlump, uDrape;
 attribute vec4 iA, iQ, iP, iS; attribute vec4 aMat;
 #ifdef HUB
 attribute vec3 aHub; // the point whose ground carries this piece, and 1 if the piece keeps its shape
@@ -27,6 +27,7 @@ vec3 qPart(vec3 p, float w) {
   if (uSlump > 0. && w > 0.) { float k = iP.z, r = length(p.xz), an = atan(p.x, p.z), f = (.5 * sin(an * 2. + iS.x * 40.) + .3 * sin(an * 5. + iS.x * 70.) + .3 * sin(an * 9. + iS.x * 23.)) * smoothstep(.3, 3., r) * k; p.xz *= 1. - .42 * k * smoothstep(0., 1., r) + .22 * f; if (p.y > uSlump) p.y = uSlump + (p.y - uSlump) * (1. - .55 * k) + .5 * f + .35 * k * sin(p.x * 2.1 + iS.x * 9.); return p; } // a canopy with the air going out of it
   if (part > 1.5 && part < 2.5) { float c = cos(-iP.y), s = sin(-iP.y); p -= uPivB * w; p.z -= iP.z * w; p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); p += uPivB * w; }
   if (part > .5 && part < 2.5) { float c = cos(iP.x), s = sin(iP.x); p -= uPivA * w; p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); p += uPivA * w; }
+  if (part > 2.5) { float side = part < 3.5 ? 1. : -1., c = cos(iP.z), s = -sin(iP.z) * side; vec2 h = vec2(uPivC.x * side, uPivC.z) * w; p.xz -= h; p.xz = vec2(p.x * c + p.z * s, -p.x * s + p.z * c) + h; } // two doors, hung on either side
   return p;
 }`;
 const patch = (s, hub) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${hub ? '#define HUB\n' : ''}${PARS}`)
@@ -42,7 +43,7 @@ export class Prop {
   constructor(m, { map = null, normalMap = null, capacity = 64, shadow = true, pivots = null, params = {}, emissive = '', sway = 0, slump = 0, drape = 0, ground = null } = {}) {
     this.meta = m; this.group = new THREE.Group(); this.lods = [];
     const raw = !!m.lods[0].isBufferGeometry, lo = raw ? [0, 0, 0] : m.bbox[0], sp = raw ? [1, 1, 1] : m.bbox[1].map((x, k) => x - m.bbox[0][k]), pv = pivots || m.pivots || [[0, 0, 0], [0, 0, 0]];
-    const u = { uClock: U.uTime, uGust: U.uGust, uThin: U.uThin, uLo: { value: new THREE.Vector3(...lo) }, uSpan: { value: new THREE.Vector3(...sp) }, uPivA: { value: new THREE.Vector3(...pv[0]) }, uPivB: { value: new THREE.Vector3(...pv[1]) }, uTall: { value: (m.bbox[1][1] - m.bbox[0][1]) || 1 }, uSway: { value: sway }, uSlump: { value: slump }, uDrape: { value: drape }, uHeight: ground?.uHeight || { value: null }, uGrid: ground?.uGrid || { value: new THREE.Vector4(0, 0, 4, 4) } };
+    const u = { uClock: U.uTime, uGust: U.uGust, uThin: U.uThin, uLo: { value: new THREE.Vector3(...lo) }, uSpan: { value: new THREE.Vector3(...sp) }, uPivA: { value: new THREE.Vector3(...pv[0]) }, uPivB: { value: new THREE.Vector3(...pv[1]) }, uPivC: { value: new THREE.Vector3(...(pv[2] || [0, 0, 0])) }, uTall: { value: (m.bbox[1][1] - m.bbox[0][1]) || 1 }, uSway: { value: sway }, uSlump: { value: slump }, uDrape: { value: drape }, uHeight: ground?.uHeight || { value: null }, uGrid: ground?.uGrid || { value: new THREE.Vector4(0, 0, 4, 4) } };
     if (raw) u.uTall.value = m.bbox[1][1];
     const mat = this.material = new THREE.MeshStandardMaterial({ map, normalMap, side: THREE.DoubleSide, roughness: 1, metalness: 1, ...params });
     dress(mat, { uniforms: u, key: `prop${emissive.length}${raw ? 'c' : ''}${params.alphaTest ? 'a' : ''}`, vertex: (s) => patch(s, raw), fragment: (s) => {

@@ -9,6 +9,7 @@ import { speak } from './speak.js';
 import { company, calm } from './morale.js';
 import { goTo, walk, shoot } from './soldiers.js';
 import { tubeAt } from './drill.js';
+import { ABOARD, leaveTruck, liftFor, stepBearer, stepLift, worldOf } from './truck.js';
 
 /** By level of the aid station: seconds to patch a man up, how many at once, how much of his strength he gets back. */
 export const CARE = [[24, 4, 0.7], [11, 8, 1]];
@@ -30,7 +31,7 @@ export function veil(list, x0, z0, x1, z1) { let v = 0; const dx = x1 - x0, dz =
 
 /** Down, not dead. He keeps his place on the ground; the pose decides on which side of it his body lies. */
 export function fall(sim, s, from) {
-  const w = s.post?.s, up = s.up ? s.ride : null; if (up) { s.x = up.x - Math.sin(up.yaw) * 4; s.z = up.z - Math.cos(up.yaw) * 4; } else if (w?.def.box && !w.def.dig && s.at && (w.def.roof || s.post.h > 0.5 || w.k === 'hq')) [s.x, s.z] = w.k === 'hq' ? place(w, 5.6 + sim.R.range(-2.5, 2.5), 12) : place(w, sim.R.range(-1, 1), -w.def.box[1] - 1.2); // out of the door and no further
+  if (s.ride?.k === 'halftrack') leaveTruck(sim, s); const w = s.post?.s, up = s.up ? s.ride : null; if (up) { s.x = up.x - Math.sin(up.yaw) * 4; s.z = up.z - Math.cos(up.yaw) * 4; } else if (w?.def.box && !w.def.dig && s.at && (w.def.roof || s.post.h > 0.5 || w.k === 'hq')) [s.x, s.z] = w.k === 'hq' ? place(w, 5.6 + sim.R.range(-2.5, 2.5), 12) : place(w, sim.R.range(-1, 1), -w.def.box[1] - 1.2); // out of the door and no further
   s.slip = null; if (s.k === 'mortar' && s.at && s.post) { const [tx, tz] = tubeAt(s.post), a = Math.atan2(s.x - tx, s.z - tz), b = a + Math.PI / 2; s.slip = [s.x, s.z]; s.x += Math.sin(a) * 1.15; s.z += Math.cos(a) * 1.15; from = Math.abs(angDiff(from, b)) < Math.PI / 2 ? b : b + Math.PI; } // away from the tube, so that the next man can kneel there
   sim._release(s); s.y = sim.map.height(s.x, s.z); s.up = s.inside = false; if (s.ride?.gunner === s) s.ride.gunner = null; s.ride = null; Object.assign(s, { down: true, fellT: sim.t, back: 0, order: null, job: null, goal: null, path: null, target: null, daze: 0, dodge: null, fetchT: 0, want: 'idle', bed: null, litter: null, care: 0, tryT: 0, side: s.k !== 'flamer' && sim.R() < 0.6 ? 0 : 1, yaw: from }); sim.wounded.push(s); sim.stats.down++;
 }
@@ -66,7 +67,7 @@ function heal(sim, c, share) { const [x, z] = place(c.bed, sim.R.range(-0.8, 0.8
 /** The night is over: those in the aid station live, the others do not. */
 export function reckon(sim) { let lost = 0; for (const c of sim.wounded) if (c.bed) heal(sim, c, 1); else { c.down = false; c.litter = null; sim.bodies.push(c); lost++; } sim.wounded = []; sim.crews = []; for (const m of sim.soldiers) { m.crew = null; m.bear = 0; m.nurse = null; } sim.stats.lost += lost; sim.total.lost += lost; return lost; }
 
-function drop(sim, t) { const c = t.c; t.c = null; if (!c) return; c.litter = null; if (t.on) { c.x = t.x; c.z = t.z; c.yaw = t.yaw; c.y = sim.map.height(c.x, c.z); c.side = 0; c.fellT = sim.t - 9; const d = 0.54; c.x += Math.sin(c.yaw) * d; c.z += Math.cos(c.yaw) * d; } t.on = false; }
+function drop(sim, t) { const c = t.c; t.c = null; if (!c) return; c.litter = null; if (t.on) { c.x = t.x; c.z = t.z; c.yaw = t.yaw + (t.flip ? Math.PI : 0); c.y = sim.map.height(c.x, c.z); c.side = 0; c.fellT = sim.t - 9; const d = 0.54; c.x += Math.sin(c.yaw) * d; c.z += Math.cos(c.yaw) * d; if (t.loc && t.lift) { [c.x, c.z] = worldOf(t.lift, -2.5, -1.2); c.yaw = t.lift.yaw; c.y = sim.map.height(c.x, c.z); t.loc = null; } /* never under the car */ } t.on = false; }
 const home = (T, x, z) => { let b = null, bd = 1e9; for (const s of T) { const d = Math.hypot(s.x - x, s.z - z); if (d < bd) { bd = d; b = s; } } return b; };
 const foeNear = (sim, m, r) => { let best = null, bd = r; sim.mb.each(m.x, m.z, r, (q) => { if (q.dead || q.under || q.air > 6) return; const d = Math.hypot(q.x - m.x, q.z - m.z); if (d < bd) { bd = d; best = q; } }); return best; };
 
@@ -93,7 +94,7 @@ function team(sim, t, dt, T) {
     t.on = false; if (s) { [t.x, t.z] = place(s, -4.4, 2.6 + SPAN / 2); t.yaw = s.yaw; } if (s && t.t <= 0) { t.t = 0.7; const near = Math.hypot(a.x - s.x, a.z - s.z) < 9; if (near) for (const m of [a, b]) { m.arm.mag = m.arm.d.mag; m.smoke = 1; m.hp = Math.min(m.max, m.hp + m.max * 0.06); } t.shy = null; const c = choose(sim, t); if (c) { t.c = c; c.litter = t; t.st = 'go'; t.t = 0; speak(sim, a, 'medgo'); } else { const h = patient(sim, t); if (h) seek(sim, t, h); else if (t.shy) speak(sim, a, 'medno', 0.5); } }
     if (t.st === 'wait') return;
   }
-  const c = t.c;
+  if (stepLift(sim, t, dt)) return; const c = t.c;
   if (t.st === 'go') {
     if (!c || !c.down || !s) { drop(sim, t); t.st = 'home'; return; } const [x, z] = bodyAt(c), d = Math.hypot(x - a.x, z - a.z);
     if (t.t <= 0) { t.t = 0.45; const r = risk(sim, a, x, z); if (r > DARE && d < SMOKE.reach && d > 5) { const m = a.smoke > 0 ? a : b.smoke > 0 ? b : null; if (m) { t.st = 'smoke'; t.t = 1.1; t.by = m; t.to = [x, z]; m.animT = 0; speak(sim, m, 'smoke'); return; } if (r > DARE * 1.6) { c.tryT = sim.t + 9; drop(sim, t); t.st = 'home'; speak(sim, a, 'medno'); return; } } else if (r > DARE_SMOKE * 1.2) { c.tryT = sim.t + 9; drop(sim, t); t.st = 'home'; speak(sim, a, 'medno'); return; } }
@@ -108,7 +109,7 @@ function team(sim, t, dt, T) {
     t.near = d < (h.hero ? 2.2 : 1); if (t.near) h.hp = Math.min(h.max, h.hp + h.max * DRESS.rate[clamp(sim.lvl('aid') - 1, 0, 1)] * dt); if (h.hp >= h.max || t.t <= 0) { sim.stats.dressed = (sim.stats.dressed || 0) + 1; if (!h.hero) speak(sim, h, 'dressed'); end(); }
   } else if (t.st === 'take') { if (t.t <= 0) { t.st = 'home'; t.t = 0; } }
   else if (t.st === 'smoke') { if (t.t < 0.55 && t.by) { const m = t.by, R = sim.R; t.by = null; m.smoke = 0; sim.shells.push({ k: 'smoke', x0: m.x + Math.sin(m.yaw) * 0.4, z0: m.z + Math.cos(m.yaw) * 0.4, y0: m.y + 1.7, x: t.to[0] + R.range(-1, 1) + 2.5, z: t.to[1] + R.range(-1, 1), t: 0, T: 0.8 + Math.hypot(t.to[0] - m.x, t.to[1] - m.z) / 26, dmg: 0, blast: 0, crater: 0, h: 3.6, by: m, side: 0 }); } if (t.t <= 0) t.st = t.on ? 'carry' : 'go'; }
-  else if (t.st === 'load') { if (!c?.down) { t.c = null; t.st = 'home'; return; } if (t.t < 1.5 && !t.on) { t.on = true; c.x = t.x; c.z = t.z; } if (t.t <= 0) { if (s && Math.hypot(b.x - s.x, b.z - s.z) < Math.hypot(a.x - s.x, a.z - s.z)) { t.a = b; t.b = a; } t.st = 'carry'; } }
+  else if (t.st === 'load') { if (!c?.down) { t.c = null; t.st = 'home'; return; } if (t.t < 1.5 && !t.on) { t.on = true; c.x = t.x; c.z = t.z; } if (t.t <= 0) { if (s && Math.hypot(b.x - s.x, b.z - s.z) < Math.hypot(a.x - s.x, a.z - s.z)) { t.a = b; t.b = a; } t.flip = Math.abs(angDiff(t.yaw, Math.atan2(t.a.x - t.b.x, t.a.z - t.b.z))) > Math.PI / 2; t.st = 'carry'; } }
   else if (t.st === 'carry') {
     if (!c) { t.st = 'home'; return; } if (s && Math.hypot(a.x - place(s, 0, 6.4)[0], a.z - place(s, 0, 6.4)[1]) < 1.3) { t.st = 'give'; t.t = 1.2; speak(sim, a, 'medin'); return; }
     if (t.t <= 0) { t.t = 0.4; const q = foeNear(sim, a, 9) || foeNear(sim, b, 9), m = a.smoke > 0 ? a : b.smoke > 0 ? b : null; if (q) { let n = 0; sim.mb.each(q.x, q.z, 8, () => { n++; }); if (m && n > 2 && Math.hypot(q.x - m.x, q.z - m.z) > 3.5) { t.st = 'smoke'; t.t = 1.1; t.by = m; t.to = [q.x - 2, q.z]; m.animT = 0; speak(sim, m, 'smoke'); } else if (a.arm.mag + b.arm.mag > 0) { t.st = 'guard'; t.t = 5; } } }
@@ -122,7 +123,7 @@ export function stepMedic(sim, m, dt) {
   company(sim, m); calm(sim, m, dt); const t = m.crew; m.want = t?.c || t?.h ? 'rescue' : 'idle'; m.near = 99; m.target = null; m.bear = 0; const ground = () => { m.y = sim.map.height(m.x, m.z); }, stop = (anim) => { m.goal = null; m.path = null; m.speed = 0; m.anim = anim; ground(); };
   if (m.arm.mag <= 0 || !t || t.st !== 'guard') { /* hands full, or nothing left to fire */ } else { const q = foeNear(sim, m, m.arm.d.range * 0.6); if (q) { m.target = q; m.near = Math.hypot(q.x - m.x, q.z - m.z); const want = Math.atan2(q.x - m.x, q.z - m.z); m.yaw = turnTo(m.yaw, want, dt * 9); m.pitch = clamp(Math.atan2(q.y + (q.air || 0) + q.def.h * 0.6 - m.y - 1.4, m.near), -0.9, 0.9); stop(m.shotT && sim.t - m.shotT < 0.22 ? 'pfire' : 'paim'); if (m.fireT <= 0) { shoot(sim, m, m.arm, q, m.near, null, false); m.animT = 0; } return; } }
   const T = tents(sim), s = home(T, m.x, m.z), idle = (i) => { const p = s ? place(s, -3.4, 2.6 + i * SPAN) : [HQ.x + 13, HQ.z + 8 + i * SPAN]; if (Math.hypot(p[0] - m.x, p[1] - m.z) > 0.7) { if (!m.goal) { m.thinkT -= dt; if (m.thinkT <= 0) { m.thinkT = 0.4; goTo(sim, m, p[0], p[1], 0.5); } } m.slow = 1; if (m.goal) walk(sim, m, dt); m.anim = m.speed > 2.4 ? 'run' : m.speed > 0.3 ? 'walk' : 'idle'; m.phase += m.speed * dt; ground(); return; } stop('idle'); m.yaw = turnTo(m.yaw, Math.PI / 2 + Math.sin(sim.t * 0.21 + m.shade * 9) * 0.4, dt * 2); };
-  if (!t) return idle(0); const lead = m === t.a, o = lead ? t.b : t.a;
+  if (!t) return idle(0); const lead = m === t.a, o = lead ? t.b : t.a; if (ABOARD.has(t.st)) return stepBearer(sim, m, t, dt);
   if (t.st === 'wait') return idle(lead ? 0 : 1);
   if (t.st === 'smoke') { if (t.by === m || t.t < 0.55) { m.yaw = turnTo(m.yaw, Math.atan2(t.to[0] - m.x, t.to[1] - m.z), dt * 9); } return stop(t.by === m || (t.t < 0.55 && m.smoke === 0 && m.animT < 1.2) ? 'throw' : t.on ? 'crew' : 'idle'); }
   if (t.st === 'guard') return stop(m.arm.mag > 0 ? 'paim' : 'crew');
@@ -134,7 +135,7 @@ export function stepMedic(sim, m, dt) {
   // on the move: the leader walks, the other is towed
   const load = t.on ? 0.66 : 0.95;
   if (lead) {
-    const p = t.st === 'go' && t.c ? bodyAt(t.c) : t.st === 'see' && t.h ? [t.h.x, t.h.z] : s ? place(s, 0, t.st === 'carry' ? 6.4 : 7) : [HQ.x + 12, HQ.z + 6]; if (t.apart > SPAN + 0.9) { stop(t.on ? 'bear' : 'idle'); m.yaw = turnTo(m.yaw, Math.atan2(o.x - m.x, o.z - m.z), dt * 5); return; }
+    const p = liftFor(t) || (t.st === 'go' && t.c ? bodyAt(t.c) : t.st === 'see' && t.h ? [t.h.x, t.h.z] : s ? place(s, 0, t.st === 'carry' ? 6.4 : 7) : [HQ.x + 12, HQ.z + 6]); if (t.apart > SPAN + 0.9) { stop(t.on ? 'bear' : 'idle'); m.yaw = turnTo(m.yaw, Math.atan2(o.x - m.x, o.z - m.z), dt * 5); return; }
     if (!m.goal || Math.hypot(m.goal.x - p[0], m.goal.z - p[1]) > 1.5) { m.thinkT -= dt; if (m.thinkT <= 0) { m.thinkT = 0.3; goTo(sim, m, p[0], p[1], 0.8); if (!m.goal && m.noWay > 6) { m.noWay = 0; if (t.h) { part(t, sim.t + 25); t.st = 'home'; } else if (t.c && !t.on) { t.c.tryT = sim.t + 20; drop(sim, t); t.st = 'home'; } } } }
     m.slow = load; if (m.goal) walk(sim, m, dt); else m.speed = 0; m.slow = 1;
   } else {

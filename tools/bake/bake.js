@@ -246,6 +246,9 @@ export async function prop(cfg) {
   if (cfg.grip) each(src.pos, (p) => { p.y -= cfg.grip[0]; p.z -= cfg.grip[1]; });
   const by = {}; if (cfg.probe) { let at = 0; root.traverse((o) => { void o; }); for (const [name, n] of src.spans) { const [a, b] = boundsOf(src.pos.slice(at * 3, (at + n) * 3)); by[name] = [a, b].map((q) => q.map((x) => +x.toFixed(2)).join(',')).join(' | '); at += n; } }
   if (cfg.pin) cfg.pin(src, each);
+  if (cfg.leaf) { // a door is told from what it hangs on by whole triangles, because the two halves of it share their corners
+    const A = [new V3(), new V3(), new V3()], made = new Map(), stride = { pos: 3, nor: 3, uv: 2, si: 4, sw: 4, mat: 4 }; for (let i = 0; i < src.idx.length; i += 3) { const T = [0, 1, 2].map((k) => src.idx[i + k]); T.forEach((q, k) => A[k].fromArray(src.pos, q * 3)); const part = cfg.leaf(...A); if (!part) continue; T.forEach((q, k) => { const key = `${q},${part}`; let n = made.get(key); if (n == null) { n = src.pos.length / 3; made.set(key, n); for (const [a, w] of Object.entries(stride)) for (let j = 0; j < w; j++) src[a].push(src[a][q * w + j]); src.mat[n * 4 + 3] = part; } src.idx[i + k] = n; }); }
+    const kept = cfg.part; cfg = { ...cfg, part: kept && ((p, k) => (k > 2 ? k : kept(p, k))) }; console.log(cfg.id, 'loose corners', made.size); }
   if (cfg.part) for (let i = 0; i < src.pos.length / 3; i++) src.mat[i * 4 + 3] = cfg.part(v.fromArray(src.pos, i * 3), src.mat[i * 4 + 3]) || 0;
   const bbox = boundsOf(src.pos), lods = cfg.lods.map((t, i) => lod(src, t, { bbox, sloppy: i > 0, error: cfg.error || 0.02 }));
   for (const l of lods) { delete l.chunks.si; delete l.chunks.sw; }

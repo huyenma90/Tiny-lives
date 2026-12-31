@@ -360,3 +360,14 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Trận đang chơi dở cũng có hai tháp khi tải lại. Công sự nào nằm đúng chỗ đó thì được hoàn đủ vàng.
 - Xe ra khỏi sở chỉ huy giờ xuất phát sát tường phía nam, trước đây đúng chỗ tháp mới.
 - *Đã cân nhắc:* đặt tháp ngay sát tường cho đúng "vài mét". Bỏ, vì phía bắc là đường đá xe chạy, tháp sẽ chắn đường. Cũng cân nhắc cho hai tháp luôn có người, nhưng 6 người ở hậu phương từ đêm đầu làm tuyến đầu mỏng hẳn.
+
+## 65. Xe bán xích chở lính và chở thương binh
+- Xe có 9 chỗ: người lái, người giữ súng máy, một ghế phụ và 6 chỗ trên hai băng ghế sau thùng. Phải có đủ người lái và người giữ súng máy thì xe mới chạy và bắn được. Thiếu ai thì người trên xe chuyển sang, không có thì gọi người gần nhất.
+- Xe ưu tiên chở quân, không tự ra tuyến đầu đánh nữa. Một xe đỗ chờ ở sân sở chỉ huy. Lính phải đi hơn 70 mét, tính ra đi xe nhanh hơn chạy bộ, thì tự lên xe. Xe đợi vài giây cho đủ nhóm, thả họ cách chỗ thủ khoảng 12 mét về phía sau, rồi quay về đón tốp sau. Chỗ nào quái đã tràn tới thì xe thả ở xa hơn.
+- Quân y khiêng cáng mà còn xa trạm thì xe chạy tới đón. Hai người đưa cáng vào từ cửa sau, đặt lên băng ghế phải, ngồi hai bên, tới lều thì khiêng xuống. Xe cũng chở quân y ra chỗ người bị thương và đợi ở đó để yểm trợ.
+- Mọi xe đều vừa chạy vừa bắn. Trước đây xe phải đứng lại khi có quái ở gần.
+- Người chơi chọn lính rồi bấm chuột phải vào xe để đưa đúng người mình muốn lên, và ra lệnh cho xe chạy tới đâu thì họ xuống ở đó. Bảng của xe ghi số người trên xe và xe đang làm gì, có nút cho lính xuống.
+- Xe không chiếm chỗ quân số nữa, vì tổ lái là lính có sẵn.
+- Xe nổ thì người trên xe văng ra quanh xe và bị thương, thương binh cũng rơi ra cạnh xe chứ không nằm dưới gầm.
+- Độ khó: thử 6 đêm khó, mỗi đêm hai xe, so với bản trước. Đêm nào cũng thắng, số lính mất lúc hơn lúc kém nhưng không lệch hẳn về bên nào.
+- *Đã cân nhắc:* cho lính hiện ra ở tuyến đầu ngay khi lên xe cho gọn. Bỏ, vì nhìn thấy xe chở người đi mới là điều đáng có. Cũng cân nhắc cho xe đi ngay khi có một người, nhưng như vậy mỗi chuyến chỉ chở được một, hai người.
