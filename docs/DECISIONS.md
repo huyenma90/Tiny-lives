@@ -386,3 +386,17 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Cờ bay theo gió của đêm đó, gió yếu thì rủ, mưa thì nặng hơn. Sở chỉ huy thất thủ thì cột cờ đổ xuống sân.
 - B-17, C-47 và lính dù đội mũ M1 là quân Đồng Minh tới cứu ở đoạn kết, nên giữ nguyên.
 - *Đã cân nhắc:* dùng cờ ba màu đen trắng đỏ thời đế quốc. Bỏ, vì đó là cờ của cuộc chiến trước, người chơi sẽ không nhận ra thời kỳ này. Cũng cân nhắc treo thêm cờ dài trên tường sở chỉ huy. Bỏ, một lá cờ là đủ để nhận ra, nhiều hơn thì thành phô trương.
+
+## 67. Nâng cấp chiến công ở đầu mỗi đêm
+- Thứ tự giữa hai đêm: bảng tổng kết buổi sáng, trang giới thiệu quái của đêm tới, trang nâng cấp, rồi 1 phút chuẩn bị. Người chơi biết đêm nay con gì tới rồi mới chọn nâng cấp để đối phó.
+- Trang nâng cấp hiện hình các loại quái đêm nay ở góc trên. Bấm vào hình là xem lại cách đối phó, rồi quay về nâng cấp tiếp.
+- Mua ở đầu đêm vẫn có tác dụng ngay trong đêm đó như trước: lính có đủ lượng máu mới, mìn được gài lại, máy bay sẵn sàng. Độ khó không đổi.
+- Mỗi lần mua là lưu ngay. Tắt trang rồi mở lại thì về đúng trang giới thiệu quái của đêm đó, những gì đã mua vẫn còn.
+- Đêm đầu chưa có chiến công nên không có trang nâng cấp. Phút chuẩn bị chỉ bắt đầu chạy khi đóng các trang này.
+- Phần hướng dẫn chơi đổi theo: buổi sáng thượng sĩ cho nghỉ, tới trang nâng cấp ông mới chỉ cách dùng chiến công.
+- *Đã cân nhắc:* gộp nâng cấp vào ngay tờ giới thiệu quái. Bỏ, vì hơn 40 mục nâng cấp không đủ chỗ trên điện thoại và che mất phần cách đối phó.
+
+## 68. Xác quái lại nằm theo độ dốc
+- Khi làm hiệu ứng máu văng, một dòng ghi chú chen vào giữa dòng lệnh đã tắt mất đoạn cho xác nằm theo dốc và vệt tối dưới chân mọi con quái. Vì vậy xác nằm ngang, lơ lửng trên sườn đồi.
+- Đã bật lại. Đo trên 56 xác của mọi loại quái ở những chỗ dốc nhất, thân cách mặt đất không quá 16 cm.
+- Có bài kiểm tra chạy đúng đoạn mã vẽ thật mà không cần màn hình, và một bài soát mọi tệp để không ghi chú nào nuốt mất lệnh phía sau nữa.

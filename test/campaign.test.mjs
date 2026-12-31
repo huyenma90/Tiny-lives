@@ -60,6 +60,13 @@ test('daylight on the last night is victory at once, and the wounded are reached
   }
 });
 
+test('an upgrade bought in the evening, with the creatures of the night known, counts for that night', () => {
+  const sim = new Sim({ seed: 3 }); sim.night = 4; sim.beginPrep(); sim.merit = 30; const men = sim.soldiers.filter((m) => m.k === 'rifle'), before = men[0].max; assert.equal(sim.phase, 'prep');
+  assert.equal(sim.learn('vigor'), ''); for (const m of men) { assert.ok(m.max > before, 'more to lose'); assert.equal(m.hp, m.max, 'and all of it from the start'); }
+  const field = sim._put('mines', -30, 0, HQ_YAW, 1); sim._layMines(field); const n = field.mines.length; for (const m of field.mines.slice(0, 3)) m.live = false; while (sim.lvl('sappers') < 2) assert.equal(sim.learn('sappers'), ''); assert.equal(field.mines.filter((m) => m.live !== false).length, n, 'the field is laid afresh');
+  const kept = new Sim({ seed: 3, save: JSON.parse(JSON.stringify(sim.save())) }); assert.equal(kept.lvl('vigor'), 1, 'and it is still there after the page was closed'); assert.equal(kept.merit, sim.merit);
+});
+
 test('the aircraft and the men of the last morning are in the repository', () => {
   for (const id of ['b17', 'c47', 'trooper']) for (const x of ['bin', 'webp']) assert.ok(existsSync(new URL(`../assets/models/${id}.${x}`, import.meta.url)), `${id}.${x}`);
 });
