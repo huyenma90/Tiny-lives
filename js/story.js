@@ -10,7 +10,7 @@ import { Raid, lastStand } from './view/raid.js';
 const E = Math.PI / 2; // looking out to sea
 /** A stage for the prologue: the garrison at its posts and nothing else going on. */
 export function stageSim(map, sky = 'storm', { men = 14 } = {}) {
-  const s = new Sim({ map }); s.phase = 'prep'; s.phaseT = 1e9; s.plan = () => ({ len: 1e9, sky, new: [], w: [['drowned', 0, 0, 1, 'a']] }); s.waves = []; for (let i = 0; i < men; i++) s._soldier(i % 5 === 4 ? 'mg' : 'rifle', -20 + s.R.range(-4, 4), -40 + i * 6); for (const [u, z] of [[-3, -12], [-3, -4], [-3, 4], [-3, 12]]) { s._put('bags', coast(z) + u, z, E, 1); } s._restruct(); return s;
+  const s = new Sim({ map }); s.phase = 'prep'; s.phaseT = 1e9; s._bank = () => { s.bank = null; }; s.plan = () => ({ len: 1e9, sky, new: [], w: [['drowned', 0, 0, 1, 'a']] }); s.waves = []; for (let i = 0; i < men; i++) s._soldier(i % 5 === 4 ? 'mg' : 'rifle', -20 + s.R.range(-4, 4), -40 + i * 6); for (const [u, z] of [[-3, -12], [-3, -4], [-3, 4], [-3, 12]]) { s._put('bags', coast(z) + u, z, E, 1); } s._restruct(); return s;
 }
 const wave = (s, n, x0, x1, z0, z1, k = 'drowned') => { for (let i = 0; i < n; i++) { const z = s.R.range(z0, z1); const m = spawnMonster(s, k, coast(z) + s.R.range(x0, x1), z); m.lane = 3; } };
 

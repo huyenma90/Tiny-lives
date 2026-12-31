@@ -5,12 +5,15 @@
 //  - `duck` is the chance that something thrown from afar misses the men; `slit` the chance that it finds the gap in the concrete.
 import { angDiff } from './util.js';
 import { nearest } from './speak.js';
+import { atDoor } from './room.js';
 
 export const FRONT = 1.7; // radians off straight ahead that still count as the front
 /** The finished work a man is standing in, if any. */
-export const shelterOf = (man) => (man.at && man.post?.s && !man.post.s.dead && man.post.s.built >= 1 ? man.post.s : null);
+export const shelterOf = (man) => (man.room && !man.room.dead ? man.room : man.at && man.post?.s && !man.post.s.dead && man.post.s.built >= 1 ? man.post.s : null);
 /** Must this creature break the work before it can touch the man? */
-export const shutTo = (work, m, man) => !!work && (work.def.roof || (!m.def.fly && (work.def.ward === 'shut' || (work.k === 'hq' && man.post.h > 2))));
+export const shutTo = (work, m, man) => !!work && (work.def.roof ? !gapes(work, m, man) : !m.def.fly && (work.def.ward === 'shut' || (work.k === 'hq' && man.post.h > 2)));
+/** The player stands in the open door of a bunker, with a creature on the step. */
+const gapes = (work, m, man) => man.hero && work.ajar > 0.5 && man.room === work && atDoor(work, man, 1.5) && atDoor(work, m, 2.2 + m.r);
 export const inFront = (work, x, z) => Math.abs(angDiff(work.yaw, Math.atan2(x - work.x, z - work.z))) < FRONT;
 /** Where to go to get at a man in a hole: round the nearer end, then in from behind. */
 export function wayRound(work, man, m, out) {

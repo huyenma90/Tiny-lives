@@ -260,3 +260,19 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Các phần thân lấy từ chính mô hình của con quái, nên không cần tải thêm gì. Tối đa 26 con vỡ cùng lúc (10 con ở mức hình ảnh thấp) để máy yếu vẫn mượt, quá số đó thì chúng chỉ bị hất văng.
 - Đây chỉ là hình ảnh, luật sát thương không đổi. Độ khó giữ nguyên: đánh lại cùng một đêm bằng luật cũ và luật mới, 33 cặp trận, trung bình mất 46,6 lính so với 47,5.
 - *Đã cân nhắc:* cho lính của ta cũng văng và vỡ như quái. Bỏ, vì lính ngã xuống còn chờ quân y tới cứu, và giọng kể của game nghiêm túc hơn thế.
+
+## 51. Lô cốt có phòng thật bên trong
+- Trước đây lô cốt là một khối bê tông đặc có vẽ khe và cửa ở ngoài, nên khi nhập vai thì người chơi đứng lút trong bê tông. Giờ nó rỗng: bốn bức tường, sàn, mái, một cửa sắt ở phía sau và một khe nhìn rộng ở phía trước, dốc ra ngoài như lô cốt thật.
+- Khi nhập vai bên trong, góc nhìn là mắt người lính. Đạn chỉ ra được qua khe hoặc cửa đang mở, tường chặn đạn cả hai chiều. Ra vào phải đi qua cửa, cửa tự mở khi quân ta tới gần. Quái không mở được cửa, nhưng người đứng ngay cửa đang mở thì bị đánh trúng. Mưa và cỏ không lọt vào phòng.
+- Lính AI theo đúng luật đó: vào bằng cửa, đứng ở ba chỗ bên khe (một súng máy ở giữa, hai lính súng trường hai bên), và chỉ chọn mục tiêu mà mình bắn tới được qua khe.
+- Vì không còn bắn xuyên tường ra sau lưng, quái lọt qua lô cốt dễ tới sở chỉ huy hơn. Để độ khó giữ nguyên, súng tì lên bệ khe được bắn trúng hơn 20% và mạnh hơn 15%. Đánh lại hai đêm sát nút, mỗi luật 36 trận: máu còn lại của sở chỉ huy trung bình là 76% ở bản cũ, 53% khi chưa bù và 70% khi đã bù. Số lính mất gần như nhau (60 và 62).
+- Lính trên tháp canh, tháp phòng không và nóc sở chỉ huy đứng đúng mặt sàn. Người chơi nhập vai ở đó đi lại được trên sàn và bấm F để trèo xuống.
+- *Đã cân nhắc:* chỉ kéo máy quay ra ngoài khe và giữ khối bê tông đặc. Bỏ, vì người chơi muốn thấy căn phòng và cái cửa, và đi ra đi vào được.
+
+## 52. Đêm nào cũng có sương từ biển
+- Mỗi đêm có một dải sương nằm trên mặt biển, cuộn ở mép và che chân trời, kể cả đêm mưa và đêm quang. Quái đi ra từ trong sương. Đêm thường sương dừng ở mép nước, chỉ đêm sương biển mới tràn lên phủ gần hết bãi cát như mục 17.
+- *Đã cân nhắc:* đêm nào sương cũng phủ bãi cát. Bỏ, vì lính sẽ chỉ còn thấy khoảng 24 mét mỗi đêm, game khó hẳn lên trong khi người chơi muốn giữ nguyên độ khó, và đêm sương biển không còn gì đặc biệt.
+- Sương nằm ngoài mặt nước không làm đổi luật bắn trên bãi: đánh lại cùng một đêm có và không có dải sương này thì kết quả giống hệt nhau.
+
+## 53. Nút đóng mở bảng quân số
+- Ngay dưới bảng có nút "Thu gọn bảng". Khi bảng đã đóng thì nút ghi "Quân số từng loại". Trước đây phải bấm vào ô quân số, và mũi tên nhỏ trên ô đó không ai nhận ra là nút. Ô quân số vẫn bấm được như cũ.
