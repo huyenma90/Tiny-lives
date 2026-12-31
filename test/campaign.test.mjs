@@ -68,7 +68,7 @@ test('an upgrade bought in the evening, with the creatures of the night known, c
 });
 
 test('the aircraft and the men of the last morning are in the repository', () => {
-  for (const id of ['b17', 'c47', 'trooper']) for (const x of ['bin', 'webp']) assert.ok(existsSync(new URL(`../assets/models/${id}.${x}`, import.meta.url)), `${id}.${x}`);
+  for (const id of ['he111', 'ju52', 'trooper']) for (const x of ['bin', 'webp']) assert.ok(existsSync(new URL(`../assets/models/${id}.${x}`, import.meta.url)), `${id}.${x}`);
 });
 
 test('merit spent this evening can be taken back, what was chosen on earlier nights cannot', () => {

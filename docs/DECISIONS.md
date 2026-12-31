@@ -141,7 +141,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Các đêm khác, trời sáng rồi vẫn phải dọn sạch bãi mới thắng. Riêng đêm 20, giữ được sở chỉ huy tới lúc trời sáng là thắng, vì máy bay ném bom sẽ diệt đợt quái cuối. Người bị thương đêm đó đều được tính là cứu kịp.
 - Phim dài khoảng một phút rưỡi, dựng ngay trên chiến trường của người chơi, giữ nguyên công sự và hố bom của đêm vừa qua: đợt quái cuối tràn lên lúc bình minh, 270 máy bay ném bom rải hơn 660 quả bom xuống bãi biển, rồi hơn 300 lính dù nhảy xuống. Chất lượng đồ họa thấp thì ít hơn một chút.
 - Bom không rơi trúng lính, xe và người bị thương. Bom trong phim không làm thay đổi vàng, số quái diệt được hay số lính mất.
-- Phi công và lính dù là quân Đồng minh, tới cứu chính đơn vị Đức mà họ định đánh. Lời kết để ngỏ: phòng tuyến còn, nhưng biển vẫn còn đó.
+- Phi công và lính dù là người Đức, bay tới trái lệnh Berlin (xem mục 97; bản đầu là quân Đồng minh). Lời kết để ngỏ: phòng tuyến còn, nhưng biển vẫn còn đó.
 - Bấm "Bỏ qua" lúc nào cũng tới thẳng bảng tổng kết. Sau đêm 20 vẫn chơi tiếp được và khó dần.
 - *Đã cân nhắc:* quay sẵn thành video. Bỏ, vì video nặng và không có công sự mà người chơi đã xây.
 
@@ -384,7 +384,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Xe tăng Tiger I: mở khóa sau Panzer IV, giá 1450 vàng. Pháo 88 ly bắn mạnh và xa hơn, chịu đòn gần gấp đôi, nhưng chạy và quay tháp pháo chậm hơn. Cũng cần tổ lái 5 người.
 - Cờ giữa sân: nền đỏ, hai dải đen trắng cắt nhau, vòng tròn trắng, ở giữa là Thập tự Sắt. Không có chữ vạn hay dấu hiệu SS ở bất cứ đâu trong game. Đây là cách Call of Duty và Company of Heroes thay thế: giữ màu và bố cục để nhìn là nhận ra, bỏ biểu tượng của đảng.
 - Cờ bay theo gió của đêm đó, gió yếu thì rủ, mưa thì nặng hơn. Sở chỉ huy thất thủ thì cột cờ đổ xuống sân.
-- B-17, C-47 và lính dù đội mũ M1 là quân Đồng Minh tới cứu ở đoạn kết, nên giữ nguyên.
+- Máy bay và lính dù ở đoạn kết: xem mục 97.
 - *Đã cân nhắc:* dùng cờ ba màu đen trắng đỏ thời đế quốc. Bỏ, vì đó là cờ của cuộc chiến trước, người chơi sẽ không nhận ra thời kỳ này. Cũng cân nhắc treo thêm cờ dài trên tường sở chỉ huy. Bỏ, một lá cờ là đủ để nhận ra, nhiều hơn thì thành phô trương.
 
 ## 67. Nâng cấp chiến công ở đầu mỗi đêm
@@ -529,3 +529,11 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 ## 96. Hỏi lại khi còn chiến công chưa dùng
 - Ở trang nâng cấp, còn chiến công mà bấm "Vào vị trí" thì hiện bảng hỏi "Bạn còn 5 chiến công chưa dùng", với hai nút "Hủy" và "Tiếp tục màn kế". Bấm ra ngoài hoặc phím Esc cũng là hủy.
 - Chỉ hỏi khi số chiến công còn lại đủ mua ít nhất một nâng cấp. Còn 1 chiến công mà mọi thứ đều giá 2 thì không hỏi, vì người chơi không làm gì được với nó. Chiến công còn lại được giữ cho các đêm sau.
+
+## 97. Máy bay và lính dù ở đoạn kết là của Đức
+- Máy bay ném bom là Heinkel He 111 thay cho B-17, máy bay thả dù là Junkers Ju 52 thay cho C-47. He 111 đang bay nên càng đã gập, Ju 52 có càng cố định đúng như thật. Cả hai mang thập tự đen viền trắng trên cánh và thân. Mẫu Ju 52 gốc có chữ vạn trên đuôi, nên đuôi được sơn lại thành tôn gợn sóng trơn.
+- Lính dù đội mũ M38, loại mũ thép cắt bỏ vành, và mặc áo nhảy dù rằn ri kiểu mảnh vỡ. Mũ được dựng bằng mã vì không tìm được mẫu nào dùng được.
+- Cánh quạt: lúc đỗ là ba cánh đứng yên, lúc bay là một đĩa mờ thấy loáng thoáng cánh quay. Áp dụng cho cả Stuka và Ju 52 trong trận.
+- Hai cảnh quay mới bay cùng máy bay: một cảnh cạnh He 111 để thấy rõ thập tự, một cảnh cạnh Ju 52 lúc lính nhảy ra từ cửa sau cánh. Người vừa nhảy còn giữ tốc độ của máy bay trong nửa giây đầu.
+- Cốt truyện phải đổi theo, vì trước đó quân Đồng minh tới cứu và Berlin là bên phản bội. Bây giờ Đồng Minh giải được điện của Berlin và chuyển nó cho viên tướng lính dù Đức, và ông ta bay tới trái lệnh Berlin. Nút thắt của truyện giữ nguyên. Đổi hai câu trong phim cuối, một đoạn của manh mối đêm 18, và hai chữ ở trang cuối.
+- *Đã cân nhắc:* giữ câu "chúng tôi chờ họ tới để giết mình" và để người chơi tự hiểu. Bỏ, vì thấy thập tự đen trên cánh mà nghe câu đó thì vô lý. Cũng cân nhắc Ju 88 làm máy bay ném bom. Bỏ, vì mẫu tìm được có chữ vạn, còn He 111 với mũi kính tròn thì dễ nhận ra hơn.

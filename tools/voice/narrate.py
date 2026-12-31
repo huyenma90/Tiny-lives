@@ -13,7 +13,7 @@ for film, ls in S.items():
     for i, l in enumerate(ls):
         t = l[0 if L == 'vi' else 1]
         if not t: continue
-        for a, b in SAID.items(): t = t.replace(a, b)
+        for a, b in SAID.items(): t = t if a == 'Berlin' and L == 'en' else t.replace(a, b)
         jobs.append((film, i, t))
 if L == 'vi':
     from vieneu import Vieneu; tts = Vieneu(); SR = 48000; say = lambda t, v, k: tts.infer(t, voice=v, temperature=[0.7, 0.85, 0.6, 0.95][k % 4], max_new_frames=600)

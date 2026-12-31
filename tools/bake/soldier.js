@@ -12,6 +12,23 @@ const V3 = THREE.Vector3, M4 = THREE.Matrix4, Q4 = THREE.Quaternion, rad = THREE
 const v3 = (a) => new V3(...a), eul = (x, y, z) => new Q4().setFromEuler(new THREE.Euler(rad(x), rad(y), rad(z), 'YXZ'));
 const lerp = (a, b, t) => a + (b - a) * t;
 
+/** The helmet of the German paratroops: the steel helmet without its peak and ear guards, a plain bowl with a narrow rolled edge. */
+function paraHelmet() {
+  const N = 36, P = [], I = [], ring = []; for (let r = 0; r <= 12; r++) { const t = r / 12; for (let i = 0; i <= N; i++) {
+    const a = (i / N) * Math.PI * 2, s = Math.sin(a), c = Math.cos(a), low = 0.03 + 0.012 * Math.abs(s) ** 2 - 0.006 * Math.max(0, c), e = Math.min(1, t / 0.72), q = e * Math.PI / 2, f = Math.sin(q) ** 0.92, d = t > 0.72 ? (t - 0.72) / 0.28 : 0, k = f * (1 + 0.012 * d + (r === 12 ? 0.022 : r === 11 ? 0.008 : 0));
+    P.push(s * 0.112 * k, 0.113 * Math.cos(q) - low * d + 0.042, c * 0.131 * k - 0.004 * (1 - f)); } ring.push(r * (N + 1)); }
+  for (let r = 0; r < 12; r++) for (let i = 0; i < N; i++) { const a = ring[r] + i; I.push(a, a + N + 1, a + 1, a + 1, a + N + 1, a + N + 2); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2).fill(0.5), 2)); g.setIndex(I); g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ name: 'm38' })), o = new THREE.Group(); o.add(m); return o;
+}
+/** Splinter camouflage where `where` fills: hard-edged shards of brown and green on a pale ground, with short strokes of rain over it. Returns the colour at a point of the picture, or nothing. */
+function splinter(where) {
+  const n = 1024, make = () => new OffscreenCanvas(n, n).getContext('2d', { willReadFrequently: true }), m = make(), g = make(); let s = 7; const R = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  m.fillStyle = m.strokeStyle = '#fff'; m.lineWidth = 5; where(m, n); g.fillStyle = '#8d8a66'; g.fillRect(0, 0, n, n);
+  for (let i = 0; i < 230; i++) { const x = R() * n, y = R() * n, a = R() * 6.283, L = 40 + R() * 75, W = 16 + R() * 34, c = Math.cos(a), q = Math.sin(a), at = (u, v) => [x + c * u - q * v, y + q * u + c * v]; g.fillStyle = i % 2 ? '#5a4533' : '#46563b'; g.beginPath(); g.moveTo(...at(-L, -W * R())); g.lineTo(...at(-L * 0.2, -W)); g.lineTo(...at(L, -W * 0.2 * R())); g.lineTo(...at(L * 0.35, W)); g.lineTo(...at(-L * 0.5, W * 0.6)); g.closePath(); g.fill(); }
+  g.strokeStyle = '#3b4a33'; g.lineWidth = 2; for (let i = 0; i < 900; i++) { const x = R() * n, y = R() * n; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 2, y + 10 + R() * 14); g.stroke(); }
+  const A = m.getImageData(0, 0, n, n).data, C = g.getImageData(0, 0, n, n).data; return (u, v) => { const k = (Math.min(n - 1, Math.floor(v * n)) * n + Math.min(n - 1, Math.floor(u * n))) * 4; return A[k] > 90 ? [C[k], C[k + 1], C[k + 2]] : null; };
+}
 export async function buildSoldier(cfg) {
   const gl = await load(cfg.src), root = gl.scene; root.updateMatrixWorld(true);
   const bone = {}; root.traverse((o) => { if (o.isBone) bone[o.name.replace(/_0?\d+$/, '')] = o; });
@@ -61,7 +78,7 @@ export async function buildSoldier(cfg) {
   const onArm = (s) => { const re = new RegExp(`(upperarm|lowerarm).*_${s}(_|$)`), own = src.bones.map((b) => re.test(b.name)), L = cloth.filter((i) => { let w = 0; for (let q = 0; q < 4; q++) if (own[src.si[i * 4 + q]]) w += src.sw[i * 4 + q]; return w > 0.7; }); return { L, tie: (p) => { let b = 0, d = 1e9; for (const i of L) { const e = M[i].distanceToSquared(p); if (e < d) { d = e; b = i; } } return [0, 1, 2, 3].map((q) => [src.si[b * 4 + q], own[src.si[b * 4 + q]] ? src.sw[b * 4 + q] : 0]); } }; };
   const headPos = bone.head.getWorldPosition(new V3()).applyMatrix4(norm); let helm = null;
   { // helmet: sized to the head it has to cover
-    const h = await load(cfg.helmet); h.scene.updateMatrixWorld(true); const g = gather(h.scene, { world: true, only: cfg.helmetOnly }), [a, b] = boundsOf(g.pos), sc = (cfg.helmetSize || 0.285) / (b[2] - a[2]);
+    const h = cfg.helmet === 'm38' ? { scene: paraHelmet() } : await load(cfg.helmet); h.scene.updateMatrixWorld(true); const g = gather(h.scene, { world: true, only: cfg.helmetOnly }), [a, b] = boundsOf(g.pos), sc = (cfg.helmetSize || 0.285) / (b[2] - a[2]);
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(g.pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(g.nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(g.uv, 2)); geo.setIndex(g.idx);
     geo.applyMatrix4(new M4().makeTranslation(-(a[0] + b[0]) / 2, -a[1], -(a[2] + b[2]) / 2)); geo.applyMatrix4(new M4().makeRotationY(cfg.helmetYaw || 0)); geo.scale(sc * 0.96, sc * 1.02, sc);
     if (cfg.helmetPaint) geo.attributes.uv?.array.fill(0.5); geo.rotateX(rad(-4)); geo.translate(0, headPos.y + cfg.helmetUp, headPos.z + cfg.helmetFwd); add(geo, to('head'), { rough: 0.55, metal: 0.25, tint: 0.4, k: 2 }); helm = geo.attributes.position; kit[0].map = g.mats[0].map;
@@ -328,15 +345,17 @@ export async function buildSoldier(cfg) {
   clip('bear', 30, 10, true, poles('idle', 3)); clip('bearwalk', 24, 24, true, poles('walk', 6), { foot: feet }); clip('bearrun', 18, 24, true, poles('run', 11), { foot: feet });
 
   // --- paint ------------------------------------------------------------------------------------------------
-  const mats = [...src.mats, ...kit], paint = (r, g, b, name, u, v) => {
+  let smock = null; const mats = [...src.mats, ...kit], paint = (r, g, b, name, u, v) => {
     const l = (0.3 * r + 0.59 * g + 0.11 * b) / 255, sat = Math.max(r, g, b) - Math.min(r, g, b);
     if (name === 'Clothes') {
       if (l < 0.13 && sat < 26) return [r * 0.95, g * 0.93, b * 0.9]; // boots
-      const k = l * 255; const C = cfg.cloth || [0.88, 1.0, 0.86]; return [k * C[0], k * C[1], k * C[2]]; // field grey unless told otherwise
+      const k = l * 255, Q = smock?.(u, v); if (Q) { const s = Math.min(1.5, Math.max(0.45, k / 82)); return [Q[0] * s, Q[1] * s, Q[2] * s]; } const C = cfg.cloth || [0.88, 1.0, 0.86]; return [k * C[0], k * C[1], k * C[2]]; // field grey unless told otherwise
     }
     if (name === 'Body') return [r * 0.93, g * 0.86, b * 0.82];
     return [r, g, b];
   };
+  // the jump smock: splinter camouflage from the seat up, over the shading of the cloth itself
+  if (cfg.smock) smock = splinter((g, n) => { const k = src.mats.findIndex((m) => m.name === 'Clothes'), G = 2, at = (i) => [(src.uv[i * 2] * G - (k % G)) * n, (src.uv[i * 2 + 1] * G - Math.floor(k / G)) * n]; g.beginPath(); for (let i = 0; i < src.idx.length; i += 3) { const T = [src.idx[i], src.idx[i + 1], src.idx[i + 2]]; if (T.some((t) => t >= M.length || src.mat[t * 4 + 3] !== 1) || (M[T[0]].y + M[T[1]].y + M[T[2]].y) / 3 < beltY - 0.27) continue; const [a, b, c] = T.map(at); g.moveTo(...a); g.lineTo(...b); g.lineTo(...c); g.closePath(); } g.fill(); g.stroke(); });
   // helmet paint: field grey, no insignia
   { const c = new OffscreenCanvas(512, 512), g = c.getContext('2d'); const hc = cfg.helmetPaint || [72, 79, 68]; g.fillStyle = '#4a5248'; g.fillRect(0, 0, 512, 512); const im = kit[0].map?.image || c, t = new OffscreenCanvas(512, 512), tg = t.getContext('2d'); tg.drawImage(im, 0, 0, 512, 512); const d = tg.getImageData(0, 0, 512, 512), p = d.data; for (let i = 0; i < p.length; i += 4) { const L = (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11); const k = Math.min(1.25, Math.max(0.6, L / 84)); const decal = L > 130 || p[i + 2] > p[i] * 1.02 && L > 60 || L < 18; const q = decal ? 1 : k, n = (Math.sin(i * 12.9898) * 43758.5453 % 1) * 5; p[i] = hc[0] * q + n; p[i + 1] = hc[1] * q + n; p[i + 2] = hc[2] * q + n; p[i + 3] = 255; } g.putImageData(d, 0, 0); kit[0].map = { image: c }; }
   { const n = 1024, B = n / 8, c = new OffscreenCanvas(n, n), g = c.getContext('2d'); ['#211a14', '#55604f', '#6f6a52', '#5b4632', '#7d7f7a', '#7a5a38', '#8a8578', '#333'].forEach((h, i) => { g.fillStyle = h; g.fillRect(i * B, 0, B, n); }); const d = g.getImageData(0, 0, n, n), p = d.data; for (let i = 0; i < p.length; i += 4) { const x = ((i / 4) % n) / 2, y = Math.floor(i / 4 / n) / 2, e = Math.min(x % 64, 63 - (x % 64), y, 511 - y), m = 0.86 + ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1) * 0.12 + Math.sin(y * 0.11 + x) * 0.03, k = m * (e < 3 ? 1.35 : 1); for (let q = 0; q < 3; q++) p[i + q] *= k; } g.putImageData(d, 0, 0);
