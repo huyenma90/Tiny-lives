@@ -212,7 +212,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 
 ## 41. Xác nằm trên mặt đất
 - Mười hai loại quái có cách ngã mới: thân mềm ra, từng khúc đổ xuống theo sức nặng rồi nằm sát đất. Mỗi loại có hai kiểu ngã. Trước đây cả thân cứng đổ nghiêng và chống trên một chi nên trông như lơ lửng.
-- Vết máu là vệt loang có viền, nằm dưới xác: của quái màu đen xanh, của người màu đỏ. Trước đây nó là đốm tròn mờ, trông như bóng của thứ gì đang bay.
+- Vết máu là vệt loang có viền, nằm dưới xác: của quái màu đen xanh (từ mục 60 là đỏ sẫm), của người màu đỏ. Trước đây nó là đốm tròn mờ, trông như bóng của thứ gì đang bay.
 
 ## 42. Tổ súng cối làm việc theo nhịp
 - Đạn bắn ra rồi thì người nạp mới lấy quả khác trong hòm, đưa lên miệng nòng, thả vào, rồi cả hai cúi xuống bịt tai. Luật bắn và hình vẽ dùng chung một nhịp (`js/sim/drill.js`), nên tay, quả đạn và tiếng nổ luôn khớp nhau.
@@ -320,3 +320,16 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Trên điện thoại có nút "Ngắm" bấm một lần để bật, bấm lần nữa để tắt, và kéo ngón tay ngay trên nút bắn thì vừa bắn vừa xoay được.
 - Lính AI vẫn bắn như cũ nên độ khó không đổi. Riêng động tác thì cả họ cũng được sửa: tay trái nắm băng đạn tiểu liên, lính bắn tỉa kéo khóa nòng sau mỗi phát.
 - *Đã cân nhắc:* tự động bám mục tiêu cho điện thoại. Chưa làm, vì khi đó người chơi không còn thật sự ngắm. Cũng cân nhắc cho lửa bỏ qua đồng đội khi người chơi cầm súng, nhưng như vậy sẽ khác luật của cả trận.
+
+## 60. Quái văng máu và đau khi trúng đạn
+- Viên đạn trúng quái thì máu bắn ra ở phía viên đạn bay tới, một ít văng ngược lại, rồi rơi xuống để lại vết trên đất. Nhìn gần thì thấy nhiều giọt nhỏ, nhìn từ trên cao thì ít giọt hơn nhưng to hơn, để người điều quân cũng thấy phát nào trúng.
+- Quái giật người ra sau theo hướng viên đạn, tay chân co lại, rồi đứng thẳng lại trong khoảng một phần ba giây. Con càng to thì càng ít giật: chó biển ngả hẳn người, tên khổng lồ chỉ hơi rung.
+- Mất máu càng nhiều thì người càng loang vết thương. Con đã mất hơn bốn phần mười máu thì nhỏ máu dọc đường đi.
+- Đau chỉ là hình ảnh. Quái không đi chậm lại và không bị ngắt đòn, nên độ khó giữ nguyên: đánh lại cùng một đêm thì kết quả giống hệt bản trước. Khựng thật thì vẫn chỉ có súng máy và lựu đạn mới làm được.
+- Máu của quái đổi từ đen xanh sang đỏ sẫm, cả trên đất. Trước đây nó khác màu máu người để dễ phân biệt, nhưng khi văng ra thì màu xanh không ai nhận ra là máu. Máu lính vẫn đỏ tươi hơn.
+- *Đã cân nhắc:* cho quái khựng lại thật khi trúng đạn. Bỏ, vì vài khẩu tiểu liên sẽ giữ chân được cả bầy và game dễ đi nhiều.
+
+## 61. Giao diện gọn hơn trên điện thoại
+- Đồng hồ chuẩn bị, nút "Bắt đầu đêm" và dòng thưởng vàng gộp thành một hàng thấp ở trên. Nút nhỏ lại nhưng vùng chạm vẫn rộng như cũ.
+- Bản đồ góc phải còn hai phần ba. Chấm lính và quái trên đó được vẽ to lên tương ứng để vẫn đọc được. Khi cầm máy ngang, phần chỗ dư ra dành cho hàng thẻ gọi lính.
+- Trên máy tính giữ nguyên.
