@@ -6,6 +6,7 @@ import { model, texture } from './assets.js';
 import { rng, fbm } from '../sim/util.js';
 import { coast, HQ, FLAG, X0, X1, Z0, Z1, W } from '../sim/map.js';
 import { Flag } from './flag.js';
+import { layOf } from '../sim/lay.js';
 import { inBox } from '../sim/nav.js';
 import { growth } from './outland.js';
 import { dress } from './shade.js';
@@ -37,8 +38,8 @@ export class Scenery {
     const w = new Prop({ lods: [g], bbox: [[-1, 0, -1], [1, 1.2, 1]] }, { map: oak.map, capacity: this.out.woods.length + 4, shadow: false, params: { alphaTest: 0.4, color: 0x6f7f52 } }), wood = this.out.woods.map((h) => ({ x: h.x, y: h.y, z: h.z, s: h.r, q: q.clone().setFromAxisAngle(up, h.x * 7), shade: Math.abs(Math.sin(h.x * 3)) })); this.sets.push({ k: 'wood', prop: w, items: wood, near: 999, far: 900, r: 1.3 }); this.group.add(w.group);
   }
   async _grass() {
-    const a = await model('grass'), p = this.grass = new Prop(a.meta, { map: a.map, capacity: 190, shadow: false, params: { alphaTest: 0.3, color: new THREE.Color(1.9, 2.3, 1.25) }, sway: 0.1 }); this.group.add(p.group); const R = rng(11), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0); this.tufts = [];
-    for (let z = Z0 + 4; z < Z1 - 4; z += 3.1) for (let x = HQ.x - 28; x < 12; x += 3.1) { const X = x + R.range(-1.2, 1.2), Z = z + R.range(-1.2, 1.2), k = (Math.round(Z - Z0) * W + Math.round(X - X0)) * 4, L = this.map.L; if (L[k] < 150 || L[k + 3] > 30 || L[k + 2] > 120) continue; const dune = X - coast(Z) > -42; if (!dune && fbm(X * 0.06, Z * 0.06, 3) < 0.42) continue; const sl = Math.abs(this.map.height(X + 1.5, Z) - this.map.height(X - 1.5, Z)); if (sl > 2.6) continue; this.tufts.push({ x: X, z: Z, y: this.map.height(X, Z), s: dune ? R.range(0.75, 1.15) : R.range(0.45, 0.8), q: q.clone().setFromAxisAngle(up, R.range(0, 6.28)), shade: R() }); }
+    const a = await model('grass'), p = this.grass = new Prop(a.meta, { map: a.map, capacity: 190, shadow: false, drape: 1, params: { alphaTest: 0.3, color: new THREE.Color(1.9, 2.3, 1.25) }, sway: 0.1 }); this.group.add(p.group); const R = rng(11); this.tufts = [];
+    for (let z = Z0 + 4; z < Z1 - 4; z += 3.1) for (let x = HQ.x - 28; x < 12; x += 3.1) { const X = x + R.range(-1.2, 1.2), Z = z + R.range(-1.2, 1.2), k = (Math.round(Z - Z0) * W + Math.round(X - X0)) * 4, L = this.map.L; if (L[k] < 150 || L[k + 3] > 30 || L[k + 2] > 120) continue; const dune = X - coast(Z) > -42; if (!dune && fbm(X * 0.06, Z * 0.06, 3) < 0.42) continue; const sl = Math.abs(this.map.height(X + 1.5, Z) - this.map.height(X - 1.5, Z)); if (sl > 2.6) continue; this.tufts.push({ x: X, z: Z, y: this.map.height(X, Z), s: dune ? R.range(0.75, 1.15) : R.range(0.45, 0.8), yaw: R.range(0, 6.28), shade: R() }); }
     void X1;
   }
   _signs() {
@@ -52,6 +53,6 @@ export class Scenery {
   update(camera, lampsOn = () => 1) {
     this.frustum.setFromProjectionMatrix(this.m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const cp = camera.position; let li = 0;
     for (const s of this.sets) { s.prop.begin(); for (const i of s.items) { const d = Math.hypot(i.x - cp.x, i.y - cp.y, i.z - cp.z), glow = s.k === 'lamp' ? lampsOn(li++) : 0; if (d > s.far) continue; this.sphere.center.set(i.x, i.y + s.r * 0.6, i.z); this.sphere.radius = s.r * (i.s || 1) * 1.2 + 4; if (!this.frustum.intersectsSphere(this.sphere)) continue; s.prop.push(d < s.near ? 0 : 1, i.x, i.y, i.z, i.s || 1, i.q.x, i.q.y, i.q.z, i.q.w, 0, 0, 0, 1, i.shade, 0, i.burnt || 0, glow); } s.prop.end(); }
-    this.grass.begin(); if (this.seen !== this.map.version) { this.seen = this.map.version; for (const t of this.tufts) { t.y = this.map.height(t.x, t.z); t.cut = this.map.pits.some((p) => inBox(p, t.x, t.z, 0.5)); } } let n = 0; if (cp.y < 90) { const R = 48; for (const t of this.tufts) { if (t.cut) continue; const dx = t.x - cp.x, dz = t.z - cp.z, dy = t.y - cp.y; if (Math.abs(dx) > R || Math.abs(dz) > R || dx * dx + dz * dz + dy * dy > R * R) continue; this.sphere.center.set(t.x, t.y + 0.5, t.z); this.sphere.radius = 3; if (!this.frustum.intersectsSphere(this.sphere)) continue; if (n++ > 185) break; this.grass.push(0, t.x, t.y - 0.05, t.z, t.s, t.q.x, t.q.y, t.q.z, t.q.w, 0, 0, 0, 1, t.shade, 0, 0, 0); } } this.grass.end();
+    this.grass.begin(); if (this.seen !== this.map.version) { this.seen = this.map.version; for (const t of this.tufts) { t.y = this.map.height(t.x, t.z); t.cut = this.map.pits.some((p) => inBox(p, t.x, t.z, 0.5)); } } let n = 0; if (cp.y < 90) { const R = 48; for (const t of this.tufts) { if (t.cut) continue; const dx = t.x - cp.x, dz = t.z - cp.z, dy = t.y - cp.y; if (Math.abs(dx) > R || Math.abs(dz) > R || dx * dx + dz * dz + dy * dy > R * R) continue; this.sphere.center.set(t.x, t.y + 0.5, t.z); this.sphere.radius = 3; if (!this.frustum.intersectsSphere(this.sphere)) continue; if (n++ > 185) break; if (t.v !== this.map.version) { t.v = this.map.version; const f = layOf(this.map, t.x, t.z, t.yaw, [2 * t.s, 2 * t.s]); t.h = f.y; t.lay = f.lay; } const [a, b, c, d, e] = t.lay; this.grass.push(0, t.x, t.h - 0.03, t.z, t.s, d * t.s, Math.sin(t.yaw / 2), e * t.s, Math.cos(t.yaw / 2), a, b, c * t.s, 1, t.shade, 0, 0, 0); } /* every blade starts on the ground under it */ } this.grass.end();
   }
 }
