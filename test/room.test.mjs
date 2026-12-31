@@ -1,6 +1,6 @@
 // The bunker is a room: one door, one gap to fire out of, walls that stop men and bullets.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Sim, DT, place } from '../js/sim/sim.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { ROOM, DECK, into, roomAt, inWall } from '../js/sim/room.js'; import { shelterOf, shutTo } from '../js/sim/shelter.js'; import { STRUCTS, NIGHTS, SKIES } from '../js/sim/data.js';
+import { Sim, DT, place } from '../js/sim/sim.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { ROOM, DECK, into, roomAt, inWall } from '../js/sim/room.js'; import { shelterOf, shutTo } from '../js/sim/shelter.js'; import { wayOf } from '../js/sim/climb.js'; import { STRUCTS, NIGHTS, SKIES } from '../js/sim/data.js';
 
 const field = () => { const s = new Sim({ seed: 11 }); s.waves = []; s.soldiers.length = 0; s.vehicles.length = 0; s.phase = 'night'; s.phaseT = s.len = 1e5; const b = s.structs.find((q) => q.k === 'casemate'); s.step(DT); return [s, b]; };
 const man = (s, b, i = 2, k = 'rifle') => { const p = s.posts.filter((q) => q.s === b)[i], m = s._soldier(k, p.x, p.z); m.post = p; p.by = m.id; m.at = true; m.room = b; m.y = p.y; m.yaw = p.yaw; return m; };
@@ -31,9 +31,10 @@ test('the player cannot walk through its walls, only through the door', () => {
 test('inside he is as safe as any of them, but not on the threshold with the door open', () => {
   const [s, b] = field(), m = hero(s, man(s, b)); s.input.mz = 0; s.step(DT); const q = foe(s, b, 1.27, -3.5); assert.equal(shelterOf(m), b); assert.ok(shutTo(b, q, m)); [m.x, m.z] = place(b, 1.27, -1.9); for (let i = 0; i < 12; i++) s.step(DT); assert.ok(b.ajar > 0.5); assert.ok(!shutTo(b, q, m)); m.hero = false; assert.ok(shutTo(b, q, m));
 });
-test('taking over a man on a tower leaves him up there until he climbs down', () => {
+test('taking over a man on a tower leaves him up there, and he comes down by the stairs, not in a leap', () => {
   const [s] = field(), t = s._put('tower', -70, 10, Math.PI / 2, 1); s._restruct(); const m = man(s, t, 0); m.room = null; hero(s, m); m.deck = t; Object.assign(s.input, { mz: 1, mx: 0 }); for (let i = 0; i < 40; i++) s.step(DT); assert.ok(Math.abs(m.y - t.y - DECK.tower.y) < 0.01); assert.ok(Math.abs(into(t, m.x, m.z)[1]) <= 1.21);
-  s.input.mz = 0; s.input.tap.use = true; s.step(DT); s.step(DT); assert.equal(m.deck, null); assert.ok(Math.abs(m.y - s.map.height(m.x, m.z)) < 0.01);
+  s.input.mz = 0; s.input.tap.use = true; s.step(DT); s.step(DT); assert.equal(m.deck, t, 'a key does not take him down'); const P = wayOf(s, t).P, to = (q) => { s.input.yaw = Math.atan2(q.x - m.x, q.z - m.z); }; s.input.mz = 1;
+  for (let i = 0; i < 200 && !m.stair; i++) { to(i % 24 < 12 ? P.at(-1) : P.at(-2)); s.step(DT); } assert.ok(m.stair, 'on the stairs'); let big = 0, n = 0, y = m.y; for (; n < 900 && m.stair; n++) { s.input.yaw = m.stair.yaw + Math.PI; s.step(DT); big = Math.max(big, Math.abs(m.y - y)); y = m.y; } assert.equal(m.deck, null); assert.ok(n * DT > 4, `${n * DT} s`); assert.ok(big < 0.3, `${big} m in one step`); assert.ok(Math.abs(m.y - s.map.height(m.x, m.z)) < 0.05);
 });
 test('fog lies on the sea every night, but only on some nights over the beach', () => {
   for (const [n, N] of NIGHTS.entries()) { const s = new Sim({ seed: 2 }); s.night = n; s.beginPrep(); s.startNight(); s.phaseT = s.len * 0.5; s.step(DT); assert.ok(SKIES[N.sky].bank, N.sky); assert.ok(s.fogAt(110, 0) > 0.7, `night ${n + 1}`); assert.equal(s.fogAt(30, 0) > 0.5, !!SKIES[N.sky].ashore, `night ${n + 1} beach`); }

@@ -21,11 +21,11 @@ export const ROOM = {
     stairs: { x0: -2.7, x1: 1.0, z: -2.0 }, // every flight climbs from x0 to x1 along the back wall, behind a rail at z
   },
 };
-/** Places high up that a man can stand on: their height, how far he can walk on them, and where he comes down. */
+/** Places high up that a man can stand on: their height, how far he can walk on them, and what stands on them or is missing (js/sim/climb.js has the way up). */
 export const DECK = {
-  tower: { y: 8.6, x: [-1.2, 1.2], z: [-1.2, 0.9], foot: [0, -3.2] },
-  flaktower: { y: 3.4, x: [-2.2, 2.2], z: [-2.2, 2.2], foot: [-1.5, -4.2] },
-  hq: { y: 4.05, x: [3.2, 8], z: [-6, 5.8], foot: [5.6, 11] },
+  tower: { y: 8.6, x: [-1.35, 1.5], z: [-1.25, 1.15], not: [[-0.12, 1.75, -1.7, -0.78], [-1.5, 0.02, -1.7, -0.82], [0.72, 1.75, 0.0, 1.5]] },
+  flaktower: { y: 3.4, x: [-2.2, 2.2], z: [-2.4, 2.2], not: [[-0.85, 0.85, -0.75, 0.95]] },
+  hq: { y: 4.05, x: [3.2, 8], z: [-6.3, 5.8], not: [[3.7, 6.1, -3.5, -2.5], [5.9, 6.9, 0.5, 1.5]] },
 };
 export const roomOf = (s) => (s && !s.dead && s.built >= 1 ? ROOM[s.k] : null) || null;
 /** Which floor of a house is this height on? */

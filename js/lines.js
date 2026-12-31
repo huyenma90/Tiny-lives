@@ -67,6 +67,10 @@ export const LINES = {
   short: [['Súng cối cần người nạp đạn!', 'Need a loader on the mortar!']],
   home: [['Bãi biển sạch rồi, quay về vị trí!', 'Beach is clear! Back to our position!'], ['Hết quái rồi, về giữ phòng tuyến!', 'Nothing left out here! Back to the line!']],
   going: [['Rõ, sang lấp chỗ thủng!', 'Copy! Going to close the gap!'], ['Đi thôi, bên đó cần người!', 'Come on, they need men over there!']],
+  legs: [['Chúng đang phá chân tháp!', "They're tearing at the tower!"], ['Tháp sắp đổ rồi!', 'The tower is coming down!']],
+  fixcar: [['Để đó, sửa xe đã!', 'Leave that, the vehicle comes first!'], ['Xe này còn cứu được, sửa ngay!', 'This one can be saved, get to work!']], runs: [['Xe chạy được rồi! Lên xe!', 'She runs again! Mount up!']],
+  rebuild: [['Dựng lại chỗ này, nhanh tay lên!', 'Get this back up, quick!'], ['Còn dựng lại được, làm ngay!', 'It can be rebuilt, start now!']], fixed: [['Dựng lại xong rồi! Vào vị trí!', "It's back up! Take your positions!"]],
+  later: [['Ở đây còn căng, chưa đi sửa được!', 'Too hot here, the repair has to wait!'], ['Chỗ đó đông quá, chờ đã rồi sửa!', 'Too many of them there, the repair has to wait!']],
   stay: [['Không bỏ chỗ này được, chúng sát quá!', "Can't leave this spot! They're too close!"], ['Đi bây giờ là mất luôn chỗ này!', 'Leave now and this spot is lost too!']],
   plug: [['Chặn ở đây, không cho con nào qua!', 'Stop them here! Nothing gets through!']],
 };
@@ -87,6 +91,9 @@ export const RADIO = {
   medics: [['Quân y đâu! Mang cáng theo, lên đường!', 'Medics! Take your stretchers and get going!']],
   armour: [['Cho xe ra trận! Tổ lái lên xe!', 'Send out the armour! Crews, mount up!']],
   works: [['Dựng công sự ở đó! Ai rảnh tay thì ra xây ngay!', 'Build it over there! Anyone with free hands, get to work!'], ['Duyệt vật liệu! Xây cho xong trước khi chúng tới!', 'Materials granted! Get it finished before they come!']],
+  fix: [['Công binh! Có công sự đổ, ra dựng lại ngay!', 'Engineers! A position is down, get it back up!'], ['Công binh! Công sự hỏng ngoài kia, ra sửa mau!', 'Engineers! Our works are damaged out there, get them fixed!']],
+  fixcar: [['Công binh! Có xe hỏng ngoài kia, ra sửa gấp!', 'Engineers! We have a vehicle down out there, get it running!']],
+  fixsoon: [['Sắp sáng rồi! Công binh, sửa nốt cho kịp!', 'Dawn is close! Engineers, finish those repairs!']],
   dawn: [['Trời sáng rồi! Tiến ra quét sạch bãi biển!', "It's daylight! Move out and clear the beach!"]],
 };
 /** Who speaks: 5 is the officer at the command post, 0 to 2 are the operators of the wings, 3 the men waiting at the command post. */

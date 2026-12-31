@@ -16,9 +16,9 @@ test('a tank with fewer than five men neither moves nor fires', () => {
   sim._soldier('rifle', -94, -16); run(sim, 40, () => { for (const e of sim.events) if (e.t === 'cannon' && e.w === 'tank') shots++; }); assert.equal(aboard(v), 5); assert.ok(shots > 0, 'five men, and it fires');
 });
 
-test('men inside are safe until the tank is lost, then they climb out hurt', () => {
+test('men inside are safe until the tank is lost, then they get out before it blows up', () => {
   const sim = quiet(), v = armour(sim, -100, 10), men = [...Array(CREW)].map((_, i) => sim._soldier('rifle', -106, 6 + i * 2)); run(sim, 30, () => aboard(v) === CREW); assert.equal(aboard(v), CREW); sim.hitMan(men[0], 1e4); assert.ok(!men[0].dead, 'armour between him and them');
-  sim.hitVehicle(v, 1e6); run(sim, 0.3); assert.ok(men.every((m) => !m.inside && !m.ride)); assert.ok(men.every((m) => m.dead || m.hp < m.max), 'nobody gets out unhurt'); assert.ok(men.every((m) => Math.hypot(m.x - v.x, m.z - v.z) > 2.5), 'beside it, not in it');
+  sim.hitVehicle(v, 1e6); assert.ok(v.burn > 0 && !v.dead, 'it burns before it blows up'); run(sim, 5.2); assert.ok(!v.dead); assert.ok(men.every((m) => !m.inside && !m.ride)); assert.ok(men.every((m) => Math.hypot(m.x - v.x, m.z - v.z) > 2.5), 'beside it, not in it'); run(sim, 0.6); assert.ok(v.dead); assert.ok(men.every((m) => !m.dead));
 });
 
 test('the crew can be ordered out, and a squad sent to an empty tank mans it', () => {

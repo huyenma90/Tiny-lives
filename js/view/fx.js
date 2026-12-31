@@ -43,7 +43,13 @@ export class FX {
 
   // --- recipes -----------------------------------------------------------------------------------------------------
   tracer(x0, y0, z0, x1, y1, z1, { bright = 1, c = [1, 0.62, 0.26] } = {}) { const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, d = Math.hypot(dx, dy, dz); if (d < 5) return; const v = 260, T = (d - 3) / v; this.add(x0 + dx / d * 2.5, y0 + dy / d * 2.5, z0 + dz / d * 2.5, dx / d * v, dy / d * v, dz / d * v, { s: 0.035, life: Math.max(0.03, T), c: c.map((q) => q * 7 * bright), k: SPR.dot, add: 1, len: 2.6 }); }
-  muzzle(x, y, z, dx, dz, k = 1) { this.add(x, y, z, 0, 0, 0, { s: 0.24 * k, life: 0.05, c: [9, 5.4, 2.2], k: SPR.flash, add: 1 }); this.add(x + dx * 0.25 * k, y, z + dz * 0.25 * k, dx * 2, 0, dz * 2, { s: 0.3 * k, life: 0.055, c: [6, 3, 1], k: SPR.flash, add: 1 }); if (Math.random() < 0.4) this.add(x + dx * 0.3, y, z + dz * 0.3, dx * 1.5, 0.35, dz * 1.5, { s: 0.12 * k, g: 0.7 * k, life: 0.8, c: [0.75, 0.75, 0.78], a: 0.16, lit: 1, drag: 2 }); }
+  /** A rifle or a machine gun going off: a small star at the mouth, a short tongue out of it, two or three sparks. (dx, dy, dz) is where the barrel
+   *  points. From far away it is drawn larger, or it would be lost between two pixels: far is 1 up close. */
+  muzzle(x, y, z, dx, dy, dz, k = 1, far = 1) {
+    const R = Math.random, K = k * far, len = K * (0.11 + R() * 0.09); this.add(x + dx * 0.02, y + dy * 0.02, z + dz * 0.02, 0, 0, 0, { s: K * (0.07 + R() * 0.035), life: 0.04, c: [3.4, 1.9, 0.8], a: 0.8, k: SPR.flash, add: 1 });
+    this.add(x + dx * len, y + dy * len, z + dz * len, dx, dy, dz, { s: 0.03 * K, life: 0.045, c: [4.2, 2.1, 0.7], k: SPR.dot, add: 1, len: len * 1.25 }); this.add(x + dx * len * 0.5, y + dy * len * 0.5, z + dz * len * 0.5, dx, dy, dz, { s: 0.055 * K, life: 0.05, c: [1.3, 0.5, 0.13], k: SPR.dot, add: 1, len });
+    if (far < 1.6) for (let i = 0; i < 2; i++) this.add(x, y, z, dx * (7 + R() * 9) + (R() - 0.5) * 3, dy * 9 + (R() - 0.4) * 2.4, dz * (7 + R() * 9) + (R() - 0.5) * 3, { s: 0.006, life: 0.05 + R() * 0.09, c: [6, 3, 0.9], k: SPR.dot, add: 1, len: 0.05, drag: 3 }); if (Math.random() < 0.4) this.add(x + dx * 0.3, y + dy * 0.3, z + dz * 0.3, dx * 1.5, 0.35, dz * 1.5, { s: 0.12 * k, g: 0.7 * k, life: 0.8, c: [0.75, 0.75, 0.78], a: 0.16, lit: 1, drag: 2 });
+  }
   /** A big gun going off: a tongue of fire along the barrel, sparks, a cloud that is blown out and stays hanging, and what the blast
    *  lifts off the ground. d: where the barrel points. tube: a mortar, everything goes up. base: the middle of what fires, dust: its colour. */
   cannon(x, y, z, d, k, { tube = false, gy = 0, base = null, dust = [0.9, 0.8, 0.6], dry = 1 } = {}) {

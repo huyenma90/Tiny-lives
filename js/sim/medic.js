@@ -76,7 +76,7 @@ function choose(sim, t) {
   if (sim.phase === 'dawn' && sim.clearT && sim.rescue() < 1) return null; let best = null, bs = 1e9; for (const c of sim.wounded) { if (c.bed || c.litter || c.tryT > sim.t || c.y < -0.7) continue; const [x, z] = bodyAt(c), r = risk(sim, t.a, x, z), max = t.a.smoke > 0 || t.b.smoke > 0 ? DARE_SMOKE : DARE; if (r > max) { c.tryT = sim.t + 5; if (!best) t.shy = c; continue; } const v = Math.hypot(x - t.a.x, z - t.a.z) + r * 16; if (v < bs) { bs = v; best = c; } } return best;
 }
 /** Hurt, on his feet and on the ground, where two men with a stretcher can get to him. */
-const ailing = (sim, m) => m.hp < m.max * DRESS.below && !m.dead && !m.down && !(m.fall > 0) && !m.inside && !m.up && !m.ride && m.k !== 'medic' && !(m.at && (m.post?.h > 0.5 || m.post?.s?.def.roof)) && m.y > -0.4;
+const ailing = (sim, m) => m.hp < m.max * DRESS.below && !m.dead && !m.down && !(m.fall > 0) && !m.inside && !m.up && !m.ride && !m.stair && !m.deck && m.k !== 'medic' && !(m.at && (m.post?.h > 0.5 || m.post?.s?.def.roof)) && m.y > -0.4;
 function patient(sim, t) {
   let best = null, bs = 1e9; for (const m of sim.alive) { if (m.nurse || (m.nurseT || 0) > sim.t || !ailing(sim, m)) continue; const v = Math.hypot(m.x - t.a.x, m.z - t.a.z) + (m.hp / m.max) * 40; if (v >= bs) continue; if (risk(sim, t.a, m.x, m.z) > DRESS.dare) { m.nurseT = sim.t + 4; continue; } bs = v; best = m; } return best;
 }

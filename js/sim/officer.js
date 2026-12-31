@@ -9,7 +9,8 @@ import { SQUAD, STUN } from './data.js';
 import { SMOKE } from './medic.js';
 import { company, scare } from './morale.js';
 import { speak } from './speak.js';
-import { goPost, goTo, nearestAmmo, refill, shoot, walk } from './soldiers.js';
+import { stepClimb, upThere } from './climb.js';
+import { arrive, goPost, goTo, nearestAmmo, refill, shoot, take, walk } from './soldiers.js';
 
 /** Who can be led. Medics, mortars and the crews of vehicles have their own work. */
 const LED = new Set(['rifle', 'smg', 'mg', 'flamer', 'sniper', 'engineer']);
@@ -106,13 +107,13 @@ export function stunAt(sim, x, z) { let n = 0; sim.mb.each(x, z, STUN.r, (q) => 
 function ponder(sim, o) {
   const S = (o.squad ||= muster(o)), a = o.arm, night = sim.phase !== 'prep'; company(sim, o); o.near = 99; o.target = null; let foe = null, pack = 0; if (o.order) S.held = { x: o.order.cx + 9, z: o.order.cz }; else S.held = null;
   sim.mb.each(o.x, o.z, 46, (q) => { if (q.dead || q.under || q.air > 6) return; const d = far(q, o); if (d < 8) pack += mass(q); if (d < o.near) { o.near = d; foe = q; } });
-  if (night && grenade(sim, o, S)) return;
+  const steps = o.stair && !o.at; if (night && !steps && grenade(sim, o, S)) return;
   if (pack > 5 && !(o.back > 0) && o.x > HQ.x + 45) { o.back = 4.5; sim._release(o); o.spot = null; o.want = 'fight'; goTo(sim, o, Math.max(HQ.x + 14, o.x - 24), o.z * 0.85, 2); speak(sim, o, 'retreat'); }
   if (o.back > 0 && o.goal) return; if (foe && o.near < PISTOL && a.mag + a.mags > 0 && (o.near < 3 || sim.wallAt(o.x, o.y + 1.4, o.z, foe.x, foe.y + (foe.air || 0) + foe.def.h * 0.6, foe.z) >= 1)) o.target = foe;
   // more rounds, and new grenades once it is quiet
   const dry = a.mag + a.mags <= 0, want = !(o.smoke > 0 && o.bang > 0) && o.near > 45 && !crowd(sim, S.x, S.z, 40); if (o.want !== 'ammo' && (dry || want) && o.near > 9 && !(sim.t < (o.shopT || 0))) { const p = nearestAmmo(sim, o); if (p && (dry || far(p, o) < 90)) { sim._release(o); o.spot = null; o.want = 'ammo'; o.depot = p; goTo(sim, o, p.x, p.z, p.r); } o.shopT = sim.t + 6; }
   if (o.want === 'ammo') { if (!o.depot || o.depot.s?.dead) o.want = 'fight'; else { if (!o.goal && !o.fetchT) { if (far(o, o.depot) < o.depot.r + 1.5) o.fetchT = 1.7; else goTo(sim, o, o.depot.x, o.depot.z, o.depot.r); } return; } }
-  o.want = 'fight'; if (o.order) { const c = o.order; if (Math.hypot(o.x - c.x, o.z - c.z) > 1.1) { if (!o.goal || Math.hypot(o.goal.x - c.x, o.goal.z - c.z) > 0.6) { sim._release(o); goTo(sim, o, c.x, c.z); } } else { o.goal = null; S.ready = true; } o.spot = null; return; }
+  o.want = 'fight'; if (o.order) { const c = o.order, up = sim.posts.find((p) => upThere(p) && (!p.by || p.by === o.id) && Math.hypot(p.s.x - c.cx, p.s.z - c.cz) < 3); if (up) { o.spot = null; S.ready = true; if (o.post !== up) take(sim, o, up); else if (!o.at) goPost(sim, o); return; } if (Math.hypot(o.x - c.x, o.z - c.z) > 1.1) { if (!o.goal || Math.hypot(o.goal.x - c.x, o.goal.z - c.z) > 0.6) { sim._release(o); goTo(sim, o, c.x, c.z); } } else { o.goal = null; S.ready = true; } o.spot = null; return; }
   // his place: behind the men he leads, or where there are some to be led
   if (S.men.length < 3 && sim.t > (o.lookT || 0)) { o.lookT = sim.t + (S.men.length ? 12 : 5); scout(sim, o, S); } if (far(o, S) < SQUAD.back + 8) S.ready = true;
   if (!o.spot || (o.post && o.post.by !== o.id) || (sim.t > (o.moveAt || 0) && Math.hypot(o.spot.x - S.x + SQUAD.back, o.spot.z - S.z) > 15)) { o.moveAt = sim.t + 5; const p = stand(sim, o, S); if (p !== o.spot) { sim._release(o); o.goal = null; o.spot = p; if (p.key) { o.post = p; p.by = o.id; } } }
@@ -121,13 +122,14 @@ function ponder(sim, o) {
 
 export function stepOfficer(sim, o, dt) {
   o.thinkT -= dt; if (o.thinkT <= 0 && !(o.throwT > 0)) { o.thinkT = 0.3 + sim.R() * 0.15; ponder(sim, o); } const a = o.arm; if (o.back > 0) o.back -= dt; if (o.reloadT > 0 && (o.reloadT -= dt) <= 0 && a.mags > 0) { a.mags--; a.mag = a.d.mag; }
+  if (o.stair && !(o.throwT > 0)) { const c = stepClimb(sim, o, dt); if (c === 'up') arrive(sim, o); else if (c) return; }
   if (o.throwT > 0) { o.throwT -= dt; o.speed = 0; o.anim = 'throw'; const g = o.toss; if (g) { o.yaw = turnTo(o.yaw, Math.atan2(g.x - o.x, g.z - o.z), dt * 9); if (o.throwT <= 0.55) throwIt(sim, o); } }
   else { if (o.goal && !(o.target && o.near < 6)) walk(sim, o, dt); if (!o.moving) watch(sim, o, a, dt); if (o.speed > 0.3) { o.anim = o.speed > 2.4 ? 'run' : 'walk'; o.phase += o.speed * dt; } }
-  o.y = o.at && o.post?.h ? o.post.y : sim.map.height(o.x, o.z);
+  if (!o.stair || o.at) o.y = o.at && o.post?.h ? o.post.y : sim.map.height(o.x, o.z);
 }
 /** Standing still: the pistol if something is close, otherwise the glasses, and now and then he lowers them. */
 function watch(sim, o, a, dt) {
-  o.speed = 0; if (o.fetchT > 0) { o.fetchT -= dt; o.anim = 'build'; if (o.fetchT <= 0) { o.fetchT = 0; refill(sim, o); o.want = 'fight'; o.thinkT = 0; } return; }
+  o.speed = 0; if (o.fetchT > 0) { o.fetchT -= dt; o.anim = 'fetch'; if (o.fetchT <= 0) { o.fetchT = 0; refill(sim, o); o.want = 'fight'; o.thinkT = 0; } return; }
   const T = o.target && !o.target.dead && !o.target.under ? o.target : null; if (T) {
     const w = Math.atan2(T.x - o.x, T.z - o.z), r = far(T, o); o.yaw = turnTo(o.yaw, w, dt * 9); o.pitch = clamp(Math.atan2(T.y + (T.air || 0) + T.def.h * 0.6 - o.y - 1.4, r), -0.9, 0.9); o.anim = o.shotT && sim.t - o.shotT < 0.22 ? 'pfire' : 'paim'; if (o.reloadT > 0) return; if (a.mag <= 0) { if (a.mags > 0) { o.reloadT = a.d.reload; sim.emit('reload', { x: o.x, y: o.y, z: o.z, w: a.w }); } return; }
     if (o.fireT <= 0 && Math.abs(angDiff(o.yaw, w)) < 0.15) { shoot(sim, o, a, T, r, null, false); o.animT = 0; } return;
