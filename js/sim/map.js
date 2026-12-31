@@ -3,10 +3,14 @@
 // then the plateau with hedgerows, village and headquarters.
 import { rng, fbm, noise, clamp, lerp, smooth, distLine, TAU } from './util.js';
 
-export const X0 = -300, X1 = 240, Z0 = -210, Z1 = 210, W = X1 - X0 + 1, D = Z1 - Z0 + 1; // metres, one height sample per metre
-export const HQ = { x: -172, z: 0, r: 11 };
+/** How much deeper the land behind the bluff is than in the first campaigns; saved games from then are moved along (Sim._load). */
+export const DEEP = 45, REAR = -125;
+export const X0 = -300 - DEEP, X1 = 240, Z0 = -210, Z1 = 210, W = X1 - X0 + 1, D = Z1 - Z0 + 1; // metres, one height sample per metre
+export const HQ = { x: -172 - DEEP, z: 0, r: 11 };
 /** The grass airstrip behind the command post, and the three plots beside it where a hangar fits. */
-export const STRIP = { x: -220, hw: 8.5, len: 184, slots: [{ x: -246, z: -40 }, { x: -246, z: 0 }, { x: -246, z: 40 }] };
+export const STRIP = { x: -220 - DEEP, hw: 8.5, len: 184, slots: [-40, 0, 40].map((z) => ({ x: -246 - DEEP, z })) };
+/** The empty houses: where they stand and which way they look. */
+export const VILLAS = [[-166, -31, 1.5], [-145, -9, 1.6], [-172, 29, 1.68]];
 export const DRAWS = [{ z: -78, w: 15, name: 'D-1 Vierville' }, { z: 82, w: 16, name: 'E-3 Colleville' }];
 export const LAYERS = ['sand', 'grass', 'shingle', 'mud', 'road', 'cobble'];
 
@@ -17,14 +21,14 @@ const drawAt = (x, z) => { let k = 0; for (const d of DRAWS) k = Math.max(k, Mat
 const cliffAt = (z) => Math.max(smooth(-158, -182, z), smooth(168, 190, z));
 
 export const ROADS = [
-  { w: 3.2, k: 'cobble', line: [[-205, 0], [-172, 16], [-150, 17], [-128, 6], [-122, -30], [-118, -66], [-100, -80], [-70, -87], [-40, -84], [-16, -76]] },
-  { w: 3.0, k: 'road', line: [[-150, 17], [-126, 40], [-116, 70], [-98, 86], [-66, 75], [-40, 74], [-16, 80]] },
+  { w: 3.2, k: 'cobble', line: [[-250, 0], [-217, 16], [-195, 17], [-168, 11], [-144, 8], [-128, 3], [-122, -30], [-118, -66], [-100, -80], [-70, -87], [-40, -84], [-16, -76]] },
+  { w: 3.0, k: 'road', line: [[-168, 11], [-146, 26], [-126, 42], [-116, 70], [-98, 86], [-66, 75], [-40, 74], [-16, 80]] },
   { w: 2.6, k: 'road', line: [[-16, -150], [-15, -110], [-16, -76], [-19, -40], [-20, 0], [-18, 40], [-16, 80], [-10, 120], [-6, 150]] },
-  { w: 2.6, k: 'road', line: [[-122, -30], [-150, -58], [-172, -92], [-186, -130]] },
-  { w: 2.4, k: 'road', line: [[-126, 40], [-158, 62], [-180, 100], [-190, 140]] },
+  { w: 2.6, k: 'road', line: [[-122, -30], [-156, -50], [-196, -64], [-222, -96], [-232, -134]] },
+  { w: 2.4, k: 'road', line: [[-126, 42], [-162, 54], [-200, 68], [-224, 100], [-236, 142]] },
 ];
 
-function baseHeight(x, z) {
+export function baseHeight(x, z) {
   const c = coast(z), u = x - c, k = cliffAt(z), flatK = 1 - k; let y;
   if (u >= 0) { y = 3.1 - 0.0295 * u - 0.00006 * u * u; y += 0.24 * Math.sin(u * 0.115 + Math.sin(z * 0.02) * 1.5 + noise(z * 0.03, 3) * 2) * smooth(14, 40, u) * (1 - smooth(105, 150, u)); y += (fbm(x * 0.05, z * 0.05, 3) - 0.5) * 0.3; } else {
     y = 3.1 + 1.5 * smooth(0, -6, u); y += 0.9 * smooth(-8, -34, u) + (fbm(x * 0.09, z * 0.09, 3) - 0.5) * 1.5 * smooth(-8, -16, u) * smooth(-44, -34, u);
@@ -109,18 +113,20 @@ export function buildMap(seed = 1944) {
   const lamp = (x, z, o = {}) => { map.lamps.push({ x, z, y: map.height(x, z) + 4.7, r: 15, power: 1, ...o }); if (!o.bare) put('lamp', x, z, o.yaw || 0); };
 
   // Village along the road to Vierville, farms towards Colleville, the church of Saint-Laurent behind.
-  const homes = [[-136, -46, 1.2], [-106, -52, -1.9], [-140, -76, 2.6], [-98, -104, 0.3], [-152, -112, 1.5], [-104, 36, 2.2], [-140, 78, -0.6], [-96, 112, 1.1], [-160, 96, 0.4]];
+  const homes = [[-181, -38, 1.2], [-106, -52, -1.9], [-150, -76, 2.6], [-98, -104, 0.3], [-197, -118, 1.5], [-104, 36, 2.2], [-158, 84, -0.6], [-96, 112, 1.1], [-205, 100, 0.4]];
   homes.forEach(([x, z, yaw], i) => { const barn = i % 3 === 1; level(x, z, 9, 4); put(barn ? 'barn' : 'house', x, z, yaw, { s: barn ? 0.95 : 0.9 }); if (barn) block(x, z, 4.1, 7.6, yaw, 6); else { const c = Math.cos(yaw), s = Math.sin(yaw), q = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c]; const [ax, az] = q(4.6, 0.8), [bx, bz] = q(-2.6, -4.6); block(ax, az, 2.6, 6.8, yaw, 7); block(bx, bz, 4.6, 2.8, yaw, 7); } });
-  level(-168, -76, 17, 6); put('church', -168, -76, 0.25, { s: 0.8 }); block(-168, -76, 17, 6.5, 0.25, 14);
-  { const c = [-168, -76]; for (let i = 0; i < 26; i++) { const x = c[0] - 16 + (i % 9) * 3.4 + R.range(-0.4, 0.4), z = c[1] + 15 + Math.floor(i / 9) * 3.2; put('grave', x, z, R.range(-0.1, 0.1), { s: R.range(0.8, 1.1), tz: R.range(-0.08, 0.08) }); } }
+  level(-198, -88, 17, 6); put('church', -198, -88, 0.25, { s: 0.8 }); block(-198, -88, 17, 6.5, 0.25, 14);
+  { const c = [-198, -88]; for (let i = 0; i < 26; i++) { const x = c[0] - 16 + (i % 9) * 3.4 + R.range(-0.4, 0.4), z = c[1] + 15 + Math.floor(i / 9) * 3.2; put('grave', x, z, R.range(-0.1, 0.1), { s: R.range(0.8, 1.1), tz: R.range(-0.08, 0.08) }); } }
+  // Three tall houses in front of the command post stand empty. They are works, not scenery: men fight from their windows (Sim._opening).
+  map.villas = VILLAS; for (const [x, z] of VILLAS) level(x, z, 6.4, 4);
   // Two seaside villas on the promenade, burnt out before the story starts.
   put('ruin', -31, -28, 1.5708, { s: 1 }); block(-31, -28, 5.4, 4.4, 0, 4); put('ruin', -30, 32, 1.7, { s: 1.05 }); block(-30, 32, 5.7, 4.7, 0.13, 4);
 
   // Headquarters and what surrounds it.
   lamp(HQ.x + 15, 12, { yaw: 2.6 }); lamp(HQ.x + 15, -12, { yaw: 0.5 }); lamp(HQ.x - 14, 14, { yaw: 2 }); lamp(HQ.x - 14, -15, { yaw: 1 });
-  lamp(-140, 20.5, { yaw: 3.1 }); lamp(-131, -1, { yaw: 1.2, r: 14 }); lamp(-127, -24, { yaw: 1.6, r: 14 }); lamp(-123, -48, { yaw: 1.6, r: 13, power: 0.85 }); lamp(-113.5, -70, { yaw: 1.2, r: 13, power: 0.8 }); lamp(-134, 38, { yaw: 2.2, r: 14 }); lamp(-113, 62, { yaw: 1.9, r: 13, power: 0.85 }); lamp(-95, 80.5, { yaw: 2.8, r: 12, power: 0.7 }); lamp(-88, -80, { yaw: 0.2, r: 12, power: 0.65 }); lamp(-158, -60, { yaw: 1.2, r: 13, power: 0.8 }); lamp(-62, -92, { yaw: 0, r: 10, power: 0.45, flicker: 1 });
-  for (const [x, z] of [[-190, 22], [-195, -20]]) { put('tent', x, z, R.range(-0.2, 0.2)); block(x, z, 2.6, 3.6, 0, 3); }
-  put('opel', -150, 26, 1.9); block(-150, 26, 1.2, 3, 1.9, 3); put('opel', -157, 28.5, 1.8); block(-157, 28.5, 1.2, 3, 1.8, 3); put('opel', -131, -36, 0.1); block(-131, -36, 1.2, 3, 0.1, 3);
+  lamp(-186, 21, { yaw: 3.1 }); lamp(-163, 15.5, { yaw: 3.0, r: 14 }); lamp(-145, 3.5, { yaw: 0.3, r: 14 }); lamp(-131.5, -5, { yaw: 1.2, r: 14 }); lamp(-127, -24, { yaw: 1.6, r: 14 }); lamp(-123, -48, { yaw: 1.6, r: 13, power: 0.85 }); lamp(-113.5, -70, { yaw: 1.2, r: 13, power: 0.8 }); lamp(-134, 38, { yaw: 2.2, r: 14 }); lamp(-113, 62, { yaw: 1.9, r: 13, power: 0.85 }); lamp(-95, 80.5, { yaw: 2.8, r: 12, power: 0.7 }); lamp(-88, -80, { yaw: 0.2, r: 12, power: 0.65 }); lamp(-176, -53, { yaw: 0.4, r: 13, power: 0.8 }); lamp(-62, -92, { yaw: 0, r: 10, power: 0.45, flicker: 1 });
+  for (const [x, z] of [[-235, 22], [-240, -20]]) { put('tent', x, z, R.range(-0.2, 0.2)); block(x, z, 2.6, 3.6, 0, 3); }
+  put('opel', -195, 26, 1.9); block(-195, 26, 1.2, 3, 1.9, 3); put('opel', -202, 28.5, 1.8); block(-202, 28.5, 1.2, 3, 1.8, 3); put('opel', -131, -36, 0.1); block(-131, -36, 1.2, 3, 0.1, 3);
   for (let i = 0; i < 14; i++) { const a = R.range(0, TAU), r = R.range(14, 20); const x = HQ.x + Math.cos(a) * r, z = Math.sin(a) * r; if (map.roadDist(x, z) > 0.5) put(i % 3 ? 'crate' : 'barrel', x, z, R.range(0, TAU)); }
   // Sandbag arcs and wire close around the command post.
   map.bagRing = []; for (let i = 0; i < 9; i++) { const a = -1.15 + i * 0.29, r = 25; if (Math.abs(a - 0.62) < 0.2 || Math.abs(a + 0.35) < 0.1) continue; map.bagRing.push([HQ.x + Math.cos(a) * r, Math.sin(a) * r * 1.05, Math.PI / 2 - a]); }
@@ -130,7 +136,7 @@ export function buildMap(seed = 1944) {
   row('stake', 88, -150, 155, 9, { yaw: Math.PI / 2, skip: 0.25 }); row('ramp', 72, -145, 150, 21, { yaw: Math.PI / 2, skip: 0.3 }); row('gate', 98, -130, 140, 34, { yaw: Math.PI / 2, skip: 0.2 });
   map.hogs = []; for (const [u, step] of [[52, 13], [40, 17]]) for (let z = -150; z < 155; z += step * R.range(0.75, 1.3)) if (R() > 0.35) map.hogs.push([coast(z) + u + R.range(-2.5, 2.5), z, R.range(0, TAU)]);
   for (const [t, u, z] of [['mines', -3.6, -40], ['mines', -3.8, 28], ['mines', -4.2, 112], ['mines', -3.5, -118]]) put('sign', coast(z) + u, z, Math.PI / 2 + R.range(-0.2, 0.2), { t });
-  put('sign', -112, -58, 1.9, { t: 'vierville' }); put('sign', -121, 60, 1.3, { t: 'colleville' }); put('sign', -146, 12.4, 1.4, { t: 'laurent' }); put('sign', -23.5, -69, 1.5, { t: 'vierville2' });
+  put('sign', -112, -58, 1.9, { t: 'vierville' }); put('sign', -121, 60, 1.3, { t: 'colleville' }); put('sign', -150, 13, 1.4, { t: 'laurent' }); put('sign', -23.5, -69, 1.5, { t: 'vierville2' });
 
   // Sea wall: masonry with gaps at the draws and in a few broken places.
   for (let z = -158; z < 164; z += 4) { const g = DRAWS.some((d) => Math.abs(z - d.z - 4) < 9) || noise(z * 0.07, 5) > 0.74; if (g) continue; const x = coast(z + 2) - 7.2, yaw = Math.atan2(coast(z + 4) - coast(z), 4); map.walls.push({ x, z: z + 2, yaw }); put('wall', x, z + 2, yaw, { dy: -0.5 }); }
@@ -145,11 +151,11 @@ export function buildMap(seed = 1944) {
 
   // Hedgerows of the bocage, orchard trees, lone oaks. Kept off the roads and out of the draws.
   const field = (x, z) => (Math.abs(x - STRIP.x) < 15 && Math.abs(z) < 200) || (x > STRIP.x - 44 && x < STRIP.x + 14 && Math.abs(z) < STRIP.len / 2 + 8);
-  const free = (x, z, m = 1.5) => !field(x, z) && map.roadDist(x, z) > m && !map.blocks.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + m) && Math.hypot(x - HQ.x, z - HQ.z) > 30;
-  map.hedges = []; for (const [ax, az, bx, bz] of [[-272, -150, -268, -96], [-130, -128, -96, -132], [-126, -154, -126, -104], [-272, 118, -268, 60], [-193, 46, -190, 88], [-104, 128, -152, 124], [-152, 124, -156, 172], [-104, 16, -96, -16], [-96, 60, -92, 40], [-206, -90, -204, -150], [-150, -150, -200, -154], [-120, 150, -90, 156]]) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 2.2); for (let i = 0; i <= n; i++) { const x = lerp(ax, bx, i / n) + R.range(-0.5, 0.5), z = lerp(az, bz, i / n) + R.range(-0.5, 0.5); if (!free(x, z, 2)) continue; map.hedges.push({ x, z, r: R.range(1.3, 1.9), h: R.range(1.8, 3) }); if (R() < 0.13) put('oak', x, z, R.range(0, TAU), { s: R.range(0.6, 1.0) }); } }
+  const free = (x, z, m = 1.5) => !field(x, z) && map.roadDist(x, z) > m && !map.blocks.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + m) && Math.hypot(x - HQ.x, z - HQ.z) > 30 && !VILLAS.some((v) => Math.hypot(v[0] - x, v[1] - z) < 8 + m);
+  map.hedges = []; for (const [ax, az, bx, bz] of [[-317, -150, -313, -96], [-130, -128, -96, -132], [-126, -154, -126, -104], [-317, 118, -313, 60], [-238, 46, -235, 88], [-104, 128, -178, 122], [-178, 122, -182, 172], [-104, 16, -96, -16], [-96, 60, -92, 40], [-251, -90, -249, -150], [-150, -146, -240, -156], [-120, 150, -90, 156], [-172, -98, -150, -124], [-190, 40, -172, 42]]) { const n = Math.ceil(Math.hypot(bx - ax, bz - az) / 2.2); for (let i = 0; i <= n; i++) { const x = lerp(ax, bx, i / n) + R.range(-0.5, 0.5), z = lerp(az, bz, i / n) + R.range(-0.5, 0.5); if (!free(x, z, 2)) continue; map.hedges.push({ x, z, r: R.range(1.3, 1.9), h: R.range(1.8, 3) }); if (R() < 0.13) put('oak', x, z, R.range(0, TAU), { s: R.range(0.6, 1.0) }); } }
   for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) { const x = -146 + i * 8 + R.range(-1, 1), z = 132 + j * 9 + R.range(-1, 1); if (free(x, z)) put('oak', x, z, R.range(0, TAU), { s: R.range(0.38, 0.5) }); }
-  for (let i = 0; i < 60; i++) { const x = R.range(-232, -96), z = R.range(-198, 198); if (free(x, z, 4) && drawAt(x, z) < 0.3) put('oak', x, z, R.range(0, TAU), { s: R.range(0.55, 1.05) }); }
-  { const R2 = rng(4401); for (let i = 0; i < 34; i++) { const x = R2.range(-296, -234), z = R2.range(-204, 204), yaw = R2.range(0, TAU), s = R2.range(0.6, 1.1); if (free(x, z, 4)) put('oak', x, z, yaw, { s }); }
+  for (let i = 0; i < 74; i++) { const x = R.range(-277, -96), z = R.range(-198, 198); if (free(x, z, 4) && drawAt(x, z) < 0.3) put('oak', x, z, R.range(0, TAU), { s: R.range(0.55, 1.05) }); }
+  { const R2 = rng(4401); for (let i = 0; i < 34; i++) { const x = R2.range(-341, -279), z = R2.range(-204, 204), yaw = R2.range(0, TAU), s = R2.range(0.6, 1.1); if (free(x, z, 4)) put('oak', x, z, yaw, { s }); }
     // the airstrip: lanterns along both edges, a windsock, fuel and crates by the plots
     for (let i = 0; i < 9; i++) for (const e of [-1, 1]) { const z = (i / 8 - 0.5) * (STRIP.len - 8); put('lantern', STRIP.x + e * (STRIP.hw + 1.6), z, 0); lamp(STRIP.x + e * (STRIP.hw + 1.6), z, { bare: 1, r: 5.5, power: 0.6 }); }
     put('windsock', STRIP.x + 14, -58, 2.2); for (const q of STRIP.slots) for (let i = 0; i < 5; i++) put(i % 2 ? 'barrel' : 'crate', q.x + R2.range(4, 8), q.z + 13 + R2.range(-2.5, 2.5), R2.range(0, TAU)); }

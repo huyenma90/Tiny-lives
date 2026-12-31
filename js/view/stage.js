@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { U } from './shade.js';
 import { clamp, lerp } from '../sim/util.js';
+import { X0 } from '../sim/map.js';
+import { LIMIT } from './outland.js';
 
 const FS = 'varying vec2 vU; void main() { vU = position.xy * .5 + .5; gl_Position = vec4(position.xy, 0., 1.); }';
 const pass = (frag, uniforms, o = {}) => new THREE.ShaderMaterial({ vertexShader: FS, fragmentShader: `varying vec2 vU;\n${frag}`, uniforms, depthTest: false, depthWrite: false, ...o });
@@ -47,7 +49,7 @@ export class Stage {
 
 /** The commander's camera: turns about a point on the ground, from the whole board down to a man's shoulder. */
 export class Rig {
-  constructor(camera) { this.camera = camera; this.x = this.tx = -60; this.z = this.tz = 0; this.yaw = this.tyaw = Math.PI / 2; this.dist = this.tdist = 120; this.tilt = null; this.lift = 0; this.lean = this.tlean = 0; this.fovK = 1; this.shake = 0; this.pos = new THREE.Vector3(); this.look = new THREE.Vector3(); this.ground = () => 0; this.bounds = [-262, 150, -190, 190]; this.y = 0; }
+  constructor(camera) { this.camera = camera; this.x = this.tx = -60; this.z = this.tz = 0; this.yaw = this.tyaw = Math.PI / 2; this.dist = this.tdist = 120; this.tilt = null; this.lift = 0; this.lean = this.tlean = 0; this.fovK = 1; this.shake = 0; this.pos = new THREE.Vector3(); this.look = new THREE.Vector3(); this.ground = () => 0; this.bounds = [X0 + 38, 150, -190, 190]; this.y = 0; }
   static MIN = 5; static MAX = 430;
   zoom(k, at) { const old = this.tdist; this.tdist = clamp(this.tdist * k, Rig.MIN, Rig.MAX); if (at && k < 1) { const f = 1 - this.tdist / old; this.tx += (at.x - this.tx) * f; this.tz += (at.z - this.tz) * f; } }
   /** Moves relative to the view: right and forward, in metres. */
@@ -59,7 +61,8 @@ export class Rig {
   orbit(yaw, lean) { this.tyaw += yaw; const a = this._auto(this.tdist); this.tlean = clamp(this.tlean + lean, 0.07 - a, 1.5 - a); }
   update(dt) {
     const k = 1 - Math.exp(-dt * 9), b = this.bounds; this.tx = clamp(this.tx, b[0], b[1]); this.tz = clamp(this.tz, b[2], b[3]); this.x += (this.tx - this.x) * k; this.z += (this.tz - this.z) * k; this.yaw += (this.tyaw - this.yaw) * k; this.lean += (this.tlean - this.lean) * k; this.dist *= Math.pow(this.tdist / this.dist, k);
-    const a = this.angle(), h = Math.sin(a) * this.dist, f = Math.cos(a) * this.dist, gy = this.ground(this.x, this.z), up = lerp(1.1, 0, clamp(this.dist / 60)); this.y += (gy - this.y) * (dt ? k : 1); this.look.set(this.x, this.y + up + this.lift, this.z); this.pos.set(this.x - Math.sin(this.yaw) * f, this.y + up + this.lift + h, this.z - Math.cos(this.yaw) * f); const low = this.ground(this.pos.x, this.pos.z) + 0.8; if (this.pos.y < low) this.pos.y = low;
+    // between the two ranges: where the hills are in the way the camera does not go through them, it climbs and looks down more steeply
+    const a = this.angle(), sy = Math.sin(this.yaw), cy = Math.cos(this.yaw), room = Math.min(cy > 0 ? (this.z + LIMIT.z) / Math.max(1e-3, cy) : (LIMIT.z - this.z) / Math.max(1e-3, -cy), sy > 0 ? (this.x - LIMIT.x0) / Math.max(1e-3, sy) : (LIMIT.x1 - this.x) / Math.max(1e-3, -sy)), f = Math.min(Math.cos(a) * this.dist, Math.max(2, room)), h = Math.sqrt(Math.max(0, this.dist * this.dist - f * f)) * Math.sign(Math.sin(a) || 1), gy = this.ground(this.x, this.z), up = lerp(1.1, 0, clamp(this.dist / 60)); this.y += (gy - this.y) * (dt ? k : 1); this.look.set(this.x, this.y + up + this.lift, this.z); this.pos.set(this.x - Math.sin(this.yaw) * f, this.y + up + this.lift + h, this.z - Math.cos(this.yaw) * f); const low = this.ground(this.pos.x, this.pos.z) + 0.8; if (this.pos.y < low) this.pos.y = low;
     if (this.shake > 0.001) { const s = this.shake * Math.min(1.2, 0.02 * this.dist + 0.1), t = performance.now() * 0.001; this.pos.x += Math.sin(t * 47) * s; this.pos.y += Math.sin(t * 61 + 1) * s; this.pos.z += Math.sin(t * 53 + 2) * s; this.shake *= Math.exp(-dt * 4.5); }
     this.camera.position.copy(this.pos); this.camera.up.set(0, 1, 0); this.camera.lookAt(this.look); const fov = 40; if (this.camera.fov !== fov) { this.camera.fov = fov; this.camera.updateProjectionMatrix(); }
   }

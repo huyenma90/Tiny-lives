@@ -33,7 +33,7 @@ test('each new creature is announced on the night it first appears', () => {
 
 test('the nearer the command post, the brighter', () => {
   const sim = new Sim({ seed: 3 }); run(sim, 1); const mean = (x) => { let s = 0; for (let z = -60; z <= 60; z += 4) s += sim.lightAt(x, z); return s / 31; };
-  const rear = (mean(-172) + mean(-150)) / 2, middle = (mean(-110) + mean(-90)) / 2, sea = (mean(30) + mean(60)) / 2; assert.ok(rear > middle && middle > sea, [rear, middle, sea].join(' '));
+  const rear = (mean(-217) + mean(-195)) / 2, middle = (mean(-110) + mean(-90)) / 2, sea = (mean(30) + mean(60)) / 2; assert.ok(rear > middle && middle > sea, [rear, middle, sea].join(' '));
 });
 
 test('a searchlight lights the beach once it is built', () => {

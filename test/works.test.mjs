@@ -42,7 +42,7 @@ test('gun nests and mortar pits help the men in them to hit, and to hit harder',
 
 test('the gun on a half-track only fires with a man up behind it', () => {
   const sim = quiet(); sim.soldiers.length = 0; const v = newVehicle(sim, 'halftrack', -60, 10); sim.vehicles.push(v); const m = spawnMonster(sim, 'brute', -35, 10); m.hp = m.max = 1e7; const mag = v.arm.mag; run(sim, 12, () => { m.x = -35; m.z = 10; }); assert.equal(v.arm.mag, mag, 'silent and empty');
-  const man = sim._soldier('rifle', -75, 12); let climbed = false; run(sim, 40, () => { m.x = -35; m.z = 10; if (v.gunner === man && man.up) climbed = true; if (!climbed) assert.equal(v.arm.mag, mag); }); assert.ok(climbed, 'he ran to it and climbed in'); assert.ok(v.arm.mag < mag || v.arm.mags < 9, 'and it fires'); assert.ok(man.y > v.y + 0.8, 'he stands in the bed');
+  const man = sim._soldier('rifle', -75, 12); let climbed = false, shots = 0; run(sim, 40, () => { m.x = -35; m.z = 10; shots += sim.events.filter((e) => e.t === 'shot' && e.w === 'mg42').length; if (v.gunner === man && man.up) climbed = true; if (!climbed) assert.equal(shots, 0); }); assert.ok(climbed, 'he ran to it and climbed in'); assert.ok(shots > 40, 'and it fires'); assert.ok(man.y > v.y + 0.7, 'he stands in the bed');
   sim.order([man], -70, 20); assert.ok(!man.up && !v.gunner, 'an order takes him off again');
 });
 

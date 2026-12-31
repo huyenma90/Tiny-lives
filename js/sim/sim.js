@@ -1,6 +1,6 @@
 // The battle itself. No graphics here: the renderer reads this state and the events it leaves behind.
 import { rng, clamp, lerp, angDiff, turnTo, TAU } from './util.js';
-import { buildMap, coast, HQ, X0, X1, Z0, Z1 } from './map.js';
+import { buildMap, coast, HQ, X0, X1, Z0, Z1, DEEP, REAR } from './map.js';
 import { Nav, inBox } from './nav.js';
 import { LightGrid } from './light.js';
 import { UNITS, STRUCTS, MONSTERS, WEAPONS, SUPPORT, flightOf, SKIES, TECH, START, LAST, ROOM, PREP, nightPlan, seats } from './data.js';
@@ -32,7 +32,7 @@ class Buckets {
 }
 
 const SHORE = 84; // on most nights the fog comes no nearer than this
-const SOLID = new Set(['hq', 'casemate', 'flaktower', 'aid', 'workshop', 'hangar']);
+const SOLID = new Set(['hq', 'casemate', 'villa', 'rubble', 'flaktower', 'aid', 'workshop', 'hangar']);
 export class Sim {
   constructor({ seed = 1944, map = null, save = null } = {}) {
     this.seed = seed; this.map = map || buildMap(seed); this.R = rng(seed * 7 + (save?.night || 0) * 131 + 1); this.nav = new Nav(this.map); this.light = new LightGrid();
@@ -47,15 +47,17 @@ export class Sim {
 
   // --- the state of the coast when the story starts ---------------------------------------------------------
   _opening() {
-    const m = this.map; for (const [x, z, yaw] of m.hogs) this._put('hedgehog', x, z, yaw, 1); for (const [x, z, yaw] of m.bagRing) this._put('bags', x, z, yaw, 1);
+    this._village(); const m = this.map; for (const [x, z, yaw] of m.hogs) this._put('hedgehog', x, z, yaw, 1); for (const [x, z, yaw] of m.bagRing) this._put('bags', x, z, yaw, 1);
     for (const [x, z] of [[-45, -62], [-46, 60]]) this._put('casemate', x, z, HQ_YAW + (z < 0 ? 0.25 : -0.2), 1); this._put('nest', -83, -4, HQ_YAW, 1); this._put('foxhole', -26, -14, HQ_YAW, 1); this._put('foxhole', -24, 52, HQ_YAW, 1);
     for (const [u, z] of [[8, -88], [8, -82], [10, 78], [10, 84], [9, -10], [9, 4]]) this._put('wire', coast(z) + u, z, HQ_YAW + this.R.range(-0.1, 0.1), 1); for (const [u, z] of [[20, -84], [21, 84]]) this._put('mines', coast(z) + u, z, 0, 1);
     this._put('dump', -98, 6, HQ_YAW, 1); this._put('searchlight', -88, 28, HQ_YAW, 1); for (const [x, z] of [[-112, -14], [-108, 24]]) this._put('lamp', x, z, 0, 1);
     for (let i = 0; i < 6; i++) this._soldier('rifle', -100 + this.R.range(-8, 8), -10 + i * 6); this._soldier('mg', -88, -2);
   }
+  /** The empty houses near the command post. A saved game from before they could be entered gets them too. */
+  _village() { for (const [x, z, yaw] of this.map.villas) this._put('villa', x, z, yaw, 1); }
   _put(k, x, z, yaw, built = 0) {
     const def = STRUCTS[k], s = { id: this.id++, k, def, x, z, y: this.map.height(x, z), yaw, hp: 1, max: 1, built, builders: 0, dead: false, turret: 0, pitch: 0, recoil: 0, crew: [], flash: 0, aim: null, cool: 0, burn: 0 };
-    if (settle(this.map, s, this.structs.filter((q) => !q.dead && q.def.box).map((q) => ({ x: q.x, z: q.z, yaw: q.yaw, hw: q.def.box[0], hd: q.def.box[1] })))) this.emit('ground', {}); if (LEVEL[s.k]) { this.map.pits.push({ x: s.x, z: s.z, yaw: s.yaw, hw: s.def.box[0] + 1.1, hd: s.def.box[1] + 1.1 }); this.map.version++; } // no grass grows through a floor
+    if (settle(this.map, s, this.structs.filter((q) => !q.dead && q.def.box).map((q) => ({ x: q.x, z: q.z, yaw: q.yaw, hw: q.def.box[0], hd: q.def.box[1] })))) this.emit('ground', {}); if (LEVEL[s.k] || roomOf({ ...s, built: 1 }) || k === 'rubble') { this.map.pits.push({ x: s.x, z: s.z, yaw: s.yaw, hw: s.def.box[0] + 1.1, hd: s.def.box[1] + 1.1 }); this.map.version++; } // no grass grows through a floor
     s.max = this._maxHp(k); s.hp = s.max * Math.max(0.12, built); if (def.light) { s.sweep = this.R() * TAU; s.beam = yaw; } if (k === 'mines') this._layMines(s); this.structs.push(s); if (def.dig && built >= 1) this._dig(s); return s;
   }
   _dig(s) { if (s.dug) return; s.dug = true; this.map.dig(s.x, s.z, s.yaw, s.def.box[0] - 0.35, s.def.box[1] - 0.45, s.def.dig); this.emit('ground', {}); }
@@ -214,7 +216,7 @@ export class Sim {
   hitMan(s, dmg, { x = null, z = null, blast = 0, open = 0 } = {}) { if (s.dead || s.fall > 0 || s.inside) return; const cov = open ? 0 : s.at && s.post ? s.post.cover : s.room ? 0.92 : s.up ? 0.5 : 0; dmg *= 1 - cov * (blast ? 0.75 : 0.35); s.hp -= dmg; s.flash = 1; scare(this, s, dmg / 90); if (s.hp <= 0) { s.dead = true; const from = x == null ? s.yaw : Math.atan2(x - s.x, z - s.z), hero = s === this.hero; fall(this, s, from); if (s.k === 'flamer' && s.arm.mag > 15 && this.R() < 0.4) burst(this, s); this.emit('mandown', { s, x: s.x, y: s.y, z: s.z, from, hero }); nearest(this, s.x, s.z, 'down', 22, s); shake(this, s, 11, 0.3); } else if (dmg > 6 || s.hp < s.max * 0.5) speak(this, s, 'hurt', 0.6); }
   hitStruct(s, dmg) { if (s.dead || (s.k === 'hq' && this.phase === 'won')) return; s.hp -= dmg; s.flash = 1; if (s.hp <= 0) this.wreck(s); }
   wreck(s) {
-    if (s.dead) return; if (s.k === 'hq') { this._lose(); return; } s.dead = true; s.hp = 0; this.emit('wreck', { k: s.k, x: s.x, y: s.y, z: s.z, yaw: s.yaw }); for (const m of this.soldiers) if (m.post?.s === s || m.room === s) { this._release(m); m.at = false; m.room = m.deck = null; m.y = this.map.height(m.x, m.z); if (s.k === 'casemate' || s.k === 'tower') this.hitMan(m, 55, { blast: 1 }); } const i = this.structs.indexOf(s); if (i >= 0) this.structs.splice(i, 1); this.pending = true;
+    if (s.dead) return; if (s.k === 'hq') { this._lose(); return; } s.dead = true; s.hp = 0; this.emit('wreck', { k: s.k, x: s.x, y: s.y, z: s.z, yaw: s.yaw }); for (const m of this.soldiers) if (m.post?.s === s || m.room === s) { this._release(m); m.at = false; m.room = m.deck = null; m.y = this.map.height(m.x, m.z); if (s.k === 'casemate' || s.k === 'tower' || s.k === 'villa') this.hitMan(m, s.k === 'villa' ? 75 : 55, { blast: 1 }); } const i = this.structs.indexOf(s); if (i >= 0) this.structs.splice(i, 1); if (s.k === 'villa') this._put('rubble', s.x, s.z, s.yaw, 1); this.pending = true;
   }
   _lose() { this.phase = 'lost'; const n = this.wounded.length; this.stats.lost += n; this.total.lost += n; this.hq.dead = true; this.hq.hp = 0; this.pending = true; this.emit('fall', { x: HQ.x, z: HQ.z }); for (const m of this.soldiers) if (!m.dead && m.at && m.post?.s === this.hq) this.hitMan(m, 9999, { blast: 1 }); }
   /** An explosion hurts everybody: it does not ask whose it was. Only our works are left standing by our own. */
@@ -236,8 +238,10 @@ export class Sim {
   }
 
   // --- keeping a campaign ---------------------------------------------------------------------------------------------
-  save() { return { v: 1, seed: this.seed, night: this.night, gold: this.gold, merit: this.merit, tech: { ...this.tech }, total: { ...this.total }, hq: this.hq.hp / this.hq.max, structs: this.structs.filter((s) => s !== this.hq && !s.dead).map((s) => [s.k, +s.x.toFixed(2), +s.z.toFixed(2), +s.yaw.toFixed(3), +s.built.toFixed(2), +(s.hp / s.max).toFixed(2)]), men: this.soldiers.map((m) => [m.k, +m.x.toFixed(1), +m.z.toFixed(1), m.team, m.role, m.name, m.kills || 0]), cars: this.vehicles.filter((v) => !v.dead).map((v) => [v.k, +v.x.toFixed(1), +v.z.toFixed(1)]) }; }
-  _load(s) { Object.assign(this, { night: s.night, gold: s.gold, merit: s.merit, tech: { ...s.tech }, total: { ...s.total } }); this.hq.max = this._maxHp('hq'); this.hq.hp = this.hq.max * s.hq; for (const [k, x, z, yaw, b, hp] of s.structs) { const q = this._put(k, x, z, yaw, b); q.hp = q.max * hp; if (b < 1) q.paid = STRUCTS[k].gold; } for (const [k, x, z, team, role, name, kills] of s.men) { const m = this._soldier(k, x, z, { team, role }); m.name = name; m.kills = kills; if (team >= this.id) this.id = team + 1; } for (const [k, x, z] of s.cars || []) this.vehicles.push(newVehicle(this, k, x, z)); }
+  save() { return { v: 2, seed: this.seed, night: this.night, gold: this.gold, merit: this.merit, tech: { ...this.tech }, total: { ...this.total }, hq: this.hq.hp / this.hq.max, structs: this.structs.filter((s) => s !== this.hq && !s.dead).map((s) => [s.k, +s.x.toFixed(2), +s.z.toFixed(2), +s.yaw.toFixed(3), +s.built.toFixed(2), +(s.hp / s.max).toFixed(2)]), men: this.soldiers.map((m) => [m.k, +m.x.toFixed(1), +m.z.toFixed(1), m.team, m.role, m.name, m.kills || 0]), cars: this.vehicles.filter((v) => !v.dead).map((v) => [v.k, +v.x.toFixed(1), +v.z.toFixed(1)]) }; }
+  _load(s) {
+    if (!(s.v >= 2)) { this._village(); const back = (l) => l.map((q) => (q[1] < REAR ? [q[0], +(q[1] - DEEP).toFixed(2), ...q.slice(2)] : q)); s = { ...s, structs: back(s.structs), men: back(s.men), cars: back(s.cars || []) }; } // from before the map was made deeper
+    Object.assign(this, { night: s.night, gold: s.gold, merit: s.merit, tech: { ...s.tech }, total: { ...s.total } }); this.hq.max = this._maxHp('hq'); this.hq.hp = this.hq.max * s.hq; for (const [k, x, z, yaw, b, hp] of s.structs) { const q = this._put(k, x, z, yaw, b); q.hp = q.max * hp; if (b < 1) q.paid = STRUCTS[k].gold; } for (const [k, x, z, team, role, name, kills] of s.men) { const m = this._soldier(k, x, z, { team, role }); m.name = name; m.kills = kills; if (team >= this.id) this.id = team + 1; } for (const [k, x, z] of s.cars || []) this.vehicles.push(newVehicle(this, k, x, z)); }
 }
 
 /** Two turned rectangles touching, checked by the axes of both. */
