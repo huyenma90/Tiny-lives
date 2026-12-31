@@ -15,7 +15,7 @@ import { poseAt, standOf } from '../sim/flight.js';
 import { place, DT } from '../sim/sim.js';
 import { ROOM, roomAt } from '../sim/room.js';
 import { tubeAt, about, loaderAt, bombAt, GUNNER, LOADER, BOX, DROP, UP as TUBE } from '../sim/drill.js';
-import { rise, layAt } from '../sim/lay.js';
+import { rise, layAt, flatOn } from '../sim/lay.js';
 import { toss, burst, fly, along, spinOf } from './blown.js';
 
 const CAPS = { drowned: 1000, husk: 900, crawler: 420, ripper: 220, stalker: 160, bloater: 60, brute: 40, mantis: 130, goonch: 40, worm: 6, leviathan: 3, hound: 420, howler: 60, butcher: 60, matron: 6, ray: 100 };
@@ -55,7 +55,8 @@ const BARE = { idle: 'stand', walk: 'stroll', run: 'dash' };
 /** Where the commander's feet are in the turret: height, and metres behind the ring he turns with. */
 const hatch = new THREE.Vector3();
 export class Battle {
-  constructor(stage, ground, lights, scenery) {
+  constructor(stage, ground, lights, scenery) { this.laid = new WeakMap(); // how each mine lies
+   
     Object.assign(this, { stage, ground, lights, scenery }); this.group = new THREE.Group(); this.fx = new FX(); this.rain = new Rain(); this.beams = new Beams(ground.u); this.contacts = new Contacts(); this.group.add(this.contacts.mesh, this.beams.mesh, this.fx.mesh, this.rain.mesh); stage.scene.add(this.group); this.crowds = {}; this.props = {}; this.frustum = new THREE.Frustum(); this.m4 = new THREE.Matrix4();
     this.flash = []; this.bits = []; this.planes = []; this.sky = { ...SKIES.clear }; this.day = 0; this.wet = 0; this.bolt = 0; this.boltT = 8; this.ghost = null; this.shakeAt = null; this.sound = null; this.hide = null; this.bare = null;
   }
@@ -268,7 +269,7 @@ export class Battle {
     if (s.k === 'hq') { const lv = this.simRef.lvl('hq'); q.setFromEuler(e.set(0, s.yaw, 0)); if (lv) this.props['@hq2']?.push(0, s.x, s.y, s.z, 1, q.x, q.y, q.z, q.w, 0, 0, 0, 1, 0.5, fl, burnt); if (lv > 2) { q.setFromEuler(e.set(0, -this.time * 0.31, 0)); const [x, z] = place(s, 14.5, -10); this.props['@radar']?.push(0, x, this.simRef.map.height(x, z), z, 0.85, q.x, q.y, q.z, q.w); } if (lv > 1) { q.setFromEuler(e.set(0, this.time * 0.25, 0)); const [x, z] = place(s, -13, -9); this.props['@radar']?.push(0, x, this.simRef.map.height(x, z), z, 1, q.x, q.y, q.z, q.w); } }
   }
   _works(sim, dt, cp) {
-    for (const s of sim.structs) { if (s.mines) { const p = this.props['@mine']; if (Math.hypot(s.x - cp.x, s.z - cp.z) + cp.y < 110) for (const m of s.mines) if (m.live && s.built > 0.3) p?.push(0, m.x, sim.map.height(m.x, m.z), m.z, 1, 0, 0, 0, 1); continue; } this._struct(s, cp, { burnt: s.k === 'hq' ? clamp((0.7 - s.hp / s.max) * 1.2, 0, 0.8) : 0 });
+    for (const s of sim.structs) { if (s.mines) { const p = this.props['@mine']; if (Math.hypot(s.x - cp.x, s.z - cp.z) + cp.y < 110) for (const m of s.mines) if (m.live && s.built > 0.3) { let o = this.laid.get(m); if (o?.v !== sim.map.version) this.laid.set(m, (o = { v: sim.map.version, l: flatOn(sim.map, m.x, m.z, 0.17) })); const [y, a, b, c, d] = o.l; p?.push(0, m.x, y - 0.025, m.z, 1, a, b, c, d); } continue; } /* half dug in, along the slope */ this._struct(s, cp, { burnt: s.k === 'hq' ? clamp((0.7 - s.hp / s.max) * 1.2, 0, 0.8) : 0 });
       if (s.dead && s.k === 'hq') { for (let i = 0; i < 3; i++) if (Math.random() < dt * 40) { const [x, z] = place(s, [-5, 1, 5.5][i] + Math.random() * 2, [-3, 2.5, -2][i] + Math.random() * 2); this.fx.fire(x, s.y + 1.4 + Math.random() * 1.5, z, 1.9); } } else if (s.k === 'hq' && s.hp < s.max * 0.5 && Math.random() < dt * 60) { const [x, z] = place(s, -6 + Math.random() * 11, -4 + Math.random() * 7); this.fx.fire(x, s.y + 4 + Math.random() * 1.6, z, 1.2 + (1 - s.hp / s.max)); } if (s.def.light && s.built >= 1 && s.def.gun == null) { const T = s.aim, dl = s.def.light; const top = s.y + dl.y, d = T ? Math.hypot(T.x - s.x, T.z - s.z) : dl.len * 0.62, ty = T ? Math.max(0, T.y) + 1 : Math.max(0, sim.map.height(s.x + Math.sin(s.beam) * d, s.z + Math.cos(s.beam) * d)), want = Math.atan2(ty - top, d); s.tip = lerp(s.tip ?? want, want, Math.min(1, dt * 2)); } }
     if (this.ghost) this._struct({ ...this.ghost, built: 1, turret: 0, pitch: 0, recoil: 0, flash: 0, hp: 1, max: 1, id: 1 }, cp, { ghost: this.ghost.ok ? 0.5 : 0.12 });
     this._jets(dt);

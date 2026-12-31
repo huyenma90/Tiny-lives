@@ -55,6 +55,7 @@ export const LINES = {
   alight: [['Tới nơi rồi, xuống xe!', "We're here! Everybody out!"], ['Xuống xe! Vào vị trí!', 'Out of the truck! Take your positions!']],
   fetchmore: [['Quay về đón tốp sau!', 'Going back for the next lot!']],
   litter: [['Đưa cáng lên xe, nhanh!', 'Stretcher into the truck, quickly!'], ['Xe tới rồi, khiêng lên!', "The truck's here! Lift him in!"]],
+  aidrun: [['Chạy ra đón quân y!', 'Driving out to pick up the medics!'], ['Nổ máy, ra đón thương binh!', 'Start her up, there are wounded to fetch!']],
   handless: [['Xe thiếu người, chưa chạy được!', "We're short of crew! Can't move yet!"]],
   flame: [['Phun lửa đây, tránh ra!', 'Flame! Stand clear!'], ['Đốt sạch chúng đi!', 'Burn them all!']],
   fuel: [['Hết nhiên liệu rồi, quay về lấy thêm!', 'Out of fuel! Going back for more!']],
@@ -78,6 +79,10 @@ export const RADIO = {
   yes: [['Rõ! Đang sang ngay!', 'Copy that! On our way!'], ['Nghe rõ! Cho người đi ngay!', 'Understood! Sending men now!']],
   hq: [['Chúng tới sở chỉ huy rồi! Lùi về giữ sở chỉ huy!', 'They have reached the command post! Fall back and hold it!']],
   tank: [['Xe tăng, ra chặn chỗ thủng!', 'Armour! Block that gap!']],
+  recruit: [['Điều thêm quân! Nhận súng rồi ra trận ngay!', 'More men to the front! Take your rifles and go!'], ['Tốp mới nghe lệnh! Ra tuyến đầu, tự tìm vị trí!', 'New men, listen up! Up to the line and find your places!']],
+  medics: [['Quân y đâu! Mang cáng theo, lên đường!', 'Medics! Take your stretchers and get going!']],
+  armour: [['Cho xe ra trận! Tổ lái lên xe!', 'Send out the armour! Crews, mount up!']],
+  works: [['Dựng công sự ở đó! Ai rảnh tay thì ra xây ngay!', 'Build it over there! Anyone with free hands, get to work!'], ['Duyệt vật liệu! Xây cho xong trước khi chúng tới!', 'Materials granted! Get it finished before they come!']],
   dawn: [['Trời sáng rồi! Tiến ra quét sạch bãi biển!', "It's daylight! Move out and clear the beach!"]],
 };
 /** Who speaks: 5 is the officer at the command post, 0 to 2 are the operators of the wings, 3 the men waiting at the command post. */
