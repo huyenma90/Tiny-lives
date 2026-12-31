@@ -21,10 +21,12 @@ export class Nav {
     for (let c = 0; c < N; c++) { const x = cx(c), z = cz(c), s = Math.max(map.slope(x, z), map.slope(x + 0.7, z), map.slope(x - 0.7, z)), y = map.height(x, z), rd = map.roadDist(x, z); this.base[c] = (1 + 2.6 * s * s) * (rd < 0.5 ? 0.82 : 1) * (y < 0 ? 1.1 : 1); if (s > 1.35) this.solid[c] = 1; if (y < -7.5) this.solid[c] = 1; }
     // Four ways up from the beach: wherever is easiest, by the northern draw, by the southern draw, straight over the bluff.
     for (let c = 0; c < N; c++) { const x = cx(c), z = cz(c), k = x > -125 && x < 30 ? 1 : 0; if (!k) continue; this.lanes[1].bias[c] = z < -45 ? 0.85 : 2.4; this.lanes[2].bias[c] = z > 48 ? 0.85 : 2.4; this.lanes[3].bias[c] = Math.abs(z) < 42 ? 0.6 : 2.6; }
-    this.steep = this.solid.slice(); this.houses = new Map(); for (const b of map.blocks) { this._stamp(b, 0.5, (c) => { this.solid[c] = 1; }); this._stamp(b, 5, (c) => { const l = this.houses.get(c); if (l) l.push(b); else this.houses.set(c, [b]); }); }
+    this.steep = this.solid.slice(); this.settle();
     for (const w of map.walls) this._stamp({ x: w.x, z: w.z, yaw: w.yaw, hw: 0.6, hd: 2 }, 0.3, (c) => { this.base[c] += 3; });
     for (const h of map.hedges) this._stamp({ x: h.x, z: h.z, yaw: 0, hw: 0.9, hd: 0.9 }, 0.2, (c) => { this.base[c] += 5; });
   }
+  /** Where the houses of the map stand. Again whenever one is added or taken away. */
+  settle() { this.solid.set(this.steep); this.houses = new Map(); for (const b of this.map.blocks) { this._stamp(b, 0.5, (c) => { this.solid[c] = 1; }); this._stamp(b, 5, (c) => { const l = this.houses.get(c); if (l) l.push(b); else this.houses.set(c, [b]); }); } }
   _stamp(b, m, fn) { const r = Math.hypot(b.hw, b.hd) + m + C, i0 = Math.max(0, Math.floor((b.x - r - X0) / C)), i1 = Math.min(NX - 1, Math.floor((b.x + r - X0) / C)), j0 = Math.max(0, Math.floor((b.z - r - Z0) / C)), j1 = Math.min(NZ - 1, Math.floor((b.z + r - Z0) / C)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = j * NX + i; if (inBox(b, cx(c), cz(c), m)) fn(c); } }
   /** Structures as obstacles: monsters weigh breaking through, soldiers walk around. */
   setStructures(list) {
