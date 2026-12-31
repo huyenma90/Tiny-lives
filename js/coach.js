@@ -40,10 +40,11 @@ const LESSONS = [
   { id: 'leave', phase: 'night', start() {}, now: (c) => ({ say: 'leave', ring: c.small ? c.g.ui.he?.el.querySelector('.exit') : null }), done: (c) => !c.g.sim.hero },
   { id: 'hold', phase: 'night', read: 16, start(c) { c.learned(); }, now: (c) => ({ say: 'hold', ring: c.g.ui.hud.gold.parentElement }) },
   { id: 'dawn', phase: 'dawn', read: 16, start: (c) => { if (!c.g.sim.hero) c.view(-40, 0, 150); }, now: () => ({ say: 'dawn' }) },
-  { id: 'up', phase: 'won', when: (c) => !!c.page(), start(c) { c.learned(); c.had = c.g.sim.merit; }, now: (c) => ({ say: 'up', ring: c.page()?.querySelector('.up:not(.no):not(.max)') }), done: (c) => c.g.sim.merit < c.had, broke: (c) => !c.page()?.querySelector('.up:not(.no):not(.max)') },
-  { id: 'end', phase: 'won', read: 1, when: (c) => !!c.page(), start() {}, now: () => ({ say: 'end' }) },
+  { id: 'rest', phase: 'won', line: 21, read: 1, when: (c) => !!c.page(), start: (c) => c.learned(), now: (c) => ({ say: 'rest', ring: c.page()?.querySelector('footer .hot') }) },
+  { id: 'up', phase: 'shop', line: 20, when: (c) => !!c.page(), start(c) { c.had = c.g.sim.merit; }, now: (c) => ({ say: 'up', ring: c.page()?.querySelector('.up:not(.no):not(.max)') }), done: (c) => c.g.sim.merit < c.had, broke: (c) => !c.page()?.querySelector('.up:not(.no):not(.max)') },
 ];
-const ORDER = ['prep', 'night', 'dawn', 'won'];
+/** 'won' is the report of the morning after, 'shop' the upgrades on the next evening. On the page about the monsters in between he says nothing. */
+const ORDER = ['prep', 'night', 'dawn', 'won', 'shop'];
 
 export class Coach {
   static LESSONS = LESSONS;
@@ -52,8 +53,8 @@ export class Coach {
     this.ringEl = h('div', { class: 'spot', hidden: true }); this.name = h('b'); this.num = h('span', { class: 'num' }); this.skip = h('button', { class: 'skip', onclick: () => this.stop() }); this.q = h('p', { class: 'q' }); this.how = h('p', { class: 'how' }); this.go = h('button', { class: 'go', onclick: () => this.next() }); this.bar = h('i');
     this.el = h('aside', { class: 'coach', hidden: true, 'aria-live': 'polite' }, h('div', { class: 'top' }, this.name, this.num, this.skip), this.q, this.how, h('div', { class: 'foot' }, h('div', { class: 'way' }, this.bar), this.go)); this.key = (e) => { if (e.code === 'Enter' && !this.el.hidden && this.step?.read && !this.g.ui.modal && e.target.tagName !== 'BUTTON') this.next(); }; addEventListener('keydown', this.key); game.sim.hold = true; this.next();
   }
-  get phase() { return this.g.mode === 'won' ? 'won' : this.g.sim.phase; }
-  page() { return this.g.mode === 'won' && this.g.ui.page?.classList.contains('after') ? this.g.ui.page : null; }
+  get phase() { const g = this.g; return g.mode === 'play' ? g.sim.phase : g.ui.page?.classList.contains('armoury') ? 'shop' : g.mode; }
+  page() { const p = this.g.ui.page; return this.g.mode !== 'play' && p?.classList.contains('after') ? p : null; }
   /** The camera glides to what the lesson is about, and looks out to sea again, however he had turned it. */
   view(x, z, d) { const r = this.g.rig; this.g.lookAt(x, z, d); r.tyaw = Math.PI / 2 + Math.round((r.tyaw - Math.PI / 2) / (2 * Math.PI)) * 2 * Math.PI; r.tlean = 0; }
   works(k) { return this.g.sim.structs.filter((s) => s.k === k).length; }
@@ -67,17 +68,19 @@ export class Coach {
   herd() { const L = this.ashore(); if (!L.length) return this.lastHerd || { x: -5, z: 0 }; const f = L.reduce((a, b) => (b.x < a.x ? b : a)), N = L.filter((m) => Math.hypot(m.x - f.x, m.z - f.z) < 26), q = { x: 0, z: 0 }; for (const m of N) { q.x += m.x / N.length; q.z += m.z / N.length; } const o = this.lastHerd; return this.lastHerd = o && Math.hypot(o.x - q.x, o.z - q.z) < 40 ? { x: o.x + (q.x - o.x) * 0.05, z: o.z + (q.z - o.z) * 0.05 } : q; }
   /** From here on he has seen everything that matters, and is not taught again by himself. */
   learned() { this.g.settings.tut = 1; this.g.saveSettings(); }
-  next() { this.i++; this.ok = 0; this.t = 0; this.live = false; this.step = LESSONS[this.i]; if (!this.step) return this.stop(); if (this.step.phase !== 'prep') this.g.sim.hold = false; }
+  next() { this.i++; this.ok = 0; this.t = 0; this.live = false; this.step = LESSONS[this.i]; if (!this.step) return this.stop(); if (this.step.phase !== 'prep') this.free(); }
+  /** The minute runs again. On the evening before the next night it waits for the player, not for the sergeant. */
+  free() { if (this.g.mode === 'play') this.g.sim.hold = false; }
   /** The end of it: by itself, or because he would rather find out alone. */
   stop() { this.learned(); this.off(); }
-  off() { this.g.sim.hold = false; removeEventListener('keydown', this.key); this.el.remove(); this.ringEl.remove(); this.g.ui.root.classList.remove('coached'); this.at = null; if (this.g.coach === this) this.g.coach = null; if (this.said === this.i) this.g.sound.quiet(); }
+  off() { this.free(); removeEventListener('keydown', this.key); this.el.remove(); this.ringEl.remove(); this.g.ui.root.classList.remove('coached'); this.at = null; if (this.g.coach === this) this.g.coach = null; if (this.said === this.i) this.g.sound.quiet(); }
 
   /** Every frame: is the lesson done, what does the card say, and where is the ring. */
   frame(dt) {
     const g = this.g, P = ORDER.indexOf(this.phase); if (P < 0) return this.hide(); while (this.step && ORDER.indexOf(this.step.phase) < P) this.next(); const s = this.step; if (!s) return;
     if (ORDER.indexOf(s.phase) > P || (!this.live && s.when && !s.when(this))) return this.hide(); if (this.ok > 0) { this.ok -= dt; if (this.ok <= 0) { this.next(); return this.frame(0); } return this.place(this.shown0 || {}); }
     if (!this.live) { this.live = true; this.t = 0; this.count = 0; s.start(this); } this.t += g.paused && g.mode === 'play' ? 0 : dt; this.count = s.get ? s.get(this) : 0;
-    if (this.said !== this.i) { this.said = this.i; g.sound.tell(lang(), 'tut', this.i, 0.25); }
+    if (this.said !== this.i) { this.said = this.i; g.sound.tell(lang(), 'tut', s.line ?? this.i, 0.25); }
     if (!s.read && s.done(this)) { s.end?.(this); this.ok = s.id === 'shoot' && !g.sim.hero ? 0.01 : 0.9; g.sound.ui('learn'); this.el.classList.add('ok'); this.at = null; this.ringEl.hidden = true; return; } if (s.broke?.(this) || (s.read > 1 && this.t > s.read)) { this.next(); return; }
     const n = this.shown0 = s.now(this); this.at = n.at || null; this.place(n);
   }
@@ -86,7 +89,7 @@ export class Coach {
   place(n) {
     const g = this.g, u = g.ui, s = this.step, page = this.page(), home = page || u.root; if (this.ringEl.parentElement !== u.root) u.root.append(this.ringEl); if (this.el.parentElement !== home) { if (page) page.querySelector('header').after(this.el); else home.append(this.el); }
     const k = `tut.${n.say}`, touch = this.small && t(`${k}.t`) !== `${k}.t` ? `${k}.t` : k, key = `${this.i}${touch}${JSON.stringify(n.o || 0)}${lang()}${this.ok > 0}`; if (this.keyed !== key) {
-      this.keyed = key; this.el.classList.toggle('ok', this.ok > 0); this.name.textContent = t('tut.who'); this.num.textContent = `${this.i + 1}/${LESSONS.length}`; this.skip.textContent = t('tut.skip'); this.q.textContent = STORY.tut[this.i][lang() === 'vi' ? 0 : 1]; this.how.textContent = t(touch, n.o); this.go.textContent = t(this.i === LESSONS.length - 1 ? 'tut.end.go' : s.read ? 'tut.next' : 'tut.pass'); this.go.classList.toggle('hot', !!s.read); this.skip.hidden = this.i === LESSONS.length - 1; this.bar.style.width = `${((this.i + (this.ok > 0 ? 1 : 0)) / LESSONS.length) * 100}%`; }
+      this.keyed = key; this.el.classList.toggle('ok', this.ok > 0); this.name.textContent = t('tut.who'); this.num.textContent = `${this.i + 1}/${LESSONS.length}`; this.skip.textContent = t('tut.skip'); this.q.textContent = STORY.tut[s.line ?? this.i][lang() === 'vi' ? 0 : 1]; this.how.textContent = t(touch, n.o); this.go.textContent = t(s.read ? 'tut.next' : 'tut.pass'); this.go.classList.toggle('hot', !!s.read); this.bar.style.width = `${((this.i + (this.ok > 0 ? 1 : 0)) / LESSONS.length) * 100}%`; }
     if (this.el.hidden) { this.el.hidden = false; u.root.classList.add('coached'); } const H = this.el.offsetHeight; if (H !== this.h) { this.h = H; u.root.style.setProperty('--coach', `${H}px`); }
     const R = !page && u.hud?.ready, low = innerWidth <= 860 && innerHeight > 520, top = low ? `${R && !R.hidden && !g.sim.hero ? Math.round(R.getBoundingClientRect().bottom + 6) : 82}px` : ''; if (this.top !== top) { this.top = top; this.el.style.top = top; u.root.style.setProperty('--ctop', top || '84px'); } // on a phone it hangs under the button that starts the night
     const e = this.ok > 0 || u.modal ? null : n.ring; if (e !== this.ringAt) { this.ringAt = e; if (e?.closest?.('.cards, .after')) e.scrollIntoView({ block: 'nearest', inline: 'center' }); }

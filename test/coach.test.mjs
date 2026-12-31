@@ -11,7 +11,7 @@ import { START, UNITS, STRUCTS, SUPPORT, PREP, nightPlan } from '../js/sim/data.
 const root = new URL('..', import.meta.url).pathname, L = Coach.LESSONS, src = readFileSync(`${root}js/coach.js`, 'utf8');
 
 test('every lesson has one line to say and a card that tells what to do', () => {
-  assert.equal(L.length, STORY.tut.length); assert.deepEqual([...new Set(L.map((l) => l.id))].length, L.length);
+  assert.equal(L.length, STORY.tut.length); assert.deepEqual(L.map((l, i) => l.line ?? i).sort((a, b) => a - b), L.map((_, i) => i), 'each line is said once'); assert.deepEqual([...new Set(L.map((l) => l.id))].length, L.length);
   const said = new Set([...L.map((l) => l.id), ...[...src.matchAll(/say: (?:[^,}]*\? )?'(\w+)'/g)].map((m) => m[1])]); assert.ok(said.size > L.length); for (const k of said) assert.ok(KEYS[`tut.${k}`], k);
 });
 
@@ -20,7 +20,7 @@ test('what is done with a finger is told in other words than what is done with a
 });
 
 test('every lesson ends: it is read, or it can be done, or it can be passed over', () => {
-  for (const l of L) { assert.ok(l.read || l.done, l.id); assert.ok(['prep', 'night', 'dawn', 'won'].includes(l.phase), l.id); } const at = L.map((l) => ['prep', 'night', 'dawn', 'won'].indexOf(l.phase)); assert.deepEqual(at, [...at].sort((a, b) => a - b));
+  for (const l of L) { assert.ok(l.read || l.done, l.id); assert.ok(['prep', 'night', 'dawn', 'won', 'shop'].includes(l.phase), l.id); } const at = L.map((l) => ['prep', 'night', 'dawn', 'won', 'shop'].indexOf(l.phase)); assert.deepEqual(at, [...at].sort((a, b) => a - b));
 });
 
 test('the sergeant says every line aloud in both languages', () => {
