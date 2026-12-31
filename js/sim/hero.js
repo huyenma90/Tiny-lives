@@ -51,7 +51,7 @@ function trace(sim, [ox, oy, oz, dx, dy, dz], far) {
   const w = sim.wallAt(ox, oy, oz, ox + dx * best, oy + dy * best, oz + dz * best); if (w < 1) { best *= w; T = null; brick = true; } return { d: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, T, head, brick };
 }
 /** Where the muzzle is: height, metres ahead and to the right when he aims level. Looking up or down he bends at the chest and the weapon goes along. */
-const MUZZLE = { g43: [1.51, 1.2, 0.115], mp40: [1.56, 0.96, 0.115], kar98: [1.54, 1.2, 0.115], flame: [1.49, 0.92, 0.115], low: [1.16, 0.75, 0.17] };
+const MUZZLE = { g43: [1.51, 1.16, 0.115], mp40: [1.56, 0.92, 0.115], kar98: [1.54, 1.16, 0.115], flame: [1.47, 0.83, 0.115], low: [1.16, 0.75, 0.17] };
 const muzzle = (m, I, k) => { const [h, on, side] = MUZZLE[k], y = h - (I.crouch && !m.moving && k !== 'low' ? 0.445 : 0) - 1.05, s = Math.sin(m.pitch), c = Math.cos(m.pitch), f = on * c - y * s, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw); return { x: m.x + fx * f - fz * side, y: m.y + 1.05 + y * c + on * s, z: m.z + fz * f + fx * side }; };
 function heroShot(sim, m, a, I, H, dt) {
   const d = a.d, R = sim.R, sp = strays(sim, m, I.crouch), E = eye(m, I, m.yaw + R.range(-sp, sp), m.pitch + R.range(-sp, sp)); m.fireT = Math.max(m.fireT, -dt) + H.per; m.shotT = sim.t; m.animT = 0; a.mag--; m.recoil = Math.min(H.zoom ? H.kick : 1.6, (m.recoil || 0) + H.kick); sim.stats.shots++;
