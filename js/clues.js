@@ -105,7 +105,7 @@ export const CLUES = [
       ['23:05', ['Có lệnh quay về. Cầu Chúa che chở những người trên bờ, dù họ là ai.', 'Ordered back to port. God help the men on that shore, whoever they are.']],
     ],
     note: ['Đồng Minh đã tới đúng đêm đó, và họ còn sợ hơn chúng tôi. Vậy không phải họ. Thế thì là ai? Và thứ gì trên bờ này đang gọi bọn quái vật?', 'The Allies came that very night, and they were more afraid than we were. Then it is not them. Who is it? And what is there on this shore that calls these things?'] },
-  { id: 'widow', n: 12, kind: 'told', pics: ['widow'], voice: 1,
+  { id: 'widow', n: 12, kind: 'told', pics: ['widow'],
     title: ['Lời kể của bà Auvray', 'What Madame Auvray told us'],
     from: ['Mathilde Auvray, 79 tuổi, một trong chín người còn lại trong làng.', 'Mathilde Auvray, 79, one of the nine people left in the village.'],
     lines: [
@@ -131,7 +131,7 @@ export const CLUES = [
     note: ['Berlin đã nói dối chúng tôi ngay từ phong bì đầu tiên. Nhưng vũ khí của mình, sao lại thả vào mình?', 'Berlin has lied to us since that first envelope. But if they are our own weapon, why have they been let loose on us?'] },
   { id: 'plan', n: 14, kind: 'plan', pics: ['plan'],
     title: ['Bản đồ từ tháng 2', 'The map from February'],
-    from: ['Giấu sau tủ thuốc trong phòng thí nghiệm của Vogt. Chữ viết chì là của tôi.', 'Hidden behind the medicine cabinet in Vogt’s laboratory. The pencil is mine.'],
+    from: ['Giấu sau tủ thuốc trong phòng thí nghiệm của Vogt. Chữ viết chì là của chỉ huy.', 'Hidden behind the medicine cabinet in Vogt’s laboratory. The pencil marks are the commander’s.'],
     head: ['Đại Hồng Thủy: thứ tự thả', 'Deluge: order of release'], date: ['Ngày 14 tháng 2 năm 1944', '14 February 1944'],
     lines: [['Thùng thép dưới đáy biển, xếp thành hàng. Khóa hẹn giờ hình cầu, mỗi đêm mở một hàng.', 'Steel tanks on the sea bed, in rows. A round time lock opens one row each night.']],
     /** What each row was made from, and the creature that came out of it. [row, made from, creature] */

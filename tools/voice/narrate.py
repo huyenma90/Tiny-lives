@@ -1,6 +1,6 @@
 # python narrate.py vi|en <voice,voice...> [takes] [film]   Reads the story of the films (STORY in js/i18n.js) aloud; takes go to nar/<lang>/<voice>/.
 # The films are read by one man (Đức Trí, bm_lewis), the tutorial ('tut') by the sergeant (Thiện Minh, bm_daniel): record it by itself and add it with narrate_add.py.
-# The finds that speak in the commander's file (js/clues.js, those with `voice`) are recorded the same way, each by itself: 'widow' by an old woman, 'tape' by a scientist.
+# Dr Vogt on his tape (js/clues.js, `voice`) is recorded the same way, by itself, and packed by finds_pack.py. The rest of the commander's file is read by another man: finds.py
 # Same installs as speak.py. Afterwards: python -I narrate_pack.py nar/<lang>/<voice> <game>/assets/voice/story-<lang>.bin
 import sys, json, subprocess, os, soundfile as sf, numpy as np
 L = sys.argv[1]; voices = sys.argv[2].split(','); takes = int(sys.argv[3]) if len(sys.argv) > 3 else 3

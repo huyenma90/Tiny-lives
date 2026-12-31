@@ -26,7 +26,7 @@ Người mới được một thượng sĩ chỉ từng bước ngay trong đê
 
 Lính tự tìm việc: xây công sự đang dở, tìm chỗ nấp hoặc chỗ cao để bắn, hết đạn thì tự chạy tới điểm nạp gần nhất. Ba căn nhà đá trước sở chỉ huy có cửa và cầu thang: lính vào nấp và bắn từ cửa sổ ở tầng trệt, lầu 1 và lầu 2, người nhập vai cũng đi lên được. Quái càng to và càng trâu thì lính đứng gần càng dễ hoảng và lùi ra xa. Bạn thua khi sở chỉ huy thất thủ, không phải khi hết lính. Trời sáng thì quái ngừng lên bờ, nhưng bạn chỉ thắng khi lính đã dọn sạch những con còn lại. Mưa làm lính bắn trượt nhiều hơn, sương mù làm họ nhìn gần hơn. Đêm nào cũng có sương nằm trên mặt biển, nhưng chỉ đêm sương biển nó mới tràn lên bãi cát. Quái phải phá lô cốt hoặc ổ súng mới chạm được lính bên trong. Lô cốt có một cửa sắt phía sau và một khe bắn phía trước, nhập vai thì bạn đi lại được trong phòng. Hố cá nhân và chiến hào né đòn từ phía trước nhưng hở lưng. Súng máy trên xe bán xích chỉ bắn khi có một lính trèo lên thùng xe. Lính đứng gần đồng đội thì vững tinh thần, lính ở một mình dễ hoảng và bỏ chạy.
 
-Sau phần lớn các đêm giữ vững, lính nhặt được một manh mối: mẩu báo cũ, tài liệu mật, băng ghi âm, xác quái. Tất cả nằm trong Hồ sơ, mở được từ trang đầu. Ghép đủ 19 manh mối thì biết bọn quái vật từ đâu ra, và vì sao chúng chọn bãi biển này.
+Sau phần lớn các đêm giữ vững, lính nhặt được một manh mối: mẩu báo cũ, tài liệu mật, băng ghi âm, xác quái. Ảnh và giấy tờ được vẽ dần ra trong khi viên trung sĩ dõng dạc báo cáo. Tất cả nằm trong Hồ sơ, mở được từ trang đầu. Ghép đủ 19 manh mối thì biết bọn quái vật từ đâu ra, và vì sao chúng chọn bãi biển này.
 
 | Lính | Đạn mang theo |
 |---|---|
@@ -57,7 +57,7 @@ npm run balance    # a simple bot plays the campaign and prints the result of ea
 |---|---|
 | `js/sim/` | The battle itself, with no graphics: map, paths, light, soldiers, monsters, nights. Runs at 20 steps a second and is what the tests exercise. `data.js` has every number worth tuning. |
 | `js/view/` | Drawing: crowds, scenery, lamps and beams, craters, particles, rain. Reads the battle and never changes it. |
-| `js/clues.js`, `dossier.js` | The story found after each night, in both languages, and the pages that show it. Its photographs are taken by `tools/clues.mjs`. |
+| `js/clues.js`, `dossier.js`, `draw.js` | The story found after each night, in both languages, the pages that tell it aloud, and the pencil and brush that draw its pictures. Its photographs are taken by `tools/clues.mjs`. |
 | `js/main.js`, `ui.js`, `story.js`, `audio.js`, `i18n.js` | The game around it: input, pages, films, synthesised sound, every line of text in both languages. |
 | `tools/` | Screenshots of the running game (`ui.mjs`), the bot (`play.mjs`), and `bake/`, which turned the downloaded models into the files in `assets/models/` and puts every creature's feet on the ground (`plant.mjs`) and closes the soldiers' hands round their weapons (`grips.mjs`), and `voice/`, which records the shouts and the narrator and packs them into `assets/voice/`. |
 

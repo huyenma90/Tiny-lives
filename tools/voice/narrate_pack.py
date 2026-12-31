@@ -7,9 +7,7 @@ EDGE = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03,a
 VO = f'aresample=44100,{EDGE},atempo={TEMPO},highpass=f=75,equalizer=f=180:t=q:w=1:g=1.5,equalizer=f=6500:t=q:w=1.4:g=-3,acompressor=threshold=-22dB:ratio=2.5:attack=12:release=180:makeup=2,loudnorm=I=-17:TP=-2:LRA=9,aresample=24000'
 # Dr Vogt's voice comes off a tape: no bottom, no top, and the reels do not turn quite evenly
 TAPE = VO.replace('loudnorm', 'highpass=f=260:p=2,lowpass=f=3600:p=2,vibrato=f=0.7:d=0.05,acrusher=bits=11:mix=0.25,loudnorm')
-# Madame Auvray is seventy-nine: the voice a little lower and slower than it was recorded
-OLD = VO.replace('aresample=44100,', 'aresample=44100,asetrate=41450,aresample=44100,', 1)
-VOICE = {'tape': TAPE, 'widow': OLD}
+VOICE = {'tape': TAPE}
 idx, at, clips = {}, 0, []
 for f in sorted(glob.glob(f'{src}/*.wav')):
     film, line = os.path.basename(f)[:-4].split('-')[:2]

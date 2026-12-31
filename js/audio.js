@@ -41,6 +41,8 @@ export class Sound {
   voices(lang) { this.lang = lang; return this._pack(lang); }
   /** The narrator of the films. */
   story(lang) { return this._pack(`story-${lang}`); }
+  /** A find of the commander's file, a recording of its own. */
+  find(name) { return this._pack(name); }
   _pack(lang) {
     return this.packs[lang] ||= (async () => { try { const r = await fetch(new URL(`../assets/voice/${lang}.bin`, import.meta.url)); if (!r.ok) throw new Error(r.status); const b = await r.arrayBuffer(), n = new DataView(b).getUint32(4, true), idx = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); return this.packs[`${lang}!`] = { idx, b, at: 8 + n, made: new Map() }; } catch (e) { console.warn('no voices', e); return null; } })();
   }
@@ -49,10 +51,12 @@ export class Sound {
   /** How many seconds the narrator needs for a line, or 0 if there is no recording at hand. */
   length(lang, film, i) { return this.packs[`story-${lang}!`]?.idx[film]?.[i]?.[2] || 0; }
   canTell(lang, film, i) { return this.ctx?.state === 'running' && this.length(lang, film, i) > 0; }
+  /** How a recorded part of a find is laid out: how long before the words on the page begin, how long they last, how long until the clip is over. */
+  part(lang, film, k, pack) { const l = this.packs[`${pack}!`]?.idx[film]?.[k]; return l && this.ctx?.state === 'running' ? { lead: l[3] || 0, spoken: l[4] || l[2], tail: Math.max(0, l[2] - (l[3] || 0) - (l[4] || l[2])) } : null; }
   /** Reads one line of a film. Everything else steps back while he speaks. */
-  async tell(lang, film, i, wait = 0.6) {
-    this.quiet(); const c = this.ctx, P = this.packs[`story-${lang}!`], l = P?.idx[film]?.[i]; if (!l || !c || c.state !== 'running') return; const me = this.teller = { g: c.createGain() }, from = c.currentTime; let buf; try { buf = await c.decodeAudioData(P.b.slice(P.at + l[0], P.at + l[0] + l[1])); } catch { return; } if (this.teller !== me) return;
-    const t = Math.max(c.currentTime, from + wait), w = c.createGain(), end = t + buf.duration; me.q = c.createBufferSource(); me.q.buffer = buf; w.gain.value = 0.1; me.g.gain.value = 1.15; me.q.connect(me.g).connect(this.out); me.g.connect(w).connect(this.rev); me.q.start(t); me.end = end;
+  async tell(lang, film, i, wait = 0.6, pack = `story-${lang}`) {
+    this.quiet(); const c = this.ctx, P = this.packs[`${pack}!`], l = P?.idx[film]?.[i]; if (!l || !c || c.state !== 'running') return; const me = this.teller = { g: c.createGain() }, from = c.currentTime; let buf; try { buf = await c.decodeAudioData(P.b.slice(P.at + l[0], P.at + l[0] + l[1])); } catch { return; } if (this.teller !== me) return;
+    const t = Math.max(c.currentTime, from + wait), w = c.createGain(), end = t + buf.duration; me.q = c.createBufferSource(); me.q.buffer = buf; w.gain.value = pack.startsWith('finds') ? 0 : 0.1; /* a report is made close by, with no echo */ me.g.gain.value = 1.15; me.q.connect(me.g).connect(this.out); me.g.connect(w).connect(this.rev); me.q.start(t); me.end = end;
     for (const [g, low] of [[this.amb, 0.5], [this.duck, 0.42], [this.mouths, 0.3]]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(low, Math.max(0, t - 0.2), 0.18); g.gain.setTargetAtTime(1, end, 0.5); }
   }
   /** The narrator stops, at once but without a click. */
