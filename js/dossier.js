@@ -40,11 +40,11 @@ function words(el) {
 class Teller {
   constructor(ui, c, e, on) { this.snd = ui.g.sound; this.c = c; this.e = e; this.on = on; this.L = lang(); this.P = parts(e); this.me = 0; }
   async start(late = 0) {
-    const me = (this.me = Math.random() + 1), { snd, L, c, P } = this, gone = () => this.me !== me || !this.e.isConnected; this.snd.start(); snd.dread(true); await Promise.race([snd.find(pack(L, c)), wait(3)]); if (late) await wait(late);
-    for (let i = 0; i < P.length; i++) { if (gone()) return this.over(me); const [k, els] = P[i], r = snd.part(L, c.id, k, pack(L, c)), n = els.reduce((a, q) => a + q.textContent.length, 0), secs = r?.spoken || Math.max(1.4, n / 14); if (r) await snd.tell(L, c.id, k, 0.1, pack(L, c)); if (gone()) return this.over(me); await wait((r?.lead || 0) + 0.1); if (gone()) return this.over(me); let q = 0; for (const el of els) { const s = (el.textContent.length / n) * secs; el.style.setProperty('--t', `${s.toFixed(2)}s`); el.style.setProperty('--w', `${q.toFixed(2)}s`); q += s + (els.length > 1 ? 0.3 : 0); } this.on(i, els); await wait(secs + (!r ? 0.7 : i === P.length - 1 ? r.tail : Math.min(r.tail, 0.75) + 0.1)); }
+    const me = (this.me = Math.random() + 1), { snd, L, c, P } = this, gone = () => this.me !== me || !this.e.isConnected; this.snd.start(); await Promise.race([snd.find(pack(L, c)), wait(3)]); if (late) await wait(late);
+    for (let i = 0; i < P.length; i++) { if (gone()) return this.over(me); const [k, els] = P[i], r = snd.part(L, c.id, k, pack(L, c)), n = els.reduce((a, q) => a + q.textContent.length, 0), secs = r?.spoken || Math.max(1.4, n / 14); if (r) await snd.tell(L, c.id, k, 0.1, pack(L, c)); if (gone()) return this.over(me); await wait((r?.lead || 0) + 0.1); if (gone()) return this.over(me); let q = 0; for (const el of els) { const s = (el.textContent.length / n) * secs; el.style.setProperty('--t', `${s.toFixed(2)}s`); el.style.setProperty('--w', `${q.toFixed(2)}s`); q += s + (els.length > 1 ? 0.3 : 0); } this.on(i, els); await wait(secs + (r ? r.tail + 0.15 : 0.6) + (P[i + 1]?.[0] === 'n' ? 0.7 : 0)); } /* the commander takes a moment before he writes */
     this.over(me, true);
   }
-  over(me, done) { if (this.me !== me) return; this.me = 0; this.snd.quiet(); this.snd.dread(false); this.on(-1, null, done); }
+  over(me, done) { if (this.me !== me) return; this.me = 0; this.snd.quiet(); this.on(-1, null, done); }
   stop() { this.over(this.me); }
   get busy() { return !!this.me; }
 }
@@ -66,12 +66,12 @@ export const HOLD = 5;
 export function showClue(ui, c, { held = c.n, acts, fresh = false, locked = false }) {
   ui.clear(); const leaf = paper(c, held), side = h('div', { class: 'side' }), title = pick(c.title);
   const pics = PAPER[c.kind] === 'news' ? [] : (c.pics || []).map((id, i) => photo(id, i ? '' : title, `p${i} ${id}`)), foot = h('footer');
-  side.append(h('h2', {}, title), h('p', { class: 'from' }, pick(c.from))); if (!leaf) side.append(lines(c)); const hear = h('button', { class: 'hear', onclick: () => { ui.g.sound.start(); if (tell.busy) tell.stop(); else { settle(); tell.start(); } } }); side.append(h('p', { class: 'note' }, pick(c.note)), hear);
+  side.append(h('h2', {}, title), h('p', { class: 'from' }, pick(c.from))); if (!leaf) side.append(lines(c)); const hear = h('button', { class: 'hear', onclick: () => { ui.g.sound.start(); if (tell.busy) tell.stop(); else { settle(); tell.start(); say(); } } }); side.append(h('p', { class: 'note' }, pick(c.note)), hear);
   const e = sheet(`clue c-${c.id}${leaf && pics.length ? ' both' : ''}${fresh ? ' fresh' : ''}`, h('header', {}, h('span', {}, t('f.dawn', { n: c.n })), h('span', { class: 'num' }, t('f.count', { n: CLUES.indexOf(c) + 1, m: CLUES.length }))), h('main', {}, h('div', { class: 'show' }, pics.length ? h('div', { class: 'pics' }, pics) : null, leaf), side), foot);
   const btns = (l) => foot.replaceChildren(...l.map(([l, f, hot]) => ui.btn(l, () => { leave(); f(); }, hot))), say = () => { hear.textContent = t(tell.busy ? 'f.hush' : 'f.hear'); }; let art = [], open = !locked, told = !fresh, hand = 0, id = 0;
   const tell = new Teller(ui, c, e, (i, els, done) => { say(); e.classList.toggle('reads', i >= 0 && told); for (const q of e.querySelectorAll('.now')) q.classList.remove('now'); if (i < 0) { if (done) { told = true; settle(); } return; } els.forEach((q) => q.classList.add('on', 'now')); follow(els.at(-1)); });
   /* the page moves along with the voice, unless the reader has just moved it himself */ const follow = (q) => { if (performance.now() - hand < 5000 || e.scrollHeight <= e.clientHeight + 4) return; const a = q.getBoundingClientRect(), low = e.clientHeight - foot.offsetHeight - 10, by = a.bottom > low ? a.bottom - low : a.top < 10 ? a.top - 40 : 0; if (by) e.scrollBy({ top: by, behavior: 'smooth' }); };
-  const settle = () => { for (const d of art) d.finish(); e.classList.remove('fresh'); told = true; if (open) btns(acts); }, leave = () => { clearTimeout(id); for (const d of art) d.stop(); tell.stop(); ui.g.sound.dread(false); };
+  const settle = () => { for (const d of art) d.finish(); e.classList.remove('fresh'); told = true; if (open) btns(acts); }, leave = () => { clearTimeout(id); for (const d of art) d.stop(); tell.stop(); };
   for (const n of ['wheel', 'touchmove']) e.addEventListener(n, () => { hand = performance.now(); }, { passive: true }); if (open) btns(acts); say(); ui._show(e); if (!fresh) return e;
   for (const [, els] of tell.P) els.forEach(words); e.querySelector('main').addEventListener('click', (v) => { if (open && !told && !v.target.closest('button')) settle(); });
   draw(e, c).then((l) => { if (!e.isConnected) return; art = l; if (told) return settle(); tell.start(leaf && !pics.length ? 1.1 : 0.7); say(); if (locked) id = setTimeout(() => { open = true; if (told) btns(acts); else btns([[t('skip'), acts[0][1]]]); }, HOLD * 1000); }); return e;

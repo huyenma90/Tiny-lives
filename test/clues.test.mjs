@@ -23,11 +23,11 @@ test('the order of release on the map is the order in which the creatures really
   const { waves } = CLUES.find((c) => c.waves), first = {}; for (let n = 0; n < NIGHTS.length; n++) for (const [k] of nightPlan(n).w) first[k] ??= n + 1;
   for (const [n, , k] of waves) { assert.ok(MONSTERS[k], k); assert.equal(first[k], n, `${k} comes on night ${first[k]}, the map says ${n}`); }
 });
-test('one man tells every find from beginning to end, in both languages, and Dr Vogt speaks for himself', () => {
+test('every find is read out from beginning to end, in both languages, and each report begins with a call to the commander', () => {
   for (const L of ['vi', 'en']) for (const c of CLUES) {
     const b = fs.readFileSync(`${root}assets/voice/finds/${L}-${c.id}.bin`), n = b.readUInt32LE(4), idx = JSON.parse(b.subarray(8, 8 + n))[c.id], want = ['t', ...(c.head ? ['h'] : []), ...c.lines.map((_, i) => String(i)), ...(c.foot ? ['f'] : []), 'n']; assert.equal(b.toString('latin1', 0, 4), 'VOX1'); assert.deepEqual(Object.keys(idx).sort(), want.sort(), `${L} ${c.id}`);
     for (const [k, [at, bytes, secs, lead, said]] of Object.entries(idx)) { assert.ok(8 + n + at + bytes <= b.length && bytes > 3000, `${L} ${c.id} ${k}`); assert.ok(said > 0.4 && lead >= 0 && lead + said <= secs + 0.05, `${L} ${c.id} ${k}`); }
-    assert.ok(b.length < 700e3, `${L} ${c.id}: ${b.length}`);
+    assert.equal(idx.t[3] > 0.6, c.id !== 'last', `${L} ${c.id}`); assert.ok(b.length < 700e3, `${L} ${c.id}: ${b.length}`);
   }
 });
 test('a find cannot be skipped before it has been looked at for five seconds', async () => { const { HOLD } = await import('../js/dossier.js'); assert.equal(HOLD, 5); });

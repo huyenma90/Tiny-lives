@@ -131,7 +131,7 @@ export const CLUES = [
     note: ['Berlin đã nói dối chúng tôi ngay từ phong bì đầu tiên. Nhưng vũ khí của mình, sao lại thả vào mình?', 'Berlin has lied to us since that first envelope. But if they are our own weapon, why have they been let loose on us?'] },
   { id: 'plan', n: 14, kind: 'plan', pics: ['plan'],
     title: ['Bản đồ từ tháng 2', 'The map from February'],
-    from: ['Giấu sau tủ thuốc trong phòng thí nghiệm của Vogt. Chữ viết chì là của tôi.', 'Hidden behind the medicine cabinet in Vogt’s laboratory. The pencil is mine.'],
+    from: ['Giấu sau tủ thuốc trong phòng thí nghiệm của Vogt. Chữ viết chì là của chỉ huy.', 'Hidden behind the medicine cabinet in Vogt’s laboratory. The pencil marks are the commander’s.'],
     head: ['Đại Hồng Thủy: thứ tự thả', 'Deluge: order of release'], date: ['Ngày 14 tháng 2 năm 1944', '14 February 1944'],
     lines: [['Thùng thép dưới đáy biển, xếp thành hàng. Khóa hẹn giờ hình cầu, mỗi đêm mở một hàng.', 'Steel tanks on the sea bed, in rows. A round time lock opens one row each night.']],
     /** What each row was made from, and the creature that came out of it. [row, made from, creature] */
