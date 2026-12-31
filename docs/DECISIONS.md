@@ -436,5 +436,9 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Ra lệnh cho sĩ quan thì cả tiểu đội đi theo. Chọn sĩ quan hoặc một lính của anh ta thì thấy vòng xanh dưới chân cả tiểu đội.
 - Sĩ quan ngã thì tiểu đội tan ngay, mất hết phần cộng thêm và hoảng một chút.
 - Mũ kê-pi, ống nhòm, túi bản đồ, bao súng và cầu vai bạc dựng bằng mã khi nạp mô hình lính, không thêm tệp tải về. Mũ để trơn, không gắn phù hiệu nào.
-- Đo ở đêm 3 với 24 súng trường, 5 súng máy, 6 tiểu liên: không có sĩ quan thắng 13 trên 17 trận, mất khoảng 25 người. Có 2 sĩ quan thắng 11 trên 12 trận, mất khoảng 22 người.
-- *Đã cân nhắc:* cho sĩ quan luôn dẫn tiểu đội ra vách dốc phía trước. Bỏ, vì đánh thử thua nhiều hơn. Giờ anh ta chỉ dời tiểu đội khi chỗ mới thật sự tốt hơn chỗ đang đứng. Cũng cân nhắc cho nhập vai sĩ quan. Bỏ, vì anh ta gần như không bắn, và tiểu đội cần anh ta tự chỉ huy.
+- Đo ở đêm 3 với 24 súng trường, 5 súng máy, 6 tiểu liên, mỗi bên 18 trận: không có sĩ quan thắng 11 trận, mất trung bình 31 người. Thêm 2 sĩ quan thắng cả 18 trận, mất trung bình 20 người.
+- *Đã cân nhắc:* cho sĩ quan luôn dẫn tiểu đội ra vách dốc phía trước. Bỏ, vì đánh thử thua nhiều hơn. Giờ anh ta chỉ dời tiểu đội khi chỗ mới tốt hơn hẳn chỗ đang đứng, ví dụ khi bạn vừa đào chiến hào phía trước. Cũng cân nhắc cho nhập vai sĩ quan. Bỏ, vì anh ta gần như không bắn, và tiểu đội cần anh ta tự chỉ huy.
+
+## 86. Đêm không kết thúc vì một con quái nấp khuất
+- Buổi sáng lính đi lùng những con còn lại, tới cách khoảng 24 mét thì dừng để bắn. Nếu từ đó có gò đất hay bức tường che mất con quái thì ai cũng đứng chờ, không ai bắn, và đêm không bao giờ kết thúc. Gặp ở khoảng 1 trên 6 trận chạy thử.
+- Giờ tới gần mà vẫn không thấy thì lính đi tiếp cho tới tận nơi.

@@ -57,7 +57,7 @@ function stretch(sim, S) {
   for (const [p] of L) {
     const N = L.filter(([q]) => Math.abs(q.x - p.x) < 9 && Math.abs(q.z - p.z) < 9).map((e) => e[1]).sort((a, b) => b - a).slice(0, S.men.length); let v = N.reduce((a, b) => a + b, 0) - far(p, S) / 150 + (sim.heat?.[clamp(Math.floor((p.z + 180) / 36), 0, 9)] || 0) * 2 - Math.abs(p.z) / 60; sim.sb.each(p.x, p.z, 14, (m) => { if (!mine.has(m.id) && far(m, p) < 14) v -= 0.5; });
     for (const q of sim.squads) if (q !== S && q.line && far(q, p) < 34) v -= 6; if (v > bs) { bs = v; best = p; }
-  } const here = S.men.reduce((v, m) => v + (m.post && !gunner(m) ? w(m.post) : 1), 0); if (best && bs > here) return { x: best.x, z: best.z };
+  } const here = S.men.reduce((v, m) => v + (m.post && !gunner(m) ? w(m.post) : 1), 0); if (best && bs > here + 2) return { x: best.x, z: best.z }; // moving costs time and breaks up what stands well: only for something plainly better
   const mid = (k) => { const v = S.men.map((m) => (m.post || m)[k]).sort((a, b) => a - b); return v[v.length >> 1]; }; S.x = mid('x'); S.z = mid('z'); return { x: S.x, z: S.z }; // they already have the best there is
 }
 /** Where the squad is. If the command post has called half of it to a hole, all of it goes there. In the morning it follows its hunters. */
