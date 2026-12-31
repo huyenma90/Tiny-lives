@@ -498,3 +498,18 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Nhập vai sĩ quan bắt đầu ở góc nhìn thứ nhất. Các lệnh nằm trên màn hình, phím 1 tới 7. Giơ ống nhòm, con quái gần giữa tầm nhìn nhất được đóng khung kèm tên và khoảng cách, bấm bắn là cả đội dồn vào nó. Lần bấm đó không bắn súng lục. Bom khói và bom choáng do bạn tự ném, ném về phía đang nhìn.
 - Khi bạn là sĩ quan, tiểu đội không tự dời chỗ và bom không tự ném. Rời vai thì tiểu đội thôi đi theo bạn, các lệnh khác giữ nguyên tới khi bạn bỏ.
 - Đo ở đêm 3 với 2 sĩ quan, máy tự chơi: bản trước thắng cả 10 trận, bản có lệnh tự động thắng cả 12 trận. Khi có công sự phía trước thì cả hai bản đều thắng 7 trên 8 trận, mất trung bình 22 người. Lệnh tự động không làm trận đấu dễ hay khó hơn. Chỗ khác biệt là lệnh của người chơi.
+
+## 93. Sở chỉ huy dựng lại theo boong-ke chỉ huy thật
+- Sở chỉ huy cũ là mấy khối hộp với bê tông sọc mờ. Bản mới dựng theo hai công trình có thật: đài chỉ huy pháo bờ biển kiểu M262 ở Longues-sur-Mer (Normandy) và boong-ke chỉ huy kiểu M178 ở IJmuiden. Tầng dưới bo tròn với khe quan sát dài nhìn ra biển, trên là phòng bản đồ, trên nữa là sàn trống đặt máy đo xa, che bằng tấm mái dày 70 cm trên các cột thép.
+- Bê tông dùng ảnh chụp bê tông thật có vân ván khuôn, thêm từng hàng ván 20 cm và lỗ giằng. Mỗi công trình có một tấm vết bẩn riêng, tính từ chính hình khối của nó: bóng tối trong góc, vệt nước chảy từ mép, rỉ dưới mỗi miếng sắt, bùn bắn ở chân tường, sơn ngụy trang bị mưa rửa mòn. Làm lại bằng `node tools/bake/post.mjs <thư mục>` rồi `python3 tools/bake/post.py <ảnh> <thư mục>`.
+- Nâng cấp sở chỉ huy: cấp 1 thêm hai khối bê tông phụ, cấp 2 và 3 đặt ra đa kiểu Würzburg lên nóc từng khối. Khối cũ bên trái và cả hai ra đa từng nằm trên đường xe chạy hoặc trên bãi đất, nên chuyển sang bên phải và phía sau.
+- Hai khối phụ là vật cản thật: người, xe và quái đi vòng, đạn không xuyên qua. Chỗ đó được giữ trống từ đầu, không xây gì lên được. Trận chơi dở mà có công sự nằm đúng chỗ thì được hoàn tiền.
+- Khi thất thủ: tường gãy ở chỗ trúng đòn từ phía biển, tấm mái gãy đôi tựa lên tường sau, cốt thép cong, cột ăng ten đổ ra sân.
+- Khi máu còn dưới một nửa, lửa bùng ra từ khe quan sát và mái, càng yếu càng nhiều chỗ cháy. Gạch vụn văng ra có hình vỡ thật và nằm áp theo mặt đất, không còn là khối hộp đứng nghiêng. Lô cốt và nhà bị phá cũng dùng chung.
+- Không có chữ vạn, đại bàng hay dấu hiệu SS. Chỉ có biển "Gefechtsstand" (sở chỉ huy chiến đấu).
+- Lô cốt và tháp phòng không dùng chung chất bê tông mới, giữ nguyên hình khối và độ sáng cũ.
+- *Đã cân nhắc:* dùng bản quét 3D của boong-ke thật. Bản quét không có giấy phép dùng lại, và không có cửa, thang, chỗ đứng khớp với luật của game.
+
+## 94. Trình duyệt không tự dịch trang
+- Khi game ở tiếng Anh, trình duyệt trên điện thoại tự dịch thẻ "Works" (công sự) thành "tác phẩm". Trang giờ báo cho trình duyệt đừng dịch, vì game đã có sẵn cả hai thứ tiếng.
+- Chữ tiếng Anh cũng đổi từ "Works" thành "Defences" cho rõ nghĩa.

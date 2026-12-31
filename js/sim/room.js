@@ -25,8 +25,10 @@ export const ROOM = {
 export const DECK = {
   tower: { y: 8.6, x: [-1.35, 1.5], z: [-1.25, 1.15], not: [[-0.12, 1.75, -1.7, -0.78], [-1.5, 0.02, -1.7, -0.82], [0.72, 1.75, 0.0, 1.5]] },
   flaktower: { y: 3.4, x: [-2.2, 2.2], z: [-2.4, 2.2], not: [[-0.85, 0.85, -0.75, 0.95]] },
-  hq: { y: 4.05, x: [3.2, 8], z: [-6.3, 5.8], not: [[3.7, 6.1, -3.5, -2.5], [5.9, 6.9, 0.5, 1.5]] },
+  hq: { y: 4.05, x: [3.2, 8], z: [-6.3, 4.8], not: [[3.7, 6.1, -3.5, -2.5], [5.9, 6.9, 0.5, 1.5]] },
 };
+/** What a stronger command post has on its right and behind it, in its own frame: solid to everybody. js/view/post.js casts them. */
+export const WINGS = [{ x: [8.2, 15.3], z: [-5.9, 0.7], ring: [10.5, -2.6], dish: [13.3, -2.7] }, { x: [-3.0, 4.5], z: [-11.6, -6.4], ring: [-1.2, -9.1], dish: [2.6, -9.2] }], WING_TOP = 2.5;
 export const roomOf = (s) => (s && !s.dead && s.built >= 1 ? ROOM[s.k] : null) || null;
 /** Which floor of a house is this height on? */
 export const levelOf = (s, y) => { const L = ROOM[s.k].levels; if (!L) return 0; let n = 0; for (let i = 1; i < L.length; i++) if (y - s.y > L[i] - 0.6) n = i; return n; };

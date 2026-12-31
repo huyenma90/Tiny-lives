@@ -12,7 +12,7 @@ import { alight, boardTruck, stepTrucks } from './truck.js';
 import { stepMonsters, spawnMonster } from './monsters.js';
 import { speak, nearest } from './speak.js';
 import { scare, shake } from './morale.js';
-import { roomOf, outOf, stepDoors } from './room.js';
+import { roomOf, outOf, stepDoors, WINGS, WING_TOP } from './room.js';
 import { shelterOf, thrownAt } from './shelter.js';
 import { doorstep } from './climb.js';
 import { settle, rise, LEVEL } from './lay.js';
@@ -76,7 +76,18 @@ export class Sim {
   _soldier(k, x, z, o = {}) { const s = newSoldier(this, k, x, z, o); this.soldiers.push(s); return s; }
 
   /** Rebuilds paths and the list of places to fight from whenever the works change. */
+  /** The wings of a stronger command post, as blocks of the map. */
+  _wing(w) { const [x, z] = place(this.hq, (w.x[0] + w.x[1]) / 2, (w.z[0] + w.z[1]) / 2); return { x, z, yaw: this.hq.yaw, hw: (w.x[1] - w.x[0]) / 2, hd: (w.z[1] - w.z[0]) / 2, h: WING_TOP, wing: 1 }; }
+  /** Puts them there, or takes them away again. A work of an older saved game that stood in the way is paid back, and whoever stood there steps out to the front. */
+  _wings() {
+    const on = this.lvl('hq') > 0; if (on === !!this.winged) return; this.winged = on; const M = this.map, L = WINGS.map((w) => this._wing(w)); M.blocks = M.blocks.filter((b) => !b.wing); if (on) {
+      M.blocks.push(...L); for (const q of [...this.structs]) if (q !== this.hq && !q.dead && q.def.box && L.some((b) => overlap(b, { x: q.x, z: q.z, yaw: q.yaw, hw: q.def.box[0], hd: q.def.box[1] }, 0))) { q.dead = q.gone = true; this.structs.splice(this.structs.indexOf(q), 1); this.gold += q.given ? 0 : q.paid || q.def.gold || 0; }
+    }
+    this.nav.settle(); if (!on) return; this.nav._room(this.structs);
+    for (const m of [...this.soldiers, ...this.vehicles]) L.forEach((b, i) => { if (m.dead || !inBox(b, m.x, m.z, m.vehicle ? 2.6 : 0.5)) return; let [x, z] = place(this.hq, 9 + (m.id % 6), i ? -14 - (m.id % 3) : 3 + (m.id % 3)); if (m.vehicle) [x, z] = this.nav.roomy(...place(this.hq, 4, 24)); m.x = m.px = x; m.z = m.pz = z; m.path = null; m.y = m.py = M.height(x, z); });
+  }
   _restruct() {
+    this._wings();
     this._tall(); this.nav.setStructures(this.structs); if (!this.nav.ready) { for (let i = 0; i < 4; i++) this.nav.flow(i); this.nav.ready = true; this._lanes(); } else this.nav.renew(); const old = new Map(this.posts.map((p) => [p.key, p])), out = []; const add = (p) => { const o = old.get(p.key); if (o) { o.ok = 1; p.by = o.by; Object.assign(o, p); out.push(o); } else out.push(p); };
     this.map.posts.forEach((q, i) => add({ key: `m${i}`, x: q.x, z: q.z, y: this.map.height(q.x, q.z), yaw: Math.PI / 2, stance: q.stand ? 'aim' : 'kneel', cover: q.cover, high: q.high, by: 0, s: null, crew: -1, ...(q.role != null ? { role: q.role, pair: q.pair } : {}) }));
     for (const s of this.structs) { if (s.dead || s.built < 1) continue; (s.def.posts || []).forEach((p, i) => { const [x, z] = place(s, p[0], p[1]); add({ key: `s${s.id}-${i}`, x, z, y: s.def.dig ? this.map.height(x, z) : s.y + rise(s, p[0], p[1]) + p[4], h: p[4], yaw: s.yaw + (p[5] || 0), stance: p[2], cover: p[3], high: p[4] > 2 ? 1 : 0, by: 0, s, crew: i < (s.def.crew || 0) ? i : -1 }); }); }
@@ -118,7 +129,7 @@ export class Sim {
   plot(x, z) { let best = null, bd = 1e9; for (const q of this.map.strip.slots) { if (this.structs.some((s) => !s.dead && s.k === 'hangar' && Math.hypot(s.x - q.x, s.z - q.z) < 4)) continue; const d = Math.hypot(q.x - x, q.z - z); if (d < bd) { bd = d; best = q; } } return best; }
   canPlace(k, x, z, yaw = HQ_YAW) {
     const d = STRUCTS[k], A = this.map.strip; if (d.slots) { if (d.tech && !this.lvl(d.tech)) return 'locked'; const q = this.plot(x, z); if (!q) return 'max'; if (Math.hypot(q.x - x, q.z - z) > 1) return 'plot'; return this.gold < d.gold ? 'gold' : ''; } if (x > A.x - 40 && x < A.x + A.hw + 5 && Math.abs(z) < A.len / 2 + 4) return 'strip'; if (d.tech && !this.lvl(d.tech)) return 'locked'; if (!this.map.inside(x, z)) return 'place'; if (this.map.height(x, z) < 0.35) return 'water'; if (this.map.slope(x, z) > (d.box && d.box[0] > 1.5 ? 0.55 : 0.8)) return 'steep'; if (d.max && this.structs.filter((s) => !s.dead && s.k === k).length >= d.max) return 'max'; const [hw, hd] = d.box || [2.6, 2.6];
-    const q = { x, z, yaw, hw, hd }; for (const b of this.map.blocks) if (overlap(q, b, 0.2)) return 'place'; for (const s of this.structs) if (!s.dead && (s.def.box || k === 'mines') && overlap(q, { x: s.x, z: s.z, yaw: s.yaw, hw: (s.def.box || [2.4, 2.4])[0], hd: (s.def.box || [2.4, 2.4])[1] }, k === s.k && ['bags', 'wire'].includes(k) ? -0.45 : 0.05)) return 'place'; if (this._blocksStairs(k, q)) return 'place';
+    const q = { x, z, yaw, hw, hd }; for (const b of this.map.blocks) if (overlap(q, b, 0.2)) return 'place'; if (!this.winged) for (const w of WINGS) if (overlap(q, this._wing(w), 0.2)) return 'place'; /* kept free for a stronger command post */ for (const s of this.structs) if (!s.dead && (s.def.box || k === 'mines') && overlap(q, { x: s.x, z: s.z, yaw: s.yaw, hw: (s.def.box || [2.4, 2.4])[0], hd: (s.def.box || [2.4, 2.4])[1] }, k === s.k && ['bags', 'wire'].includes(k) ? -0.45 : 0.05)) return 'place'; if (this._blocksStairs(k, q)) return 'place';
     if (Math.hypot(x - HQ.x - 11, z - HQ.z - 6) < 4) return 'place'; if (this.gold < d.gold) return 'gold'; return '';
   }
   /** The foot of the stairs or the ladder of a high work stays free. */
@@ -147,7 +158,7 @@ export class Sim {
   canLearn(k) { const t = TECH[k], l = this.lvl(k); if (l >= t.cost.length) return 'max'; if (t.need && !this.lvl(t.need)) return 'need'; if (this.merit < t.cost[l]) return 'merit'; return ''; }
   learn(k) { const why = this.canLearn(k); if (why) return why; const eve = this.phase === 'prep'; this.merit -= TECH[k].cost[this.lvl(k)]; this._level(k, 1); if (eve) { this.fresh[k] = (this.fresh[k] || 0) + 1; for (const m of this.soldiers) m.hp = m.max; } if (eve && k === 'sappers' && this.lvl(k) > 1) for (const s of this.structs) if (s.mines && !s.dead) { s.was = s.mines; this._layMines(s); } /* bought in the evening, it already counts for this night */ this._charges(); if (eve && this.lvl('stuka')) this._ready(); return ''; }
   /** One level up or down, and everything whose strength hangs on it. */
-  _level(k, by) { const f = this.structs.map((s) => s.hp / s.max); this.tech[k] = this.lvl(k) + by; if (!this.tech[k]) delete this.tech[k]; this.structs.forEach((s, i) => { s.max = this._maxHp(s.k); s.hp = s.max * f[i]; }); for (const m of this.soldiers) { m.max = this.manHp(m.k); m.hp = Math.min(m.hp, m.max); } for (const v of this.vehicles) { const h = v.hp / v.max; v.max = this.carHp(v.k); v.hp = v.max * h; } }
+  _level(k, by) { const f = this.structs.map((s) => s.hp / s.max); this.tech[k] = this.lvl(k) + by; if (!this.tech[k]) delete this.tech[k]; if (k === 'hq') { this._wings(); this.pending = true; } this.structs.forEach((s, i) => { s.max = this._maxHp(s.k); s.hp = s.max * f[i]; }); for (const m of this.soldiers) { m.max = this.manHp(m.k); m.hp = Math.min(m.hp, m.max); } for (const v of this.vehicles) { const h = v.hp / v.max; v.max = this.carHp(v.k); v.hp = v.max * h; } }
   /** Merit spent this evening can be taken back until night falls, unless something has already been done with it ('used'). What was chosen on earlier nights stays ('old'). */
   canUndo(k) {
     if (this.phase !== 'prep' || !this.fresh[k]) return 'old'; if (k === 'hq' && this.men() > this.cap() - ROOM[1]) return 'used'; if (this.lvl(k) > 1) return '';
