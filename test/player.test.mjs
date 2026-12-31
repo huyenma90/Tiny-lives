@@ -1,6 +1,6 @@
 // The player as submachine gunner, flamethrower and sniper: each weapon behaves in his hands as it should.
 import test from 'node:test'; import assert from 'node:assert/strict';
-import { Sim, DT } from '../js/sim/sim.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { HERO, canPlay, mateAhead, strays, zoomOf } from '../js/sim/hero.js';
+import { Sim, DT } from '../js/sim/sim.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { HERO, canPlay, mateAhead, strays, zoomOf } from '../js/sim/hero.js'; import { tell } from '../js/sim/orders.js';
 
 const be = (k, tech = {}) => { const s = new Sim({ seed: 3 }); s.waves = []; s.phase = 'night'; s.phaseT = s.len = 1e4; s.soldiers.length = 0; s.plan = () => ({ sky: 'clear', w: [] }); Object.assign(s.tech, tech); const m = s._soldier(k, -60, 0); m.hero = true; s.hero = m; s.input = { yaw: Math.PI / 2, pitch: 0, mx: 0, mz: 0, tap: {} }; return [s, m]; };
 const run = (s, t, f) => { const E = []; for (let i = 0; i < Math.round(t / DT); i++) { s.step(DT); f?.(); E.push(...s.events); s.events.length = 0; } return E; };
@@ -8,8 +8,8 @@ const foe = (s, k, x, z) => { const q = spawnMonster(s, k, x, z); Object.assign(
 /** Points him at a creature: his eye is where the camera would be. */
 const aim = (s, m, q, h = 0.6) => { const I = s.input, dx = q.x - m.x, dz = q.z - m.z; I.ox = m.x; I.oy = m.y + 1.6; I.oz = m.z; I.yaw = Math.atan2(dx, dz); I.pitch = Math.atan2(q.y + q.def.h * h - I.oy, Math.hypot(dx, dz)); };
 
-test('four kinds of men can be taken over, the others not', () => {
-  const [s] = be('rifle'); for (const k of ['rifle', 'smg', 'flamer', 'sniper']) assert.ok(canPlay(s._soldier(k, -80, 9)), k); for (const k of ['mg', 'engineer', 'medic']) assert.ok(!canPlay(s._soldier(k, -80, 9)), k); assert.deepEqual(Object.keys(HERO).length, 4);
+test('five kinds of men can be taken over, the others not', () => {
+  const [s] = be('rifle'); for (const k of ['rifle', 'smg', 'flamer', 'sniper', 'officer']) assert.ok(canPlay(s._soldier(k, -80, 9)), k); for (const k of ['mg', 'engineer', 'medic']) assert.ok(!canPlay(s._soldier(k, -80, 9)), k); assert.deepEqual(Object.keys(HERO).length, 5);
 });
 test('the submachine gun fires for as long as the trigger is held, about eight rounds a second, and strays more and more', () => {
   const [s, m] = be('smg'); run(s, 0.3); const calm = strays(s, m, false); s.input.fire = true; run(s, 2); const shot = 50 - m.arm.mag; assert.ok(shot >= 15 && shot <= 18, `${shot} rounds`); assert.ok(strays(s, m, false) > calm * 1.6); s.input.fire = false; run(s, 1.2); assert.ok(strays(s, m, false) < calm * 1.05);
@@ -40,4 +40,19 @@ test('a kind picked in the list turns gold on the small map, men and vehicles al
   for (const k of ['halftrack', 'panzer', 'tiger']) { Object.assign(sim.tech, { halftrack: 1, panzer: 1, tiger: 1 }); sim.gold = 9999; sim.vehicles.push({ k, x: -100, z: 5 * sim.vehicles.length, vehicle: true, hp: 1, max: 1 }); }
   const all = [...sim.soldiers, ...sim.vehicles]; assert.ok(dots(sim).every((d) => d[4] !== GOLD), 'nobody is gold before a kind is picked'); assert.equal(dots(sim).length, all.length);
   for (const k of new Set(all.map((m) => m.k))) { const L = dots(sim, k), mine = all.filter((m) => m.k === k), gold = L.filter((d) => d[4] === GOLD); assert.equal(L.length, all.length); assert.equal(gold.length, mine.length, k); assert.deepEqual(L.slice(-mine.length), gold, `${k} is drawn last`); for (const m of mine) assert.ok(gold.some((d) => d[0] === m.x && d[1] === m.z && d[2] === (m.vehicle ? 'box' : 'dot')), k); }
+});
+/** The player as an officer with five riflemen around him. */
+const lead = () => { const [s, m] = be('officer'); s.structs = s.structs.filter((q) => !q.def.gun && !q.def.roof); s._restruct(); s.lightAt = () => 1; for (let i = 0; i < 5; i++) s._soldier('rifle', m.x + 6, m.z - 6 + i * 3); run(s, 6); assert.ok(m.squad.men.length >= 4, `${m.squad.men.length} men`); return [s, m]; };
+test('the officer picks a creature by aiming at it: the press orders fire on it and does not go into his pistol', () => {
+  for (const glass of [true, false]) {
+    const [s, m] = lead(), L = [-9, 0, 9].map((z) => foe(s, 'drowned', m.x + 45, m.z + z)), q = L[2]; for (const c of L) c.hp = c.max = 1e5; if (glass) s.input.ads = true; else m.picking = true; aim(s, m, q); run(s, 0.3); assert.equal(m.eyed, q, 'the one in the middle of the view'); if (glass) assert.equal(m.anim, 'glass'); const mag = m.arm.mag; s.input.fire = s.input.tap.fire = true; run(s, 0.6);
+    assert.equal(m.squad.told.fire, 'focus'); assert.equal(m.squad.told.q, q); assert.equal(m.picking, false); assert.equal(m.arm.mag, mag, 'no shot'); s.input.fire = false; run(s, 3); assert.ok(m.squad.men.filter((c) => c.target === q).length >= m.squad.men.length - 1, 'they all turn to it');
+    s.input.ads = false; run(s, 0.2); s.input.tap.fire = true; run(s, 0.3); assert.equal(m.arm.mag, mag - 1, 'with the glasses down the pistol fires again');
+  }
+});
+test('the officer throws his smoke and his stun grenade once each', () => {
+  const [s, m] = lead(); m.smoke = m.bang = 1; s.input.pitch = -0.1; for (const k of ['stun', 'smoke']) { s.input.tap[k] = true; const n = []; run(s, 2, () => { for (const q of s.shells) if (q.k === k && !n.includes(q)) n.push(q); }); assert.equal(n.length, 1, k); assert.equal(m[k === 'stun' ? 'bang' : 'smoke'], 0); s.input.tap[k] = true; run(s, 2, () => { for (const q of s.shells) if (!n.includes(q)) n.push(q); }); assert.equal(n.length, 1, `${k} again`); }
+});
+test('called together, the squad runs to the player and goes where he goes', () => {
+  const [s, m] = lead(), S = m.squad, off = () => Math.max(...S.men.map((c) => Math.hypot(c.x - m.x, c.z - m.z))); tell(s, [m], 'rally'); run(s, 6); assert.ok(off() < 9, `${off().toFixed(1)} m away`); s.input.yaw = -Math.PI / 2; s.input.mz = 1; run(s, 10); s.input.mz = 0; run(s, 6); assert.ok(m.x < -85, 'he has walked away'); assert.ok(off() < 11, `${off().toFixed(1)} m away after the walk`);
 });

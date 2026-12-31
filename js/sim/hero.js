@@ -1,26 +1,31 @@
 // The man the player has become. He walks, aims and fires as the player says, with the weapon he carries.
 import { clamp, lerp, angDiff } from './util.js';
 import { HQ, coast } from './map.js';
-import { SQUAD } from './data.js';
+import { SQUAD, STUN } from './data.js';
 import { inBox } from './nav.js';
 import { ROOM, DECK, roomAt, inWall, floorIn, into } from './room.js';
 import { place } from './sim.js';
 import { heroClimb, heroMounts } from './climb.js';
 import { fullMags, refill } from './soldiers.js';
 import { jet, tank } from './flame.js';
+import { throwIt } from './officer.js';
+import { tell } from './orders.js';
+import { SMOKE } from './medic.js';
 
 /** Who can be taken over, and how his weapon behaves in the player's hands. per: seconds between rounds, kick: how far one round throws the muzzle,
  *  calm: how fast it comes back, reach: metres, still / walk: how far a round strays, in radians, sight: what is left of that when he aims,
- *  full: metres up to which a round hits with full force, zoom: how much the scope enlarges, bolt: he works the bolt after every round. */
+ *  full: metres up to which a round hits with full force, zoom: how much the scope enlarges, bolt: he works the bolt after every round.
+ *  glass: how much his field glasses enlarge. He raises them instead of aiming, and cannot fire while he looks through them. */
 export const HERO = {
   rifle: { per: 0.2, kick: 0.45, calm: 5, reach: 150, still: 0.006, walk: 0.022, sight: 0.45, fov: 34 },
   smg: { per: 0.12, kick: 0.3, calm: 1.9, reach: 120, full: 45, still: 0.01, walk: 0.024, sight: 0.6, fov: 42 },
   flamer: { fuel: 1, fov: 46 },
+  officer: { per: 0.15, kick: 0.5, calm: 3.4, reach: 90, full: 30, still: 0.011, walk: 0.024, sight: 1, fov: 34, glass: 6 },
   sniper: { per: 1.5, kick: 1.7, calm: 2.3, reach: 330, still: 0.03, walk: 0.06, sight: 0.012, fov: 40, zoom: 4, bolt: 1 },
 };
 export const canPlay = (m) => !!HERO[m?.k] && !m.vehicle && !m.dead && !m.inside && !(m.fall > 0);
 /** Better scopes enlarge more. */
-export const zoomOf = (sim, m) => { const z = HERO[m.k]?.zoom; return z ? z + sim.lvl('optics') : 1; };
+export const zoomOf = (sim, m) => { const { zoom: z, glass } = HERO[m.k] || {}; return glass || (z ? z + sim.lvl('optics') : 1); };
 export const fullOf = (sim, a) => (a.d.flame ? tank(sim, a.d) : a.d.mag);
 /** How far a round may stray at this moment, in radians. */
 export const strays = (sim, m, crouch) => { const H = HERO[m.k]; return ((m.moving ? H.walk : H.still) * (crouch ? 0.6 : 1) * lerp(1, H.sight, m.sight || 0)) / (m.deck?.def.aim || 1) / sim.sky().aim / (m.led ? SQUAD.aim : 1) + (m.recoil || 0) * 0.012 * (H.zoom ? 0.1 : 1); };
@@ -31,17 +36,32 @@ const keepOn = (m) => { const D = DECK[m.deck.k]; let [a, b] = into(m.deck, m.x,
 
 // A press can begin and end between two steps, so presses are also noted in `input.tap` and kept until the man has acted on them.
 export function stepHero(sim, m, dt) {
-  const I = sim.input || {}, P = I.tap || {}, H = HERO[m.k] || HERO.rifle, a = m.arm, fire = I.fire || P.fire, reload = I.reload || P.reload, melee = I.melee || P.melee, use = I.use || P.use; P.reload = P.melee = P.use = false;
-  m.yaw = I.yaw ?? m.yaw; m.pitch = I.pitch ?? 0; m.sight = clamp((m.sight || 0) + (I.ads ? dt : -dt) * 6); const l = Math.hypot(I.mx || 0, I.mz || 0), run = I.sprint && I.mz > 0.3 && !fire && !I.ads, load = clamp(m.u.speed / 4.5, 0.88, 1.08) * (m.led ? SQUAD.speed : 1), top = (I.crouch || (H.zoom && I.ads) ? 1.7 : run ? 6.4 : H.fuel && fire && a.mag > 0 ? 2.6 : 3.9) * load;
+  const I = sim.input || {}, P = I.tap || {}, H = HERO[m.k] || HERO.rifle, a = m.arm, officer = m.k === 'officer', fire = !officer ? I.fire || P.fire : command(sim, m, I, P), reload = I.reload || P.reload, melee = I.melee || P.melee, use = I.use || P.use; P.reload = P.melee = P.use = false;
+  m.yaw = I.yaw ?? m.yaw; m.pitch = I.pitch ?? 0; m.sight = clamp((m.sight || 0) + (I.ads ? dt : -dt) * 6); const l = Math.hypot(I.mx || 0, I.mz || 0), run = I.sprint && I.mz > 0.3 && !fire && !I.ads, load = clamp(m.u.speed / 4.5, 0.88, 1.08) * (m.led ? SQUAD.speed : 1), top = (I.crouch || ((H.zoom || H.glass) && I.ads) ? 1.7 : run ? 6.4 : H.fuel && fire && a.mag > 0 ? 2.6 : 3.9) * load;
   if (l > 0.05) { const s = Math.sin(m.yaw), c = Math.cos(m.yaw), k = Math.min(1, l) / l, vx = (I.mz * s - I.mx * c) * k, vz = (I.mz * c + I.mx * s) * k; if (m.stair || heroMounts(sim, m, vx, vz)) { m.speed = 0; const s = m.stair.s, r = heroClimb(sim, m, vx * Math.min(1, l), vz * Math.min(1, l), top, dt); if (r === 'top') { m.deck = s; m.stair = null; } else if (r === 'out') m.stair = null; } else { m.speed += (top * Math.min(1, l) * (1 - 0.4 * clamp(sim.map.slope(m.x, m.z))) - m.speed) * Math.min(1, dt * 9); const nx = m.x + vx * m.speed * dt, nz = m.z + vz * m.speed * dt, in0 = m.deck || solidAt(sim, m.x, m.z, 0.3, m.y); if (in0 || !solidAt(sim, nx, m.z, 0.35, m.y)) m.x = nx; if (in0 || !solidAt(sim, m.x, nz, 0.35, m.y)) m.z = nz; if (m.deck) keepOn(m); m.x = clamp(m.x, HQ.x - 70, coast(m.z) + 118); m.z = clamp(m.z, -196, 196); m.phase += m.speed * dt * (I.mz < -0.2 ? -1 : 1); } } else m.speed *= 1 - Math.min(1, dt * 12);
   const in1 = m.room; m.room = m.deck || m.stair ? null : roomAt(sim, m.x, m.z); if (m.room || in1) m.sillT = 0.5; else m.sillT = Math.max(0, (m.sillT || 0) - dt); const floor = m.stair ? m.y : m.deck ? m.deck.y + DECK[m.deck.k].y : m.room ? floorIn(m.room, m.x, m.z, m.y) : sim.map.height(m.x, m.z); m.y = m.sillT > 0 ? lerp(m.y, floor, Math.min(1, dt * 14)) : floor;
   const hands = m.stair && m.stair.how !== 'w' && (m.stair.how === 'l' || m.speed > 0.2); if (hands) { m.shut = 0.3; P.fire = false; } else m.shut = Math.max(0, (m.shut || 0) - dt); /* both hands on the rungs */
   m.moving = m.speed > 0.4; m.run = run; m.near = 1e9; m.recoil = Math.max(0, (m.recoil || 0) - dt * (H.calm || 5)); let dep = null; for (const s of sim.structs) if (s.def.ammo && s.built >= 1 && Math.hypot(s.x - m.x, s.z - m.z) < (s.k === 'hq' ? 14 : 4.2)) dep = s; for (const v of sim.vehicles) if (v.k === 'halftrack' && !v.dead && Math.hypot(v.x - m.x, v.z - m.z) < 5) dep = v; m.depotNear = !!dep;
+  if (officer) { if (m.signT > 0) m.signT -= dt; if (m.throwT > 0) { m.throwT -= dt; m.anim = 'throw'; if (m.toss && m.throwT <= 0.55) throwIt(sim, m); P.fire = false; return; } }
   if (m.fetchT > 0) { m.fetchT -= dt; m.anim = 'fetch'; if (m.fetchT <= 0) { m.fetchT = 0; refill(sim, m); } P.fire = false; return; } if (use && dep && (a.mags < fullMags(sim, a) || a.mag < fullOf(sim, a))) { m.fetchT = 1.3; m.reloadT = 0; return; }
   if (m.reloadT > 0) { P.fire = false; m.reloadT -= dt; if (m.reloadT <= 0 && a.mags > 0) { a.mags--; a.mag = a.d.mag; } } else if (!hands && (reload || (a.mag <= 0 && m.fireT <= 0)) && a.mags > 0 && a.mag < a.d.mag) { m.reloadT = a.d.reload; m.animT = 0; sim.emit('reload', { x: m.x, y: m.y, z: m.z, w: a.w, hero: 1 }); } else if (fire && m.fireT <= 0 && !(m.shut > 0)) { P.fire = false; if (a.mag <= 0) { m.fireT = 0.4; sim.emit('click', { x: m.x, y: m.y, z: m.z }); } else if (H.fuel) heroJet(sim, m, a, I, dt); else heroShot(sim, m, a, I, H, dt); }
   if (melee && m.meleeT <= 0) { m.meleeT = 0.75; m.animT = 0; sim.mb.each(m.x, m.z, 3, (q) => { if (Math.hypot(q.x - m.x, q.z - m.z) < 2 + q.r && Math.abs(angDiff(m.yaw, Math.atan2(q.x - m.x, q.z - m.z))) < 0.9) { sim.hurt(q, 60, { x: m.x, z: m.z, by: m }); sim.emit('stab', { x: q.x, y: q.y + 1, z: q.z, q, m }); } }); } if (m.meleeT > 0) m.meleeT -= dt;
+  if (hands) { m.anim = m.stair.how === 'l' ? 'ladder' : 'climb'; return; }
+  if (officer) { const up = I.ads && !m.moving && !(m.reloadT > 0); m.anim = m.meleeT > 0 ? 'melee' : up ? 'glass' : m.moving ? (run && m.speed > 2.4 ? 'run' : 'pwalk') : m.signT > 0 && !I.fp ? 'signal' : sim.t - (m.shotT || 0) < 0.22 ? 'pfire' : 'paim'; return; }
   const since = sim.t - (m.shotT || 0), shot = since < 0.2 && !H.fuel, low = H.fuel && !I.fp && since < 0.5; // held low while it burns, except where the player would not see it
-  m.anim = m.meleeT > 0 ? 'melee' : m.reloadT > 0 ? (I.crouch && l < 0.05 ? 'kreload' : m.moving ? 'walk' : 'reload') : m.moving ? (m.speed > 2.4 && run ? 'run' : low ? 'fwalk' : 'awalk') : low ? 'flame' : I.crouch ? (shot ? 'kfire' : 'kneel') : shot ? 'fire' : 'aim'; if (hands) m.anim = m.stair.how === 'l' ? 'ladder' : 'climb';
+  m.anim = m.meleeT > 0 ? 'melee' : m.reloadT > 0 ? (I.crouch && l < 0.05 ? 'kreload' : m.moving ? 'walk' : 'reload') : m.moving ? (m.speed > 2.4 && run ? 'run' : low ? 'fwalk' : 'awalk') : low ? 'flame' : I.crouch ? (shot ? 'kfire' : 'kneel') : shot ? 'fire' : 'aim';
+}
+/** What the player does as an officer besides walking and firing. m.picking: he has called for fire on one creature and is looking for it. m.eyed: the one before his eyes.
+ *  Returns whether he fires his pistol: not with the glasses up, and not with the press that has just picked a creature. */
+function command(sim, m, I, P) {
+  const seek = m.picking || I.ads; m.eyed = seek ? eyed(sim, m, I) : null; if (P.fire && seek) { P.fire = false; m.block = true; if (m.eyed) { tell(sim, [m], 'focus', m.eyed); m.picking = false; } else sim.emit('click', { x: m.x, y: m.y, z: m.z }); } if (!I.fire) m.block = false;
+  if ((P.smoke || P.stun) && !(m.throwT > 0) && !(m.fetchT > 0)) { const k = P.smoke ? 'smoke' : 'stun', n = k === 'smoke' ? 'smoke' : 'bang'; if (m[n] > 0 && !(m.shut > 0)) { const at = trace(sim, eye(m, I, m.yaw, m.pitch), 60), far = Math.min(k === 'smoke' ? SMOKE.reach : STUN.reach, Math.max(4, Math.hypot(at.x - m.x, at.z - m.z))); m.throwT = 1.1; m.animT = 0; m.reloadT = 0; m.toss = { k, x: m.x + Math.sin(m.yaw) * far, z: m.z + Math.cos(m.yaw) * far }; sim.emit('say', { k, id: m.id, m, x: m.x, y: m.y, z: m.z, urgent: true }); } } P.smoke = P.stun = false;
+  return !seek && !m.block && (I.fire || P.fire);
+}
+/** The creature closest to the middle of what he sees, if it is close enough to it and nothing hides it. */
+function eyed(sim, m, I) {
+  const [ox, oy, oz, dx, dy, dz] = eye(m, I, m.yaw, m.pitch), wide = I.ads ? 0.022 : 0.06, L = []; for (const q of sim.monsters) { if (q.dead || q.under || (q.y < -1.1 && !q.air)) continue; const x = q.x - ox, y = q.y + (q.air || 0) + q.def.h * 0.55 - oy, z = q.z - oz, d = Math.hypot(x, y, z); if (d < 1 || d > 170) continue; const a = Math.acos(clamp((x * dx + y * dy + z * dz) / d, -1, 1)) - Math.atan2(Math.max(q.r, q.def.h * 0.4), d); if (a < wide) L.push([a - Math.min(0.02, q.def.hp / 60000), q, d]); }
+  L.sort((a, b) => a[0] - b[0]); for (const [, q] of L.slice(0, 6)) { const y = q.y + (q.air || 0) + q.def.h * 0.75; if (sim.sees(m.x, m.y + 1.65, m.z, q.x, y, q.z, 5) && sim.wallAt(m.x, m.y + 1.6, m.z, q.x, y, q.z) >= 1 - q.r / Math.max(1, Math.hypot(q.x - m.x, q.z - m.z))) return q; } return null;
 }
 /** Where his eye looks: a point and a direction. */
 const eye = (m, I, yaw, pit) => { const c = Math.cos(pit); return [I.ox ?? m.x, I.oy ?? m.y + 1.55, I.oz ?? m.z, Math.sin(yaw) * c, Math.sin(pit), Math.cos(yaw) * c]; };
@@ -53,7 +73,7 @@ function trace(sim, [ox, oy, oz, dx, dy, dz], far) {
   const w = sim.wallAt(ox, oy, oz, ox + dx * best, oy + dy * best, oz + dz * best); if (w < 1) { best *= w; T = null; brick = true; } return { d: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, T, head, brick };
 }
 /** Where the muzzle is: height, metres ahead and to the right when he aims level. Looking up or down he bends at the chest and the weapon goes along. */
-const MUZZLE = { g43: [1.51, 1.16, 0.115], mp40: [1.56, 0.92, 0.115], kar98: [1.54, 1.16, 0.115], flame: [1.445, 0.95, 0.115], low: [1.12, 0.95, 0.235] };
+const MUZZLE = { m712: [1.5, 0.82, 0.03], g43: [1.51, 1.16, 0.115], mp40: [1.56, 0.92, 0.115], kar98: [1.54, 1.16, 0.115], flame: [1.445, 0.95, 0.115], low: [1.12, 0.95, 0.235] };
 const muzzle = (m, I, k) => { const [h, on, side] = MUZZLE[k], at = k === 'low' ? 1.01 : 1.05, down = I.crouch && !m.moving && k !== 'low' ? 0.435 : 0, y = h - at, s = Math.sin(m.pitch), c = Math.cos(m.pitch), f = on * c - y * s, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw); return { x: m.x + fx * f - fz * side, y: m.y + at - down + y * c + on * s, z: m.z + fz * f + fx * side }; };
 function heroShot(sim, m, a, I, H, dt) {
   const d = a.d, R = sim.R, sp = strays(sim, m, I.crouch), E = eye(m, I, m.yaw + R.range(-sp, sp), m.pitch + R.range(-sp, sp)); m.fireT = Math.max(m.fireT, -dt) + H.per; m.shotT = sim.t; m.animT = 0; a.mag--; m.recoil = Math.min(H.zoom ? H.kick : 1.6, (m.recoil || 0) + H.kick); sim.stats.shots++;

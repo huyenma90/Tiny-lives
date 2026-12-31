@@ -21,6 +21,7 @@ import { singe, burst, flameLight } from './flame.js';
 import { PLATE, scatter } from './ownfire.js';
 import { TEAMS, fall, tents, stepCrews, reckon, veil } from './medic.js';
 import { band, stepSquads, stunAt } from './officer.js';
+import { part, trust } from './orders.js';
 
 export const DT = 0.05;
 /** Once the beach is clear, how long the stretcher parties may go on bringing men in. */
@@ -129,8 +130,8 @@ export class Sim {
   /** Everybody climbs out, and the crew stays out until someone is sent back in. */
   unload(v) { if (v.k === 'halftrack') { const L = v.men || []; if (L.length) for (const m of [...L]) { m.held = false; alight(this, m); } else { v.empty = true; for (const m of [v.driver, v.gunner]) if (m) alight(this, m); } return; } v.empty = true; for (const m of [...(v.crew || [])]) leaveCar(this, m); }
   /** An officer takes his squad along, and stands a few steps behind it. */
-  order(men, x, z) { men = [...men, ...band(men)].filter((m) => m.k !== 'medic' && !(m.up && m.ride && m.ride.driver === m) && !(m.up && m.ride && m.ride.gunner === m)); const n = men.length, w = Math.ceil(Math.sqrt(n)); men.forEach((m, i) => { const ox = ((i % w) - (w - 1) / 2) * 1.7, oz = (Math.floor(i / w) - (w - 1) / 2) * 1.7; m.order = { x: x + ox, z: z + oz, cx: x, cz: z }; if (m.k === 'officer' && m.squad?.men.length) { const a = this.nav.walkable(cellOf(x - 9, z)) ? x - 9 : x; m.order = { x: a, z, cx: a, cz: z }; } if (m.ride?.k === 'halftrack') alight(this, m); else leaveCar(this, m); this._release(m); m.path = null; m.thinkT = 0; m.job = null; }); this.emit('order', { x, z }); for (const m of men) if (speak(this, m, 'order')) break; }
-  free(men) { for (const m of [...men, ...band(men)]) { m.order = null; if (m.vehicle) { m.did = m.home = null; m.empty = false; } else this._release(m); m.thinkT = 0; } }
+  order(men, x, z, hush = false) { men = [...men, ...band(men)].filter((m) => m.k !== 'medic' && !(m.up && m.ride && m.ride.driver === m) && !(m.up && m.ride && m.ride.gunner === m)); for (const { squad: S } of men) if (S?.place) { part(S); if (S.told.move === 'rally') S.told.move = null; } const n = men.length, w = Math.ceil(Math.sqrt(n)); men.forEach((m, i) => { const ox = ((i % w) - (w - 1) / 2) * 1.7, oz = (Math.floor(i / w) - (w - 1) / 2) * 1.7; m.order = { x: x + ox, z: z + oz, cx: x, cz: z }; if (m.k === 'officer' && m.squad?.men.length) { const a = this.nav.walkable(cellOf(x - 9, z)) ? x - 9 : x; m.order = { x: a, z, cx: a, cz: z }; } if (m.ride?.k === 'halftrack') alight(this, m); else leaveCar(this, m); this._release(m); m.path = null; m.thinkT = 0; m.job = null; }); if (hush) return; this.emit('order', { x, z }); for (const m of men) if (speak(this, m, 'order')) break; }
+  free(men) { for (const o of men) if (o.k === 'officer') trust(o); for (const m of [...men, ...band(men)]) { m.order = null; if (m.vehicle) { m.did = m.home = null; m.empty = false; } else this._release(m); m.thinkT = 0; } }
   _release(m) { if (m.post) { if (m.post.by === m.id) m.post.by = 0; m.post = null; } m.at = false; }
   supportLeft(k) { const d = SUPPORT[k]; if (d.tech && !this.lvl(d.tech)) return -1; return (this.support[k]?.left ?? 0); }
   canSupport(k) { const d = SUPPORT[k], s = this.support[k]; if (d.tech && !this.lvl(d.tech)) return 'locked'; if (k === 'stuka') { this._hangars(); return !this.wing.length ? 'hangar' : this.wing.some((p) => p.state === 'ready') ? '' : 'flying'; } if (!s || s.left <= 0) return 'uses'; if (s.cd > 0) return 'wait'; if (this.gold < d.gold) return 'gold'; return ''; }

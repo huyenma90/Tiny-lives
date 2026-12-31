@@ -34,7 +34,9 @@ export const UNITS = {
 
 /** The squad an officer leads. n: how many men, join: from how far he takes a man in, hold: at what distance he loses him, back: how far he stands
  *  behind them, metres; speed, aim: how much faster they run and more often they hit; nerve: what is left of a fright, rest: how much faster it wears off. */
-export const SQUAD = { n: 8, join: 26, hold: 46, back: 13, speed: 1.18, aim: 1.22, nerve: 0.55, rest: 1.7 };
+export const SQUAD = { n: 8, join: 26, hold: 46, back: 13, speed: 1.18, aim: 1.22, nerve: 0.55, rest: 1.7, firm: 0.6 };
+/** Told to wait: they fire once something is this close to the squad (r) or to a man (self), and the first seconds (last) are laid with more care (aim). */
+export const WAIT = { r: 34, self: 16, last: 5, aim: 1.3 };
 /** His stun grenade: how wide it works, for how long, how far he throws it. */
 export const STUN = { r: 7, last: 1, reach: 17 };
 

@@ -2,13 +2,15 @@
 import { STRUCTS, SUPPORT } from '../sim/data.js';
 import { place } from '../sim/sim.js';
 import { lerp } from '../sim/util.js';
+import { bidden, now } from '../sim/orders.js';
+import { SIGNS } from './orders.js';
 
 /** How close the camera has to be, in metres, to read what a man says. */
 const READ = 48;
 /** The floor under a man in a room or up on a deck, or null on open ground. */
 const floorOf = (m) => (m.room || m.deck || m.stair || m.post?.h || m.plunge != null ? m.y : null);
 export class Overlay {
-  constructor(game) { this.g = game; this.c = document.getElementById('over'); this.x = this.c.getContext('2d'); this.words = []; }
+  constructor(game) { this.g = game; this.c = document.getElementById('over'); this.x = this.c.getContext('2d'); this.words = []; this.signs = {}; }
   /** Puts what a man says over his head for a moment. */
   talk(m, text, urgent) { const c = this.g.stage.camera.position; if (Math.hypot(m.x - c.x, m.y - c.y, m.z - c.z) > READ * 1.6) return; const i = this.words.findIndex((w) => w.m === m); if (i >= 0) this.words.splice(i, 1); this.words.push({ m, text, urgent, t: 0, last: 1.7 + text.length * 0.045 }); if (this.words.length > 14) this.words.splice(Math.max(0, this.words.findIndex((w) => !w.urgent)), 1); }
   resize() { const d = this.d = Math.min(2, devicePixelRatio || 1); this.c.width = innerWidth * d; this.c.height = innerHeight * d; }
@@ -26,6 +28,19 @@ export class Overlay {
       if (!S) continue; const [ox, oz] = at(S.o), O = g.screen(ox, S.o.y + 1.2, oz); X.lineWidth = 1.6; for (const m of S.men) { const [x, z] = at(m), p = g.screen(x, m.y + 0.9, z); if (!g.sel.men.includes(m) && !m.loc && !m.inside) { X.strokeStyle = 'rgba(150,205,240,.9)'; this.ring(x, z, 0.56 + D * 0.0035, 30, 0, floorOf(m)); X.stroke(); } if (O && p) { X.strokeStyle = 'rgba(150,205,240,.34)'; X.beginPath(); X.moveTo(...O); X.lineTo(...p); X.stroke(); } }
       if (!g.sel.men.includes(S.o)) { X.strokeStyle = 'rgba(150,205,240,.95)'; X.lineWidth = 2.4; this.ring(ox, oz, 0.75 + D * 0.005, 30); X.stroke(); } const q = S.mark; if (q && !q.dead && !q.under) { const p = g.screen(q.x, q.y + (q.air || 0) + q.def.h * 0.55, q.z); if (p) { const r = Math.max(9, 900 / (D + 30)); X.strokeStyle = '#f0503a'; X.lineWidth = 2; X.beginPath(); for (let i = 0; i < 4; i++) { const a = (i * Math.PI) / 2 + 0.35; X.moveTo(p[0] + Math.cos(a) * r, p[1] + Math.sin(a) * r); X.arc(p[0], p[1], r, a, a + 0.87); } X.stroke(); } } }
   }
+  /** The signs of the orders a squad is under, over its officer's head: those the player has given are gold, his own are pale. */
+  badges(k, D) {
+    const g = this.g, X = this.x, S = g.sim; for (const Q of S.squads) {
+      const o = Q.o, mine = bidden(Q); if (o.dead || (!mine && !g.sel.men.includes(o)) || D > 230) continue; const n = now(Q, S.t), L = [n.move, n.fire !== 'free' || Q.told.fire ? n.fire : null].filter(Boolean), p = L.length && g.screen(lerp(o.px ?? o.x, o.x, k), o.y + 2.5, lerp(o.pz ?? o.z, o.z, k)); if (!p) continue; const w = 22 * L.length; X.fillStyle = 'rgba(8,14,18,.82)'; X.beginPath(); X.roundRect(p[0] - w / 2 - 2, p[1] - 24, w + 4, 22, 4); X.fill();
+      L.forEach((s, i) => { const told = s === n.move ? Q.told.move === s || !!Q.place : Q.told.fire === s; X.save(); X.translate(p[0] - w / 2 + i * 22 + 3, p[1] - 21); X.scale(0.8, 0.8); X.fillStyle = told ? '#e9ab54' : '#b9d3e4'; X.fill(this.signs[s] ||= new Path2D(SIGNS[s]), 'evenodd'); X.restore(); });
+    }
+  }
+  /** What the player sees as an officer: his men, the creature they all fire at, and the one before his eyes that he could point out. */
+  leads(k, o) {
+    const g = this.g, X = this.x, Q = o.squad; if (!Q) return; const c = g.stage.camera, zoom = Math.tan((29 * Math.PI) / 180) / Math.tan((c.fov * Math.PI) / 360), mark = (q, col, w) => { const x = lerp(q.px ?? q.x, q.x, k), z = lerp(q.pz ?? q.z, q.z, k), p = g.screen(x, q.y + (q.air || 0) + q.def.h * 0.55, z); if (!p) return; const d = Math.hypot(x - c.position.x, z - c.position.z), r = Math.max(13, (Math.max(q.def.h * 0.75, q.r * 1.5) / d) * innerHeight * 0.9 * zoom), e = r * 0.45; X.strokeStyle = col; X.lineWidth = w; X.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { X.moveTo(p[0] + a * r, p[1] + b * (r - e)); X.lineTo(p[0] + a * r, p[1] + b * r); X.lineTo(p[0] + a * (r - e), p[1] + b * r); } X.stroke(); };
+    X.fillStyle = 'rgba(150,205,240,.9)'; for (const m of Q.men) { const p = !m.inside && g.screen(lerp(m.px ?? m.x, m.x, k), m.y + 2.15, lerp(m.pz ?? m.z, m.z, k)); if (!p) continue; X.beginPath(); X.moveTo(p[0] - 5, p[1] - 7); X.lineTo(p[0] + 5, p[1] - 7); X.lineTo(p[0], p[1]); X.fill(); }
+    if (Q.mark && !Q.mark.dead && !Q.mark.under && Q.mark !== o.eyed) mark(Q.mark, '#f0503a', 2.2); if (o.eyed && !o.eyed.dead) mark(o.eyed, Q.mark === o.eyed ? '#f0503a' : '#ffd84a', 3);
+  }
   /** The place the sergeant is talking about: a golden ring that breathes, and an arrow coming down on it. */
   here(a, D) {
     const X = this.x, n = performance.now() / 1000, r = Math.max(a.r, D * 0.018), y = a.y == null ? null : a.y; X.strokeStyle = '#ffd84a'; X.fillStyle = 'rgba(255,216,74,.16)'; X.lineWidth = 3; this.ring(a.x, a.z, r, 40, 0, y); X.fill(); X.stroke(); const f = (n * 0.8) % 1; X.globalAlpha = 1 - f; X.lineWidth = 2; this.ring(a.x, a.z, r * (1 + f * 0.7), 40, 0, y); X.stroke(); X.globalAlpha = 1;
@@ -35,10 +50,10 @@ export class Overlay {
   spanner(q, x, y, z) { const p = this.g.screen(x, y, z); if (!p) return; const X = this.x, on = q.builders > 0, a = on ? Math.sin(this.g.sim.t * 7) * 0.35 : 0, f = q.dead || q.ruin ? q.fix || 0 : q.hp / q.max; X.save(); X.translate(p[0], p[1] - 6); X.fillStyle = 'rgba(8,13,15,.78)'; X.beginPath(); X.arc(0, 0, 10, 0, 7); X.fill(); X.strokeStyle = on ? '#e9ab54' : 'rgba(233,171,84,.55)'; X.lineWidth = 1.4; X.stroke(); X.rotate(-0.78 + a); X.fillStyle = on ? '#f3c37c' : '#d9cfb6'; X.fillRect(-1.5, -3, 3, 9.5); X.beginPath(); X.arc(0, -4, 3.6, -0.95, Math.PI + 0.95); X.lineTo(0, -4); X.fill(); X.restore(); if (f > 0.01) this.bar(x, y, z, f, 28, '#e9ab54'); }
   bar(x, y, z, f, w, col) { const p = this.g.screen(x, y, z); if (!p) return; const X = this.x; X.fillStyle = 'rgba(4,8,10,.75)'; X.fillRect(p[0] - w / 2 - 1, p[1] - 1, w + 2, 5); X.fillStyle = col; X.fillRect(p[0] - w / 2, p[1], w * f, 3); }
   draw(dt, k) {
-    const X = this.x, g = this.g, S = g.sim; X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, this.c.width, this.c.height); if (g.mode !== 'play') { this.words.length = 0; return; } X.setTransform(this.d, 0, 0, this.d, 0, 0); if (S.hero) return this.speech(dt, k, S.hero); const D = g.rig.dist; X.lineJoin = 'round';
+    const X = this.x, g = this.g, S = g.sim; X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, this.c.width, this.c.height); if (g.mode !== 'play') { this.words.length = 0; return; } X.setTransform(this.d, 0, 0, this.d, 0, 0); if (S.hero) { if (S.hero.k === 'officer') this.leads(k, S.hero); return this.speech(dt, k, S.hero); } const D = g.rig.dist; X.lineJoin = 'round';
     if (g.shown) this.shown(g.shown, k, D); if (g.coach?.at) this.here(g.coach.at, D);
     for (const who of g.sel.men) { const m = (who.inside || who.loc) && who.ride ? who.ride : who; if (m !== who && g.sel.men.find((o) => o === m || o.ride === m) !== who) continue; const x = lerp(m.px ?? m.x, m.x, k), z = lerp(m.pz ?? m.z, m.z, k); X.lineWidth = 2; X.strokeStyle = 'rgba(233,171,84,.95)'; this.ring(x, z, m.vehicle ? 3.6 : 0.62 + D * 0.004, 36, 0, floorOf(m)); X.stroke(); if (m.order) { const a = g.screen(x, m.y + 0.1, z), b = g.screen(m.order.x, Math.max(0, g.map.height(m.order.x, m.order.z)), m.order.z); if (a && b) { X.strokeStyle = 'rgba(233,171,84,.28)'; X.lineWidth = 1; X.setLineDash([4, 5]); X.beginPath(); X.moveTo(...a); X.lineTo(...b); X.stroke(); X.setLineDash([]); } } this.bar(x, m.y + (m.vehicle ? 3.4 : 2.15), z, m.hp / m.max, 26, '#8fb573'); }
-    this.squads(k, D);
+    this.squads(k, D); this.badges(k, D);
     if (D < 190) { for (const m of S.soldiers) if (m.hp < m.max * 0.98 && !m.inside && !m.loc && !g.sel.men.includes(m)) this.bar(m.x, m.y + 2.15, m.z, m.hp / m.max, 20, m.hp < m.max * 0.4 ? '#d1503a' : '#8fb573'); for (const m of S.soldiers) if (m.want === 'ammo') { const p = g.screen(m.x, m.y + 2.4, m.z); if (p) { X.fillStyle = '#e9ab54'; for (let i = 0; i < 3; i++) X.fillRect(p[0] - 6 + i * 5, p[1] - 14, 3, 8); } } }
     if (D < 260) for (const c of S.wounded) { if (c.bed || c.litter?.on) continue; const p = g.screen(c.x, c.y + 1.1, c.z); if (!p) continue; const r = c.litter ? 8 : 6 + Math.sin(S.t * 4 + c.shade * 6); X.fillStyle = 'rgba(240,234,218,.92)'; X.beginPath(); X.arc(p[0], p[1], r, 0, 7); X.fill(); X.fillStyle = '#b3261e'; X.fillRect(p[0] - r * 0.62, p[1] - r * 0.2, r * 1.24, r * 0.4); X.fillRect(p[0] - r * 0.2, p[1] - r * 0.62, r * 0.4, r * 1.24); }
     for (const s of S.structs) { if (s.built < 1) { const b = s.def.box || [s.def.spread || 2.6, s.def.spread || 2.6]; X.lineWidth = 1.5; X.setLineDash([5, 4]); X.strokeStyle = 'rgba(217,207,182,.75)'; if (this.rect(s, b[0], b[1])) X.stroke(); X.setLineDash([]); this.bar(s.x, s.y + Math.min(3, s.def.h + 0.8), s.z, s.built, 30, '#e9ab54'); } else if (s.hp < s.max * 0.97 && s.k !== 'hq' && D < 240 && s.def.box) this.bar(s.x, s.y + Math.min(4, s.def.h + 0.7), s.z, s.hp / s.max, 26, s.hp < s.max * 0.4 ? '#d1503a' : '#a9c4de'); }

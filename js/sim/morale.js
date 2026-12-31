@@ -20,8 +20,10 @@ export const shun = (m, p) => { const b = m.big; if (!b || b.q.dead || !(m.back 
 
 /** Counts who stands beside a man. m.bond: 0 alone, 1 among friends. With an officer watching over him nobody is quite alone. Men who are running away are no comfort. */
 export function company(sim, m) { let n = 0; sim.sb.each(m.x, m.z, BESIDE, (o) => { if (o !== m && !o.dead && !(o.fall > 0) && !(o.back > 0) && Math.hypot(o.x - m.x, o.z - m.z) < BESIDE) n++; }); m.mates = n; m.bond = clamp(Math.max(n / ENOUGH, m.led ? 0.75 : 0)); }
+/** How much of a fright reaches a man who is led, and less still if he has been told to stand. */
+const grit = (m) => (!m.led ? 1 : SQUAD.nerve * (m.led.squad?.firm ? SQUAD.firm : 1));
 /** Something frightening happens to him. Friends and training take part of the weight. */
-export function scare(sim, m, much) { if (m.hero) return; m.fear = Math.min(1, m.fear + much * (1.3 - 0.65 * (m.bond || 0)) * (1 - 0.3 * sim.lvl('nerve')) * (m.led ? SQUAD.nerve : 1)); }
+export function scare(sim, m, much) { if (m.hero) return; m.fear = Math.min(1, m.fear + much * (1.3 - 0.65 * (m.bond || 0)) * (1 - 0.3 * sim.lvl('nerve')) * grit(m)); }
 /** Fear wears off, faster in company. */
 export function calm(sim, m, dt) { m.fear = Math.max(0, m.fear - dt * 0.12 * (1 + 0.5 * sim.lvl('nerve')) * (0.7 + 0.8 * (m.bond || 0)) * (m.led ? SQUAD.rest : 1)); }
 /** Those near a man who falls or turns and runs see it happen. */
@@ -29,8 +31,8 @@ export function shake(sim, from, r, much) { sim.sb.each(from.x, from.z, r, (o) =
 /** Nerves while he thinks: alone in the open with something coming, they go. Returns the word for running if he breaks. */
 export function nerves(sim, m, near) {
   company(sim, m); const roof = shelterOf(m)?.def.roof; m.awe = 0; m.big = null; if (roof) return null; face(sim, m);
-  if (m.awe > 0) { m.fear = Math.min(1, m.fear + 0.42 * m.awe * 1.05 * (1.15 - 0.75 * m.bond) * (1 - 0.3 * sim.lvl('nerve')) * (m.led ? SQUAD.nerve : 1)); if (m.bigR < tooNear(m.big.D) && m.fear > 0.7 + 0.27 * m.bond * (1 - 0.7 * m.big.D)) return 'awe'; }
-  if (!m.mates && near < 16) { if (m.fear < 0.8) m.fear = Math.min(0.8, m.fear + 0.42 * (0.12 + 0.012 * (16 - near)) * (1 - 0.3 * sim.lvl('nerve')) * (m.led ? SQUAD.nerve : 1)); if (m.fear > 0.35 && m.awe < 0.15) speak(sim, m, 'alone'); }
+  if (m.awe > 0) { m.fear = Math.min(1, m.fear + 0.42 * m.awe * 1.05 * (1.15 - 0.75 * m.bond) * (1 - 0.3 * sim.lvl('nerve')) * grit(m)); if (m.bigR < tooNear(m.big.D) && m.fear > 0.7 + 0.27 * m.bond * (1 - 0.7 * m.big.D)) return 'awe'; }
+  if (!m.mates && near < 16) { if (m.fear < 0.8) m.fear = Math.min(0.8, m.fear + 0.42 * (0.12 + 0.012 * (16 - near)) * (1 - 0.3 * sim.lvl('nerve')) * grit(m)); if (m.fear > 0.35 && m.awe < 0.15) speak(sim, m, 'alone'); }
   else if (m.mates > 2 && near < 15 && m.fear > 0.08 && m.fear < 0.6) speak(sim, m, 'steady', 0.08);
   return near < 9 && m.fear > 0.7 + 0.27 * m.bond ? (m.awe > 0.15 ? 'awe' : m.mates ? 'shaken' : 'alone') : null;
 }

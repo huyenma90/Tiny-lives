@@ -38,7 +38,7 @@ function road(sim, x, z, lane) { const P = [[x, z]], d = [0, 0]; for (let i = 0;
 
 /** Who can be asked to go. The strongpoints and the guns keep their men; no wing gives away more than it can spare. */
 function spare(sim, C, hole) {
-  const out = [], can = (m) => !(m.hero || m.order || m.ride || m.aid || m.call || m.nurse || m.k === 'medic' || m.k === 'mortar' || m.k === 'officer' || m.back > 0 || m.want === 'ammo' || m.want === 'build' && m.k === 'engineer' || (m.deaf || 0) > sim.t || (m.post?.crew >= 0 && m.at) || (m.post?.s?.def.roof && m.post.s.def.gun) || m.arm?.mags + m.arm?.mag <= 0);
+  const out = [], can = (m) => !(m.hero || m.order || m.ride || m.aid || m.call || m.nurse || m.k === 'medic' || m.k === 'mortar' || m.k === 'officer' || m.back > 0 || m.want === 'ammo' || m.want === 'build' && m.k === 'engineer' || (m.deaf || 0) > sim.t || m.led?.squad?.firm || (m.post?.crew >= 0 && m.at) || (m.post?.s?.def.roof && m.post.s.def.gun) || m.arm?.mags + m.arm?.mag <= 0);
   const pick = (L, n) => { if (n > 0) out.push(...L.filter(can).map((m) => [m, Math.hypot(m.x - hole.x, m.z - hole.z) + (m.target ? 22 : 0) + (m.near < 40 ? 12 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, n)); };
   pick(C.rest, C.rest.length - (hole.hq ? 0 : 3)); C.wings.forEach((w, i) => { if (i === hole.w && !hole.hq) return; const own = C.holes.some((h) => h !== hole && h.w === i && !h.over); const load = w.foes / (w.force + 1); pick(w.men, own ? 0 : Math.floor(w.men.length * (hole.hq ? 0.6 : load < 1 ? 0.5 : load < 2.5 ? 0.3 : 0.12))); });
   if (hole.w < 3) pick(C.wings[hole.w].men.filter((m) => m.x < hole.x + 8 && m.near > 20), 6); return out.sort((a, b) => a[1] - b[1]).map((e) => e[0]);
@@ -95,7 +95,7 @@ export function stepCommand(sim) {
 
 /** What keeps a man where he is, or null if he can go. */
 export function stays(sim, m) {
-  if (m.hp < m.max * 0.4) return 'hurt'; if (m.fear > 0.6) return 'fear'; if (m.near < 11 || crowdAt(sim, m.x, m.z, 22) > 2.5) return 'close';
+  if (m.led?.squad?.firm) return 'held'; if (m.hp < m.max * 0.4) return 'hurt'; if (m.fear > 0.6) return 'fear'; if (m.near < 11 || crowdAt(sim, m.x, m.z, 22) > 2.5) return 'close';
   if (m.at && m.target && m.near < 48 && roomOf(m.post?.s)?.levels) return 'close'; // from an upstairs window he is worth more than down there
   let mates = 0; sim.sb.each(m.x, m.z, 14, (o) => { if (o !== m && !(o.fall > 0) && Math.hypot(o.x - m.x, o.z - m.z) < 14 && !o.call && o.k !== 'medic') mates++; }); return mates < 2 && Math.hypot(m.x - HQ.x, m.z - HQ.z) > 50 && crowdAt(sim, m.x, m.z, 42) > 4 ? 'only' : null;
 }
