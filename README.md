@@ -24,7 +24,7 @@ Người mới được một thượng sĩ chỉ từng bước ngay trong đê
 
 Lính tự tìm việc: xây công sự đang dở, tìm chỗ nấp hoặc chỗ cao để bắn, hết đạn thì tự chạy tới điểm nạp gần nhất. Ba căn nhà đá trước sở chỉ huy có cửa và cầu thang: lính vào nấp và bắn từ cửa sổ ở tầng trệt, lầu 1 và lầu 2, người nhập vai cũng đi lên được. Quái càng to và càng trâu thì lính đứng gần càng dễ hoảng và lùi ra xa. Bạn thua khi sở chỉ huy thất thủ, không phải khi hết lính. Trời sáng thì quái ngừng lên bờ, nhưng bạn chỉ thắng khi lính đã dọn sạch những con còn lại. Mưa làm lính bắn trượt nhiều hơn, sương mù làm họ nhìn gần hơn. Đêm nào cũng có sương nằm trên mặt biển, nhưng chỉ đêm sương biển nó mới tràn lên bãi cát. Quái phải phá lô cốt hoặc ổ súng mới chạm được lính bên trong. Lô cốt có một cửa sắt phía sau và một khe bắn phía trước, nhập vai thì bạn đi lại được trong phòng. Hố cá nhân và chiến hào né đòn từ phía trước nhưng hở lưng. Súng máy trên xe bán xích chỉ bắn khi có một lính trèo lên thùng xe. Lính đứng gần đồng đội thì vững tinh thần, lính ở một mình dễ hoảng và bỏ chạy.
 
-Sau phần lớn các đêm giữ vững, lính nhặt được một manh mối: mẩu báo cũ, tài liệu mật, băng ghi âm, xác quái. Tất cả nằm trong Hồ sơ, mở được từ trang đầu. Ghép đủ 18 manh mối thì biết bọn quái vật từ đâu ra, và vì sao chúng chọn bãi biển này.
+Sau phần lớn các đêm giữ vững, lính nhặt được một manh mối: mẩu báo cũ, tài liệu mật, băng ghi âm, xác quái. Tất cả nằm trong Hồ sơ, mở được từ trang đầu. Ghép đủ 19 manh mối thì biết bọn quái vật từ đâu ra, và vì sao chúng chọn bãi biển này.
 
 | Lính | Đạn mang theo |
 |---|---|

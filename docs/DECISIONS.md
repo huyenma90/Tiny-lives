@@ -403,8 +403,10 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 
 ## 69. Cốt truyện: quái vật từ đâu ra, và vì sao là bãi biển này
 - Bọn quái vật là vũ khí sinh học của Berlin: người, nhện, bọ ngựa, cá, chó bị đổi gen vì phe mình đang thua trận. Tiền đồn của người chơi là chỗ thử, và chính đơn vị giữ đồn là vật thí nghiệm. Đây là ý của Chip.
-- Người chơi ghép lại sự thật từ 18 manh mối, nhặt được sau những đêm giữ vững. Đêm 11 và 16 không có gì, nên không bao giờ có hai đêm trống liền nhau.
-- Đêm 1 tới 5 cố ý đánh lạc hướng: trước là sinh vật dưới biển sâu, sau là thứ từ ngoài hành tinh. Mỗi chi tiết giả đều có lời giải về sau: sao rơi là pháo sáng, quả cầu là ổ khóa hẹn giờ, trứng xếp hàng là thùng thép.
+- Người chơi ghép lại sự thật từ 19 manh mối, nhặt được sau những đêm giữ vững. Chỉ đêm 8 không có gì.
+- Người chơi bị lừa ba lần trước khi biết sự thật. Đêm 1 và 2: sinh vật dưới biển sâu. Đêm 3 tới 5: thứ từ ngoài hành tinh. Đêm 6 tới 9: thí nghiệm của kẻ thù, do chính Berlin nói vậy trong thư gửi đơn vị. Đêm 10 và 11 bắt đầu nghi, đêm 12 và 13 mới biết là phe mình, đêm 17 mới biết mình là vật thí nghiệm. Thứ tự này là ý của Chip.
+- Mỗi chi tiết giả đều có lời giải hợp lý về sau: sao rơi là máy bay của Berlin bốc cháy khi chở những con đầu tiên, quả cầu là ổ khóa hẹn giờ, trứng xếp hàng là thùng thép, vụ bắt cóc tiến sĩ Vogt là tin Berlin bịa ra để giấu ông ta.
+- *Đã cân nhắc:* tấm khuôn đánh số từng loài theo đúng đêm nó tới, và pháo sáng bắn lên để dân làng mải nhìn trời. Bỏ, vì Chip thấy vô lý. Thứ tự thả giờ chỉ nằm trong kế hoạch của Berlin ở đêm 14.
 - Lời giới thiệu Kẻ chết đuối không còn nói "chúng từng là người", vì câu đó làm lộ truyện ngay đêm đầu.
 - Bảng ghi loài nào được tạo từ con gì phải khớp với đêm loài đó thật sự xuất hiện. Có bài kiểm tra giữ điều này khi đổi thứ tự quái.
 - Giữ quyết định số 9: không có biểu tượng phát xít. Truyện lên án thí nghiệm trên người, không dùng tên nạn nhân hay thủ phạm có thật.
