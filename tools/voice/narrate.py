@@ -1,14 +1,15 @@
 # python narrate.py vi|en <voice,voice...> [takes] [film]   Reads the story of the films (STORY in js/i18n.js) aloud; takes go to nar/<lang>/<voice>/.
 # The films are read by one man (Đức Trí, bm_lewis), the tutorial ('tut') by the sergeant (Thiện Minh, bm_daniel): record it by itself and add it with narrate_add.py.
+# The finds that speak in the commander's file (js/clues.js, those with `voice`) are recorded the same way, each by itself: 'widow' by an old woman, 'tape' by a scientist.
 # Same installs as speak.py. Afterwards: python -I narrate_pack.py nar/<lang>/<voice> <game>/assets/voice/story-<lang>.bin
 import sys, json, subprocess, os, soundfile as sf, numpy as np
 L = sys.argv[1]; voices = sys.argv[2].split(','); takes = int(sys.argv[3]) if len(sys.argv) > 3 else 3
-S = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "globalThis.document={documentElement:{}}; const {STORY} = await import('" + os.path.abspath(os.path.join(os.path.dirname(__file__), '../../js/i18n.js')) + "'); console.log(JSON.stringify(STORY))"]))
+S = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "globalThis.document={documentElement:{}}; const {STORY} = await import('" + os.path.abspath(os.path.join(os.path.dirname(__file__), '../../js/i18n.js')) + "'); const { CLUES } = await import('" + os.path.abspath(os.path.join(os.path.dirname(__file__), '../../js/clues.js')) + "'); const own = CLUES.filter((c) => c.voice).map((c) => [c.id, c.lines]); console.log(JSON.stringify({ all: { ...STORY, ...Object.fromEntries(own) }, own: ['tut', ...own.map((c) => c[0])] }))"])); OWN = S['own']; S = S['all']
 # what a voice should say where the subtitle is written another way
-SAID = {'Normandie, tháng 6 năm 1944.': 'Noóc-măng-đi, tháng sáu, năm một nghìn chín trăm bốn mươi bốn.', 'Berlin': 'Béc-lin', 'Normandy, June 1944.': 'Normandy. June, nineteen forty-four.'}
+SAID = {'Normandie, tháng 6 năm 1944.': 'Noóc-măng-đi, tháng sáu, năm một nghìn chín trăm bốn mươi bốn.', 'Berlin': 'Béc-lin', 'năm 1942': 'năm một nghìn chín trăm bốn mươi hai', 'Tháng 3,': 'Tháng ba,', 'Tháng 11 ': 'Tháng mười một ', 'Tên tôi là Anselm Vogt': 'Tên tôi là An-xem Phốc', 'đổi gen': 'đổi gien', 'winter of 1942': 'winter of nineteen forty-two', 'Normandy, June 1944.': 'Normandy. June, nineteen forty-four.'}
 jobs = []
 for film, ls in S.items():
-    if len(sys.argv) > 4 and film != sys.argv[4] or len(sys.argv) < 5 and film == 'tut': continue
+    if len(sys.argv) > 4 and film != sys.argv[4] or len(sys.argv) < 5 and film in OWN: continue
     for i, l in enumerate(ls):
         t = l[0 if L == 'vi' else 1]
         if not t: continue

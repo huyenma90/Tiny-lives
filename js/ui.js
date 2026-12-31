@@ -11,6 +11,7 @@ import { dread, mood } from './sim/morale.js';
 import { X0, X1, Z0, Z1, W } from './sim/map.js';
 import { dots, GOLD } from './dots.js';
 import { CREDITS } from './credits.js';
+import { showFile, seen, look } from './dossier.js';
 
 /** The part of the field that the small map shows: from the surf to behind the airstrip. */
 const VX1 = 195, VX0 = X0 + 34;
@@ -34,7 +35,8 @@ export class UI {
   // --- pages ---------------------------------------------------------------------------------------------------------
   title() {
     this.clear(); const g = this.g, save = g.loadSave(), nav = h('nav'); if (save) nav.append(this.btn(t('m.cont', { n: save.night + 1 }), () => g.resume(), true)); nav.append(this.btn(t('m.new'), () => (save ? this.confirmNew() : g.newGame()), !save), this.btn(t('m.tut'), () => g.practice()));
-    const row = h('div', { class: 'row' }, h('button', { onclick: () => this.howto() }, t('m.how')), h('button', { onclick: () => this.settings() }, t('m.set')), h('button', { onclick: () => this.credits() }, t('m.credits')), h('button', { onclick: () => { setLang(lang() === 'vi' ? 'en' : 'vi'); g.saveSettings(); g.sound.story(lang()); this.title(); } }, t('lang')));
+    const from = seen(), held = Math.max(from, save?.night || 0), file = () => { g.sound.start(); g.sound.ui('click'); showFile(this, { held, from, acts: [[t('f.close'), () => { look(held); this.title(); }, true]] }); };
+    const row = h('div', { class: 'row' }, held ? h('button', { onclick: file }, t('f.title')) : null, h('button', { onclick: () => this.howto() }, t('m.how')), h('button', { onclick: () => this.settings() }, t('m.set')), h('button', { onclick: () => this.credits() }, t('m.credits')), h('button', { onclick: () => { setLang(lang() === 'vi' ? 'en' : 'vi'); g.saveSettings(); g.sound.story(lang()); this.title(); } }, t('lang')));
     this._show(h('div', { class: 'full title' }, h('div', {}, h('h1', {}, t('title')), h('p', { class: 'sub' }, t('sub')), nav, row)));
   }
   box(title, ...kids) { this.modal?.remove(); const close = () => { this.modal?.remove(); this.modal = null; this.g.unpause?.('modal'); }; const m = this.modal = h('div', { class: 'full modal', onpointerdown: (e) => { if (e.target === m) close(); } }, h('div', { class: 'box', role: 'dialog', 'aria-label': title }, h('h2', {}, title), ...kids, h('div', { class: 'acts' }, this.btn(t('close'), close, true)))); m.close = close; this.root.append(m); this.g.pauseFor?.('modal'); return m; }
