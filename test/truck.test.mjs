@@ -5,7 +5,7 @@ import { Sim, DT } from '../js/sim/sim.js';
 import { newVehicle } from '../js/sim/soldiers.js';
 import { spawnMonster } from '../js/sim/monsters.js';
 import { HQ } from '../js/sim/map.js';
-import { SEATS, LOAD, crewOf, manned, seated } from '../js/sim/truck.js';
+import { SEATS, LOAD, crewOf, manned, seated, shipped, worldOf } from '../js/sim/truck.js';
 
 const quiet = (seed = 3) => { const sim = new Sim({ seed }); sim.waves = []; sim.soldiers.length = 0; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; return sim; };
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); if (each?.(i * DT)) return i * DT; sim.events.length = 0; } return null; };
@@ -53,7 +53,14 @@ test('in the morning a car takes the medics out to a man who lies far away, and 
   const c = day(true, true); assert.ok(c.rode.has(true), 'one that the player sent somewhere helps as well'); run(c.sim, 40); assert.ok(Math.hypot(c.v.x + 150, c.v.z + 20) < 9, `and goes back to its place: ${c.v.x}, ${c.v.z}`);
 });
 
-test('when it is hit for good those on board are thrown clear, and a saved game brings car and crew back', () => {
-  const sim = quiet(), v = car(sim), L = men(sim, 6, HQ.x + 12, -12); sim.board(L, v); run(sim, 25); assert.equal(seated(v), 4); v.hp = 1; sim.blast(v.x, v.y + 1, v.z, 3, 4000, { k: 'spit', foe: 1 }); run(sim, 1); assert.ok(v.dead || v.gone); for (const m of L) assert.ok(!m.ride && !m.loc, 'nobody rides a wreck'); for (const a of L) for (const b of L) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 0.7, 'and nobody lies on top of another');
+test('when it is hit for good those on board get out before it blows up, and a saved game brings car and crew back', () => {
+  const sim = quiet(), v = car(sim), L = men(sim, 6, HQ.x + 12, -12); sim.board(L, v); run(sim, 25); assert.equal(seated(v), 4); v.hp = 1; sim.blast(v.x, v.y + 1, v.z, 3, 4000, { k: 'spit', foe: 1 }); assert.ok(v.burn > 0, 'it burns first'); run(sim, 8.5); assert.ok(v.dead); for (const m of L) assert.ok(!m.ride && !m.loc, 'nobody rides a wreck'); for (const a of L) for (const b of L) if (a !== b) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 0.7, 'and nobody lies on top of another');
   const again = new Sim({ seed: 3 }); again.tech.halftrack = 1; again.gold = 9e5; assert.equal(again.hire('halftrack'), ''); again.hire('rifle'); again.hire('rifle'); run(again, 25); const back = new Sim({ seed: 3, save: JSON.parse(JSON.stringify(again.save())) }); run(back, 25); assert.equal(back.vehicles.length, 1); assert.ok(manned(back.vehicles[0]));
+});
+test('on a slope nobody floats or sinks while he gets on or off: his feet are on the ground behind the car', () => {
+  for (const [x, z, yaw] of [[-60, 40, 1.57], [-60, 40, -1.57], [-70, -60, 1.2], [-58, -40, 3.1]]) {
+    const sim = quiet(), v = car(sim, x, z); v.yaw = yaw; v.home = [x, z]; const L = men(sim, 4, ...worldOf(v, 0, -9)), was = new Map(); let low = 0, high = 0, jump = 0, n = 0; run(sim, 0.1); for (let i = 0; i < L.length; i++) if (!L[i].ride) L[i].order = { x: L[i].x, z: L[i].z, cx: L[i].x, cz: L[i].z };
+    const look = () => { for (const m of L) { if (m.loc && m.loc[2] < -3.5) { const w = shipped(v, m.loc), h = w[1] - sim.map.height(w[0], w[2]); low = Math.min(low, h); high = Math.max(high, h); n++; } const o = was.get(m); if (o && m.loc) jump = Math.max(jump, Math.hypot(m.x - o[0], m.y - o[1], m.z - o[2])); was.set(m, [m.x, m.y, m.z]); } v.path = null; v.speed = 0; };
+    run(sim, 14, look); for (const m of L) if (m.up) m.out = true; run(sim, 5, look); assert.ok(n > 10, `${x},${z}: ${n}`); assert.ok(high < 0.25 && low > -0.25, `${x},${z}: ${low.toFixed(2)} to ${high.toFixed(2)} m`); assert.ok(jump < 0.9, `${x},${z}: ${jump.toFixed(2)} m in one step`);
+  }
 });

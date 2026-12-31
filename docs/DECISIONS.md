@@ -266,7 +266,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Khi nhập vai bên trong, góc nhìn là mắt người lính. Đạn chỉ ra được qua khe hoặc cửa đang mở, tường chặn đạn cả hai chiều. Ra vào phải đi qua cửa, cửa tự mở khi quân ta tới gần. Quái không mở được cửa, nhưng người đứng ngay cửa đang mở thì bị đánh trúng. Mưa và cỏ không lọt vào phòng.
 - Lính AI theo đúng luật đó: vào bằng cửa, đứng ở ba chỗ bên khe (một súng máy ở giữa, hai lính súng trường hai bên), và chỉ chọn mục tiêu mà mình bắn tới được qua khe.
 - Vì không còn bắn xuyên tường ra sau lưng, quái lọt qua lô cốt dễ tới sở chỉ huy hơn. Để độ khó giữ nguyên, súng tì lên bệ khe được bắn trúng hơn 20% và mạnh hơn 15%. Đánh lại hai đêm sát nút, mỗi luật 36 trận: máu còn lại của sở chỉ huy trung bình là 76% ở bản cũ, 53% khi chưa bù và 70% khi đã bù. Số lính mất gần như nhau (60 và 62).
-- Lính trên tháp canh, tháp phòng không và nóc sở chỉ huy đứng đúng mặt sàn. Người chơi nhập vai ở đó đi lại được trên sàn và bấm F để trèo xuống.
+- Lính trên tháp canh, tháp phòng không và nóc sở chỉ huy đứng đúng mặt sàn. Người chơi nhập vai ở đó đi lại được trên sàn. (Cách lên xuống: xem mục 85.)
 - *Đã cân nhắc:* chỉ kéo máy quay ra ngoài khe và giữ khối bê tông đặc. Bỏ, vì người chơi muốn thấy căn phòng và cái cửa, và đi ra đi vào được.
 
 ## 52. Đêm nào cũng có sương từ biển
@@ -426,3 +426,24 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Tài xế chọn đường cách công trình rộng hơn. Bị chặn lại thì lùi ra và tìm đường khác. Sau ba lần vẫn kẹt thì ủi qua vật thấp như bao cát, còn nhà và tháp thì không bao giờ.
 - Đặt công trình đúng chỗ xe đang đậu thì xe tự nhường chỗ. Trận đang chơi dở có xe đứng trong tháp thì khi tải lại xe được đặt ra bên cạnh.
 - Dây kẽm, hố cá nhân và chiến hào thì xe vẫn cán hoặc vượt qua được, như thật.
+
+## 85. Tháp canh: leo cầu thang, và phải phá tháp mới hại được người trên đó
+- Trước đây lính tới chân tháp là hiện ngay trên sàn. Giờ họ đi từng bậc: hai vế cầu thang rồi một đoạn thang, chừng 12 giây. Tháp phòng không và thang lên nóc sở chỉ huy cũng vậy. Khi nhập vai thì đi thẳng vào cầu thang để leo, bước vào lối cầu thang trên sàn để xuống, không cần phím nào.
+- Mọi loại lính lên được, trừ súng cối, quân y và phun lửa. Trên đó tầm bắn xa hơn 35% và độ tản đạn nhỏ hơn.
+- Không gì chạm được người trên sàn khi tháp còn đứng, kể cả quái bay và đạn quái. Đòn đánh trúng tháp thì tháp chịu. Bù lại quái ở dưới sẽ cào chân tháp, và lính hô khi tháp sắp đổ.
+- Hết máu thì tháp kêu răng rắc, nghiêng về phía ngược với bên bị cào rồi đổ sập, mọi người trên đó ngã xuống đất và nằm chờ quân y.
+- Lửa đầu nòng nhìn từ xa trước đây bị phóng to thành hai quả cầu vàng. Giờ nó là tia lửa nhỏ, dài theo nòng súng. Đèn rọi trên tháp cũng sáng đúng chỗ mặt kính.
+- *Đã cân nhắc:* giữ cho quái bay sà xuống đánh được người trên tháp như mục cũ. Bỏ theo ý người chơi.
+
+## 86. Đưa cáng lên xe trên đất dốc
+- Độ cao mặt đất được tính một lần, rồi lại bị xoay thêm một lần theo độ nghiêng của xe, nên trên dốc quân y có lúc lơ lửng tới 5 m. Giờ chân họ theo đúng mặt đất sau xe rồi mới bước lên sàn xe. Đo trên sáu chỗ dốc, sai số không quá 3 cm.
+
+## 87. Xe sắp nổ thì cả tổ bỏ xe
+- Còn dưới 15% máu thì xe bốc cháy: xe tăng nổ sau 5,5 giây, xe bán xích sau 7,5 giây. Tổ lái hô, nhảy ra và chạy xa khỏi xe, ưu tiên về phía sau. Quái không đánh xe đang cháy nữa.
+- *Đã cân nhắc:* cho công binh dập lửa. Bỏ, vì chỉ có vài giây và sẽ mất cả công binh.
+
+## 88. Đồ hỏng nằm lại, công binh sửa được cho tới khi trời sáng
+- Công sự bị phá để lại đống đổ nát, xe nổ để lại xác xe cháy. Có dấu cờ lê ở trên và dấu chữ thập đỏ trên bản đồ nhỏ. Chỉ công binh làm sống lại được: công sự còn 60% máu, xe còn 50%.
+- Mỗi công binh tự tính: món đó đáng bao nhiêu, đường đi bao xa, có kịp trước khi trời sáng không, quanh đó có đông quái không, và chỗ mình đang giữ sẽ mất gì nếu mình đi. Nếu chỗ mình nguy hơn thì ở lại và nói rõ. Sở chỉ huy gọi bộ đàm cho công binh tới món nằm ngoài tầm mắt của họ.
+- Lúc trời sáng, thứ gì đã hỏng hẳn mà chưa sửa xong thì mất. Hỏng trong buổi sáng thì sửa được tới hết buổi sáng. Thứ chỉ bị hư hại thì vẫn còn.
+- *Đã cân nhắc:* tính "tới sáng" là lúc dọn xong quái. Bỏ, vì khi đó công binh có thể sửa thong thả sau khi hết nguy hiểm, và việc chọn sửa hay giữ vị trí không còn ý nghĩa.

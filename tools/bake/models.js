@@ -114,5 +114,6 @@ export const MODELS = {
   flak38: { kind: 'prop', src: '5f105645', id: 'flak38', matOf: (o) => ({ rough: 0.62, metal: 0.25, part: /Object_5$|Object_3$/.test(o) ? 2 : /Object_6$|Object_4$/.test(o) ? 0 : 1 }), size: [0, 2.5], tex: 512, lods: [11000, 2600], pivots: [[0, 0, -0.14], [0, 1.24, -0.12]],
     pin: (src, each) => { const a = 0.592, c = Math.cos(a), q = Math.sin(a); let i = 0; each(src.pos, (p) => { if (src.mat[i++ * 4 + 3] === 2) { const y = p.y - 1.24, z = p.z + 0.12; p.y = 1.24 + y * c - z * q; p.z = -0.12 + y * q + z * c; } }); i = 0; each(src.nor, (p) => { if (src.mat[i++ * 4 + 3] === 2) { const { y, z } = p; p.y = y * c - z * q; p.z = y * q + z * c; } }); },
     paint: (r, g, b, n, u, v) => { const m = fbm(u * 9, v * 9), f = fbm(u * 60 + 7, v * 60), k = 0.62 + 0.5 * m + 0.12 * f; if (n === 'Material.001') return [62 * k, 63 * k, 64 * k]; const w = Math.max(0, f - 0.62) * 2.2; return [(126 - 40 * w) * k, (113 - 46 * w) * k, (76 - 34 * w) * k]; } },
-  tower: { kind: 'prop', src: '042f327a', id: 'tower', size: [1, 11], tex: 1024, normal: true, lods: [6000, 1800] },
+  // the lowest cross-brace on the side of the stairs is left out: that is where the men go in
+  tower: { kind: 'prop', src: '042f327a', id: 'tower', cut: (c) => !(c.x > 0.832 && c.y > 0.056 && c.y < 0.3 && c.z > 0.102 && c.z < 0.898), size: [1, 11], tex: 1024, normal: true, lods: [6000, 1800] },
 };
