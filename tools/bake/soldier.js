@@ -285,7 +285,18 @@ export async function buildSoldier(cfg) {
   clip('squat', 60, 10, true, (t) => { const b = Math.sin(t * Math.PI * 4), w = Math.sin(t * Math.PI * 2); body({ ...KNEEL, hips: [-0.03, 0.45, -0.12], spine: [14 + b * 1.2, 10 + w * 3, 0], head: [-2 + b, 2 + 24 * w, 0] }); two({ p: [0.13, 0.53, 0.27], f: [-0.25, -0.25, 0.9], n: [0, -1, -0.15], pole: [0.9, -0.2, -0.2], grip: 16 }, { p: [-0.17, 0.5, 0.12], f: [0.45, -0.3, 0.8], n: [0.1, -1, 0], pole: [-0.9, -0.1, -0.4], grip: 16 }); });
   const bare = (name, t) => { mimic(name, t, { arms: true }); weapon.matrixWorld.makeScale(0, 0, 0); };
   const slung = () => { const c = at(bone.spine_02), q = wq(bone.spine_02).multiply(rest[bone.spine_02.uuid].wq.clone().invert()); const o = new V3(-0.02, 0.0, -0.2).applyQuaternion(q); weapon.matrixWorld.copy(inv).multiply(new M4().compose(c.add(o), q.multiply(eul(-62, 90, 0)), new V3(1, 1, 1))); };
-  clip('build', 45, 15, true, (t) => { bare('build', t); slung(); }); clip('cower', 30, 10, true, (t) => { bare('cower', t); slung(); }); clip('cheer', 28, 14, true, (t) => { bare('wave', t); slung(); });
+  // Work with the hammer, on one knee: three blows, the other hand holds the piece in its place. js/view/battle.js puts the hammer in his fist.
+  const fist = (p, f, n) => { const F = v3(f).normalize(), N = v3(n).normalize(), Z = F.clone().cross(N).normalize(), Y = F.clone().addScaledVector(Z, -F.dot(Z)).normalize(), q = new Q4().setFromRotationMatrix(new M4().makeBasis(Y.clone().cross(Z), Y, Z)), c = v3(p).addScaledVector(N, 0.016).addScaledVector(F, 0.012); weapon.matrixWorld.copy(inv).multiply(new M4().compose(c, q, new V3(1, 1, 1))); };
+  // At the ammunition: he kneels, takes a magazine out of the box with one hand after the other and puts it into the pouch on his belt.
+  clip('fetch', 48, 20, true, (t) => {
+    const go = (u) => curve([[0, 0], [0.3, 1], [0.42, 1], [0.72, 0], [1, 0]], ((u % 1) + 1) % 1), L = go(t), R = go(t + 0.5), w = L - R; body({ ...KNEEL, spine: [26 + (L + R) * 12, 4 + w * -14, 0], head: [14, 2 - w * 8, 0] });
+    const arm = (x, k) => ({ p: V([x * 0.13, 0.72, 0.16], [x * 0.1, 0.4, 0.5], k), f: V([-x * 0.7, -0.1, 0.5], [-x * 0.12, -0.62, 0.7], k), n: V([-x * 0.5, 0, -0.8], [-x * 0.95, -0.1, 0], k), pole: [x * 0.95, -0.5, -0.2], grip: 42 }); two(arm(1, L), arm(-1, R));
+  });
+  clip('build', 48, 20, true, (t) => {
+    const u = (t * 3) % 1, k = Math.floor(t * 3 + 1e-6), up = curve([[0, 0], [0.12, 0.04], [0.5, 1], [0.6, 1], [0.74, 0], [0.8, 0.06], [0.88, 0], [1, 0]], u) * (k === 2 ? 1 : 0.86), hit = curve([[0, 0], [0.7, 0], [0.76, 1], [0.95, 0], [1, 0]], u), w = Math.sin(t * Math.PI * 2);
+    body({ ...KNEEL, spine: [20 - up * 9 + hit * 3, 6 - up * 13, 0], head: [10 + up * 5, 4 + up * 8 + w * 3, 0] }); const p = V([-0.05, 0.73, 0.5], [-0.4, 1.12, 0.17], up), a = lerp(-0.22, 1.02, up), f = [0, Math.sin(a), Math.cos(a)], n = [1, 0, up * 0.12];
+    two({ p: [0.13, 0.8 + hit * 0.004, 0.52], f: [-0.45, 0.35, 0.8], n: [-0.85, -0.05, 0.4], pole: [0.8, -0.8, -0.1], grip: 34 }, { p, f, n, pole: [-0.9, -0.55 + up * 0.35, -0.3], grip: 70 }); fist(p, f, n);
+  }); clip('cower', 30, 10, true, (t) => { bare('cower', t); slung(); }); clip('cheer', 28, 14, true, (t) => { bare('wave', t); slung(); });
   // Empty hands: standing, walking and running with the arms hanging and swinging.
   clip('stand', 30, 10, true, (t) => { bare('idle', t); head(2, Math.sin(t * Math.PI * 2) * 16); }); clip('stroll', 24, 24, true, (t) => bare('walk', t), { foot: feet }); clip('dash', 18, 24, true, (t) => bare('run', t), { foot: feet });
   // Dressing a wound: one kneels and winds the bandage, the other kneels and holds the arm out to him.

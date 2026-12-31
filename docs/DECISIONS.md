@@ -458,6 +458,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 
 ## 87. Xe sắp nổ thì cả tổ bỏ xe
 - Còn dưới 15% máu thì xe bốc cháy: xe tăng nổ sau 5,5 giây, xe bán xích sau 7,5 giây. Tổ lái hô, nhảy ra và chạy xa khỏi xe, ưu tiên về phía sau. Quái không đánh xe đang cháy nữa.
+- Xe cháy sớm hơn nên máu của xe được tăng tương ứng, để sức chịu đòn cho tới lúc phải bỏ xe vẫn bằng bản trước.
 - *Đã cân nhắc:* cho công binh dập lửa. Bỏ, vì chỉ có vài giây và sẽ mất cả công binh.
 
 ## 88. Đồ hỏng nằm lại, công binh sửa được cho tới khi trời sáng
@@ -465,3 +466,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Mỗi công binh tự tính: món đó đáng bao nhiêu, đường đi bao xa, có kịp trước khi trời sáng không, quanh đó có đông quái không, và chỗ mình đang giữ sẽ mất gì nếu mình đi. Nếu chỗ mình nguy hơn thì ở lại và nói rõ. Sở chỉ huy gọi bộ đàm cho công binh tới món nằm ngoài tầm mắt của họ.
 - Lúc trời sáng, thứ gì đã hỏng hẳn mà chưa sửa xong thì mất. Hỏng trong buổi sáng thì sửa được tới hết buổi sáng. Thứ chỉ bị hư hại thì vẫn còn.
 - *Đã cân nhắc:* tính "tới sáng" là lúc dọn xong quái. Bỏ, vì khi đó công binh có thể sửa thong thả sau khi hết nguy hiểm, và việc chọn sửa hay giữ vị trí không còn ý nghĩa.
+
+## 89. Xây và sửa bằng búa
+- Trước đây lính xây công sự chỉ đứng khua hai tay không. Giờ họ quỳ một gối, tay trái giữ, tay phải cầm búa gõ thật, đứng sát và quay mặt vào thứ đang sửa.
+- Lấy đạn ở kho có động tác riêng: quỳ xuống, lần lượt từng tay lấy băng đạn trong thùng cất vào túi ở thắt lưng.

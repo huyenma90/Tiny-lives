@@ -157,7 +157,7 @@ export function walk(sim, m, dt) {
 
 function act(sim, m, dt) {
   m.speed = 0; const a = armNow(sim, m), gun = gunHere(m), st = m.at && m.post ? m.post.stance : 'aim', kneel = st === 'kneel' || (!m.at && !m.goal), wall = m.at && m.post && st === 'aim';
-  if (m.fetchT > 0) { m.fetchT -= dt; m.anim = 'build'; if (m.fetchT <= 0) { m.fetchT = 0; refill(sim, m); m.want = 'fight'; m.thinkT = 0; } return; }
+  if (m.fetchT > 0) { m.fetchT -= dt; m.anim = 'fetch'; if (m.fetchT <= 0) { m.fetchT = 0; refill(sim, m); m.want = 'fight'; m.thinkT = 0; } return; }
   if (m.want === 'build' && m.job && !m.goal && (m.job.ruin || m.job.vehicle)) { mend(sim, m, dt); return; }
   if (m.want === 'build' && m.job && !m.goal) { const s = m.job; if (s.dead || (s.built >= 1 && s.hp >= s.max)) { m.job = null; return; } m.yaw = turnTo(m.yaw, Math.atan2(s.x - m.x, s.z - m.z), dt * 7); m.anim = 'build'; const w = dt * (m.u.build || 1) * (1 + 0.3 * sim.lvl('tools')); s.builders = Math.max(s.builders, 1); s.touch = sim.t; if (!s.team) s.team = new Set(); s.team.add(m.id); if (s.built < 1) { s.built = Math.min(1, s.built + w / s.def.build); s.hp = Math.min(s.max, s.hp + (w / s.def.build) * s.max * 0.9); if (sim.tick % 9 === m.id % 9) sim.emit('work', { x: s.x, y: s.y, z: s.z, k: s.k }); if (s.built >= 1) { sim.emit('built', { k: s.k, x: s.x, y: s.y, z: s.z }); speak(sim, m, 'built'); m.job = null; sim.pending = true; if (s.def.dig) sim._dig(s); } } else { s.hp = Math.min(s.max, s.hp + w * 14); if (s.hp >= s.max) m.job = null; } return; }
   if (gun) { const n = gun.crew.filter((p) => p.by && sim.alive.find((o) => o.id === p.by)?.at).length; gun.manned = sim.t; gun.help = n / gun.def.crew; }

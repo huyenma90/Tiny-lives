@@ -47,7 +47,7 @@ const ow = [0, 0, 0]; const GORE = [0.12, 0.05, 0.035], at = { x: 0, y: 0, z: 0,
 
 /** A lamp the scream has put out: dark, then stuttering back to life. */
 const lit = (s) => (!(s.out > 0) ? 1 : s.out > 1.3 ? 0 : Math.sin(s.out * 37) + Math.sin(s.out * 61) > 0.3 ? 0.8 : 0.05);
-const ARMS = ['gewehr', 'mp40', 'mg42', 'kar98', 'm712', 'flamer'];
+const ARMS = ['gewehr', 'mp40', 'mg42', 'kar98', 'm712', 'flamer', 'hammer'];
 /** How a man with nothing in his hands does the same things. */
 /** Every kind of weapon is held in its own way: 'walk.mp40' is how a man walks with a submachine gun. Without a variant he moves as with the rifle. */
 const EYE = { aim: 'aim.eye', fire: 'aim.eye', kneel: 'kneel.eye', kfire: 'kneel.eye', awalk: 'awalk.eye' };
@@ -103,7 +103,7 @@ export class Battle {
         case 'claw': if (v.tk !== 'm') fx.dust(v.x, v.y, v.z, v.big ? 6 : 2, [0.7, 0.62, 0.48], v.big ? 1.3 : 0.5); else for (let i = 0; i < 4; i++) fx.add(v.x, v.y, v.z, (R() - 0.5) * 3, R() * 2, (R() - 0.5) * 3, { s: 0.09, g: 0.3, life: 0.4, c: [0.35, 0.02, 0.02], a: 0.85, k: SPR.clod, grav: 7, lit: 1 }); break;
         case 'stab': this._bleed(v.q, v.x, v.y, v.z, v.x - v.m.x, 0, v.z - v.m.z, cam, 1.3); break;
         case 'work': if (v.iron) { for (let i = 0; i < 5; i++) fx.add(v.x, v.y + 0.6 + R() * 0.7, v.z, (R() - 0.5) * 4, 1 + R() * 2.4, (R() - 0.5) * 4, { s: 0.035, g: 0, life: 0.25 + R() * 0.3, c: [2.6, 1.7, 0.6], a: 1, add: 1, grav: 9 }); break; } fx.dust(v.x + (R() - 0.5) * 2, v.y + 0.2, v.z + (R() - 0.5) * 2, 2, [0.75, 0.66, 0.5], 0.6); break;
-        case 'built': case 'mended': fx.dust(v.x, v.y, v.z, 10, [0.75, 0.66, 0.5], 1.6); break;
+        case 'built': case 'rebuilt': fx.dust(v.x, v.y, v.z, 10, [0.75, 0.66, 0.5], 1.6); break;
         case 'ablaze': for (let i = 0; i < 10; i++) fx.fire(v.x + (R() - 0.5) * 2, v.y + 1.4 + R(), v.z + (R() - 0.5) * 2, 1.3); this.light(v.x, v.z, 26, [1.7, 0.8, 0.3], 2.4, 0.6); break;
         case 'wreck': if (v.tip != null) this.falling.push({ ...v, t: 0 }); else this._wreck(v); break;
         case 'land': fx.dust(v.x, v.y, v.z, 4, [0.7, 0.62, 0.5], 0.8); break;
@@ -240,7 +240,7 @@ export class Battle {
       let name = m.anim, t = m.animT; if (m.k === 'medic') name = BARE[name] || name; else if (m.arm.w === 'kar98' && (name === 'aim' || name === 'kneel') && m.shotT && sim.t - m.shotT > 0.3 && sim.t - m.shotT < 1.45 && m.reloadT <= 0) name = name === 'aim' ? 'bolt' : 'kbolt'; const c = M.clips[held(M, name, m.arm.d.model, m === this.bare)] || M.clips.idle, walk = WALKS.has(name); if (ROUND[name]) t = ((((lerp(m.pp ?? m.phase, m.phase, k) + m.shade) / ROUND[name]) % 1) + 1) % 1; else if (walk) t = (lerp(m.pp ?? m.phase, m.phase, k) + m.shade * 2) / c.speed; else if (c.loop) t = this.time * (0.85 + m.shade * 0.3) + m.shade * 7; else if (name === 'reload' || name === 'kreload') t = m.animT * ((c.frames - 1) / c.fps / (m.arm.d.reload || 2.4)); else if (name === 'bolt' || name === 'kbolt') { t = clamp((sim.t - m.shotT + k * 0.05 - 0.3) / 1.15) * ((M.clips[name].frames - 1) / M.clips[name].fps); } else if (name === 'fire' || name === 'kfire' || name === 'pfire') t = sim.t - (m.shotT || 0) + k * 0.05;
       const S = m.at && m.post?.crew === 0 && m.post.s?.def.gun ? m.post.s : null, aim = AIMED.has(name); let arm = m.arm.d.model || null;
       if (name === 'gunner') { const w = S ? S.yaw + S.turret : yaw; if (S) { const g = S.def.gunAt, [px, pz] = place(S, g[0], g[2]); x = px - Math.sin(w) * 0.28; z = pz - Math.cos(w) * 0.28; y = S.y + rise(S, g[0], g[2]) + g[1] - 0.03; yaw = w; } else if (m.loc && m.ride) { const g = this._mount(m.ride, k, 0.24, 0.86); x = g.x; y = g.y; z = g.z; yaw = this._yaw(m.ride, k) + m.ride.turret; } else { this._tripod(x + Math.sin(w) * 0.28, sim.map.height(x, z), z + Math.cos(w) * 0.28, w, m.pitch, sim.t - (m.shotT || 0) < 0.09 ? 0.02 : 0, cp); y -= 0.03; } arm = null; }
-      if (m.k === 'mortar') { if (m.at && m.post && this._mortar(sim, m, x, y, z, yaw, k, dt, cp)) continue; if (name === 'crew' || name === 'loader') name = 'kneel'; arm = m.role === 0 ? 'gewehr' : arm; } if (name === 'build' || name === 'drive' || (m.k === 'medic' && name !== 'paim' && name !== 'pfire')) arm = null;
+      if (m.k === 'mortar') { if (m.at && m.post && this._mortar(sim, m, x, y, z, yaw, k, dt, cp)) continue; if (name === 'crew' || name === 'loader') name = 'kneel'; arm = m.role === 0 ? 'gewehr' : arm; } if (name === 'build') arm = 'hammer'; else if (name === 'fetch' || name === 'drive' || (m.k === 'medic' && name !== 'paim' && name !== 'pfire')) arm = null;
       this._man(m, x, y, z, yaw, held(M, name, arm, m === this.bare), t, dt, cp, { pitch: aim ? m.pitch : 0, arm, headless: m === this.bare, tilt, blob: !tilt });
     }
     this._stretchers(sim, k); for (const c of sim.wounded) this._down(sim, c, dt, k, cp, false); for (const c of sim.bodies) this._down(sim, c, dt, k, cp, true);

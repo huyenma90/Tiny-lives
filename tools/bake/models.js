@@ -81,6 +81,7 @@ export const MODELS = {
   mp40: { kind: 'prop', src: '2b0a107a', id: 'mp40', rot: [H, 0, Math.PI], size: [2, 0.84], grip: [0.14, -0.15], tex: 256, lods: [3000, 700, 150] },
   mg42: { kind: 'prop', src: 'c63321cd', id: 'mg42', rot: [0, H, 0], only: /body/, size: [2, 1.22], grip: [0.055, -0.27], tex: 512, lods: [3000, 700, 150] },
   m712: { kind: 'prop', src: 'eda23b09', id: 'm712', only: /Cube\.?004/, rot: [0, 0, 0], size: [2, 0.29], grip: [0.115, -0.06], tex: 256, lods: [2200, 500, 120] },
+  hammer: { kind: 'prop', src: 'b1682f7b', id: 'hammer', rot: [-H, H, 0], size: [2, 0.34], grip: [0.088, -0.09], tex: 256, lods: [500, 260, 90] }, // head along +z, strikes along +y, origin where the fist holds it
   flamer: { kind: 'prop', make: 'flamer', id: 'flamer', scale: 1, origin: 'raw', matOf: METAL, tex: 512, lods: [3000, 900, 200] },
   flamepack: { kind: 'prop', make: 'pack', hose: HOSE, id: 'flamepack', scale: 1, origin: 'raw', matOf: METAL, tex: 1024, lods: [6000, 1600, 320] },
   kar98: { kind: 'prop', src: 'c383b7ac', id: 'kar98', rot: [0, 0, 0], size: [2, 1.11], grip: [0.09, -0.27], tex: 512, lods: [5000, 1100, 220] },

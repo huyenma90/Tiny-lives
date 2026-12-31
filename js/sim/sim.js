@@ -157,7 +157,8 @@ export class Sim {
     this._level(k, -1); this.merit += TECH[k].cost[this.lvl(k)]; if (!--this.fresh[k]) delete this.fresh[k]; if (k === 'sappers') for (const s of this.structs) if (s.was) { s.mines = s.was; s.was = null; }
     for (const [q, d] of Object.entries(SUPPORT)) if (d.tech && !this.lvl(d.tech)) delete this.support[q]; this._charges(); if (this.lvl('stuka')) this._ready(); return '';
   }
-  carHp(k) { return UNITS[k].hp * (1 + 0.4 * this.lvl('plate')); }
+  /** The last share of it goes while it burns, so there is that much more of it. */
+  carHp(k) { return (UNITS[k].hp * (1 + 0.4 * this.lvl('plate'))) / (1 - ABLAZE); }
   manHp(k) { return UNITS[k].hp * (1 + 0.25 * this.lvl('vigor')); }
   _charges() { for (const [k, d] of Object.entries(SUPPORT)) { const l = this.lvl(k), u = d.uses + (k === 'flare' ? 4 * this.lvl('bright') : k === 'stuka' ? 0 : (l > 1 ? 1 : 0) + (l > 2 ? 1 : 0) + this.lvl('radio')); if (!d.tech || this.lvl(d.tech)) this.support[k] = { left: u, cd: 0 }; } }
 
