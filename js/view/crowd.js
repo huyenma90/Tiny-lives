@@ -2,6 +2,7 @@
 // texture; an instance only carries where it stands and which rows it is between.
 import * as THREE from 'three';
 import { dress } from './shade.js';
+import { PARTS } from './parts.js';
 
 const TYPES = { Uint16Array, Int8Array, Uint8Array, Uint32Array };
 export function unpack(buf) {
@@ -19,6 +20,9 @@ export function boneTexture(meta) {
 
 const PARS = /* glsl */`
 uniform sampler2D uBones; uniform vec3 uLo, uSpan; uniform float uRigid, uHead, uLeg;
+#ifdef PARTS
+uniform vec4 uJoint[PARTS]; uniform float uUp[PARTS];
+#endif
 attribute vec4 iA, iB, iC, iD; attribute vec4 aMat;
 #ifndef RIGID
 attribute vec4 aSI, aSW;
@@ -34,22 +38,45 @@ void addRow(float row, float w) {
   #endif
 }
 // iA: x y z yaw | iB: row, next row, between, previous clip's row | iC: weight of previous, scale, shade, flash | iD: pitch, pitch pivot, tilt x, tilt z. A standing body only bends its legs to the slope; with a pivot of 99 all of it lies along the ground
+// A pivot of 150 and more: the body is in the air. iD.x, z, w is a turn (axis times angle): of the whole of it about its hips (150), or of piece n alone (200 + n) about the middle given in iB.yzw.
+vec3 qSpin(vec3 p) { vec3 r = vec3(iD.x, iD.z, iD.w); float a = length(r); if (a < 1e-4) return p; r /= a; return mix(r * dot(r, p), p, cos(a)) + cross(r, p) * sin(a); }
+vec3 qJoint(vec4 j) { vec4 p = vec4(j.yzw, 1.); int x = int(j.x + .5) * 3, y = int(iB.x + .5); return vec3(dot(texelFetch(uBones, ivec2(x, y), 0), p), dot(texelFetch(uBones, ivec2(x + 1, y), 0), p), dot(texelFetch(uBones, ivec2(x + 2, y), 0), p)); }
 vec3 qPlace(vec3 p, float w) {
+  #ifdef PARTS
+    if (iD.y > 149.) { bool piece = iD.y > 199.; vec3 c = piece ? iB.yzw : qJoint(uJoint[0]); if (w > .5) p -= c; if (!piece) p = vec3(p.x * cos(iA.w) + p.z * sin(iA.w), p.y, -p.x * sin(iA.w) + p.z * cos(iA.w)); p = qSpin(p);
+      if (w > .5) { if (!piece) p += vec3(c.x * cos(iA.w) + c.z * sin(iA.w), c.y, -c.x * sin(iA.w) + c.z * cos(iA.w)); p = p * iC.y + iA.xyz; } return p; }
+  #endif
   float a = iD.x * smoothstep(iD.y - 0.18, iD.y + 0.14, p.y), c = cos(a), s = sin(a); vec3 q = p; if (w > .5) q.y -= iD.y;
   q = vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c); if (w > .5) q.y += iD.y;
   q *= mix(1., iC.y, w); float cy = cos(iA.w), sy = sin(iA.w); q = vec3(q.x * cy + q.z * sy, q.y, -q.x * sy + q.z * cy);
   if (w > .5) { q.y += (q.x * iD.z + q.z * iD.w) * (iD.y > 50. ? 1. : 1. - smoothstep(uLeg * .1, uLeg, p.y)); q += iA.xyz; } return q;
-}`;
+}
+#ifdef PARTS
+/** Leaves one piece of the body. All the rest of it shrinks into the joint it hung by, and so closes the wound. Returns 1 where it did. */
+float qPiece(inout vec3 p) {
+  if (iD.y < 199.) return 0.; int n = int(iD.y - 199.5), m = int(aMat.w * 255. + .5); if (n == m) return 0.; int j = n; // up or sideways: by its own joint
+  if (int(uUp[m] + .5) == n && m > 0) j = m; else { int u = int(uUp[m] + .5); if (u > 0 && int(uUp[u] + .5) == n) j = u; } p = qJoint(uJoint[j]); return 1.;
+}
+#endif`;
 
 function patchVertex(s) {
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}`)
     .replace('#include <beginnormal_vertex>', `
-      qR0 = qR1 = qR2 = vec4(0.); float mixPrev = iC.x; addRow(iB.x, (1. - iB.z) * (1. - mixPrev)); addRow(iB.y, iB.z * (1. - mixPrev)); addRow(iB.w, mixPrev);
+      qR0 = qR1 = qR2 = vec4(0.); float mixPrev = iC.x; if (iD.y > 199.) addRow(iB.x, 1.); else { addRow(iB.x, (1. - iB.z) * (1. - mixPrev)); addRow(iB.y, iB.z * (1. - mixPrev)); addRow(iB.w, mixPrev); }
       vec3 raw = position * uSpan + uLo; vec4 p4 = vec4(raw, 1.); vec3 posed = vec3(dot(qR0, p4), dot(qR1, p4), dot(qR2, p4));
+      float torn = 0.;
+      #ifdef PARTS
+        torn = qPiece(posed);
+      #endif
       float aP = iD.x * smoothstep(iD.y - 0.18, iD.y + 0.14, posed.y); vec3 objectNormal = normalize(vec3(dot(qR0.xyz, normal), dot(qR1.xyz, normal), dot(qR2.xyz, normal)));
+      #ifdef PARTS
+        if (iD.y > 149.) objectNormal = qPlace(objectNormal, 0.); else {
+      #else
+        {
+      #endif
       objectNormal = vec3(objectNormal.x, objectNormal.y * cos(aP) - objectNormal.z * sin(aP), objectNormal.y * sin(aP) + objectNormal.z * cos(aP));
-      objectNormal = vec3(objectNormal.x * cos(iA.w) + objectNormal.z * sin(iA.w), objectNormal.y, -objectNormal.x * sin(iA.w) + objectNormal.z * cos(iA.w));`)
-    .replace('#include <begin_vertex>', `vec3 transformed = qPlace(posed, 1.); vMat = aMat; vI = vec4(iC.z, max(0., iC.w), 0., 0.);
+      objectNormal = vec3(objectNormal.x * cos(iA.w) + objectNormal.z * sin(iA.w), objectNormal.y, -objectNormal.x * sin(iA.w) + objectNormal.z * cos(iA.w)); }`)
+    .replace('#include <begin_vertex>', `vec3 transformed = qPlace(posed, 1.); vMat = aMat; vI = vec4(iC.z, max(0., iC.w), 0., torn);
       #ifndef RIGID
       if (iC.w < -.5 && dot(vec4(equal(ivec4(aSI + .5), ivec4(int(uHead)))), aSW) > .1) vI.z = 1.;
       #endif
@@ -57,29 +84,36 @@ function patchVertex(s) {
 }
 function patchDepth(s) {
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}`)
-    .replace('#include <begin_vertex>', `qR0 = qR1 = qR2 = vec4(0.); addRow(iB.x, 1.); vec4 p4 = vec4(position * uSpan + uLo, 1.); vec3 transformed = qPlace(vec3(dot(qR0, p4), dot(qR1, p4), dot(qR2, p4)), 1.); vMat = aMat; vI = vec4(0.);`);
+    .replace('#include <begin_vertex>', `qR0 = qR1 = qR2 = vec4(0.); addRow(iB.x, 1.); vec4 p4 = vec4(position * uSpan + uLo, 1.); vec3 posed = vec3(dot(qR0, p4), dot(qR1, p4), dot(qR2, p4));
+      #ifdef PARTS
+        qPiece(posed);
+      #endif
+      vec3 transformed = qPlace(posed, 1.); vMat = aMat; vI = vec4(0.);`);
 }
+
+/** Writes into the free fourth byte of each corner which piece of the body it belongs to. */
+function pieces(mat, l, P) { if (P) for (let i = 0; i < l.count; i++) { let b = 0, w = -1; for (let k = 0; k < 4; k++) if (l.sw[i * 4 + k] > w) { w = l.sw[i * 4 + k]; b = l.si[i * 4 + k]; } mat[i * 4 + 3] = parseInt(P.of[b], 36); } return mat; }
 
 /** `rigidTo`: draw a stiff model (a weapon) carried by that bone of another crowd's bone texture. */
 export class Crowd {
   constructor(meta, { map, normalMap = null, bones = null, rigidTo = -1, capacity = 256, shadow = true, params = {}, emissive = null }) {
     this.meta = meta; this.group = new THREE.Group(); this.lods = [];
     const rigid = rigidTo >= 0, uniforms = { uBones: { value: bones || boneTexture(meta) }, uLo: { value: new THREE.Vector3(...meta.bbox[0]) }, uSpan: { value: new THREE.Vector3(...meta.bbox[1]).sub(new THREE.Vector3(...meta.bbox[0])) }, uRigid: { value: rigidTo }, uHead: { value: meta.head ?? -9 }, uLeg: { value: (meta.height || 1.8) * 0.5 } };
-    this.bones = uniforms.uBones.value;
-    const mat = new THREE.MeshStandardMaterial({ map, normalMap, side: rigid ? THREE.DoubleSide : THREE.FrontSide, ...params }); if (rigid) mat.defines = { ...mat.defines, RIGID: '' };
-    dress(mat, { uniforms, key: `crowd${rigid ? 'r' : ''}${emissive ? 'e' : ''}`, vertex: patchVertex, fragment: (s) => {
+    this.bones = uniforms.uBones.value; const P = this.parts = !rigid && PARTS[meta.name] || null; if (P) { uniforms.uJoint = { value: P.joints.map((j) => new THREE.Vector4(...j)) }; uniforms.uUp = { value: P.up }; } const defs = { ...(rigid && { RIGID: '' }), ...(P && { PARTS: P.up.length }) };
+    const mat = new THREE.MeshStandardMaterial({ map, normalMap, side: rigid ? THREE.DoubleSide : THREE.FrontSide, ...params }); mat.defines = { ...mat.defines, ...defs };
+    dress(mat, { uniforms, key: `crowd${rigid ? 'r' : ''}${emissive ? 'e' : ''}${P ? 'p' + P.up.length : ''}`, vertex: patchVertex, fragment: (s) => {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMat; varying vec4 vI;')
-        .replace('#include <map_fragment>', '#include <map_fragment>\n if (vI.z > .001) discard; diffuseColor.rgb *= mix(vec3(1.), vec3(0.74 + 0.5 * fract(vI.x * 7.13), 0.76 + 0.46 * fract(vI.x * 7.13 + 0.06 * fract(vI.x * 3.7)), 0.72 + 0.5 * fract(vI.x * 7.13 + 0.1 * fract(vI.x * 5.1))), vMat.z);')
-        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(vMat.x, vMat.x * 0.55, uWet);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;')
+        .replace('#include <map_fragment>', '#include <map_fragment>\n if (vI.z > .001) discard; diffuseColor.rgb *= mix(vec3(1.), vec3(0.74 + 0.5 * fract(vI.x * 7.13), 0.76 + 0.46 * fract(vI.x * 7.13 + 0.06 * fract(vI.x * 3.7)), 0.72 + 0.5 * fract(vI.x * 7.13 + 0.1 * fract(vI.x * 5.1))), vMat.z); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .006, .007), smoothstep(.02, .3, vI.w));')
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(vMat.x, vMat.x * 0.55, uWet), .35, smoothstep(.02, .3, vI.w));').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;')
         .replace('#include <opaque_fragment>', `${emissive || ''} outgoingLight += vec3(1.0, 0.72, 0.5) * vI.y * diffuseColor.rgb; outgoingLight += (min(uSkyC * 1.1, vec3(.06, .085, .12)) + min(dynAt(vW.xz), vec3(1.)) * .12) * pow(max(0., 1. - abs(dot(normal, normalize(vViewPosition)))), 2.5) * ${rigid ? '.25' : '.8'}; \n#include <opaque_fragment>`);
     } });
-    const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); if (rigid) depth.defines = { ...depth.defines, RIGID: '' };
-    depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); patchDepth(s); }; depth.customProgramCacheKey = () => `cd${rigid ? 'r' : ''}`;
+    const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); depth.defines = { ...depth.defines, ...defs };
+    depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); patchDepth(s); }; depth.customProgramCacheKey = () => `cd${rigid ? 'r' : ''}${P ? 'p' + P.up.length : ''}`;
     this.material = mat;
     for (const l of meta.lods) {
       const g = new THREE.InstancedBufferGeometry(); g.setIndex(new THREE.BufferAttribute(l.idx, 1));
       const put = (n, a, size, norm) => g.setAttribute(n, new THREE.BufferAttribute(a, size, norm));
-      put('position', l.pos, 4, true); put('normal', l.nor, 4, true); put('uv', l.uv, 2, true); put('aMat', l.mat4 ||= Uint8Array.from(l.mat), 4, true); if (!rigid) { put('aSI', l.si, 4, false); put('aSW', l.sw, 4, true); }
+      put('position', l.pos, 4, true); put('normal', l.nor, 4, true); put('uv', l.uv, 2, true); put('aMat', l.mat4 ||= pieces(Uint8Array.from(l.mat), l, P), 4, true); if (!rigid) { put('aSI', l.si, 4, false); put('aSW', l.sw, 4, true); }
       const data = new Float32Array(capacity * 16), ib = new THREE.InstancedInterleavedBuffer(data, 16, 1); ib.setUsage(THREE.DynamicDrawUsage);
       ['iA', 'iB', 'iC', 'iD'].forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(ib, 4, i * 4)));
       g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);

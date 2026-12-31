@@ -29,6 +29,7 @@ class Buckets {
   each(x, z, r, fn) { const s = this.s, i0 = Math.floor((x - r) / s), i1 = Math.floor((x + r) / s), j0 = Math.floor((z - r) / s), j1 = Math.floor((z + r) / s); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const b = this.m.get((i + 512) * 1024 + j + 512); if (b) for (const o of b) fn(o); } }
 }
 
+const SOLID = new Set(['hq', 'casemate', 'flaktower', 'aid', 'workshop', 'hangar']);
 export class Sim {
   constructor({ seed = 1944, map = null, save = null } = {}) {
     this.seed = seed; this.map = map || buildMap(seed); this.R = rng(seed * 7 + (save?.night || 0) * 131 + 1); this.nav = new Nav(this.map); this.light = new LightGrid();
@@ -61,7 +62,7 @@ export class Sim {
 
   /** Rebuilds paths and the list of places to fight from whenever the works change. */
   _restruct() {
-    this.nav.setStructures(this.structs); if (!this.nav.ready) { for (let i = 0; i < 4; i++) this.nav.flow(i); this.nav.ready = true; this._lanes(); } else this.nav.renew(); const old = new Map(this.posts.map((p) => [p.key, p])), out = []; const add = (p) => { const o = old.get(p.key); if (o) { o.ok = 1; p.by = o.by; Object.assign(o, p); out.push(o); } else out.push(p); };
+    this._tall(); this.nav.setStructures(this.structs); if (!this.nav.ready) { for (let i = 0; i < 4; i++) this.nav.flow(i); this.nav.ready = true; this._lanes(); } else this.nav.renew(); const old = new Map(this.posts.map((p) => [p.key, p])), out = []; const add = (p) => { const o = old.get(p.key); if (o) { o.ok = 1; p.by = o.by; Object.assign(o, p); out.push(o); } else out.push(p); };
     this.map.posts.forEach((q, i) => add({ key: `m${i}`, x: q.x, z: q.z, y: this.map.height(q.x, q.z), yaw: Math.PI / 2, stance: q.stand ? 'aim' : 'kneel', cover: q.cover, high: q.high, by: 0, s: null, crew: -1, ...(q.role != null ? { role: q.role, pair: q.pair } : {}) }));
     for (const s of this.structs) { if (s.dead || s.built < 1) continue; (s.def.posts || []).forEach((p, i) => { const [x, z] = place(s, p[0], p[1]); add({ key: `s${s.id}-${i}`, x, z, y: s.def.dig ? this.map.height(x, z) : s.y + rise(s, p[0], p[1]) + p[4], h: p[4], yaw: s.yaw + (p[5] || 0), stance: p[2], cover: p[3], high: p[4] > 2 ? 1 : 0, by: 0, s, crew: i < (s.def.crew || 0) ? i : -1 }); }); }
     const live = new Set(out); for (const m of this.soldiers) if (m.post && !live.has(m.post)) { m.post = null; m.at = false; m.busy = 0; m.thinkT = 0; } this.posts = out; for (const s of this.structs) if (s.def.crew) { s.crew = out.filter((p) => p.s === s && p.crew >= 0); }
@@ -69,8 +70,19 @@ export class Sim {
   }
   /** Sample points along the ways monsters will probably come. */
   _lanes() { const L = [], d = [0, 0]; for (let z = -140; z <= 140; z += 20) { const lane = [0, 1, 2, 3][((z + 140) / 20) % 4]; let x = coast(z) + 95, q = z; for (let i = 0; i < 150; i++) { this.nav.dir(x, q, d, this.nav.ready ? lane : 0); x += d[0] * 3; q += d[1] * 3; if (i % 5 === 0) L.push([x, q, this.map.height(x, q) + 0.9]); if (Math.hypot(x - HQ.x, q - HQ.z) < 20) break; } } this.lane = L; }
-  _postValue(p) { let v = 0; const y = p.y + 1.3; for (const [x, z, h] of this.lane) { const d = Math.hypot(x - p.x, z - p.z); if (d < 6 || d > 80) continue; const w = d < 45 ? 1 : 1 - (d - 45) / 45; if (this.sees(p.x, y, p.z, x, h, z, 5)) v += w; } return v / 34; }
+  _postValue(p) { let v = 0; const y = p.y + 1.3; for (const [x, z, h] of this.lane) { const d = Math.hypot(x - p.x, z - p.z); if (d < 6 || d > 80) continue; const w = d < 45 ? 1 : 1 - (d - 45) / 45; if (this.sees(p.x, y, p.z, x, h, z, 5) && this.wallAt(p.x, y, p.z, x, h, z) > 1) v += w; } return v / 34; }
   /** Nothing of the ground between two points. */
+  /** Houses, bunkers and tents that no bullet goes through: boxes with a top. */
+  _tall() { const M = this.map, L = M.blocks.filter((b) => b.h > 1.4).map((b) => ({ ...b, top: M.height(b.x, b.z) + b.h })); for (const s of this.structs) if (SOLID.has(s.k) && !s.dead && s.built >= 1) L.push({ x: s.x, z: s.z, yaw: s.yaw, hw: s.def.box[0], hd: s.def.box[1], top: s.y + s.def.h }); for (const b of L) { b.c = Math.cos(b.yaw); b.s = Math.sin(b.yaw); b.r = Math.hypot(b.hw, b.hd); } this.tall = L; }
+  /** How far along the line from one point to another the first of them stands in the way (0 to 1), or 2. Whoever is in it or on it fires out of it. */
+  wallAt(x0, y0, z0, x1, y1, z1) {
+    const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1; let best = 2; for (const b of this.tall) {
+      const ex = b.x - x0, ez = b.z - z0, along = (ex * dx + ez * dz) / L; if (along < -b.r || along > L + b.r || Math.abs(ex * dz - ez * dx) / L > b.r) continue;
+      const ax = -ex * b.c + ez * b.s, az = -ex * b.s - ez * b.c, ux = dx * b.c - dz * b.s, uz = dx * b.s + dz * b.c; if (Math.abs(ax) < b.hw + 0.2 && Math.abs(az) < b.hd + 0.2) continue; let a = 0, e = 1;
+      for (const [p, u, h] of [[ax, ux, b.hw], [az, uz, b.hd]]) { if (Math.abs(u) < 1e-6) { if (Math.abs(p) > h) { e = -1; break; } continue; } const q = (-h - p) / u, w = (h - p) / u; a = Math.max(a, Math.min(q, w)); e = Math.min(e, Math.max(q, w)); }
+      if (e <= a || a >= best) continue; const h0 = y0 + (y1 - y0) * a, h1 = y0 + (y1 - y0) * e; if (Math.min(h0, h1) < b.top) best = h0 < b.top ? a : a + (e - a) * (h0 - b.top) / (h0 - h1);
+    } return best;
+  }
   sees(x0, y0, z0, x1, y1, z1, n = 7) { for (let i = 1; i < n; i++) { const t = i / n; if (this.map.height(lerp(x0, x1, t), lerp(z0, z1, t)) > lerp(y0, y1, t) + 0.05) return false; } return true; }
   /** Light at a place. Fog throws it back, so even a searchlight shows little inside the bank. */
   lightAt(x, z) { const v = this.light.at(x, z), f = this.fogAt(x, z); return f ? this.light.ambient + (v - this.light.ambient) * (1 - 0.72 * f) : v; }
@@ -203,7 +215,7 @@ export class Sim {
   _lose() { this.phase = 'lost'; const n = this.wounded.length; this.stats.lost += n; this.total.lost += n; this.hq.dead = true; this.hq.hp = 0; this.pending = true; this.emit('fall', { x: HQ.x, z: HQ.z }); for (const m of this.soldiers) if (!m.dead && m.at && m.post?.s === this.hq) this.hitMan(m, 9999, { blast: 1 }); }
   /** An explosion hurts everybody: it does not ask whose it was. Only our works are left standing by our own. */
   blast(x, y, z, r, dmg, { crater = 0, k = 'shell', hurtsAll = 0, by = null, foe = 0, from = null } = {}) {
-    if (k === 'gas' || !foe) this.mb.each(x, z, r + 3, (m) => { if (m.under) return; const d = Math.max(0, Math.hypot(m.x - x, m.z - z) - m.r); if (d < r && !(m.air > r)) this.hurt(m, dmg * (k === 'gas' ? 0.35 : 1) * (1 - 0.7 * (d / r)), { x, z, by }); });
+    if (k === 'gas' || !foe) this.mb.each(x, z, r + 3, (m) => { if (m.under) return; const d = Math.max(0, Math.hypot(m.x - x, m.z - z) - m.r); if (d < r && !(m.air > r) && !m.dead) { const harm = dmg * (k === 'gas' ? 0.35 : 1) * (1 - 0.7 * (d / r)); this.hurt(m, harm, { x, z, by }); if (m.dead) m.blown = { x, z, r, near: 1 - d / r, over: harm / m.max }; } }); // the picture throws him
     const ours = !foe && !hurtsAll, memo = new Map(); for (const s of this.soldiers) { const d = Math.hypot(s.x - x, s.z - z); if (d >= r || s.dead) continue; const w = shelterOf(s); if (ours && w?.def.duck && d > 1.8 && this.R() < w.def.duck) continue; const left = w ? thrownAt(this, w, k, from, memo) : 1; if (left) { this.hitMan(s, dmg * left * (1 - 0.75 * (d / r)) * 0.6, { x, z, blast: 1, open: w?.def.roof && k === 'spit' }); if (ours && s !== by) { this.stats.friendly = (this.stats.friendly || 0) + 1; nearest(this, x, z, 'friendly', 16, s); } } }
     if (foe || hurtsAll) for (const s of [...this.structs]) { if (!s.def.box) continue; const d = Math.max(0, Math.hypot(s.x - x, s.z - z) - Math.max(...s.def.box)); if (d < r) this.hitStruct(s, dmg * 1.4 * (1 - 0.6 * (d / r))); } for (const v of this.vehicles) { const d = Math.hypot(v.x - x, v.z - z); if (!v.dead && d < r + (ours ? 1 : 2) && v !== by) this.hitVehicle(v, ours ? dmg * PLATE * (1 - 0.6 * Math.min(1, d / r)) : dmg); }
     const surf = this.map.surface(x, z), box = crater && surf !== 'stone' && surf !== 'water' && y - this.map.height(x, z) < 1.2 && !this.structs.some((s) => s.def.box && Math.hypot(s.x - x, s.z - z) < Math.max(...s.def.box) + crater) ? this.map.crater(x, z, crater, crater * 0.32) : null; this.emit('blast', { x, y, z, r, k, surf, crater: box ? crater : 0, box });
