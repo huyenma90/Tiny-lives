@@ -62,7 +62,7 @@ const reachOf = (m, t) => m.def.reach + (m.tk === 's' ? Math.max(0, Math.min(...
 const gap = (m, t) => { if (m.tk !== 's' || !t.def.box) return Math.hypot(t.x - m.x, t.z - m.z) - (m.tk === 'v' ? 1.8 : 0.3) - m.r * 0.6; const c = Math.cos(t.yaw), s = Math.sin(t.yaw), dx = m.x - t.x, dz = m.z - t.z, a = Math.max(0, Math.abs(dx * c - dz * s) - t.def.box[0]), b = Math.max(0, Math.abs(dx * s + dz * c) - t.def.box[1]); return Math.hypot(a, b) - m.r * 0.8; };
 
 function stepOne(sim, m, dt) {
-  const d = m.def, R = sim.R; m.flash = Math.max(0, m.flash - dt * 6); m.animT += dt; if (m.stun > 0) m.stun -= dt; m.cd -= dt; if (d.regen && m.hp < m.max) m.hp = Math.min(m.max, m.hp + d.regen * dt);
+  const d = m.def, R = sim.R; m.flash = Math.max(0, m.flash - dt * 6); if (m.pain > 0) m.pain = Math.max(0, m.pain - dt * 3); m.animT += dt; if (m.stun > 0) m.stun -= dt; m.cd -= dt; if (d.regen && m.hp < m.max) m.hp = Math.min(m.max, m.hp + d.regen * dt);
   if (m.burn > 0) { smoulder(sim, m, dt); if (m.dead) return; }
   if (d.burrow) return worm(sim, m, dt); if (m.rise >= 0) { m.rise += dt; m.anim = 'rise'; m.speed = 0; if (m.rise > 1.55) { m.rise = -1; m.out = true; } m.y = sim.map.height(m.x, m.z); return; }
   m.thinkT -= dt; if (m.thinkT <= 0) { m.thinkT = 0.35 + R() * 0.3; if (!(m.atk > 0)) { choose(sim, m); if (m.target) trail(sim, m, m.target); else m.trail = null; } if (d.brood && sim.phase === 'night' && (m.broodT -= 0.5) <= 0) { m.broodT = d.brood.cd; if (sim.monsters.length < 1300) for (let i = 0; i < d.brood.n; i++) { const a = R.range(0, TAU), q = spawnMonster(sim, d.brood.k, m.x + Math.sin(a) * (d.r + 1.5), m.z + Math.cos(a) * (d.r + 1.5), m.hard); q.out = true; q.born = 1; } } }

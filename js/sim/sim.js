@@ -207,7 +207,7 @@ export class Sim {
 
   // --- harm ---------------------------------------------------------------------------------------------------------
   hurt(m, dmg, { quiet = 0, x = null, z = null, by = null, small = 0 } = {}) {
-    if (m.dead || m.under) return; if (small && m.def.armour) dmg *= 1 - m.def.armour * small; m.hp -= dmg; if (!quiet) m.flash = 1; if (x != null) { m.kx = (m.x - x); m.kz = (m.z - z); } if (m.hp <= 0) this.kill(m, by);
+    if (m.dead || m.under) return; if (small && m.def.armour) dmg *= 1 - m.def.armour * small; m.hp -= dmg; if (!quiet) m.flash = 1; if (x != null) { m.kx = (m.x - x); m.kz = (m.z - z); if (!quiet) { m.hits = (m.hits || 0) + 1; m.pain = Math.min(1, (m.pain || 0) * 0.6 + 0.5 + (2 * dmg) / m.max); } } /* pain is only shown: it neither slows it nor stops a blow */ if (m.hp <= 0) this.kill(m, by);
   }
   kill(m, by = null) {
     if (m.dead) return; m.dead = true; m.anim = 'die'; m.animT = 0; const g = Math.round(m.def.gold * (by?.hero ? 1.5 : 1)); this.gold += g; this.stats.gold += g; this.stats.kills++; this.total.kills++; this.stats.by[m.k] = (this.stats.by[m.k] || 0) + 1; if (by) by.kills = (by.kills || 0) + 1; this.emit('die', { m, x: m.x, y: m.y, z: m.z, k: m.k }); if (by?.hero) this.emit('herohit', { dead: true });

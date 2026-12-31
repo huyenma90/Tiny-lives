@@ -12,6 +12,9 @@ function sheet() {
 }
 export const SPR = { smoke: 0, clod: 1, spark: 2, splash: 3, flash: 4, ring: 5, ember: 6, dot: 7 };
 
+/** Its colour as it hangs in the air and as it flies: brighter than what has dried, or at night it could not be told from earth. */
+export const BLOOD = { mist: [0.88, 0.055, 0.04], drop: [0.8, 0.035, 0.025] };
+
 export class FX {
   constructor() {
     this.p = new Float32Array(CAP * F); this.n = 0; this.buf = new Float32Array(CAP * 16); const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.ib = new THREE.InstancedInterleavedBuffer(this.buf, 16, 1); this.ib.setUsage(THREE.DynamicDrawUsage); ['aA', 'aB', 'aC', 'aD'].forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(this.ib, 4, i * 4)));
@@ -55,12 +58,17 @@ export class FX {
     const ring = (cx, cz, r, n, v, s) => { for (let i = 0; i < n * dry; i++) { const a = R() * 6.283, q = r * (0.6 + R() * 0.5), w = v * (0.5 + R() * 0.7); this.add(cx + Math.cos(a) * q, gy + 0.15, cz + Math.sin(a) * q, Math.cos(a) * w, 0.4 + R() * 1.1, Math.sin(a) * w, { s: s * (0.7 + R() * 0.6), g: s * 2.4, life: 1.4 + R() * 1.9, c: dust, a: 0.5, lit: 1, drag: 2.4 }); } this.add(cx, gy + 0.12, cz, 0, 0, 0, { s: r * 0.6, g: v * 2.6, life: 0.24, c: dust, a: 0.2 * dry, k: SPR.ring, lit: 1 }); };
     if (tube) { if (base) ring(base[0], base[1], 0.3, 13, 3, 0.2); } else { ring(x + dx * 0.6, z + dz * 0.6, 0.9 * k, 15, 7 * k, 0.42 * k); if (base) ring(base[0], base[1], 1.9 * k, 13, 3.4, 0.4 * k); }
   }
-  /** A bullet striking: sand spits up, water jumps, stone sparks. */
   /** A small shell going off in the sky: a spark and a dark little cloud that hangs there. */
   puff(x, y, z) { const R = Math.random; this.add(x, y, z, 0, 0, 0, { s: 0.7, life: 0.06, c: [9, 5.5, 2.4], k: SPR.flash, add: 1 }); for (let i = 0; i < 2; i++) this.add(x + (R() - 0.5) * 0.5, y + (R() - 0.5) * 0.5, z + (R() - 0.5) * 0.5, (R() - 0.5) * 0.8, 0.2, (R() - 0.5) * 0.8, { s: 0.34, g: 0.7, life: 1.5 + R(), c: [0.26, 0.26, 0.28], a: 0.5, lit: 1, drag: 1.5 }); }
+  /** A round going through a body: a red mist and drops that fly on with the round and fall, and a little that comes back the way it came.
+   *  dx, dy, dz: the way of the round. r: from the middle of the body to where it leaves. n: how many drops, k: how large. Where drops land is for the caller to paint. */
+  blood(x, y, z, dx, dy, dz, r, n, k = 1) {
+    const R = Math.random, m = n > 6 ? 4 : 2; for (let i = 0; i < m; i++) { const back = i === m - 1, v = back ? -1.2 : 1 + i * 1.7 + R(), o = back ? -r * 1.1 : r; this.add(x + dx * o, y, z + dz * o, dx * v + (R() - 0.5) * 0.6, dy * v + 0.3 + R() * 0.4, dz * v + (R() - 0.5) * 0.6, { s: (back ? 0.05 : 0.07 + R() * 0.05) * k, g: (back ? 0.5 : 0.7 + R() * 0.5) * k, life: 0.26 + R() * 0.26, c: BLOOD.mist, a: 0.8, k: i & 1 ? SPR.clod : SPR.smoke, lit: 1, drag: 3.2 }); }
+    for (let i = 0; i < n; i++) { const back = i % 4 === 3, v = back ? -(0.8 + R() * 2.4) : 1.2 + R() * R() * 8, w = back ? 1.5 : 1 + v * 0.15, big = R() < 0.35, o = back ? -r * 1.1 : r; this.add(x + dx * o, y + (R() - 0.5) * 0.12, z + dz * o, dx * v + (R() - 0.5) * w * 2, dy * v + (R() - 0.25) * 2.6 + (back ? 0.4 : 0.9), dz * v + (R() - 0.5) * w * 2, { s: (big ? 0.042 : 0.024) * k, life: 0.45 + R() * 0.45, c: BLOOD.drop, a: 1, k: SPR.dot, lit: 1, grav: 10.5, drag: 0.5, len: (big ? 0.07 : 0.055 + Math.abs(v) * 0.012) * k }); }
+  }
+  /** A bullet striking: sand spits up, water jumps, stone sparks. What strikes a body is `blood`. */
   impact(x, y, z, surf, k = 1) {
     const R = Math.random; if (surf === 'none') return; if (surf === 'water') { this.add(x, y + 0.45 * k, z, 0, 1.2, 0, { s: 0.42 * k, g: 0.8, life: 0.42, c: [0.8, 0.9, 1], a: 0.8, k: SPR.splash, lit: 1, spin: 0 }); this.add(x, y + 0.04, z, 0, 0, 0, { s: 0.2, g: 1.6, life: 0.5, c: [0.7, 0.8, 0.9], a: 0.25, k: SPR.ring, lit: 1 }); return; }
-    if (surf === 'flesh') { for (let i = 0; i < 3; i++) this.add(x, y, z, (R() - 0.5) * 2.4, R() * 1.8, (R() - 0.5) * 2.4, { s: 0.07 + R() * 0.09, g: 0.35, life: 0.35 + R() * 0.25, c: [0.16, 0.2, 0.05], a: 0.85, k: i ? SPR.clod : SPR.smoke, grav: 6, lit: 1 }); return; }
     const c = surf === 'sand' ? [1.05, 0.92, 0.7] : surf === 'stone' ? [0.85, 0.84, 0.8] : [0.5, 0.4, 0.28]; if (surf === 'stone') for (let i = 0; i < 3; i++) this.add(x, y + 0.05, z, (R() - 0.5) * 7, R() * 5, (R() - 0.5) * 7, { s: 0.02, life: 0.22, c: [8, 4.6, 1.6], k: SPR.dot, add: 1, len: 0.14, grav: 9 });
     this.add(x, y + 0.2 * k, z, (R() - 0.5) * 0.5, 2.6 * k, (R() - 0.5) * 0.5, { s: 0.16 * k, g: 0.75 * k, life: 0.5, c, a: 0.9, k: SPR.clod, lit: 1, grav: 7 }); this.add(x, y + 0.12, z, (R() - 0.5) * 0.8, 0.9 * k, (R() - 0.5) * 0.8, { s: 0.16 * k, g: 0.8 * k, life: 0.9, c, a: 0.42, lit: 1, drag: 2.2 });
   }
