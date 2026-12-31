@@ -84,3 +84,8 @@ test('only what is unlocked can be bought, and unlocking works', () => {
 test('paratroopers land and fight', () => {
   const sim = new Sim({ seed: 3 }); sim.merit = 5; sim.learn('para'); sim.startNight(); sim.waves = []; const n = sim.soldiers.length; assert.equal(sim.call('para', -60, 10), ''); run(sim, 20); assert.equal(sim.soldiers.length, n + 8); assert.ok(sim.soldiers.every((s) => !(s.fall > 0)));
 });
+
+test('the last creature hides behind a house: they go all the way to it, or the night would never end', () => {
+  const sim = new Sim({ seed: 3 }), house = sim.structs.find((s) => s.k === 'villa'); sim.waves = []; sim.startNight(); run(sim, 1); sim.waves = []; sim.phaseT = 0.05; run(sim, 1); assert.equal(sim.phase, 'dawn'); sim.monsters.length = 0; sim.soldiers.length = 0;
+  const q = spawnMonster(sim, 'drowned', house.x + 9, house.z), at = [q.x, q.z]; q.rise = -1; q.out = true; for (let i = 0; i < 3; i++) sim._soldier('rifle', house.x - 11, house.z + i - 1); let near = 99; for (let t = 0; t < 60 / DT && !q.dead; t++) { [q.x, q.z] = at; sim.step(DT); sim.events.length = 0; for (const m of sim.soldiers) near = Math.min(near, Math.hypot(m.x - q.x, m.z - q.z)); } assert.ok(q.dead, `nobody shot it, the nearest came within ${near.toFixed(0)} m`);
+});
