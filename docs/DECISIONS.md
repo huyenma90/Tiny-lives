@@ -371,3 +371,18 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Xe nổ thì người trên xe văng ra quanh xe và bị thương, thương binh cũng rơi ra cạnh xe chứ không nằm dưới gầm.
 - Độ khó: thử 6 đêm khó, mỗi đêm hai xe, so với bản trước. Đêm nào cũng thắng, số lính mất lúc hơn lúc kém nhưng không lệch hẳn về bên nào.
 - *Đã cân nhắc:* cho lính hiện ra ở tuyến đầu ngay khi lên xe cho gọn. Bỏ, vì nhìn thấy xe chở người đi mới là điều đáng có. Cũng cân nhắc cho xe đi ngay khi có một người, nhưng như vậy mỗi chuyến chỉ chở được một, hai người.
+
+## 66. Soát lại khí tài Đức, xe tăng Tiger và cờ giữa doanh trại
+- Đã đối chiếu từng món với tư liệu. Đúng mẫu Đức từ trước, giữ nguyên: Gewehr 43, Kar98k có ống ngắm, MP 40, MG 42, Mauser M712, Pak 40, pháo 88 ly, Flakvierling 38, Panzer IV, Sd.Kfz. 251, xe tải Opel Blitz, Ju 87, Ju 52, mũ sắt, bao đạn, hộp mặt nạ phòng độc.
+- Không đúng, đã thay:
+  - Súng phun lửa là mẫu của Mỹ. Dựng lại thành FmW 41: súng thẳng cầm hai tay từ dưới lên, hai bình nằm ngang sau lưng, bình to chứa dầu, bình nhỏ chứa khí nén. Ống dẫn nối thật từ bình tới súng và cong theo người.
+  - Súng cối không giống mẫu nào của Đức. Dựng lại thành GrW 34 nòng 114 cm, có đế thép, giá hai chân và máy ngắm.
+  - Quân phục gốc là mẫu Liên Xô. Bỏ cầu vai và cổ đứng, thay bằng cổ bẻ xanh sẫm có phù hiệu, cầu vai viền trắng của bộ binh, bốn túi áo, thắt lưng da đen.
+  - Mìn, lựu đạn và lựu đạn khói trước đây chỉ là khối trụ đơn giản. Giờ là Tellermine 42, Stielhandgranate 24 và Nebelhandgranate 39 có vạch trắng.
+- Pak 40, pháo 88 và giá súng máy sơn vàng cát loang xanh như màu quy định từ năm 1943.
+- Khi lính chĩa súng lên hoặc xuống, người cúi ở thắt lưng và súng đi theo nguyên vẹn. Trước đây máy tính độ nghiêng theo chiều cao từng điểm, nên súng cầm ngang hông bị bẹp mỏng khi đứng trên dốc bắn xuống. Lửa đầu nòng cũng đi theo đúng miệng súng.
+- Xe tăng Tiger I: mở khóa sau Panzer IV, giá 1450 vàng. Pháo 88 ly bắn mạnh và xa hơn, chịu đòn gần gấp đôi, nhưng chạy và quay tháp pháo chậm hơn. Cũng cần tổ lái 5 người.
+- Cờ giữa sân: nền đỏ, hai dải đen trắng cắt nhau, vòng tròn trắng, ở giữa là Thập tự Sắt. Không có chữ vạn hay dấu hiệu SS ở bất cứ đâu trong game. Đây là cách Call of Duty và Company of Heroes thay thế: giữ màu và bố cục để nhìn là nhận ra, bỏ biểu tượng của đảng.
+- Cờ bay theo gió của đêm đó, gió yếu thì rủ, mưa thì nặng hơn. Sở chỉ huy thất thủ thì cột cờ đổ xuống sân.
+- B-17, C-47 và lính dù đội mũ M1 là quân Đồng Minh tới cứu ở đoạn kết, nên giữ nguyên.
+- *Đã cân nhắc:* dùng cờ ba màu đen trắng đỏ thời đế quốc. Bỏ, vì đó là cờ của cuộc chiến trước, người chơi sẽ không nhận ra thời kỳ này. Cũng cân nhắc treo thêm cờ dài trên tường sở chỉ huy. Bỏ, một lá cờ là đủ để nhận ra, nhiều hơn thì thành phô trương.

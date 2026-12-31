@@ -73,7 +73,7 @@ function mind(sim, C, h) {
   const want = h.need - have - coming; if (want > 0 && sim.t - (h.askT || 0) > 1.4) { h.askT = sim.t; for (const m of spare(sim, C, h).slice(0, want)) { m.call = { h, t: sim.t + 0.2 + sim.R() * 0.9 }; h.asked++; } }
 }
 /** A tank or a half-track (but not the one that is on call to carry men) that nobody has given an order and that has nothing to shoot at goes to stand behind the line. */
-function car(sim, C, h) { if (h.car && !h.car.dead && h.car.aid === h) { h.car.aidNew = true; return; } let best = null, bd = 190; for (const v of sim.vehicles) { if (v.dead || v.gone || v.order || v.aid || v.hold || v.run || v.duty || v.near < 34) continue; const d = Math.hypot(v.x - h.x, v.z - h.z) - (v.k === 'panzer' ? 40 : 0); if (d < bd) { bd = d; best = v; } } if (best) { h.car = best; best.aid = h; best.aidNew = true; send(sim, C, 'tank', h.w, 'hq', h); } }
+function car(sim, C, h) { if (h.car && !h.car.dead && h.car.aid === h) { h.car.aidNew = true; return; } let best = null, bd = 190; for (const v of sim.vehicles) { if (v.dead || v.gone || v.order || v.aid || v.hold || v.run || v.duty || v.near < 34) continue; const d = Math.hypot(v.x - h.x, v.z - h.z) - (v.u.tank ? 40 : 0); if (d < bd) { bd = d; best = v; } } if (best) { h.car = best; best.aid = h; best.aidNew = true; send(sim, C, 'tank', h.w, 'hq', h); } }
 
 /** Before a line breaks it gets thin: a few men to the free places of that wing. */
 function thin(sim, C) {
