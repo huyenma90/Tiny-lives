@@ -352,3 +352,11 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Nút "Hướng dẫn chơi" ở màn hình chính mở một đêm tập ngắn, khoảng 80 con. Đêm tập không ghi đè lên chiến dịch đang chơi.
 - Sửa luôn hai lỗi thấy khi làm: giữ chuột phải không xoay được công trình đang đặt (hỏng từ lúc thêm ống ngắm cho lính bắn tỉa), và phút chuẩn bị bị trừ ngay trong lúc còn đang đọc trang giới thiệu quái.
 - *Đã cân nhắc:* một trang chữ hoặc một đoạn phim hướng dẫn. Bỏ, vì đọc xong là quên, tự tay làm một lần thì nhớ. Cũng cân nhắc một màn hướng dẫn bắt buộc trước khi vào chiến dịch, nhưng như vậy người đã biết chơi phải ngồi chờ.
+
+## 64. Hai tháp phòng không cạnh sở chỉ huy
+- Từ đêm đầu đã có sẵn hai tháp phòng không, mỗi bên sở chỉ huy một tháp, cách tường khoảng 10 m để chừa con đường đá phía bắc. Không cần mở khóa, không tốn vàng, không bán được.
+- Đêm có quái bay thì lính quanh sở chỉ huy tự lên bắn, mỗi tháp 3 người. Đêm không có quái bay thì tháp để trống, trừ khi quái đã tràn tới gần, để không rút người khỏi tuyến đầu.
+- Tháp nào bị phá thì lúc chuẩn bị đêm sau lính dựng lại, không tốn vàng.
+- Trận đang chơi dở cũng có hai tháp khi tải lại. Công sự nào nằm đúng chỗ đó thì được hoàn đủ vàng.
+- Xe ra khỏi sở chỉ huy giờ xuất phát sát tường phía nam, trước đây đúng chỗ tháp mới.
+- *Đã cân nhắc:* đặt tháp ngay sát tường cho đúng "vài mét". Bỏ, vì phía bắc là đường đá xe chạy, tháp sẽ chắn đường. Cũng cân nhắc cho hai tháp luôn có người, nhưng 6 người ở hậu phương từ đêm đầu làm tuyến đầu mỏng hẳn.
