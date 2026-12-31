@@ -1,0 +1,67 @@
+// The man the player has become. He walks, aims and fires as the player says, with the weapon he carries.
+import { clamp, lerp, angDiff } from './util.js';
+import { HQ, coast } from './map.js';
+import { inBox } from './nav.js';
+import { ROOM, DECK, roomAt, inWall, floorIn, into } from './room.js';
+import { place } from './sim.js';
+import { fullMags, refill } from './soldiers.js';
+import { jet, tank } from './flame.js';
+
+/** Who can be taken over, and how his weapon behaves in the player's hands. per: seconds between rounds, kick: how far one round throws the muzzle,
+ *  calm: how fast it comes back, reach: metres, still / walk: how far a round strays, in radians, sight: what is left of that when he aims,
+ *  full: metres up to which a round hits with full force, zoom: how much the scope enlarges, bolt: he works the bolt after every round. */
+export const HERO = {
+  rifle: { per: 0.2, kick: 0.45, calm: 5, reach: 150, still: 0.006, walk: 0.022, sight: 0.45, fov: 34 },
+  smg: { per: 0.12, kick: 0.3, calm: 1.9, reach: 120, full: 45, still: 0.01, walk: 0.024, sight: 0.6, fov: 42 },
+  flamer: { fuel: 1, fov: 46 },
+  sniper: { per: 1.5, kick: 1.7, calm: 2.3, reach: 330, still: 0.03, walk: 0.06, sight: 0.012, fov: 40, zoom: 4, bolt: 1 },
+};
+export const canPlay = (m) => !!HERO[m?.k] && !m.vehicle && !m.dead && !m.inside && !(m.fall > 0);
+/** Better scopes enlarge more. */
+export const zoomOf = (sim, m) => { const z = HERO[m.k]?.zoom; return z ? z + sim.lvl('optics') : 1; };
+export const fullOf = (sim, a) => (a.d.flame ? tank(sim, a.d) : a.d.mag);
+/** How far a round may stray at this moment, in radians. */
+export const strays = (sim, m, crouch) => { const H = HERO[m.k]; return ((m.moving ? H.walk : H.still) * (crouch ? 0.6 : 1) * lerp(1, H.sight, m.sight || 0)) / sim.sky().aim + (m.recoil || 0) * 0.012 * (H.zoom ? 0.1 : 1); };
+
+const solidAt = (sim, x, z, r, y) => { for (const b of sim.map.blocks) if (Math.abs(b.x - x) < 20 && Math.abs(b.z - z) < 20 && inBox(b, x, z, r)) return true; for (const s of sim.structs) if (!s.dead && s.def.box && (s.def.men >= 50) && !ROOM[s.k] && s.built >= 1 && Math.abs(s.x - x) < 14 && Math.abs(s.z - z) < 14 && inBox({ x: s.x, z: s.z, yaw: s.yaw, hw: s.def.box[0], hd: s.def.box[1] }, x, z, r * (s.k === 'bags' ? 0.4 : 1))) return true; for (const s of sim.structs) if (Math.abs(s.x - x) < 6 && Math.abs(s.z - z) < 6 && inWall(s, x, z, r, y)) return true; return sim.map.slope(x, z) > 1.5 && !roomAt(sim, x, z); };
+/** Up on a tower or a roof there is only the platform to walk on. */
+const keepOn = (m) => { const D = DECK[m.deck.k], [a, b] = into(m.deck, m.x, m.z); [m.x, m.z] = place(m.deck, clamp(a, D.x[0], D.x[1]), clamp(b, D.z[0], D.z[1])); };
+
+// A press can begin and end between two steps, so presses are also noted in `input.tap` and kept until the man has acted on them.
+export function stepHero(sim, m, dt) {
+  const I = sim.input || {}, P = I.tap || {}, H = HERO[m.k] || HERO.rifle, a = m.arm, fire = I.fire || P.fire, reload = I.reload || P.reload, melee = I.melee || P.melee, use = I.use || P.use; P.reload = P.melee = P.use = false;
+  m.yaw = I.yaw ?? m.yaw; m.pitch = I.pitch ?? 0; m.sight = clamp((m.sight || 0) + (I.ads ? dt : -dt) * 6); const l = Math.hypot(I.mx || 0, I.mz || 0), run = I.sprint && I.mz > 0.3 && !fire && !I.ads, load = clamp(m.u.speed / 4.5, 0.88, 1.08), top = (I.crouch || (H.zoom && I.ads) ? 1.7 : run ? 6.4 : H.fuel && fire && a.mag > 0 ? 2.6 : 3.9) * load;
+  if (l > 0.05) { const s = Math.sin(m.yaw), c = Math.cos(m.yaw), k = Math.min(1, l) / l, vx = (I.mz * s - I.mx * c) * k, vz = (I.mz * c + I.mx * s) * k; m.speed += (top * Math.min(1, l) * (1 - 0.4 * clamp(sim.map.slope(m.x, m.z))) - m.speed) * Math.min(1, dt * 9); const nx = m.x + vx * m.speed * dt, nz = m.z + vz * m.speed * dt, in0 = m.deck || solidAt(sim, m.x, m.z, 0.3, m.y); if (in0 || !solidAt(sim, nx, m.z, 0.35, m.y)) m.x = nx; if (in0 || !solidAt(sim, m.x, nz, 0.35, m.y)) m.z = nz; if (m.deck) keepOn(m); m.x = clamp(m.x, HQ.x - 70, coast(m.z) + 118); m.z = clamp(m.z, -196, 196); m.phase += m.speed * dt * (I.mz < -0.2 ? -1 : 1); } else m.speed *= 1 - Math.min(1, dt * 12);
+  if (m.deck && (m.deck.dead || use)) { const s = m.deck, D = DECK[s.k]; m.deck = null; m.speed = 0; if (!s.dead) [m.x, m.z] = place(s, ...D.foot); P.use = false; m.fetchT = 0; m.y = sim.map.height(m.x, m.z); return; }
+  const in1 = m.room; m.room = m.deck ? null : roomAt(sim, m.x, m.z); if (m.room || in1) m.sillT = 0.5; else m.sillT = Math.max(0, (m.sillT || 0) - dt); const floor = m.deck ? m.deck.y + DECK[m.deck.k].y : m.room ? floorIn(m.room, m.x, m.z, m.y) : sim.map.height(m.x, m.z); m.y = m.sillT > 0 ? lerp(m.y, floor, Math.min(1, dt * 14)) : floor;
+  m.moving = m.speed > 0.4; m.run = run; m.near = 1e9; m.recoil = Math.max(0, (m.recoil || 0) - dt * (H.calm || 5)); let dep = null; for (const s of sim.structs) if (s.def.ammo && s.built >= 1 && Math.hypot(s.x - m.x, s.z - m.z) < (s.k === 'hq' ? 14 : 4.2)) dep = s; for (const v of sim.vehicles) if (v.k === 'halftrack' && !v.dead && Math.hypot(v.x - m.x, v.z - m.z) < 5) dep = v; m.depotNear = !!dep;
+  if (m.fetchT > 0) { m.fetchT -= dt; m.anim = 'build'; if (m.fetchT <= 0) { m.fetchT = 0; refill(sim, m); } P.fire = false; return; } if (use && dep && (a.mags < fullMags(sim, a) || a.mag < fullOf(sim, a))) { m.fetchT = 1.3; m.reloadT = 0; return; }
+  if (m.reloadT > 0) { P.fire = false; m.reloadT -= dt; if (m.reloadT <= 0 && a.mags > 0) { a.mags--; a.mag = a.d.mag; } } else if ((reload || (a.mag <= 0 && m.fireT <= 0)) && a.mags > 0 && a.mag < a.d.mag) { m.reloadT = a.d.reload; m.animT = 0; sim.emit('reload', { x: m.x, y: m.y, z: m.z, w: a.w, hero: 1 }); } else if (fire && m.fireT <= 0) { P.fire = false; if (a.mag <= 0) { m.fireT = 0.4; sim.emit('click', { x: m.x, y: m.y, z: m.z }); } else if (H.fuel) heroJet(sim, m, a, I, dt); else heroShot(sim, m, a, I, H, dt); }
+  if (melee && m.meleeT <= 0) { m.meleeT = 0.75; m.animT = 0; sim.mb.each(m.x, m.z, 3, (q) => { if (Math.hypot(q.x - m.x, q.z - m.z) < 2 + q.r && Math.abs(angDiff(m.yaw, Math.atan2(q.x - m.x, q.z - m.z))) < 0.9) { sim.hurt(q, 60, { x: m.x, z: m.z, by: m }); sim.emit('stab', { x: q.x, y: q.y + 1, z: q.z }); } }); } if (m.meleeT > 0) m.meleeT -= dt;
+  const since = sim.t - (m.shotT || 0), shot = since < 0.2 && !H.fuel, low = H.fuel && !I.fp && since < 0.5; // held low while it burns, except where the player would not see it
+  m.anim = m.meleeT > 0 ? 'melee' : m.reloadT > 0 ? (I.crouch && l < 0.05 ? 'kreload' : m.moving ? 'walk' : 'reload') : m.moving ? (m.speed > 2.4 && run ? 'run' : low ? 'fwalk' : 'awalk') : low ? 'flame' : I.crouch ? (shot ? 'kfire' : 'kneel') : shot ? 'fire' : 'aim';
+}
+/** Where his eye looks: a point and a direction. */
+const eye = (m, I, yaw, pit) => { const c = Math.cos(pit); return [I.ox ?? m.x, I.oy ?? m.y + 1.55, I.oz ?? m.z, Math.sin(yaw) * c, Math.sin(pit), Math.cos(yaw) * c]; };
+/** The first thing on a straight line, up to `far` metres: a creature, a wall, or the ground. */
+function trace(sim, [ox, oy, oz, dx, dy, dz], far) {
+  let best = far, T = null, head = false, brick = false; const h2 = dx * dx + dz * dz || 1e-6;
+  for (const q of sim.monsters) { if (q.dead || q.under) continue; const t = ((q.x - ox) * dx + (q.z - oz) * dz) / h2; if (t < 0.3 || t > best) continue; const px = ox + dx * t - q.x, pz = oz + dz * t - q.z, py = oy + dy * t - q.y - (q.air || 0), rr = q.r * (q.def.low ? 1.3 : 0.95) + 0.06; if (px * px + pz * pz < rr * rr && py > -0.05 && py < q.def.h * 1.02) { best = t; T = q; head = py > q.def.h * 0.84; } }
+  for (let t = 1; t < best; t += t < 30 ? 0.5 : 1.5) { const y = oy + dy * t; if (y < Math.max(sim.map.height(ox + dx * t, oz + dz * t), y < 0 ? 0 : -9)) { best = t; T = null; break; } }
+  const w = sim.wallAt(ox, oy, oz, ox + dx * best, oy + dy * best, oz + dz * best); if (w < 1) { best *= w; T = null; brick = true; } return { d: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, T, head, brick };
+}
+/** Where the muzzle is: height, metres ahead and to the right when he aims level. Looking up or down he bends at the chest and the weapon goes along. */
+const MUZZLE = { g43: [1.51, 1.2, 0.115], mp40: [1.56, 0.96, 0.115], kar98: [1.54, 1.2, 0.115], flame: [1.49, 0.92, 0.115], low: [1.16, 0.75, 0.17] };
+const muzzle = (m, I, k) => { const [h, on, side] = MUZZLE[k], y = h - (I.crouch && !m.moving && k !== 'low' ? 0.445 : 0) - 1.05, s = Math.sin(m.pitch), c = Math.cos(m.pitch), f = on * c - y * s, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw); return { x: m.x + fx * f - fz * side, y: m.y + 1.05 + y * c + on * s, z: m.z + fz * f + fx * side }; };
+function heroShot(sim, m, a, I, H, dt) {
+  const d = a.d, R = sim.R, sp = strays(sim, m, I.crouch), E = eye(m, I, m.yaw + R.range(-sp, sp), m.pitch + R.range(-sp, sp)); m.fireT = Math.max(m.fireT, -dt) + H.per; m.shotT = sim.t; m.animT = 0; a.mag--; m.recoil = Math.min(H.zoom ? H.kick : 1.6, (m.recoil || 0) + H.kick); sim.stats.shots++;
+  const { d: far, x, y, z, T, head, brick } = trace(sim, E, H.reach); if (T) { const up = d.scope ? 1 + 0.35 * sim.lvl('optics') : 1 + 0.2 * sim.lvl('ap'), weak = H.full ? clamp(1 - (far - H.full) / (H.reach - H.full) * 0.65, 0.35) : 1; sim.hurt(T, d.dmg * up * weak * (head ? 2.4 : 1.15), { x: m.x, z: m.z, by: m, small: 1 - (d.pierce || 0) }); if (!T.dead) sim.emit('herohit', { head }); }
+  sim.emit('shot', { ...muzzle(m, I, a.w), tx: x, ty: y, tz: z, w: a.w, surf: T ? 'flesh' : brick ? 'stone' : far >= H.reach - 1 ? 'none' : y < 0.02 ? 'water' : sim.map.surface(x, z), hero: 1, fp: !!I.fp, n: a.mag }); if (H.bolt && a.mag > 0) sim.emit('bolt', { x: m.x, y: m.y, z: m.z });
+}
+/** The jet leaves the nozzle and goes to where he is looking, as far as it carries. */
+function heroJet(sim, m, a, I, dt) {
+  const at = trace(sim, eye(m, I, m.yaw, m.pitch), 40), { x: nx, y: ny, z: nz } = muzzle(m, I, I.fp ? 'flame' : 'low'), dx = at.x - nx, dz = at.z - nz, flat = Math.max(0.5, Math.hypot(dx, dz)), near = flat < 1.6; m.fireT = Math.max(m.fireT, -dt) + 1 / a.d.rate; m.shotT = sim.t; a.mag--; sim.stats.shots++;
+  jet(sim, m, a.d, { x: nx, y: ny, z: nz, yaw: near ? m.yaw : Math.atan2(dx, dz), rise: near ? Math.tan(m.pitch) : (at.y - ny) / flat, len: Math.min(a.d.range, at.brick ? flat : flat + 1.5) });
+}
+/** One of ours in the way of the jet. */
+export function mateAhead(sim, m) { let hit = false; sim.sb.each(m.x + Math.sin(m.yaw) * 7, m.z + Math.cos(m.yaw) * 7, 9, (o) => { if (hit || o === m || o.dead || o.inside || o.fall > 0) return; const dx = o.x - m.x, dz = o.z - m.z, e = Math.hypot(dx, dz); if (e < 16 && Math.abs(angDiff(m.yaw, Math.atan2(dx, dz))) < 0.09 + 0.4 / Math.max(0.6, e)) hit = true; }); return hit; }

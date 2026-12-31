@@ -137,11 +137,11 @@ export async function buildSoldier(cfg) {
   const head = (p, y, r = 0) => { lay(bone.neck_01, null, [p * 0.4, y * 0.4, r * 0.4]); lay(bone.head, null, [p * 0.6, y * 0.6, r * 0.6]); };
   const legs = (o) => { for (const s of ['l', 'r']) { const f = o[s]; if (!f) continue; const x = s === 'l' ? 1 : -1; reach(bone[`thigh_${s}`], bone[`calf_${s}`], bone[`foot_${s}`], v3(f.p), v3(f.knee || [x * 0.25, 0, 1]), eul(f.pitch || 0, f.yaw || 0, 0).multiply(rest[bone[`foot_${s}`].uuid].wq)); if (f.toe) lay(bone[`ball_${s}`], null, [f.toe, 0, 0]); } };
   /** Puts the weapon somewhere and both hands on it. */
-  const hold = (p, rot, { left = [0.0, -0.035, 0.34], leftF = [-0.75, 0.15, 0.62], leftN = [0.1, 1, 0], elbowL = [0.35, -1, 0.15], elbowR = [-0.75, -0.75, -0.2], rightAt = [0, -0.045, -0.035], free = null, hide = false } = {}) => {
+  const hold = (p, rot, { left = [0.004, 0.016, 0.34], leftF = [-0.75, 0.15, 0.62], leftN = [0.1, 1, 0], leftGrip = 44, elbowL = [0.35, -1, 0.15], elbowR = [-0.75, -0.75, -0.2], rightAt = [0, -0.045, -0.035], free = null, hide = false } = {}) => {
     const q = eul(...rot), g = v3(p), W = (a) => v3(a).applyQuaternion(q), dirOf = (a) => v3(a).applyQuaternion(q);
     const place = (s, at0, f, n, pole, grip) => { const F = dirOf(f), N = dirOf(n), palm = W(at0).add(g), wrist = palm.addScaledVector(F.clone().normalize(), -0.075).addScaledVector(N.clone().normalize(), -0.028); reach(bone[`upperarm_${s}`], bone[`lowerarm_${s}`], bone[`hand_${s}`], wrist, v3(pole), handQ(s, F, N)); curl(s, grip); };
     if (!free?.r) place('r', rightAt, [0.05, -0.5, 0.86], [1, 0.05, 0.1], elbowR, 32); else place('r', free.r.p, free.r.f, free.r.n, free.r.pole || [-0.7, -0.8, -0.2], free.r.grip ?? 20);
-    if (!free?.l) place('l', left, leftF, leftN, elbowL, 30); else place('l', free.l.p, free.l.f, free.l.n, free.l.pole || [0.7, -0.8, 0], free.l.grip ?? 20);
+    if (!free?.l) place('l', left, leftF, leftN, elbowL, leftGrip); else place('l', free.l.p, free.l.f, free.l.n, free.l.pole || [0.7, -0.8, 0], free.l.grip ?? 20);
     const m = new M4().compose(g, q, new V3(1, 1, 1)); if (hide) m.makeScale(0, 0, 0); weapon.matrixWorld.copy(inv).multiply(m);
   };
   const body = (o) => { reset(); setPelvis(v3(o.hips)); setWorldQ(bone.pelvis, eul(...(o.tilt || [0, 0, 0])).multiply(rest[bone.pelvis.uuid].wq)); legs(o); if (o.spine) spine(...o.spine); if (o.head) head(...o.head); };
@@ -154,12 +154,14 @@ export async function buildSoldier(cfg) {
   const KNEEL = { hips: [-0.03, 0.46, -0.1], tilt: [6, -24, 0], l: { p: [0.12, ankle, 0.27], yaw: 2, knee: [0.15, 0.5, 1] }, r: { p: [-0.13, 0.14, -0.42], yaw: -12, pitch: 62, knee: [-0.35, -0.9, 0.6], toe: -45 }, spine: [10, 14, 0], head: [4, 8, 0] };
   const AIM_S = [-0.115, 1.465, 0.4], AIM_K = [-0.12, 1.02, 0.33];
   const kick = (t) => (t < 0.16 ? t / 0.16 : Math.max(0, 1 - (t - 0.16) / 0.6));
-  const aimAt = (B, G, t = 1) => { const k = kick(t); body({ ...B, spine: [B.spine[0] - k * 1.6, B.spine[1], 0] }); lay(bone.head, null, [2, -3, -11]); hold([G[0], G[1] + k * 0.006, G[2] - k * 0.028], [-k * 1.6, 0, 0]); };
-  const reload = (B, G, t) => { // magazine out, hand to the pouch, magazine in, bolt
+  /** A submachine gun has no fore-end: the left hand is round the magazine. */
+  const MAG = { left: [0.03, -0.035, 0.285], leftF: [-0.15, 0.2, 0.96], leftN: [-0.97, 0.12, -0.1], elbowL: [0.6, -1, 0], leftGrip: 58 };
+  const aimAt = (B, G, t = 1, how) => { const k = kick(t); body({ ...B, spine: [B.spine[0] - k * 1.6, B.spine[1], 0] }); lay(bone.head, null, [2, -3, -11]); hold([G[0], G[1] + k * 0.006, G[2] - k * 0.028], [-k * 1.6, 0, 0], how); };
+  const reload = (B, G, t, how) => { // magazine out, hand to the pouch, magazine in, bolt
     const down = curve([[0, 0], [0.18, 1], [0.82, 1], [1, 0]], t), g = [lerp(G[0], G[0] + 0.02, down), lerp(G[1], G[1] - 0.24, down), lerp(G[2], G[2] - 0.12, down)], tip = [lerp(0, -14, down), lerp(0, 24, down), lerp(0, -24, down)];
     body({ ...B, spine: [B.spine[0] + 4 * down, B.spine[1] - 6 * down, 0], head: [B.head[0] + 16 * down, B.head[1] + 4 * down, 0] });
-    const q = eul(...tip).invert(), pouch = new V3(0.15, B.hips[1] + 0.06, 0.17).sub(v3(g)).applyQuaternion(q), well = [0.0, -0.13, 0.1], fore = [0, -0.035, 0.34], p = [0, 1, 2].map((i) => curve([[0, fore[i]], [0.12, fore[i]], [0.26, well[i]], [0.44, pouch.toArray()[i]], [0.52, pouch.toArray()[i]], [0.7, well[i]], [0.76, well[i]], [0.9, fore[i]], [1, fore[i]]], t));
-    hold(g, tip, { free: { l: { p, f: [-0.55, 0.45, 0.5], n: [-0.35, 0.9, 0.1], pole: [0.75, -0.85, 0.1], grip: 26 } } });
+    const q = eul(...tip).invert(), pouch = new V3(0.15, B.hips[1] + 0.06, 0.17).sub(v3(g)).applyQuaternion(q), well = how ? [0.02, -0.12, 0.3] : [0.0, -0.13, 0.1], fore = how?.left || [0.004, 0.016, 0.34], p = [0, 1, 2].map((i) => curve([[0, fore[i]], [0.12, fore[i]], [0.26, well[i]], [0.44, pouch.toArray()[i]], [0.52, pouch.toArray()[i]], [0.7, well[i]], [0.76, well[i]], [0.9, fore[i]], [1, fore[i]]], t));
+    hold(g, tip, { free: { l: { p, f: how?.leftF || [-0.55, 0.45, 0.5], n: how ? [-0.8, 0.55, 0] : [-0.35, 0.9, 0.1], pole: [0.75, -0.85, 0.1], grip: how ? 50 : 26 } } });
   };
   const back = { name: 'back', matrixWorld: bone.spine_03.matrixWorld, userData: { inv: bone.spine_03.userData.inv.clone().multiply(bindW[src.bones.indexOf(bone.spine_03)].clone().invert()).multiply(norm.clone().invert()) } }; // carries stiff loads given in metres, as he stands at rest
   const T = new M4(); src.bones.push(weapon, back); pruneBones(src, [weapon, back]); const extra = cfg.medic ? { pos: src.pos.splice(cut.v * 3), nor: src.nor.splice(cut.v * 3), uv: src.uv.splice(cut.v * 2), si: src.si.splice(cut.v * 4), sw: src.sw.splice(cut.v * 4), mat: src.mat.splice(cut.v * 4), idx: src.idx.splice(cut.i).map((i) => i - cut.v) } : null; const S2 = sampler(src, norm), feet = [bone.ball_l, bone.ball_r];
@@ -170,9 +172,17 @@ export async function buildSoldier(cfg) {
   clip('run', 18, 24, true, (t) => { mimic('run', t); spine(9, 0); head(-8, 0); const c = at(bone.spine_03), s = Math.sin(t * Math.PI * 4), w = Math.sin(t * Math.PI * 2); hold([c.x - 0.12, c.y - 0.2 + s * 0.02, c.z + 0.22], [-24 + s * 4, 52 + w * 6, 4]); }, { foot: feet });
   clip('aim', 2, 10, true, () => aimAt(STAND, AIM_S)); clip('fire', 8, 30, false, (t) => aimAt(STAND, AIM_S, t));
   clip('kneel', 2, 10, true, () => aimAt(KNEEL, AIM_K)); clip('kfire', 8, 30, false, (t) => aimAt(KNEEL, AIM_K, t));
+  clip('maim', 2, 10, true, () => aimAt(STAND, AIM_S, 1, MAG)); clip('mfire', 8, 30, false, (t) => aimAt(STAND, AIM_S, t, MAG)); clip('mkneel', 2, 10, true, () => aimAt(KNEEL, AIM_K, 1, MAG)); clip('mkfire', 8, 30, false, (t) => aimAt(KNEEL, AIM_K, t, MAG)); clip('mreload', 40, 18, false, (t) => reload(STAND, AIM_S, t, MAG));
+  // Walking with the weapon up, for the man the player has become: he fires as he goes.
+  const stalk = (t, how) => { mimic('walk', t); spine(5, 6); lay(bone.head, null, [2, -3, -11]); const s = Math.sin(t * Math.PI * 4), c = at(bone.spine_03); hold([AIM_S[0], c.y + 0.115 + s * 0.004, c.z + 0.36], [s * 0.5, 0, 0], how); };
+  clip('awalk', 24, 24, true, (t) => stalk(t), { foot: feet }); clip('mwalk', 24, 24, true, (t) => stalk(t, MAG), { foot: feet });
+  // The bolt of the rifle: up, back, forward, down. The left hand and the shoulder keep the rifle where it is.
+  const BOLT = [[0, [0, -0.045, -0.035]], [0.17, [-0.05, 0.05, 0.035]], [0.3, [-0.045, 0.1, 0.035]], [0.48, [-0.045, 0.1, -0.065]], [0.66, [-0.045, 0.1, 0.035]], [0.8, [-0.05, 0.05, 0.035]], [1, [0, -0.045, -0.035]]], work = (B, G, t) => { const p = [0, 1, 2].map((i) => curve(BOLT.map(([a, q]) => [a, q[i]]), t)), u = curve([[0, 0], [0.17, 1], [0.8, 1], [1, 0]], t), w = (a, b) => a.map((x, i) => lerp(x, b[i], u)); body({ ...B, spine: [B.spine[0], B.spine[1], 0] }); lay(bone.head, null, [2 - 3 * u, -3, -11 + 5 * u]); hold([G[0], G[1] - 0.012 * u, G[2]], [-1.5 * u, 0, 4 * u], { free: { r: { p, f: w([0.05, -0.5, 0.86], [0.35, 0.12, 0.9]), n: w([1, 0.05, 0.1], [0.9, -0.35, 0.1]), pole: [-0.8, -0.6, -0.2], grip: lerp(32, 48, u) } } }); };
+  clip('bolt', 30, 26, false, (t) => work(STAND, AIM_S, t)); clip('kbolt', 30, 26, false, (t) => work(KNEEL, AIM_K, t));
   const pistol = (t) => { const k = kick(t); body({ ...STAND, tilt: [4, -14, 0], spine: [8 - k * 2, 8, 0], head: [4, 6, 0] }); hold([-0.03, 1.44 + k * 0.022, 0.5 - k * 0.03], [-k * 9, 0, 0], { left: [0.03, -0.075, -0.005], leftF: [-0.4, -0.3, 0.85], leftN: [-0.9, 0.15, -0.3], elbowL: [0.6, -1, 0], elbowR: [-0.6, -1, 0] }); };
   // The flamethrower is held low with both hands and leaned into.
   clip('flame', 20, 20, true, (t) => { const a = Math.sin(t * Math.PI * 4) * 0.004, b = Math.sin(t * Math.PI * 2) * 0.006; body({ ...STAND, hips: [0, H - 0.09, -0.05], tilt: [8, -26, 0], spine: [12 + b * 90, 14, 0], head: [-2, 8, 0] }); hold([-0.17 + b, 1.12 + a, 0.2], [2 + a * 120, 0, 0], { left: [0.0, -0.05, 0.36], leftF: [-0.5, 0.5, 0.6], leftN: [-0.8, 0.2, 0.3] }); });
+  clip('fwalk', 24, 24, true, (t) => { mimic('walk', t); spine(8, 4); const s = Math.sin(t * Math.PI * 4), c = at(bone.spine_03); hold([-0.17, c.y - 0.2 + s * 0.006, c.z + 0.16], [2 + s, 0, 0], { left: [0.0, -0.05, 0.36], leftF: [-0.5, 0.5, 0.6], leftN: [-0.8, 0.2, 0.3] }); }, { foot: feet });
   clip('paim', 2, 10, true, () => pistol(1)); clip('pfire', 8, 30, false, pistol);
   clip('reload', 40, 18, false, (t) => reload(STAND, AIM_S, t)); clip('kreload', 40, 18, false, (t) => reload(KNEEL, AIM_K, t));
   clip('duck', 20, 10, true, (t) => { const b = Math.sin(t * Math.PI * 2); body({ ...KNEEL, hips: [-0.02, 0.4, -0.1], spine: [34 + b * 2, 6, 0], head: [-4 + b * 2, 14 * b, 0] }); hold([-0.12, 0.62, 0.27], [-38, 34, 0]); });

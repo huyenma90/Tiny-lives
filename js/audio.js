@@ -103,6 +103,7 @@ export class Sound {
       case 'incoming': if (['arty', 'mortar', 'bomb'].includes(v.k) && at('whistle', 0.4, 50)) this.whistle(p, Math.min(1.8, v.T)); break;
       case 'wreck': if (at('wreck', 0.15, 70)) this.boom(3, p); break;
       case 'reload': if (v.hero || at('reload', 0.3, 9)) { const g = this._voice(v.hero ? near : p); g.gain.value = v.hero ? 0.5 : p.g * 0.4; for (const [d, f] of [[0.15, 1800], [0.7, 1300], [1.7, 2400], [1.95, 1700]]) this._burst(g, T + d, { type: 'bandpass', f0: f, f1: f * 0.6, q: 3, a: 0.9, dur: 0.06 }); } break;
+      case 'bolt': { const g = this._voice(near); g.gain.value = 0.42; for (const [d, f] of [[0.36, 2300], [0.5, 1300], [0.86, 1500], [1.02, 2500]]) this._burst(g, T + d, { type: 'bandpass', f0: f, f1: f * 0.6, q: 3, a: 0.9, dur: 0.05 }); break; }
       case 'click': { const g = this._voice(near); g.gain.value = 0.35; this._burst(g, T, { type: 'bandpass', f0: 3200, f1: 2200, q: 4, a: 0.9, dur: 0.03 }); break; }
       case 'flareup': if (at('flare', 0.3, 90)) this.whistle(p, 1.6); break;
       case 'stuka': this.siren({ g: 1, pan: 0, dull: 5000, late: 0 }); break;
