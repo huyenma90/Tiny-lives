@@ -70,23 +70,30 @@ const POLE = { 1: { p: [0.0296, 0.0974, -0.0111], f: [0.0906, -0.9729, 0.2128], 
 const basis = (d, h) => { const y = d.clone().normalize(), x = h.clone().addScaledVector(y, -h.dot(y)).normalize(); return new M4().makeBasis(x, y, V(0, 0, 0).crossVectors(x, y)); };
 /** The turn that takes direction d0 and side h0 to d1 and h1, about a joint that lies at j0 in the bound model and at j1 now. */
 const carry = (d0, h0, d1, h1, j0, j1) => { const m = basis(d1, h1).multiply(basis(d0, h0).transpose()); m.scale(V(S, S, S)); return m.setPosition(j1.clone().sub(j0.clone().applyMatrix4(m))); };
-/** Adds the clip `glass` to the soldier: he stands as in `stand`, both hands at the glasses before his eyes. The fingers are those of a man who carries a stretcher. */
+/** Adds three clips to the soldier. `glass`: he stands as in `stand`, both hands at the glasses before his eyes, the fingers those of a man who carries a stretcher.
+ *  `signal`: his right arm goes up, comes down once and points ahead. `pwalk`: the legs of `stroll` under the arms of `paim`. */
 export function poses(meta) {
-  if (meta.clips.glass) return; const W = meta.bones * 12, C = meta.clips.stand, n = C.frames, A = meta.anim, start = A.length / W, out = new Uint16Array(A.length + n * W), H = THREE.DataUtils; out.set(A);
+  if (meta.clips.glass) return; const W = meta.bones * 12, C = meta.clips.stand, n = C.frames, A = meta.anim, start = A.length / W, SN = 26, T = meta.clips.stroll, out = new Uint16Array(A.length + (n + SN + T.frames) * W), H = THREE.DataUtils; out.set(A);
   const read = (row, b) => { const o = row * W + b * 12, v = Array.from({ length: 12 }, (_, i) => H.fromHalfFloat(A[o + i])); return new M4().set(...v, 0, 0, 0, 1); }, write = (row, b, m) => { const e = m.elements, o = row * W + b * 12; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out[o + r * 4 + c] = H.toHalfFloat(e[c * 4 + r]); };
+  /** Lays one arm so that its wrist is at a place, the fingers point along f and the palm faces pn. src: the row the shoulder is taken from, grip: the one the fingers are. */
+  const lay = (row, src, s, wrist, f, pn, hang, grip) => {
+    const B = ARM[s], j = Object.fromEntries(Object.entries(J).map(([k, v]) => [k, V(v[0] * s, v[1], v[2])]));
+    // shoulder, elbow, wrist: the elbow hangs down and a little out
+    const a = j.up.clone().applyMatrix4(read(src, s > 0 ? 6 : 27)), l1 = j.up.distanceTo(j.fore) * S, l2 = j.fore.distanceTo(j.hand) * S, d = wrist.clone().sub(a), L = Math.min(d.length(), (l1 + l2) * 0.995); d.normalize(); wrist = a.clone().addScaledVector(d, L); const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), pole = hang.clone(); pole.addScaledVector(d, -pole.dot(d)).normalize(); const e = a.clone().addScaledVector(d, x).addScaledVector(pole, Math.sqrt(Math.max(0, l1 * l1 - x * x)));
+    const u0 = j.fore.clone().sub(j.up), v0 = j.hand.clone().sub(j.fore), h0 = V(0, 0, 0).crossVectors(u0, v0), u1 = e.clone().sub(a), v1 = wrist.clone().sub(e), h1 = V(0, 0, 0).crossVectors(u1, v1); for (const b of B.up) write(row, b, carry(u0, h0, u1, h1, j.up, a));
+    const f0 = j.mid.clone().sub(j.hand), n0 = V(0, 0, 0).crossVectors(f0, j.first.clone().sub(j.last)).multiplyScalar(s), hand = carry(f0, n0, f, pn, j.hand, wrist), old = carry(v0, h0, v1, h1, j.fore, e);
+    // the forearm turns along with half of what the hand turns
+    const side = n0.clone().addScaledVector(v0, -n0.dot(v0) / v0.lengthSq()).normalize(), D = v1.clone().normalize(), flat = (m) => { const w = side.clone().transformDirection(m); return w.addScaledVector(D, -w.dot(D)).normalize(); }, p = flat(old), q = flat(hand), tw = Math.atan2(V(0, 0, 0).crossVectors(p, q).dot(D), p.dot(q)) * 0.6, spin = new M4().makeTranslation(e.x, e.y, e.z).multiply(new M4().makeRotationAxis(D, tw)).multiply(new M4().makeTranslation(-e.x, -e.y, -e.z)); for (const b of B.fore) write(row, b, spin.clone().multiply(old));
+    write(row, B.hand, hand); const un = hand.clone().multiply(read(grip, B.hand).invert()); for (let b = B.hand + 1; b < B.hand + 16; b++) write(row, b, un.clone().multiply(read(grip, b)));
+  }, copy = (row, from) => out.set(A.subarray(from * W, (from + 1) * W), row * W);
   for (let i = 0; i < n; i++) {
-    const row = start + i; out.set(A.subarray((C.start + i) * W, (C.start + i + 1) * W), row * W); const G = read(C.start + i, HEAD).multiply(new M4().makeTranslation(EYE.x, EYE.y, EYE.z)), R = new M4().extractRotation(G);
-    for (const s of [1, -1]) {
-      const B = ARM[s], j = Object.fromEntries(Object.entries(J).map(([k, v]) => [k, V(v[0] * s, v[1], v[2])])), P = POLE[s], roll = new M4().makeRotationZ(s * 0.35), flip = (v) => V(v[0], -v[1], -v[2]).applyMatrix4(roll);
-      const wrist = flip(P.p).multiplyScalar(1 / S).add(V(s * HALF, 0, 8)).applyMatrix4(G), f = flip(P.f).applyMatrix4(R), pn = flip(P.n).applyMatrix4(R);
-      // shoulder, elbow, wrist: the elbow hangs down and a little out
-      const a = j.up.clone().applyMatrix4(read(C.start + i, s > 0 ? 6 : 27)), l1 = j.up.distanceTo(j.fore) * S, l2 = j.fore.distanceTo(j.hand) * S, d = wrist.clone().sub(a), L = Math.min(d.length(), (l1 + l2) * 0.995); d.normalize(); const x = (l1 * l1 - l2 * l2 + L * L) / (2 * L), pole = V(s * 0.62, -1, 0.05); pole.addScaledVector(d, -pole.dot(d)).normalize(); const e = a.clone().addScaledVector(d, x).addScaledVector(pole, Math.sqrt(Math.max(0, l1 * l1 - x * x)));
-      const u0 = j.fore.clone().sub(j.up), v0 = j.hand.clone().sub(j.fore), h0 = V(0, 0, 0).crossVectors(u0, v0), u1 = e.clone().sub(a), v1 = wrist.clone().sub(e), h1 = V(0, 0, 0).crossVectors(u1, v1); for (const b of B.up) write(row, b, carry(u0, h0, u1, h1, j.up, a));
-      const f0 = j.mid.clone().sub(j.hand), n0 = V(0, 0, 0).crossVectors(f0, j.first.clone().sub(j.last)).multiplyScalar(s), hand = carry(f0, n0, f, pn, j.hand, wrist), old = carry(v0, h0, v1, h1, j.fore, e);
-      // the forearm turns along with half of what the hand turns
-      const side = n0.clone().addScaledVector(v0, -n0.dot(v0) / v0.lengthSq()).normalize(), D = v1.clone().normalize(), flat = (m) => { const w = side.clone().transformDirection(m); return w.addScaledVector(D, -w.dot(D)).normalize(); }, p = flat(old), q = flat(hand), tw = Math.atan2(V(0, 0, 0).crossVectors(p, q).dot(D), p.dot(q)) * 0.6, spin = new M4().makeTranslation(e.x, e.y, e.z).multiply(new M4().makeRotationAxis(D, tw)).multiply(new M4().makeTranslation(-e.x, -e.y, -e.z)); for (const b of B.fore) write(row, b, spin.clone().multiply(old));
-      write(row, B.hand, hand); const from = meta.clips.bearwalk.start, un = hand.clone().multiply(read(from, B.hand).invert()); for (let b = B.hand + 1; b < B.hand + 16; b++) write(row, b, un.clone().multiply(read(from, b)));
-    }
+    const row = start + i, src = C.start + i; copy(row, src); const G = read(src, HEAD).multiply(new M4().makeTranslation(EYE.x, EYE.y, EYE.z)), R = new M4().extractRotation(G);
+    for (const s of [1, -1]) { const P = POLE[s], roll = new M4().makeRotationZ(s * 0.35), flip = (v) => V(v[0], -v[1], -v[2]).applyMatrix4(roll); lay(row, src, s, flip(P.p).multiplyScalar(1 / S).add(V(s * HALF, 0, 8)).applyMatrix4(G), flip(P.f).applyMatrix4(R), flip(P.n).applyMatrix4(R), V(s * 0.62, -1, 0.05), meta.clips.bearwalk.start); }
   }
-  meta.anim = out; meta.clips.glass = { start, frames: n, fps: C.fps, loop: true, speed: 0 };
+  // wrist, fingers, palm, elbow at moments of the signal, in metres; he raises a flat hand, brings it down once, and points ahead
+  const rest = V(-J.hand[0], J.hand[1], J.hand[2]).applyMatrix4(read(C.start, 32)), KEY = [[0, rest, V(0, -1, 0.15), V(1, 0, 0), V(-0.5, 0, -1)], [0.24, V(-0.33, 1.98, 0.1), V(-0.05, 1, 0.05), V(0.1, 0, 1), V(-1, -0.2, 0.1)], [0.46, V(-0.36, 1.72, 0.16), V(-0.05, 1, 0.12), V(0.1, 0, 1), V(-1, -0.5, 0)], [0.62, V(-0.32, 1.99, 0.1), V(0, 1, 0.1), V(0.1, 0, 1), V(-1, -0.2, 0.1)], [0.82, V(-0.14, 1.52, 0.6), V(0.05, 0.06, 1), V(0.5, -1, 0), V(-0.6, -1, 0)], [1, V(-0.14, 1.5, 0.6), V(0.05, 0.02, 1), V(0.5, -1, 0), V(-0.6, -1, 0)]];
+  for (let i = 0; i < SN; i++) { const row = start + n + i, src = C.start + (i % n), t = i / (SN - 1), k = Math.max(1, KEY.findIndex((q) => q[0] >= t)), a = KEY[k - 1], b = KEY[k], w = (t - a[0]) / (b[0] - a[0]), e = w * w * (3 - 2 * w), mix = (c) => a[c].clone().lerp(b[c], e); copy(row, src); lay(row, src, -1, mix(1), mix(2).normalize(), mix(3).normalize(), mix(4), C.start); }
+  const P = meta.clips.paim.start, [wb, ...wp] = meta.bend.waist, belt = (row) => V(...wp).applyMatrix4(read(row, wb)), at0 = belt(P);
+  for (let i = 0; i < T.frames; i++) { const row = start + n + SN + i, src = T.start + i, d = belt(src).sub(at0), go = new M4().makeTranslation(d.x, d.y, d.z); copy(row, src); for (let b = 0; b < meta.bones; b++) if (meta.bend.of[b] > 0) write(row, b, go.clone().multiply(read(P, b))); }
+  meta.anim = out; meta.clips.glass = { start, frames: n, fps: C.fps, loop: true, speed: 0 }; meta.clips.signal = { start: start + n, frames: SN, fps: SN / 1.3, loop: false, speed: 0 }; meta.clips.pwalk = { ...T, start: start + n + SN };
 }

@@ -455,8 +455,20 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Sĩ quan ngã thì tiểu đội tan ngay, mất hết phần cộng thêm và hoảng một chút.
 - Mũ kê-pi, ống nhòm, túi bản đồ, bao súng và cầu vai bạc dựng bằng mã khi nạp mô hình lính, không thêm tệp tải về. Mũ để trơn, không gắn phù hiệu nào.
 - Đo ở đêm 3 với 24 súng trường, 5 súng máy, 6 tiểu liên, mỗi bên 18 trận: không có sĩ quan thắng 11 trận, mất trung bình 31 người. Thêm 2 sĩ quan thắng cả 18 trận, mất trung bình 20 người.
-- *Đã cân nhắc:* cho sĩ quan luôn dẫn tiểu đội ra vách dốc phía trước. Bỏ, vì đánh thử thua nhiều hơn. Giờ anh ta chỉ dời tiểu đội khi chỗ mới tốt hơn hẳn chỗ đang đứng, ví dụ khi bạn vừa đào chiến hào phía trước. Cũng cân nhắc cho nhập vai sĩ quan. Bỏ, vì anh ta gần như không bắn, và tiểu đội cần anh ta tự chỉ huy.
+- *Đã cân nhắc:* cho sĩ quan luôn dẫn tiểu đội ra vách dốc phía trước. Bỏ, vì đánh thử thua nhiều hơn. Giờ anh ta chỉ dời tiểu đội khi chỗ mới tốt hơn hẳn chỗ đang đứng, ví dụ khi bạn vừa đào chiến hào phía trước. Lúc đầu không cho nhập vai sĩ quan, sau đó đã đổi, xem mục 87.
 
 ## 86. Đêm không kết thúc vì một con quái nấp khuất
 - Buổi sáng lính đi lùng những con còn lại, tới cách khoảng 24 mét thì dừng để bắn. Nếu từ đó có gò đất hay bức tường che mất con quái thì ai cũng đứng chờ, không ai bắn, và đêm không bao giờ kết thúc. Gặp ở khoảng 1 trên 6 trận chạy thử.
 - Giờ tới gần mà vẫn không thấy thì lính đi tiếp cho tới tận nơi.
+
+## 87. Mệnh lệnh của sĩ quan, và nhập vai sĩ quan
+- Bảy lệnh. Bốn lệnh về chỗ đứng: tập hợp, giữ vị trí, rút lui, tiến lên. Ba lệnh về cách bắn: bắn tập trung, bắn tự do, chờ tới gần. Mỗi lúc có thể có một lệnh chỗ đứng cùng một lệnh cách bắn.
+- Sĩ quan tự ra lệnh theo tình hình. Bạn chọn sĩ quan và bấm nút thì lệnh của bạn thay cho lệnh của anh ta, bấm lại lần nữa là bỏ. Dấu lệnh hiện trên đầu sĩ quan: vàng là lệnh của bạn, nhạt là lệnh của anh ta. Trời sáng thì mọi lệnh hết hiệu lực.
+- Tập hợp: cả tiểu đội chạy về quanh sĩ quan. Khi bạn đang nhập vai sĩ quan thì họ đi theo bạn.
+- Giữ vị trí: không ai bỏ chạy hay đổi chỗ, sở chỉ huy cũng không điều họ đi nơi khác. Riêng tiếng gào làm lính bỏ chạy thì vẫn có tác dụng.
+- Rút lui và tiến lên: cả đội dời một chặng khoảng 20 mét rồi ở lại đó. Bấm nữa thì đi thêm một chặng. Không lùi vào trong sở chỉ huy, không tiến xuống biển.
+- Bắn tập trung: ai thấy được con bạn chọn thì bắn con đó, nó chết thì sĩ quan chỉ con tiếp theo. Ở góc nhìn trên xuống, chọn sĩ quan rồi bấm chuột phải hoặc chạm vào con quái.
+- Chờ tới gần: không ai bắn cho tới khi quái còn cách 34 mét, rồi cả đội bắn cùng lúc, 5 giây đầu chính xác hơn 30%.
+- Nhập vai sĩ quan bắt đầu ở góc nhìn thứ nhất. Các lệnh nằm trên màn hình, phím 1 tới 7. Giơ ống nhòm, con quái gần giữa tầm nhìn nhất được đóng khung kèm tên và khoảng cách, bấm bắn là cả đội dồn vào nó. Lần bấm đó không bắn súng lục. Bom khói và bom choáng do bạn tự ném, ném về phía đang nhìn.
+- Khi bạn là sĩ quan, tiểu đội không tự dời chỗ và bom không tự ném. Rời vai thì tiểu đội thôi đi theo bạn, các lệnh khác giữ nguyên tới khi bạn bỏ.
+- Đo ở đêm 3 với 2 sĩ quan, máy tự chơi: bản trước thắng cả 10 trận, bản có lệnh tự động thắng cả 12 trận. Khi có công sự phía trước thì cả hai bản đều thắng 7 trên 8 trận, mất trung bình 22 người. Lệnh tự động không làm trận đấu dễ hay khó hơn. Chỗ khác biệt là lệnh của người chơi.
