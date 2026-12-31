@@ -400,3 +400,21 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Khi làm hiệu ứng máu văng, một dòng ghi chú chen vào giữa dòng lệnh đã tắt mất đoạn cho xác nằm theo dốc và vệt tối dưới chân mọi con quái. Vì vậy xác nằm ngang, lơ lửng trên sườn đồi.
 - Đã bật lại. Đo trên 56 xác của mọi loại quái ở những chỗ dốc nhất, thân cách mặt đất không quá 16 cm.
 - Có bài kiểm tra chạy đúng đoạn mã vẽ thật mà không cần màn hình, và một bài soát mọi tệp để không ghi chú nào nuốt mất lệnh phía sau nữa.
+
+## 69. Cốt truyện: quái vật từ đâu ra, và vì sao là bãi biển này
+- Bọn quái vật là vũ khí sinh học của Berlin: người, nhện, bọ ngựa, cá, chó bị đổi gen vì phe mình đang thua trận. Tiền đồn của người chơi là chỗ thử, và chính đơn vị giữ đồn là vật thí nghiệm. Đây là ý của Chip.
+- Người chơi ghép lại sự thật từ 18 manh mối, nhặt được sau những đêm giữ vững. Đêm 11 và 16 không có gì, nên không bao giờ có hai đêm trống liền nhau.
+- Đêm 1 tới 5 cố ý đánh lạc hướng: trước là sinh vật dưới biển sâu, sau là thứ từ ngoài hành tinh. Mỗi chi tiết giả đều có lời giải về sau: sao rơi là pháo sáng, quả cầu là ổ khóa hẹn giờ, trứng xếp hàng là thùng thép.
+- Lời giới thiệu Kẻ chết đuối không còn nói "chúng từng là người", vì câu đó làm lộ truyện ngay đêm đầu.
+- Bảng ghi loài nào được tạo từ con gì phải khớp với đêm loài đó thật sự xuất hiện. Có bài kiểm tra giữ điều này khi đổi thứ tự quái.
+- Giữ quyết định số 9: không có biểu tượng phát xít. Truyện lên án thí nghiệm trên người, không dùng tên nạn nhân hay thủ phạm có thật.
+- *Đã cân nhắc:* quái vật là lính Đồng Minh chết đuối. Bỏ, vì không giải thích được nhện và quái bay.
+- *Đã cân nhắc:* một sinh vật dưới biển đi tìm con. Bỏ theo ý Chip.
+
+## 70. Trang manh mối và trang Hồ sơ
+- Manh mối hiện sau bảng tổng kết buổi sáng, trước trang giới thiệu quái của đêm kế. Đêm 20 thì hiện sau đoạn phim kết.
+- Tất cả là tư liệu trắng đen cũ trên nền đen: ảnh có hạt và vết xước, giấy ố, chữ máy đánh, chữ viết tay. Ảnh chụp ngay trong game hoặc dựng bằng three.js trong `tools/clues.html`, không dùng ảnh thật của chiến tranh.
+- Trang Hồ sơ có ba câu hỏi: chúng từ đâu ra, vì sao là bãi biển này, vì sao là lúc này. Điều viên chỉ huy từng tin rồi biết là sai thì bị gạch đi, nên người chơi thấy được mình đã bị lừa ở đâu.
+- Hồ sơ mở được từ trang đầu và còn lại sau khi chơi lại từ đầu. Máy chỉ nhớ một con số là đã xem tới đêm nào, tệp lưu ván chơi không đổi.
+- Ai đang chơi dở thì lần mở lại đầu tiên sẽ thấy ngay những manh mối của các đêm đã qua.
+- Bà Auvray và tiến sĩ Vogt có giọng đọc riêng. Trang mở ra là đọc, bấm để dừng hoặc nghe lại.
