@@ -8,6 +8,8 @@ Normandie, tháng 6 năm 1944. Một đơn vị Đức bị cắt liên lạc ch
 
 ## Cách chơi
 
+Người mới được một thượng sĩ chỉ từng bước ngay trong đêm đầu tiên, bỏ qua lúc nào cũng được. Muốn tập riêng mà không động tới chiến dịch thì bấm "Hướng dẫn chơi" ở màn hình chính.
+
 | | Chuột và bàn phím | Màn hình cảm ứng |
 |---|---|---|
 | Di chuyển bản đồ | WASD, giữ nút giữa và kéo, đưa chuột ra mép | Kéo một ngón |

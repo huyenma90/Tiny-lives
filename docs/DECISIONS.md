@@ -342,3 +342,13 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Cách tính nằm ở `tools/bake/grip.js`, chỗ cầm từng khẩu ở `tools/bake/holds.js`. Đổi súng hay đổi chỗ cầm thì chạy `node tools/bake/grips.mjs` rồi nướng lại mô hình lính. `test/hands.test.mjs` đo khoảng cách từ ngón tay tới súng ở mọi động tác, sai là báo.
 - Tệp mô hình lính nặng thêm khoảng 0,8 MB, vì mỗi khẩu có bộ động tác riêng.
 - *Đã cân nhắc:* tính tay ngay trong lúc chơi. Bỏ, vì trận đông có hơn trăm lính và điện thoại sẽ giật. Cũng cân nhắc chỉ sửa góc nhập vai, nhưng khi phóng gần thì lính nào cũng thấy lỗi như nhau.
+
+## 63. Hướng dẫn chơi
+- Người chơi mới có thượng sĩ Weber đi cùng trong đêm đầu tiên. Ông nói một câu bằng giọng thật, tấm thẻ bên trái viết rõ phải làm gì, và một khung vàng khoanh đúng cái nút hoặc đúng chỗ trên bãi. Có 22 bước: sở chỉ huy, bãi biển, di chuyển, thu phóng, xoay, gọi lính, bao cát, ổ súng máy, đèn pha, lính tự xây, ra lệnh, đạn, bắt đầu đêm, pháo sáng, nhập vai, bắn, rời vai, giữ trận, trời sáng, nâng cấp.
+- Bước nào làm xong thì tự sang bước sau, không bắt đọc trước. Bước nào cũng bỏ qua được, và bỏ qua cả phần hướng dẫn cũng được.
+- Lời chỉ dẫn trên điện thoại khác trên máy tính, vì cách điều khiển khác nhau.
+- Trong lúc học, phút chuẩn bị đứng lại chờ. Quái, giá cả và đêm 1 của chiến dịch giữ nguyên.
+- Học tới lúc giữ trận là coi như đã biết, lần sau không tự bật nữa. Ai chơi dở mà thua trước đó thì được chỉ lại.
+- Nút "Hướng dẫn chơi" ở màn hình chính mở một đêm tập ngắn, khoảng 80 con. Đêm tập không ghi đè lên chiến dịch đang chơi.
+- Sửa luôn hai lỗi thấy khi làm: giữ chuột phải không xoay được công trình đang đặt (hỏng từ lúc thêm ống ngắm cho lính bắn tỉa), và phút chuẩn bị bị trừ ngay trong lúc còn đang đọc trang giới thiệu quái.
+- *Đã cân nhắc:* một trang chữ hoặc một đoạn phim hướng dẫn. Bỏ, vì đọc xong là quên, tự tay làm một lần thì nhớ. Cũng cân nhắc một màn hướng dẫn bắt buộc trước khi vào chiến dịch, nhưng như vậy người đã biết chơi phải ngồi chờ.

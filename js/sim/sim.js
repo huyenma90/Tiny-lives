@@ -3,7 +3,7 @@ import { rng, clamp, lerp, angDiff, turnTo, TAU } from './util.js';
 import { buildMap, coast, HQ, X0, X1, Z0, Z1, DEEP, REAR } from './map.js';
 import { Nav, inBox } from './nav.js';
 import { LightGrid } from './light.js';
-import { UNITS, STRUCTS, MONSTERS, WEAPONS, SUPPORT, flightOf, SKIES, TECH, START, LAST, ROOM, PREP, nightPlan, seats } from './data.js';
+import { UNITS, STRUCTS, MONSTERS, WEAPONS, SUPPORT, flightOf, SKIES, TECH, START, LAST, ROOM, PREP, nightPlan, DRILL, seats } from './data.js';
 import { stepTeams } from './team.js';
 import { stepCommand } from './command.js';
 import { stepSoldier, newSoldier, stepVehicle, newVehicle, callGunner, leaveCar, CREW } from './soldiers.js';
@@ -34,8 +34,8 @@ class Buckets {
 const SHORE = 84; // on most nights the fog comes no nearer than this
 const SOLID = new Set(['hq', 'casemate', 'villa', 'rubble', 'flaktower', 'aid', 'workshop', 'hangar']);
 export class Sim {
-  constructor({ seed = 1944, map = null, save = null } = {}) {
-    this.seed = seed; this.map = map || buildMap(seed); this.R = rng(seed * 7 + (save?.night || 0) * 131 + 1); this.nav = new Nav(this.map); this.light = new LightGrid();
+  constructor({ seed = 1944, map = null, save = null, drill = false } = {}) {
+    this.drill = drill; this.hold = false; /* while he is being taught, the minute of preparation waits */ this.seed = seed; this.map = map || buildMap(seed); this.R = rng(seed * 7 + (save?.night || 0) * 131 + 1); this.nav = new Nav(this.map); this.light = new LightGrid();
     this.t = 0; this.tick = 0; this.phase = 'prep'; this.phaseT = PREP; this.night = 0; this.gold = START.gold; this.merit = START.merit; this.tech = {}; this.soldiers = []; this.vehicles = []; this.monsters = []; this.corpses = []; this.structs = []; this.shells = []; this.events = []; this.flares = []; this.fires = []; this.gas = []; this.queue = []; this.waves = []; this.support = {}; this.wing = []; this.wounded = []; this.bodies = []; this.crews = []; this.smokes = []; this.strikes = []; this.alive = []; this.id = 1; this.hero = null; this.input = null; this.stats = this._stats(); this.total = { kills: 0, lost: 0, nights: 0 }; this.mb = new Buckets(4); this.sb = new Buckets(6); this.posts = []; this.lane = [];
     this.hq = this._put('hq', HQ.x, HQ.z, HQ_YAW, 1); if (save) this._load(save); else this._opening(); this._restruct(); this.beginPrep();
   }
@@ -138,7 +138,7 @@ export class Sim {
   _charges() { for (const [k, d] of Object.entries(SUPPORT)) { const l = this.lvl(k), u = d.uses + (k === 'flare' ? 4 * this.lvl('bright') : k === 'stuka' ? 0 : (l > 1 ? 1 : 0) + (l > 2 ? 1 : 0) + this.lvl('radio')); if (!d.tech || this.lvl(d.tech)) this.support[k] = { left: u, cd: 0 }; } }
 
   // --- the course of a night --------------------------------------------------------------------------------------
-  plan() { return nightPlan(this.night); }
+  plan() { return this.drill ? DRILL : nightPlan(this.night); }
   sky() { return SKIES[this.plan().sky]; }
   beginPrep() { this.relief = false; this.smokes = []; this.strikes = []; this.crews = []; for (const m of this.soldiers) { m.crew = null; m.bear = 0; m.nurse = null; m.dodge = null; } this.wounded = []; this.bodies = []; this.phase = 'prep'; this.fogged = false; this._bank(); this.phaseT = PREP; this.stats = this._stats(); this.monsters.length = 0; this.shells.length = 0; this.fires.length = 0; this.gas.length = 0; this.flares.length = 0; this._charges(); for (const p of this.wing) Object.assign(p, { state: 'ready', plan: null, t: 0, armT: 0 }); this._hangars(); if (this.lvl('stuka')) this._ready(); this.light.ambient = 0.1 + 0.12 * this.sky().moon; this.fliers = this.plan().w.some((w) => MONSTERS[w[0]].fly); for (const s of this.structs) s.out = 0; for (const m of this.soldiers) { m.thrown = 0; m.daze = 0; m.hp = m.max; m.thinkT = this.R() * 0.5; } this.waves = this.plan().w.map(([type, n, a, b, lane]) => ({ type, n, a, b, lane, out: 0 })); }
   startNight() { if (this.phase !== 'prep') return; this.gold += Math.round(this.phaseT * 0.6); this.phase = 'night'; this.phaseT = this.plan().len; this.len = this.phaseT; this.emit('nightfall', {}); }
@@ -149,7 +149,7 @@ export class Sim {
   }
   step(dt = DT) {
     const over = this.phase === 'won' || this.phase === 'lost'; // the field stays alive behind the last page
-    this.t += dt; this.tick++; this._bank(); if (this.bank && this.phase === 'night' && !this.fogged && this.bank.x < 40) { this.fogged = true; nearest(this, 5, 0, 'fogin', 170); } if (!over) this.phaseT -= dt; if (this.phase === 'prep' && this.phaseT <= 0) this.startNight();
+    this.t += dt; this.tick++; this._bank(); if (this.bank && this.phase === 'night' && !this.fogged && this.bank.x < 40) { this.fogged = true; nearest(this, 5, 0, 'fogin', 170); } if (!over && !(this.hold && this.phase === 'prep')) this.phaseT -= dt; if (this.phase === 'prep' && this.phaseT <= 0) this.startNight();
     if (this.phase === 'night') { this._spawn(dt); if (this.phaseT <= 0) this._dawn(); } else if (this.phase === 'dawn') this._morning(dt);
     for (const s of Object.values(this.support)) if (s.cd > 0) s.cd -= dt;
     this._queue(dt); this.alive = this.soldiers.filter((s) => !s.dead); this.mb.fill(this.monsters); this.sb.fill(this.alive); if (this.tick % 5 === 1) this._lights(); if (this.nav.tick()) { this._lanes(); this.valI = 0; } if (this.valI < this.posts.length) for (let i = 0; i < 12 && this.valI < this.posts.length; i++, this.valI++) this.posts[this.valI].val = this._postValue(this.posts[this.valI]);
