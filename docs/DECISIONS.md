@@ -419,7 +419,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Trang Hồ sơ có ba câu hỏi: chúng từ đâu ra, vì sao là bãi biển này, vì sao là lúc này. Điều viên chỉ huy từng tin rồi biết là sai thì bị gạch đi, nên người chơi thấy được mình đã bị lừa ở đâu.
 - Hồ sơ mở được từ trang đầu và còn lại sau khi chơi lại từ đầu. Máy chỉ nhớ một con số là đã xem tới đêm nào, tệp lưu ván chơi không đổi.
 - Ai đang chơi dở thì lần mở lại đầu tiên sẽ thấy ngay những manh mối của các đêm đã qua.
-- Bà Auvray và tiến sĩ Vogt có giọng đọc riêng. Trang mở ra là đọc, bấm để dừng hoặc nghe lại.
+- Mọi manh mối đều có giọng đọc, xem mục 95. Riêng tiến sĩ Vogt nói bằng giọng của chính mình trong cuộn băng.
 
 ## 80. Chấm trên bản đồ nhỏ theo loại lính đang chọn
 - Bấm một loại trong bảng quân số thì mọi chấm của loại đó trên bản đồ nhỏ to ra và đổi sang vàng, kể cả xe tăng và xe bán xích. Bấm xuống nền đất, hoặc bấm lại loại đó, thì tắt.
@@ -513,3 +513,17 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 ## 94. Trình duyệt không tự dịch trang
 - Khi game ở tiếng Anh, trình duyệt trên điện thoại tự dịch thẻ "Works" (công sự) thành "tác phẩm". Trang giờ báo cho trình duyệt đừng dịch, vì game đã có sẵn cả hai thứ tiếng.
 - Chữ tiếng Anh cũng đổi từ "Works" thành "Defences" cho rõ nghĩa.
+
+## 95. Manh mối được vẽ ra và kể như chuyện ma
+- Lần đầu thấy, tấm ảnh hiện ra như có người đang vẽ: nét chì lần theo đường viền thật của ảnh, gạch bóng ở chỗ tối, rồi cọ quét từ chỗ tối tới chỗ sáng cho tới khi thành đúng tấm ảnh. Giấy tờ thì được quét cọ ra trước, chữ hiện từng từ đúng lúc giọng đọc nói tới, chữ viết tay thì chạy theo nét bút.
+- Nét vẽ tính ngay trên máy người chơi từ tấm ảnh có sẵn (`js/draw.js`), không thêm phim hay ảnh nào phải tải.
+- Một người đàn ông đọc hết mọi thứ: tên món đồ, nội dung, và lời viên chỉ huy ghi bên lề. Giọng trầm và chậm, hạ thêm một chút, có một lớp giọng thấp hơn một quãng tám đi kèm rất nhỏ, tiếng vang dài như trong hầm trống, và một hơi vang dâng lên trước mỗi câu. Dưới lời kể có vài nốt trầm rất nhỏ. Không có tiếng xè hay tiếng thì thầm.
+- 5 giây đầu không có nút nào và bấm vào đâu cũng không bỏ qua được. Sau đó mới có nút "Bỏ qua". Nghe hết thì nút đó đổi thành "Tiếp tục" và "Mở hồ sơ". Sau 5 giây, chạm vào trang thì chữ và ảnh hiện đủ ngay cho ai đọc nhanh, giọng đọc vẫn kể tiếp.
+- Trên điện thoại trang tự cuộn theo câu đang đọc, trừ khi người chơi vừa tự cuộn.
+- Mở lại từ Hồ sơ thì thấy ngay trang đầy đủ, có nút "Nghe đọc", không phải chờ.
+- Mỗi manh mối có một tệp giọng riêng cho mỗi thứ tiếng, chỉ tải khi sắp xem tới. Thu bằng `tools/voice/finds.py`, xử lý và đóng gói bằng `tools/voice/finds_pack.py`.
+- *Đã cân nhắc:* mỗi tài liệu một giọng (bà Auvray, phát thanh viên, sĩ quan). Bỏ theo ý người chơi: một giọng nam kể chuyện ma cho tất cả. Riêng cuộn băng của tiến sĩ Vogt giữ giọng ông, vì món đồ đó chính là giọng nói của ông.
+
+## 96. Hỏi lại khi còn chiến công chưa dùng
+- Ở trang nâng cấp, còn chiến công mà bấm "Vào vị trí" thì hiện bảng hỏi "Bạn còn 5 chiến công chưa dùng", với hai nút "Hủy" và "Tiếp tục màn kế". Bấm ra ngoài hoặc phím Esc cũng là hủy.
+- Chỉ hỏi khi số chiến công còn lại đủ mua ít nhất một nâng cấp. Còn 1 chiến công mà mọi thứ đều giá 2 thì không hỏi, vì người chơi không làm gì được với nó. Chiến công còn lại được giữ cho các đêm sau.

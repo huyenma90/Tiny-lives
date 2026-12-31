@@ -105,7 +105,7 @@ export const CLUES = [
       ['23:05', ['Có lệnh quay về. Cầu Chúa che chở những người trên bờ, dù họ là ai.', 'Ordered back to port. God help the men on that shore, whoever they are.']],
     ],
     note: ['Đồng Minh đã tới đúng đêm đó, và họ còn sợ hơn chúng tôi. Vậy không phải họ. Thế thì là ai? Và thứ gì trên bờ này đang gọi bọn quái vật?', 'The Allies came that very night, and they were more afraid than we were. Then it is not them. Who is it? And what is there on this shore that calls these things?'] },
-  { id: 'widow', n: 12, kind: 'told', pics: ['widow'], voice: 1,
+  { id: 'widow', n: 12, kind: 'told', pics: ['widow'],
     title: ['Lời kể của bà Auvray', 'What Madame Auvray told us'],
     from: ['Mathilde Auvray, 79 tuổi, một trong chín người còn lại trong làng.', 'Mathilde Auvray, 79, one of the nine people left in the village.'],
     lines: [

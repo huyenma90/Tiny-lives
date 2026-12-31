@@ -41,6 +41,8 @@ export class Sound {
   voices(lang) { this.lang = lang; return this._pack(lang); }
   /** The narrator of the films. */
   story(lang) { return this._pack(`story-${lang}`); }
+  /** A find of the commander's file, a recording of its own. */
+  find(name) { return this._pack(name); }
   _pack(lang) {
     return this.packs[lang] ||= (async () => { try { const r = await fetch(new URL(`../assets/voice/${lang}.bin`, import.meta.url)); if (!r.ok) throw new Error(r.status); const b = await r.arrayBuffer(), n = new DataView(b).getUint32(4, true), idx = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 8, n))); return this.packs[`${lang}!`] = { idx, b, at: 8 + n, made: new Map() }; } catch (e) { console.warn('no voices', e); return null; } })();
   }
@@ -49,14 +51,21 @@ export class Sound {
   /** How many seconds the narrator needs for a line, or 0 if there is no recording at hand. */
   length(lang, film, i) { return this.packs[`story-${lang}!`]?.idx[film]?.[i]?.[2] || 0; }
   canTell(lang, film, i) { return this.ctx?.state === 'running' && this.length(lang, film, i) > 0; }
+  /** How a recorded part of a find is laid out: how long before the voice sets in, how long it speaks, how long it dies away. */
+  part(lang, film, k, pack) { const l = this.packs[`${pack}!`]?.idx[film]?.[k]; return l && this.ctx?.state === 'running' ? { lead: l[3] || 0, spoken: l[4] || l[2], tail: Math.max(0, l[2] - (l[3] || 0) - (l[4] || l[2])) } : null; }
+  /** Something low and uneasy under the telling: a few deep tones that never quite agree. No noise in it. */
+  dread(on) {
+    const c = this.ctx; if (!c) return; let d = this.low; if (!d) { if (!on) return; const g = c.createGain(), f = c.createBiquadFilter(); g.gain.value = 0; f.type = 'lowpass'; f.frequency.value = 420; f.connect(g).connect(this.out); g.connect(this.rev); d = this.low = { g }; for (const [hz, v, sway] of [[73.4, 0.5, 0.05], [73.9, 0.4, 0.07], [110, 0.26, 0.043], [146.8, 0.16, 0.031], [155.6, 0.085, 0.023]]) { const o = c.createOscillator(), a = c.createGain(), l = c.createOscillator(), m = c.createGain(); o.type = hz < 100 ? 'triangle' : 'sine'; o.frequency.value = hz; a.gain.value = v; l.frequency.value = sway; m.gain.value = v * 0.7; l.connect(m).connect(a.gain); o.connect(a).connect(f); o.start(); l.start(); } }
+    const T = c.currentTime; d.g.gain.cancelScheduledValues(T); d.g.gain.setTargetAtTime(on ? 0.03 : 0, T, on ? 1.8 : 0.7);
+  }
   /** Reads one line of a film. Everything else steps back while he speaks. */
-  async tell(lang, film, i, wait = 0.6) {
-    this.quiet(); const c = this.ctx, P = this.packs[`story-${lang}!`], l = P?.idx[film]?.[i]; if (!l || !c || c.state !== 'running') return; const me = this.teller = { g: c.createGain() }, from = c.currentTime; let buf; try { buf = await c.decodeAudioData(P.b.slice(P.at + l[0], P.at + l[0] + l[1])); } catch { return; } if (this.teller !== me) return;
+  async tell(lang, film, i, wait = 0.6, pack = `story-${lang}`) {
+    this.quiet(pack.startsWith('finds') ? 0.35 : 0.05); /* a find is told in a room that rings on into the next sentence */ const c = this.ctx, P = this.packs[`${pack}!`], l = P?.idx[film]?.[i]; if (!l || !c || c.state !== 'running') return; const me = this.teller = { g: c.createGain() }, from = c.currentTime; let buf; try { buf = await c.decodeAudioData(P.b.slice(P.at + l[0], P.at + l[0] + l[1])); } catch { return; } if (this.teller !== me) return;
     const t = Math.max(c.currentTime, from + wait), w = c.createGain(), end = t + buf.duration; me.q = c.createBufferSource(); me.q.buffer = buf; w.gain.value = 0.1; me.g.gain.value = 1.15; me.q.connect(me.g).connect(this.out); me.g.connect(w).connect(this.rev); me.q.start(t); me.end = end;
     for (const [g, low] of [[this.amb, 0.5], [this.duck, 0.42], [this.mouths, 0.3]]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(low, Math.max(0, t - 0.2), 0.18); g.gain.setTargetAtTime(1, end, 0.5); }
   }
   /** The narrator stops, at once but without a click. */
-  quiet() { const m = this.teller; this.teller = null; if (!m?.q || !this.ctx || m.end < this.ctx.currentTime) return; const T = this.ctx.currentTime; m.g.gain.setTargetAtTime(0, T, 0.05); m.q.stop(T + 0.4); for (const g of [this.amb, this.duck, this.mouths]) { g.gain.cancelScheduledValues(T); g.gain.setTargetAtTime(1, T, 0.3); } }
+  quiet(fade = 0.05) { const m = this.teller; this.teller = null; if (!m?.q || !this.ctx || m.end < this.ctx.currentTime) return; const T = this.ctx.currentTime; m.g.gain.setTargetAtTime(0, T, fade); m.q.stop(T + fade * 6); for (const g of [this.amb, this.duck, this.mouths]) { g.gain.cancelScheduledValues(T); g.gain.setTargetAtTime(1, T, 0.3); } }
   /** Says it aloud where he stands, louder the nearer the camera is, and not at all from far off. Two men at most speak at once, and a warning cuts in before small talk. */
   async say(clip, at, cam, urgent) {
     if (!this.ctx || this.ctx.state !== 'running' || !clip) return; const d = away(at, cam), g = carry(d); if (g < 0.004) return; const P = this.packs[`${this.lang}!`], T = this.ctx.currentTime; this.talk = this.talk.filter((q) => q.end > T); const loud = this.talk.filter((q) => q.urgent).length; if (this.talk.length >= 2 && !(urgent && loud < 2)) return; if (T - (this.lastSay || -9) < (urgent ? 0.35 : 1.3)) return;
