@@ -1,8 +1,10 @@
 # python speak.py vi|en [takes]   Speaks every line of js/lines.js in five voices and keeps the takes in raw/<lang>/.
 # Vietnamese: pip install vieneu (VieNeu-TTS v3 Turbo). English: pip install kokoro-onnx, with Kokoro-82M's onnx/model.onnx and voices/ in kk/.
+# LINES=gather,stun before it: only these lines. Pack them into a file of their own and put that into the game's with add.py.
 # Run it in a scratch folder outside the game, then: python -I pack.py raw/vi <game>/assets/voice/vi.bin 1.0
 import sys, json, subprocess, os, soundfile as sf, numpy as np
 L = sys.argv[1]; lines = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "import {LINES} from '" + os.path.abspath(os.path.join(os.path.dirname(__file__), '../../js/lines.js')) + "'; console.log(JSON.stringify(LINES))"]))
+if os.environ.get('LINES'): lines = {k: v for k, v in lines.items() if k in os.environ['LINES'].split(',')}
 VO = {'vi': ['Phạm Tuyên', 'Xuân Vĩnh', 'Quang Sơn', 'Adam', 'Minh Triết'], 'en': ['am_fenrir', 'am_michael', 'am_onyx', 'bm_george', 'am_puck']}[L]
 jobs = []
 for v in range(5):

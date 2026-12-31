@@ -32,6 +32,13 @@ attribute vec4 aSI, aSW;
 #endif
 varying vec4 vMat; varying vec4 vI; varying vec3 vRaw;
 vec4 qR0, qR1, qR2;
+/** A flash of -2 and below: he wears no helmet. It shrinks to a point inside his head. The helmet has a quarter of the texture to itself. */
+vec3 qCap(vec3 p) {
+  #if defined(BEND) && !defined(RIGID)
+    if (iC.w < -1.5 && uHead > 0. && uv.x < .5 && uv.y > .5) return vec3(0., uLo.y + uSpan.y * .92, 0.);
+  #endif
+  return p;
+}
 void addBone(float row, float bone, float w) { if (w < 0.004) return; int x = int(bone + 0.5) * 3, y = int(row + 0.5); qR0 += texelFetch(uBones, ivec2(x, y), 0) * w; qR1 += texelFetch(uBones, ivec2(x + 1, y), 0) * w; qR2 += texelFetch(uBones, ivec2(x + 2, y), 0) * w; }
 void addRow(float row, float w) {
   #ifdef RIGID
@@ -84,7 +91,7 @@ function patchVertex(s) {
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}`)
     .replace('#include <beginnormal_vertex>', `
       qR0 = qR1 = qR2 = vec4(0.); float mixPrev = iC.x; if (iD.y > 199.) addRow(iB.x, 1.); else { addRow(iB.x, (1. - iB.z) * (1. - mixPrev)); addRow(iB.y, iB.z * (1. - mixPrev)); addRow(iB.w, mixPrev); }
-      vec3 raw = position * uSpan + uLo; vec4 p4 = vec4(raw, 1.); vec3 posed = vec3(dot(qR0, p4), dot(qR1, p4), dot(qR2, p4));
+      vec3 raw = qCap(position * uSpan + uLo); vec4 p4 = vec4(raw, 1.); vec3 posed = vec3(dot(qR0, p4), dot(qR1, p4), dot(qR2, p4));
       float torn = 0.;
       #ifdef PARTS
         torn = qPiece(posed);
@@ -101,15 +108,15 @@ function patchVertex(s) {
       #endif
       objectNormal = vec3(objectNormal.x, objectNormal.y * cos(aP) - objectNormal.z * sin(aP), objectNormal.y * sin(aP) + objectNormal.z * cos(aP));
       objectNormal = vec3(objectNormal.x * cos(iA.w) + objectNormal.z * sin(iA.w), objectNormal.y, -objectNormal.x * sin(iA.w) + objectNormal.z * cos(iA.w)); }`)
-    .replace('#include <begin_vertex>', `vec3 transformed = qPlace(posed, 1.); vMat = aMat; vI = vec4(iC.z + .002, max(0., iC.w), 0., torn); vRaw = position.xyz * uSpan * 2.2 / max(uSpan.x, max(uSpan.y, uSpan.z)); /* models are made in different units */
+    .replace('#include <begin_vertex>', `vec3 transformed = qPlace(posed, 1.); vMat = aMat; vI = vec4(iC.z + .002, iC.w < -1.5 ? -2. - iC.w : max(0., iC.w), 0., torn); vRaw = position.xyz * uSpan * 2.2 / max(uSpan.x, max(uSpan.y, uSpan.z)); /* models are made in different units */
       #ifndef RIGID
-      if (iC.w < -.5 && dot(vec4(equal(ivec4(aSI + .5), ivec4(int(uHead)))), aSW) > .1) vI.z = 1.;
+      if (iC.w < -.5 && iC.w > -1.5 && dot(vec4(equal(ivec4(aSI + .5), ivec4(int(uHead)))), aSW) > .1) vI.z = 1.;
       #endif
 `);
 }
 function patchDepth(s) {
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}`)
-    .replace('#include <begin_vertex>', `qR0 = qR1 = qR2 = vec4(0.); addRow(iB.x, 1.); vec4 p4 = vec4(position * uSpan + uLo, 1.); vec3 posed = vec3(dot(qR0, p4), dot(qR1, p4), dot(qR2, p4));
+    .replace('#include <begin_vertex>', `qR0 = qR1 = qR2 = vec4(0.); addRow(iB.x, 1.); vec4 p4 = vec4(qCap(position * uSpan + uLo), 1.); vec3 posed = vec3(dot(qR0, p4), dot(qR1, p4), dot(qR2, p4));
       #ifdef PARTS
         qPiece(posed);
       #endif
@@ -144,7 +151,7 @@ export class Crowd {
     for (const l of meta.lods) {
       const g = new THREE.InstancedBufferGeometry(); g.setIndex(new THREE.BufferAttribute(l.idx, 1));
       const put = (n, a, size, norm) => g.setAttribute(n, new THREE.BufferAttribute(a, size, norm));
-      put('position', l.pos, 4, true); put('normal', l.nor, 4, true); put('uv', l.uv, 2, true); put('aMat', l.mat4 ||= bend ? lean(Uint8Array.from(l.mat), l, bend, rigidTo) : pieces(Uint8Array.from(l.mat), l, P), 4, true); if (!rigid) { put('aSI', l.si, 4, false); put('aSW', l.sw, 4, true); }
+      put('position', l.pos, 4, true); put('normal', l.nor, 4, true); put('uv', l.uv, 2, true); if (l.col) put('color', l.col, 3, false); put('aMat', l.mat4 ||= bend ? lean(Uint8Array.from(l.mat), l, bend, rigidTo) : pieces(Uint8Array.from(l.mat), l, P), 4, true); if (!rigid) { put('aSI', l.si, 4, false); put('aSW', l.sw, 4, true); }
       const data = new Float32Array(capacity * 16), ib = new THREE.InstancedInterleavedBuffer(data, 16, 1); ib.setUsage(THREE.DynamicDrawUsage);
       ['iA', 'iB', 'iC', 'iD'].forEach((n, i) => g.setAttribute(n, new THREE.InterleavedBufferAttribute(ib, 4, i * 4)));
       g.instanceCount = 0; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e6);

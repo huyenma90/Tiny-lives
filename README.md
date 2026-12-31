@@ -34,6 +34,7 @@ Sau phần lớn các đêm giữ vững, lính nhặt được một manh mối
 | Bắn tỉa | 10 băng, mỗi băng 5 viên, bắn rất xa và ngắm con nguy hiểm trước |
 | Phun lửa | Một bình phun được khoảng 10 giây, đốt cả bầy trong tầm 17 mét |
 | Quân y | Mỗi người một súng lục với một băng 20 viên và một quả bom khói |
+| Sĩ quan | Súng lục 2 băng, mỗi băng 20 viên, chỉ bắn khi quái áp sát. Một bom khói và một bom choáng. Gom tối đa 8 lính thành tiểu đội |
 | Súng cối | Tổ 2 người, đạn nổ để lại hố trên cát và đất |
 
 Súng, pháo, xe và quân phục đều theo mẫu của quân đội Đức năm 1944. Có hai loại xe tăng, Panzer IV và Tiger I, mỗi xe cần tổ lái 5 người. Cờ ở sở chỉ huy dùng Thập tự Sắt thay cho biểu tượng của đảng Quốc xã.

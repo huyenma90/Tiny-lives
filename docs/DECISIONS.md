@@ -444,3 +444,19 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Tài xế chọn đường cách công trình rộng hơn. Bị chặn lại thì lùi ra và tìm đường khác. Sau ba lần vẫn kẹt thì ủi qua vật thấp như bao cát, còn nhà và tháp thì không bao giờ.
 - Đặt công trình đúng chỗ xe đang đậu thì xe tự nhường chỗ. Trận đang chơi dở có xe đứng trong tháp thì khi tải lại xe được đặt ra bên cạnh.
 - Dây kẽm, hố cá nhân và chiến hào thì xe vẫn cán hoặc vượt qua được, như thật.
+
+## 85. Lính sĩ quan và tiểu đội
+- Giá 120 vàng, có từ đêm đầu, không cần mở khóa, chiếm 1 chỗ quân số. Mỗi sĩ quan gom tối đa 8 lính ở trong vòng 26 mét. Quân y và tổ súng cối không bị gom.
+- Lính trong tiểu đội chạy nhanh hơn 18%, bắn trúng nhiều hơn 22%, chỉ sợ bằng một nửa bình thường và lấy lại bình tĩnh nhanh hơn 70%. Bạn đang nhập vai một lính trong tiểu đội thì vẫn được hưởng tốc độ và độ chính xác.
+- Phối hợp: chọn chỗ nấp gần nhau, cùng dồn hỏa lực vào con sĩ quan đang chỉ, chia nhau bắn những con còn lại thay vì cùng bắn một con, cùng lùi một chặng khi bị tràn rồi cùng trở lên khi yên.
+- Sĩ quan đứng sau tiểu đội khoảng 13 mét, quan sát bằng ống nhòm, nhìn xa hơn lính thường 1,7 lần. Chỉ rút súng lục khi quái tới gần dưới 13 mét, và lùi ra khi bị cả bầy áp sát.
+- Bom khói ném khi quái đông trước tiểu đội hoặc khi cần rút, dùng chung màn khói với quân y. Bom choáng ném khi quái dồn cục sát lính: mọi con trong vòng 7 mét đứng khựng 1 giây và hụt cú đánh đang ra. Trùm và con đang chui dưới cát không bị choáng. Mỗi thứ 1 quả một đêm, có thêm khi sĩ quan ghé điểm nạp đạn lúc yên.
+- Ra lệnh cho sĩ quan thì cả tiểu đội đi theo. Chọn sĩ quan hoặc một lính của anh ta thì thấy vòng xanh dưới chân cả tiểu đội.
+- Sĩ quan ngã thì tiểu đội tan ngay, mất hết phần cộng thêm và hoảng một chút.
+- Mũ kê-pi, ống nhòm, túi bản đồ, bao súng và cầu vai bạc dựng bằng mã khi nạp mô hình lính, không thêm tệp tải về. Mũ để trơn, không gắn phù hiệu nào.
+- Đo ở đêm 3 với 24 súng trường, 5 súng máy, 6 tiểu liên, mỗi bên 18 trận: không có sĩ quan thắng 11 trận, mất trung bình 31 người. Thêm 2 sĩ quan thắng cả 18 trận, mất trung bình 20 người.
+- *Đã cân nhắc:* cho sĩ quan luôn dẫn tiểu đội ra vách dốc phía trước. Bỏ, vì đánh thử thua nhiều hơn. Giờ anh ta chỉ dời tiểu đội khi chỗ mới tốt hơn hẳn chỗ đang đứng, ví dụ khi bạn vừa đào chiến hào phía trước. Cũng cân nhắc cho nhập vai sĩ quan. Bỏ, vì anh ta gần như không bắn, và tiểu đội cần anh ta tự chỉ huy.
+
+## 86. Đêm không kết thúc vì một con quái nấp khuất
+- Buổi sáng lính đi lùng những con còn lại, tới cách khoảng 24 mét thì dừng để bắn. Nếu từ đó có gò đất hay bức tường che mất con quái thì ai cũng đứng chờ, không ai bắn, và đêm không bao giờ kết thúc. Gặp ở khoảng 1 trên 6 trận chạy thử.
+- Giờ tới gần mà vẫn không thấy thì lính đi tiếp cho tới tận nơi.
