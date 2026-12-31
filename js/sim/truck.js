@@ -7,6 +7,7 @@ import { HQ } from './map.js';
 import { place } from './sim.js';
 import { speak } from './speak.js';
 import { danger, tents, SPAN } from './medic.js';
+import { bolt } from './mend.js';
 
 const bench = (x, z) => ({ k: 'bench', x, y: 0.73, z, yaw: x > 0 ? -Math.PI / 2 : Math.PI / 2, clip: 'bench' });
 /** Every place on board, in the car's own space: x to its left, y above the tracks, z forward. The first two are the crew's. */
@@ -24,6 +25,13 @@ const TAIL = -3.75, NEST = { medics: [3, 7], bed: [-0.37, 1, -1.36] };
 // --- places on the car ------------------------------------------------------------------------------------------------------
 export const worldOf = (v, x, z) => { const s = Math.sin(v.yaw), c = Math.cos(v.yaw); return [v.x + x * c + z * s, v.z - x * s + z * c]; };
 const localOf = (v, x, z) => { const s = Math.sin(v.yaw), c = Math.cos(v.yaw), dx = x - v.x, dz = z - v.z; return [dx * c - dz * s, dx * s + dz * c]; };
+/** The same, but as the car really stands: on a slope it leans, and everything in its space leans with it. */
+export function shipped(v, L) { const a = v.tx || 0, b = v.tz || 0, sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b), x = L[0] * cb - L[1] * sb, h = L[0] * sb + L[1] * cb, z = h * sa + L[2] * ca, w = worldOf(v, x, z); return [w[0], v.y + h * ca - L[2] * sa, w[1]]; }
+function aboardOf(v, X, Y, Z) { const a = v.tx || 0, b = v.tz || 0, sa = Math.sin(a), ca = Math.cos(a), sb = Math.sin(b), cb = Math.cos(b), [x, z] = localOf(v, X, Z), y = Y - v.y, h = y * ca + z * sa; return [x * cb + h * sb, h * cb - x * sb, z * ca - y * sa]; }
+/** How high, in the car's space, the ground lies at x, z: whoever stands there stands on the ground, however the car leans. */
+function floorAt(sim, v, x, z) { let y = 0; for (let i = 0; i < 4; i++) { const w = shipped(v, [x, y, z]); y += (sim.map.height(w[0], w[2]) - w[1]) / Math.max(0.5, Math.cos(v.tx || 0) * Math.cos(v.tz || 0)); } return y; }
+/** Behind the doors he stands on the ground, inside he leans with the car. 0..1, for the picture. */
+export const footing = (z) => clamp((z + 3.45) / 0.8);
 export const tailOf = (v, i = 0) => worldOf(v, ((i % 3) - 1) * 0.8, TAIL - 0.15 - Math.floor(i / 3) * 0.75);
 /** Everybody on board or on his way to it. */
 export const riders = (v) => [v.driver, v.gunner, ...(v.men || [])].filter(Boolean);
@@ -35,9 +43,9 @@ export const seated = (v) => (v.men || []).filter((m) => m.up).length + (v.team 
 /** A point `u` of the way along a line of points, by length. */
 function along(P, u) { let len = 0; const D = []; for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]); D.push(d); len += d; } let at = clamp(u) * len; for (let i = 0; i < D.length; i++) { if (at <= D[i] || i === D.length - 1) { const k = D[i] ? clamp(at / D[i]) : 1; return [0, 1, 2].map((q) => lerp(P[i][q], P[i + 1][q], k)); } at -= D[i]; } return P[P.length - 1]; }
 /** The way in: up over the tail, through the doors, along the aisle, and into the seat. */
-const wayUp = (from, S) => [from, [0, from[1], -3.45], [0, 0.34, -3.1], [0, 0.73, -2.62], ...(S.k === 'bench' ? [[0, 0.73, S.z]] : S.k === 'gun' ? [[0, 0.86, -0.9]] : [[S.x * 0.5, 0.73, -2.2], [S.x * 1.25, 0.9, -1.1], [S.x * 1.25, 0.8, -0.45]]), [S.x, S.y, S.z]];
+const wayUp = (from, S, g) => [from, [0, g, -3.45], [0, 0.34, -3.1], [0, 0.73, -2.62], ...(S.k === 'bench' ? [[0, 0.73, S.z]] : S.k === 'gun' ? [[0, 0.86, -0.9]] : [[S.x * 0.5, 0.73, -2.2], [S.x * 1.25, 0.9, -1.1], [S.x * 1.25, 0.8, -0.45]]), [S.x, S.y, S.z]];
 /** Puts him there and returns how far he went. loc0 is where he was a step ago, for the picture. */
-function set(v, m, L, yaw) { const o = m.loc || [L[0], L[1], L[2], yaw]; m.loc0 = o; m.loc = [L[0], L[1], L[2], yaw]; [m.x, m.z] = worldOf(v, L[0], L[2]); m.y = v.y + L[1]; m.yaw = v.yaw + yaw; return Math.hypot(L[0] - o[0], L[1] - o[1], L[2] - o[2]); }
+function set(v, m, L, yaw) { const o = m.loc || [L[0], L[1], L[2], yaw]; m.loc0 = o; m.loc = [L[0], L[1], L[2], yaw]; [m.x, m.y, m.z] = shipped(v, L); m.yaw = v.yaw + yaw; return Math.hypot(L[0] - o[0], L[1] - o[1], L[2] - o[2]); }
 
 // --- one man ------------------------------------------------------------------------------------------------------------------
 function join(sim, v, m, seat) { if (seat === DRIVE) v.driver = m; else if (seat === GUN) v.gunner = m; else (v.men ||= []).push(m); m.ride = v; m.seat = seat; m.climb = 0; m.out = m.up = false; m.at = false; m.goal = m.path = null; m.thinkT = 0; m.rideT = sim.t; }
@@ -60,12 +68,12 @@ export function stepRider(sim, m, dt) {
   const still = () => { m.near = v.near; m.target = null; m.at = false; m.speed = 0; m.want = 'mount'; m.goal = m.path = null; };
   if (!m.up && !(m.climb > 0)) {
     if (m.want === 'ammo') return false; const [tx, tz] = tailOf(v, m.seat), d = Math.hypot(m.x - tx, m.z - tz), here = d < 1.2 || (m.noWay > 1 && Math.hypot(m.x - v.x, m.z - v.z) < 7); if (!here) return false;
-    if (v.gate > 0 || v.speed > 0.6) { still(); m.anim = 'idle'; m.y = sim.map.height(m.x, m.z); m.yaw = turnTo(m.yaw, Math.atan2(v.x - m.x, v.z - m.z), dt * 7); return true; } m.climb = 0.001; v.gate = GATE; const [lx, lz] = localOf(v, m.x, m.z); m.from = [lx, m.y - v.y, lz]; m.noWay = 0;
+    if (v.gate > 0 || v.speed > 0.6) { still(); m.anim = 'idle'; m.y = sim.map.height(m.x, m.z); m.yaw = turnTo(m.yaw, Math.atan2(v.x - m.x, v.z - m.z), dt * 7); return true; } m.climb = 0.001; v.gate = GATE; m.from = aboardOf(v, m.x, m.y, m.z); m.noWay = 0;
   }
-  still(); if (m.up && m.out && v.speed < 0.6 && !(v.gate > 0)) { m.up = false; m.climb = 1; v.gate = GATE; const i = m.seat, x = (i % 2 ? 1 : -1) * (0.5 + (i % 3) * 0.55), z = -4.1 - (i % 4) * 0.45, [wx, wz] = worldOf(v, x, z); m.from = [x, sim.map.height(wx, wz) - v.y, z]; }
+  still(); if (m.up && m.out && v.speed < 0.6 && !(v.gate > 0)) { m.up = false; m.climb = 1; v.gate = GATE; const i = m.seat, x = (i % 2 ? 1 : -1) * (0.5 + (i % 3) * 0.55), z = -4.1 - (i % 4) * 0.45; m.from = [x, floorAt(sim, v, x, z), z]; }
   if (m.climb > 0) {
-    m.climb += m.out ? -dt / OUT : dt / IN; const u = clamp(m.climb), P = along(wayUp(m.from, S), u), turn = clamp((u - 0.8) / 0.2); m.phase += set(v, m, P, m.out ? Math.PI * (1 - turn) + S.yaw * turn : S.yaw * turn); m.anim = u > 0.93 && !m.out ? S.clip : 'walk';
-    if (!m.out && m.climb >= 1) { m.up = true; m.climb = 0; if (manned(v) && m.seat < HANDS) speak(sim, m, 'crewup'); } else if (m.out && m.climb <= 0) { const { x, z, yaw, want } = m; leaveTruck(sim, m); m.climb = 0; m.x = x; m.z = z; m.y = sim.map.height(x, z); m.yaw = yaw; void want; } return true;
+    m.climb += m.out ? -dt / OUT : dt / IN; const u = clamp(m.climb), P = along(wayUp(m.from, S, floorAt(sim, v, 0, -3.45)), u), turn = clamp((u - 0.8) / 0.2); m.phase += set(v, m, P, m.out ? Math.PI * (1 - turn) + S.yaw * turn : S.yaw * turn); m.anim = u > 0.93 && !m.out ? S.clip : 'walk';
+    if (!m.out && m.climb >= 1) { m.up = true; m.climb = 0; if (manned(v) && m.seat < HANDS) speak(sim, m, 'crewup'); } else if (m.out && m.climb <= 0) { const { x, z, yaw } = m; leaveTruck(sim, m); m.x = x; m.z = z; m.y = sim.map.height(x, z); m.yaw = yaw; if (v.burn > 0) bolt(sim, m, v); } return true;
   }
   const L = m.slide > 0 ? [0, 1, 2].map((i) => lerp([S.x, S.y, S.z][i], m.from[i], m.slide)) : [S.x, S.y, S.z]; m.slide = Math.max(0, (m.slide || 0) - dt / 0.7); m.phase += set(v, m, L, S.yaw); m.anim = m.slide > 0 ? 'walk' : S.clip; if (m.seat === GUN && !(m.slide > 0)) { m.yaw = v.yaw + v.turret; m.pitch = v.pitch; } return true;
 }
@@ -74,6 +82,7 @@ export function stepRider(sim, m, dt) {
 /** Every step: who is still there, whether it may move, and the doors at the back. */
 export function stepCrew(sim, v, dt) {
   const ok = (m) => m && !m.dead && m.ride === v && !m.hero, gone = (m) => { if (m && m.ride === v && !m.dead) leaveTruck(sim, m); return null; }; if (!ok(v.driver)) v.driver = gone(v.driver); if (!ok(v.gunner)) v.gunner = gone(v.gunner); v.men = (v.men || []).filter((m) => ok(m) || gone(m)); if (v.team && !sim.crews.includes(v.team)) v.team = null;
+  if (v.burn > 0) { let first = true; for (const m of riders(v)) { if (m.up || m.climb > 0) { if (first && !v.cried) { v.cried = true; speak(sim, m, 'bailout'); } first = false; m.out = true; } else { leaveTruck(sim, m); bolt(sim, m, v); } } if (v.team && v.team.st !== 'alight') v.team.st = 'alight'; } else v.cried = false; // it burns: everybody out over the tail
   v.gate = Math.max(0, (v.gate || 0) - dt); v.hold = !manned(v) || busy(v) || v.run?.st === 'load' || v.run?.st === 'drop' || v.run?.st === 'stay';
   const open = riders(v).some((m) => m.climb > 0 || m.out || (!m.up && Math.hypot(m.x - v.x, m.z - v.z) < 7)) || (v.team && v.team.st !== 'aboard') || (v.run?.team && v.run.st === 'load'); v.door = clamp((v.door || 0) + (open ? dt : -dt) * 2.2);
   const short = !manned(v) && !v.empty && sim.phase === 'night'; v.lack = short ? (v.lack || 0) + dt : Math.min(0, v.lack || 0); if (v.lack > 14) { v.lack = -25; const n = [v.driver, v.gunner].filter((m) => m?.up).length; sim.emit('nocrew', { x: v.x, z: v.z, n, of: HANDS, k: v.k }); speak(sim, v.driver?.up ? v.driver : v.gunner, 'handless'); }
@@ -122,7 +131,7 @@ const nearestTent = (sim, x, z) => { let b = null, bd = 1e9; for (const s of ten
 const spent = (sim, v) => { const t = v.run?.team; if (t && t.lift === v && t.st !== 'board' && t.st !== 'aboard' && t.st !== 'alight') t.lift = null; for (const m of [...(v.men || [])]) if (!m.held && !m.up && !(m.climb > 0)) leaveTruck(sim, m); v.run = null; };
 /** Called twice a second, before the vehicles move. go(v, x, z) sends one off. */
 export function stepTrucks(sim, go) {
-  const L = sim.vehicles.filter((v) => v.k === 'halftrack' && !v.dead && !v.gone); if (!L.length) return; let duty = L.find((v) => v.duty && !v.order) || L.find((v) => !v.order); for (const v of L) v.duty = v === duty;
+  const L = sim.vehicles.filter((v) => v.k === 'halftrack' && !v.dead && !v.gone && !(v.burn > 0)); if (!L.length) return; let duty = L.find((v) => v.duty && !v.order) || L.find((v) => !v.order); for (const v of L) v.duty = v === duty;
   for (const v of L) {
     if (!v.men) continue; if (v.men.some((m) => m.held) || (v.order && !lent(sim, v))) { if (v.run) spent(sim, v); ordered(sim, v); continue; } const r = v.run; if (r) { r.t += 0.5; run(sim, v, r, go); } if (!v.run || v.run.st === 'home') look(sim, v, go); if (r && !v.run) v.stray = true; if (v.stray && !v.run && !v.duty && !v.aid && !tending(sim, v)) { v.stray = false; v.back = v.order; if (v.home) go(v, ...v.home); }
   }
@@ -176,27 +185,26 @@ export function stepLift(sim, t, dt) {
   const v = t.lift, { a, b } = t;
   if (!ABOARD.has(t.st)) {
     if (v && (v.dead || v.run?.team !== t)) t.lift = null; const p = liftFor(t); if (!p || Math.hypot(a.x - p[0], a.z - p[1]) > 1.4 || t.apart > SPAN + 1.2) return false; const A = localOf(v, a.x, a.z), B = localOf(v, b.x, b.z); if (Math.max(A[1], B[1]) > -3.3 && v.run.t < 13) return false;
-    t.lead = A[1] >= B[1] ? a : b; t.was = t.st; t.st = 'board'; t.ride = 0; v.team = t; for (const [m, L] of [[a, A], [b, B]]) { m.goal = m.path = null; m.ride = v; m.from = [L[0], m.y - v.y, L[1], angDiff(v.yaw, m.yaw)]; m.loc = m.loc0 = m.from; } bed(sim, t, v, 0); t.loc0 = t.loc; return true;
+    t.lead = A[1] >= B[1] ? a : b; t.was = t.st; t.st = 'board'; t.ride = 0; v.team = t; for (const [m, L] of [[a, A], [b, B]]) { m.goal = m.path = null; m.ride = v; m.from = [...aboardOf(v, m.x, m.y, m.z), angDiff(v.yaw, m.yaw)]; m.loc = m.loc0 = m.from; } bed(sim, t, v); t.loc0 = t.loc; return true;
   }
-  const off = (hurt) => { const lead = t.lead === a ? a : b, last = lead === a ? b : a; for (const [m, z] of [[lead, LINE], [last, LINE - SPAN]]) { [m.x, m.z] = worldOf(v, 0, z); m.y = sim.map.height(m.x, m.z); m.ride = m.loc = m.loc0 = null; m.up = false; m.climb = 0; } if (lead === a) { t.a = b; t.b = a; t.flip = !t.flip; } /* whoever came out first walks in front */ t.loc = t.lead = null; [t.x, t.z] = worldOf(v, 0, LINE - SPAN / 2); t.yaw = v.yaw + Math.PI; if (v.team === t) v.team = null; t.st = t.was; t.t = 0.3; if (hurt) t.lift = null; };
+  const off = (hurt) => { const lead = t.lead === a ? a : b, last = lead === a ? b : a; for (const [m, z] of [[lead, LINE], [last, LINE - SPAN]]) { [m.x, , m.z] = shipped(v, [0, floorAt(sim, v, 0, z), z]); m.y = sim.map.height(m.x, m.z); m.ride = m.loc = m.loc0 = null; m.up = false; m.climb = 0; } if (lead === a) { t.a = b; t.b = a; t.flip = !t.flip; } /* whoever came out first walks in front */ t.loc = t.lead = null; [t.x, t.z] = worldOf(v, 0, LINE - SPAN / 2); t.yaw = v.yaw + Math.PI; if (v.team === t) v.team = null; t.st = t.was; t.t = 0.3; if (hurt) t.lift = null; };
   if (!v || v.dead || v.gone) { off(true); speak(sim, a, 'bailout'); for (const m of [a, b]) sim.hitMan(m, 40, { blast: 1 }); return true; }
   const k = t.on ? 1 : 1.7; /* an empty stretcher is quickly in and out */ t.ride = clamp(t.ride + (t.st === 'board' ? (dt * k) / LIFT : t.st === 'alight' && v.speed < 0.6 ? (-dt * k) / LOWER : 0)); if (t.st === 'board' && t.ride >= 1) { t.st = 'aboard'; a.up = b.up = true; } if (t.st === 'alight') { a.up = b.up = false; if (t.ride <= SET) { off(false); return true; } } return true;
 }
 const SET = 0.2, soft = (x) => { const q = clamp(x); return q * q * (3 - 2 * q); };
 /** How high a foot stands `z` metres along the middle of the car: on the ground, on the step, on the floor. */
-const deck = (g, z) => (z > -2.62 ? 0.73 : z > -3.1 ? lerp(0.34, 0.73, (z + 3.1) / 0.48) : z > -3.45 ? lerp(g, 0.34, (z + 3.45) / 0.35) : g);
-const groundAt = (sim, v, z) => { const [x, y] = worldOf(v, 0, z); return sim.map.height(x, y) - v.y; };
+const deck = (sim, v, z) => (z > -2.62 ? 0.73 : z > -3.1 ? lerp(0.34, 0.73, (z + 3.1) / 0.48) : z > -3.45 ? lerp(floorAt(sim, v, 0, -3.45), 0.34, (z + 3.45) / 0.35) : floorAt(sim, v, 0, z));
 /** How far along the middle of the car the centre of the stretcher is. */
 const reachOf = (t) => lerp(LINE - SPAN / 2, NEST.bed[2], clamp((t.ride - SET) / (LAID - SET)));
 /** The stretcher itself, in the car's space: place, turn, and how much its front end is raised. */
 function bed(sim, t, v) {
-  const { a, b } = t, u = t.ride; t.loc0 = t.loc; if (u < SET && t.st === 'board') { const A = a.loc, B = b.loc; t.loc = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + 0.8, (A[2] + B[2]) / 2, Math.atan2(A[0] - B[0], A[2] - B[2]), 0]; }
-  else { const Z = reachOf(t), g = groundAt(sim, v, LINE), f = deck(g, Z + SPAN / 2), r = deck(g, Z - SPAN / 2), k = soft((Z + 2.7) / (NEST.bed[2] + 2.7)), dir = t.lead === a ? 1 : -1; t.loc = [NEST.bed[0] * k, lerp((f + r) / 2 + 0.8, NEST.bed[1], k), Z, dir > 0 ? 0 : Math.PI, dir * Math.atan2(f - r, SPAN) * (1 - k)]; }
-  [t.x, t.z] = worldOf(v, t.loc[0], t.loc[2]); t.yaw = v.yaw + t.loc[3]; if (t.on && t.c) { t.c.x = t.x; t.c.z = t.z; t.c.yaw = t.yaw; t.c.y = v.y + t.loc[1]; }
+  const { a, b } = t, u = t.ride; t.loc0 = t.loc; if (u < SET && t.st === 'board') { const A = a.loc, B = b.loc; t.loc = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2 + 0.8, (A[2] + B[2]) / 2, Math.atan2(A[0] - B[0], A[2] - B[2]), Math.atan2(A[1] - B[1], SPAN)]; }
+  else { const Z = reachOf(t), f = deck(sim, v, Z + SPAN / 2), r = deck(sim, v, Z - SPAN / 2), k = soft((Z + 2.7) / (NEST.bed[2] + 2.7)), dir = t.lead === a ? 1 : -1; t.loc = [NEST.bed[0] * k, lerp((f + r) / 2 + 0.8, NEST.bed[1], k), Z, dir > 0 ? 0 : Math.PI, dir * Math.atan2(f - r, SPAN) * (1 - k)]; }
+  const [x, y, z] = shipped(v, t.loc); t.x = x; t.z = z; t.yaw = v.yaw + t.loc[3]; if (t.on && t.c) { t.c.x = x; t.c.z = z; t.c.yaw = t.yaw; t.c.y = y; }
 }
 /** One bearer while the car has them. The first backs up the aisle and sits down as the stretcher slides past him, the second follows it in. */
 export function stepBearer(sim, m, t, dt) {
-  const v = t.lift; if (!v || v.team !== t) return; const lead = m === t.lead, out = t.st === 'alight', S = SEATS[NEST.medics[lead ? 0 : 1]], u = t.ride, line = out ? 1 : soft(u / SET), Z = reachOf(t), z0 = lead ? Math.min(Z + SPAN / 2, S.z) : Z - SPAN / 2, sit = lead ? soft((Z + SPAN / 2 - S.z) / 0.8) : soft((u - LAID) / (1 - LAID)), g = groundAt(sim, v, z0);
-  let L = [S.x * sit, deck(g, z0), lerp(z0, S.z, sit)], w = (out ? Math.PI * (1 - sit) : 0) + S.yaw * sit; if (line < 1) { const F = m.from; L = [lerp(F[0], 0, line), lerp(F[1], g, line), lerp(F[2], z0, line)]; w = F[3] * (1 - clamp(line * 1.6)); }
+  const v = t.lift; if (!v || v.team !== t) return; const lead = m === t.lead, out = t.st === 'alight', S = SEATS[NEST.medics[lead ? 0 : 1]], u = t.ride, line = out ? 1 : soft(u / SET), Z = reachOf(t), z0 = lead ? Math.min(Z + SPAN / 2, S.z) : Z - SPAN / 2, sit = lead ? soft((Z + SPAN / 2 - S.z) / 0.8) : soft((u - LAID) / (1 - LAID));
+  let L = [S.x * sit, deck(sim, v, z0), lerp(z0, S.z, sit)], w = (out ? Math.PI * (1 - sit) : 0) + S.yaw * sit; if (line < 1) { const F = m.from; const lx = lerp(F[0], 0, line), lz = lerp(F[2], z0, line); L = [lx, floorAt(sim, v, lx, lz), lz]; w = F[3] * (1 - clamp(line * 1.6)); }
   m.climb = u > 0 && u < 1 ? u : 0; m.near = 99; m.target = null; m.speed = 0; m.goal = m.path = null; m.phase += set(v, m, L, w); m.anim = sit > 0.72 ? 'sit' : lead ? (sit > 0.1 ? 'walk' : 'bearwalk') : u > LAID ? 'walk' : 'bearwalk'; if (m === t.b) bed(sim, t, v); void dt;
 }

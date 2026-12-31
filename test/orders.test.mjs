@@ -6,6 +6,7 @@ import { spawnMonster } from '../js/sim/monsters.js';
 import { HQ, coast } from '../js/sim/map.js';
 import { WAIT } from '../js/sim/data.js';
 import { cannot, now, tell } from '../js/sim/orders.js';
+import { take } from '../js/sim/soldiers.js';
 
 const quiet = (seed = 3) => { const sim = new Sim({ seed }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); if (each?.(sim)) return i * DT; sim.events.length = 0; } return s; };
@@ -18,6 +19,11 @@ test('hold: nobody gives up his place where they would have run, and the same or
   const broke = (hold) => { const { sim, o, S } = squad(); S.backT = 1e9; S.stand = -1e9; if (hold) assert.equal(tell(sim, [o], 'hold'), ''); else S.stand = 1e9 - 1, S.told.move = null; const run0 = new Set(); if (!hold) { S.stand = 0; o.squad.men.forEach((m) => { m.led = null; }); o.squad.men = []; o.k = 'medic'; sim.soldiers.splice(sim.soldiers.indexOf(o), 1); } const L = sim.soldiers.filter((m) => m.k === 'rifle'); for (const m of L) for (let i = 0; i < 9; i++) { const q = beast(sim, 'drowned', m.x + 5 + (i % 3) * 0.6, m.z - 2 + (i % 5)); q.hp = q.max = 1e5; } run(sim, 5, () => { for (const m of L) if (m.back > 0) run0.add(m.id); }); return run0.size; };
   assert.equal(broke(true), 0); assert.ok(broke(false) >= 3, 'without an officer they do run');
   const { sim, o, S } = squad(); tell(sim, [o], 'hold'); assert.equal(now(S, sim.t).move, 'hold'); run(sim, 20); assert.equal(now(S, sim.t).move, 'hold', 'it stands until it is taken back'); tell(sim, [o], 'hold'); assert.equal(S.told.move, null); run(sim, 1); assert.equal(now(S, sim.t).move, null);
+});
+
+test('hold: an engineer does not go off to mend something, and who is on his way up a tower goes on up', () => {
+  for (const hold of [false, true]) { const { sim, o, S } = squad(), e = sim._soldier('engineer', S.men[0].x - 2, S.men[0].z); run(sim, 6); assert.equal(e.led, o); if (hold) tell(sim, [o], 'hold'); const w = sim._put('pak40', e.x - 26, e.z, 1.57, 1); sim._restruct(); sim.hitStruct(w, 1e6); run(sim, 5); assert.equal(e.job === sim.broken[0], !hold, hold ? 'he stays' : 'he would have gone'); }
+  const { sim, o, S } = squad(), t = sim._put('tower', S.x + 6, S.z + 14, 0, 1); sim._restruct(); const m = S.men[0], p = sim.posts.find((q) => q.s === t); sim._release(m); m.order = null; take(sim, m, p); assert.ok(run(sim, 20, () => !!m.stair) < 20, 'he has begun to climb'); tell(sim, [o], 'hold'); run(sim, 16); assert.ok(m.at && m.post === p, 'he is up there');
 });
 
 test('hold: the command post does not call these men away', () => {

@@ -15,8 +15,8 @@ const FORCE = { rifle: 1, smg: 1.2, mg: 1.8, sniper: 1, flamer: 1.8, mortar: 0.5
 const fresh = () => ({ wings: WINGS.map((k) => ({ k, men: [], force: 0, start: 0, foes: 0, head: null, last: null, bad: 0, askT: -99, held: false })), rest: [], holes: [], posts: [], net: [], told: {}, netT: 0, id: 0 });
 
 /** Puts a message on the air. from: 'hq' or the wing that speaks; w: the wing it is about. */
-const REST = { call: 30, send: 30, lost: 30, weak: 70, held: 30, no: 30, yes: 20, tank: 45, hq: 50 };
-function send(sim, C, k, w, from, at = null) { const id = k === 'yes' || k === 'tank' ? k : `${k}${w}`; if (C.net.some((n) => n.k === k) || sim.t - (C.told[id] ?? -99) < (REST[k] || 0)) return; C.told[id] = sim.t; C.net.push({ k, w, from, t0: sim.t, x: at?.x, z: at?.z }); if (k === 'hq') C.net.sort((a, b) => (b.k === 'hq') - (a.k === 'hq')); }
+const REST = { call: 30, send: 30, lost: 30, weak: 70, held: 30, no: 30, yes: 20, tank: 45, hq: 50, fix: 24, fixcar: 24, fixsoon: 90 };
+export function send(sim, C, k, w, from, at = null) { const id = k === 'yes' || k === 'tank' || k.startsWith('fix') ? k : `${k}${w}`; if (C.net.some((n) => n.k === k) || sim.t - (C.told[id] ?? -99) < (REST[k] || 0)) return; C.told[id] = sim.t; C.net.push({ k, w, from, t0: sim.t, x: at?.x, z: at?.z }); if (k === 'hq') C.net.sort((a, b) => (b.k === 'hq') - (a.k === 'hq')); }
 function air(sim, C) { while (C.net.length && sim.t - C.net[0].t0 > 9) C.net.shift(); if (sim.t < C.netT || !C.net.length) return; const { t0, ...n } = C.net.shift(); void t0; C.netT = sim.t + 4; sim.emit('radio', n); }
 
 const seen = new Uint8Array(GX * GZ), spot = (x, z) => clamp(Math.floor((x - X0) / G), 0, GX - 1) + clamp(Math.floor((z - Z0) / G), 0, GZ - 1) * GX;
@@ -73,7 +73,7 @@ function mind(sim, C, h) {
   const want = h.need - have - coming; if (want > 0 && sim.t - (h.askT || 0) > 1.4) { h.askT = sim.t; for (const m of spare(sim, C, h).slice(0, want)) { m.call = { h, t: sim.t + 0.2 + sim.R() * 0.9 }; h.asked++; } }
 }
 /** A tank or a half-track (but not the one that is on call to carry men) that nobody has given an order and that has nothing to shoot at goes to stand behind the line. */
-function car(sim, C, h) { if (h.car && !h.car.dead && h.car.aid === h) { h.car.aidNew = true; return; } let best = null, bd = 190; for (const v of sim.vehicles) { if (v.dead || v.gone || v.order || v.aid || v.hold || v.run || v.duty || v.near < 34) continue; const d = Math.hypot(v.x - h.x, v.z - h.z) - (v.u.tank ? 40 : 0); if (d < bd) { bd = d; best = v; } } if (best) { h.car = best; best.aid = h; best.aidNew = true; send(sim, C, 'tank', h.w, 'hq', h); } }
+function car(sim, C, h) { if (h.car && !h.car.dead && h.car.aid === h) { h.car.aidNew = true; return; } let best = null, bd = 190; for (const v of sim.vehicles) { if (v.dead || v.gone || v.burn > 0 || v.order || v.aid || v.hold || v.run || v.duty || v.near < 34) continue; const d = Math.hypot(v.x - h.x, v.z - h.z) - (v.u.tank ? 40 : 0); if (d < bd) { bd = d; best = v; } } if (best) { h.car = best; best.aid = h; best.aidNew = true; send(sim, C, 'tank', h.w, 'hq', h); } }
 
 /** Before a line breaks it gets thin: a few men to the free places of that wing. */
 function thin(sim, C) {

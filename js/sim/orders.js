@@ -17,6 +17,8 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), alive = (q) => q && !q.d
 
 /** Nobody in his squad gives up his place just now. */
 export const firm = (m) => !!m.led?.squad?.firm;
+/** The player wants him to stay where he is: he does not leave for work either. */
+export const told = (m) => m.led?.squad?.told?.move === 'hold';
 /** He has been told to wait, and nothing is on top of him. */
 export const quiet = (m) => m.led?.squad?.told?.fire === 'wait' && m.near > WAIT.self;
 /** What the squad is doing at the moment, whoever has ordered it. */
@@ -66,7 +68,7 @@ function spots(sim, S) {
   S.held = R; S.x = R.x; S.z = R.z; S.line = null; S.gone = false;
 }
 /** Nobody moves from where he is now: those who were on their way stop there, or take the nearest cover. */
-function root(S) { for (const m of S.men) if (!m.hero && m.want !== 'ammo') { m.aid = m.call = null; m.back = 0; if (!m.at && !m.order) m.order = { x: m.x, z: m.z, cx: m.x, cz: m.z, led: true }; } if (S.held) return; S.line = { ...heart(S) }; S.x = S.line.x; S.z = S.line.z; S.gone = false; S.keep = 0; }
+function root(S) { for (const m of S.men) if (!m.hero && m.want !== 'ammo') { m.aid = m.call = null; m.back = 0; if (!m.at && !m.order && !m.stair) m.order = { x: m.x, z: m.z, cx: m.x, cz: m.z, led: true }; } if (S.held) return; S.line = { ...heart(S) }; S.x = S.line.x; S.z = S.line.z; S.gone = false; S.keep = 0; }
 /** They need not stay in that place any longer, and he looks afresh for the best stretch of the front. */
 export function part(S) { S.place = S.held = S.line = null; S.waits = 0; for (const m of [S.o, ...S.men]) if (m.order?.led) { m.order = null; m.reT = 0; m.thinkT = Math.min(m.thinkT, 0.2); } }
 

@@ -81,6 +81,7 @@ export const MODELS = {
   mp40: { kind: 'prop', src: '2b0a107a', id: 'mp40', rot: [H, 0, Math.PI], size: [2, 0.84], grip: [0.14, -0.15], tex: 256, lods: [3000, 700, 150] },
   mg42: { kind: 'prop', src: 'c63321cd', id: 'mg42', rot: [0, H, 0], only: /body/, size: [2, 1.22], grip: [0.055, -0.27], tex: 512, lods: [3000, 700, 150] },
   m712: { kind: 'prop', src: 'eda23b09', id: 'm712', only: /Cube\.?004/, rot: [0, 0, 0], size: [2, 0.29], grip: [0.115, -0.06], tex: 256, lods: [2200, 500, 120] },
+  hammer: { kind: 'prop', src: 'b1682f7b', id: 'hammer', rot: [-H, H, 0], size: [2, 0.34], grip: [0.088, -0.09], tex: 256, lods: [500, 260, 90] }, // head along +z, strikes along +y, origin where the fist holds it
   flamer: { kind: 'prop', make: 'flamer', id: 'flamer', scale: 1, origin: 'raw', matOf: METAL, tex: 512, lods: [3000, 900, 200] },
   flamepack: { kind: 'prop', make: 'pack', hose: HOSE, id: 'flamepack', scale: 1, origin: 'raw', matOf: METAL, tex: 1024, lods: [6000, 1600, 320] },
   kar98: { kind: 'prop', src: 'c383b7ac', id: 'kar98', rot: [0, 0, 0], size: [2, 1.11], grip: [0.09, -0.27], tex: 512, lods: [5000, 1100, 220] },
@@ -114,5 +115,6 @@ export const MODELS = {
   flak38: { kind: 'prop', src: '5f105645', id: 'flak38', matOf: (o) => ({ rough: 0.62, metal: 0.25, part: /Object_5$|Object_3$/.test(o) ? 2 : /Object_6$|Object_4$/.test(o) ? 0 : 1 }), size: [0, 2.5], tex: 512, lods: [11000, 2600], pivots: [[0, 0, -0.14], [0, 1.24, -0.12]],
     pin: (src, each) => { const a = 0.592, c = Math.cos(a), q = Math.sin(a); let i = 0; each(src.pos, (p) => { if (src.mat[i++ * 4 + 3] === 2) { const y = p.y - 1.24, z = p.z + 0.12; p.y = 1.24 + y * c - z * q; p.z = -0.12 + y * q + z * c; } }); i = 0; each(src.nor, (p) => { if (src.mat[i++ * 4 + 3] === 2) { const { y, z } = p; p.y = y * c - z * q; p.z = y * q + z * c; } }); },
     paint: (r, g, b, n, u, v) => { const m = fbm(u * 9, v * 9), f = fbm(u * 60 + 7, v * 60), k = 0.62 + 0.5 * m + 0.12 * f; if (n === 'Material.001') return [62 * k, 63 * k, 64 * k]; const w = Math.max(0, f - 0.62) * 2.2; return [(126 - 40 * w) * k, (113 - 46 * w) * k, (76 - 34 * w) * k]; } },
-  tower: { kind: 'prop', src: '042f327a', id: 'tower', size: [1, 11], tex: 1024, normal: true, lods: [6000, 1800] },
+  // the lowest cross-brace on the side of the stairs is left out: that is where the men go in
+  tower: { kind: 'prop', src: '042f327a', id: 'tower', cut: (c) => !(c.x > 0.832 && c.y > 0.056 && c.y < 0.3 && c.z > 0.102 && c.z < 0.898), size: [1, 11], tex: 1024, normal: true, lods: [6000, 1800] },
 };

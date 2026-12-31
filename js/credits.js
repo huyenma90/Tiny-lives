@@ -3,6 +3,7 @@ export const CREDITS = [
   ["WW2 Soviet Uniform", "tnnv", "CC BY 4.0", "https://sketchfab.com/3d-models/f85a4ed8c33a43eca1a7caa45f7acf99"],
   ["Stahlhelm M40 Tropical", "Armored Wave", "CC BY 4.0", "https://sketchfab.com/3d-models/cf1917b2774c4fdfbd5787c6e387486e"],
   ["Mauser M712", "Viper Art", "CC BY 4.0", "https://sketchfab.com/3d-models/eda23b0953d34b02b10d1fda43d16824"],
+  ["Hammer", "denzZ3D", "CC BY 4.0", "https://sketchfab.com/3d-models/b1682f7b087c474ab811e4cc88426aec"],
   ["Kar98k", "ARIA", "CC BY 4.0", "https://sketchfab.com/3d-models/c383b7ac23854314989773776e6c76ff"],
   ["2cm Flakvierling (4x20mm AA Gun)", "PaintedTarget", "CC BY 4.0", "https://sketchfab.com/3d-models/5f105645388d43e489b3409467d82400"],
   ["Low-Poly Gewehr 43", "TastyTony", "CC BY 4.0", "https://sketchfab.com/3d-models/9d802e0296e04d4c961bace410dcf05f"],

@@ -266,7 +266,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Khi nhập vai bên trong, góc nhìn là mắt người lính. Đạn chỉ ra được qua khe hoặc cửa đang mở, tường chặn đạn cả hai chiều. Ra vào phải đi qua cửa, cửa tự mở khi quân ta tới gần. Quái không mở được cửa, nhưng người đứng ngay cửa đang mở thì bị đánh trúng. Mưa và cỏ không lọt vào phòng.
 - Lính AI theo đúng luật đó: vào bằng cửa, đứng ở ba chỗ bên khe (một súng máy ở giữa, hai lính súng trường hai bên), và chỉ chọn mục tiêu mà mình bắn tới được qua khe.
 - Vì không còn bắn xuyên tường ra sau lưng, quái lọt qua lô cốt dễ tới sở chỉ huy hơn. Để độ khó giữ nguyên, súng tì lên bệ khe được bắn trúng hơn 20% và mạnh hơn 15%. Đánh lại hai đêm sát nút, mỗi luật 36 trận: máu còn lại của sở chỉ huy trung bình là 76% ở bản cũ, 53% khi chưa bù và 70% khi đã bù. Số lính mất gần như nhau (60 và 62).
-- Lính trên tháp canh, tháp phòng không và nóc sở chỉ huy đứng đúng mặt sàn. Người chơi nhập vai ở đó đi lại được trên sàn và bấm F để trèo xuống.
+- Lính trên tháp canh, tháp phòng không và nóc sở chỉ huy đứng đúng mặt sàn. Người chơi nhập vai ở đó đi lại được trên sàn. (Cách lên xuống: xem mục 87.)
 - *Đã cân nhắc:* chỉ kéo máy quay ra ngoài khe và giữ khối bê tông đặc. Bỏ, vì người chơi muốn thấy căn phòng và cái cửa, và đi ra đi vào được.
 
 ## 52. Đêm nào cũng có sương từ biển
@@ -455,13 +455,39 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Sĩ quan ngã thì tiểu đội tan ngay, mất hết phần cộng thêm và hoảng một chút.
 - Mũ kê-pi, ống nhòm, túi bản đồ, bao súng và cầu vai bạc dựng bằng mã khi nạp mô hình lính, không thêm tệp tải về. Mũ để trơn, không gắn phù hiệu nào.
 - Đo ở đêm 3 với 24 súng trường, 5 súng máy, 6 tiểu liên, mỗi bên 18 trận: không có sĩ quan thắng 11 trận, mất trung bình 31 người. Thêm 2 sĩ quan thắng cả 18 trận, mất trung bình 20 người.
-- *Đã cân nhắc:* cho sĩ quan luôn dẫn tiểu đội ra vách dốc phía trước. Bỏ, vì đánh thử thua nhiều hơn. Giờ anh ta chỉ dời tiểu đội khi chỗ mới tốt hơn hẳn chỗ đang đứng, ví dụ khi bạn vừa đào chiến hào phía trước. Lúc đầu không cho nhập vai sĩ quan, sau đó đã đổi, xem mục 87.
+- *Đã cân nhắc:* cho sĩ quan luôn dẫn tiểu đội ra vách dốc phía trước. Bỏ, vì đánh thử thua nhiều hơn. Giờ anh ta chỉ dời tiểu đội khi chỗ mới tốt hơn hẳn chỗ đang đứng, ví dụ khi bạn vừa đào chiến hào phía trước. Lúc đầu không cho nhập vai sĩ quan, sau đó đã đổi, xem mục 92.
 
 ## 86. Đêm không kết thúc vì một con quái nấp khuất
 - Buổi sáng lính đi lùng những con còn lại, tới cách khoảng 24 mét thì dừng để bắn. Nếu từ đó có gò đất hay bức tường che mất con quái thì ai cũng đứng chờ, không ai bắn, và đêm không bao giờ kết thúc. Gặp ở khoảng 1 trên 6 trận chạy thử.
 - Giờ tới gần mà vẫn không thấy thì lính đi tiếp cho tới tận nơi.
 
-## 87. Mệnh lệnh của sĩ quan, và nhập vai sĩ quan
+## 87. Tháp canh: leo cầu thang, và phải phá tháp mới hại được người trên đó
+- Trước đây lính tới chân tháp là hiện ngay trên sàn. Giờ họ đi từng bậc: hai vế cầu thang rồi một đoạn thang, chừng 12 giây. Tháp phòng không và thang lên nóc sở chỉ huy cũng vậy. Khi nhập vai thì đi thẳng vào cầu thang để leo, bước vào lối cầu thang trên sàn để xuống, không cần phím nào.
+- Mọi loại lính lên được, trừ súng cối, quân y và phun lửa. Trên đó tầm bắn xa hơn 35% và độ tản đạn nhỏ hơn.
+- Không gì chạm được người trên sàn khi tháp còn đứng, kể cả quái bay và đạn quái. Đòn đánh trúng tháp thì tháp chịu. Bù lại quái ở dưới sẽ cào chân tháp, và lính hô khi tháp sắp đổ.
+- Hết máu thì tháp kêu răng rắc, nghiêng về phía ngược với bên bị cào rồi đổ sập, mọi người trên đó ngã xuống đất và nằm chờ quân y.
+- Lửa đầu nòng nhìn từ xa trước đây bị phóng to thành hai quả cầu vàng. Giờ nó là tia lửa nhỏ, dài theo nòng súng. Đèn rọi trên tháp cũng sáng đúng chỗ mặt kính.
+- *Đã cân nhắc:* giữ cho quái bay sà xuống đánh được người trên tháp như mục cũ. Bỏ theo ý người chơi.
+
+## 88. Đưa cáng lên xe trên đất dốc
+- Độ cao mặt đất được tính một lần, rồi lại bị xoay thêm một lần theo độ nghiêng của xe, nên trên dốc quân y có lúc lơ lửng tới 5 m. Giờ chân họ theo đúng mặt đất sau xe rồi mới bước lên sàn xe. Đo trên sáu chỗ dốc, sai số không quá 3 cm.
+
+## 89. Xe sắp nổ thì cả tổ bỏ xe
+- Còn dưới 15% máu thì xe bốc cháy: xe tăng nổ sau 5,5 giây, xe bán xích sau 7,5 giây. Tổ lái hô, nhảy ra và chạy xa khỏi xe, ưu tiên về phía sau. Quái không đánh xe đang cháy nữa.
+- Xe cháy sớm hơn nên máu của xe được tăng tương ứng, để sức chịu đòn cho tới lúc phải bỏ xe vẫn bằng bản trước.
+- *Đã cân nhắc:* cho công binh dập lửa. Bỏ, vì chỉ có vài giây và sẽ mất cả công binh.
+
+## 90. Đồ hỏng nằm lại, công binh sửa được cho tới khi trời sáng
+- Công sự bị phá để lại đống đổ nát, xe nổ để lại xác xe cháy. Có dấu cờ lê ở trên và dấu chữ thập đỏ trên bản đồ nhỏ. Chỉ công binh làm sống lại được: công sự còn 60% máu, xe còn 50%.
+- Mỗi công binh tự tính: món đó đáng bao nhiêu, đường đi bao xa, có kịp trước khi trời sáng không, quanh đó có đông quái không, và chỗ mình đang giữ sẽ mất gì nếu mình đi. Nếu chỗ mình nguy hơn thì ở lại và nói rõ. Sở chỉ huy gọi bộ đàm cho công binh tới món nằm ngoài tầm mắt của họ.
+- Lúc trời sáng, thứ gì đã hỏng hẳn mà chưa sửa xong thì mất. Hỏng trong buổi sáng thì sửa được tới hết buổi sáng. Thứ chỉ bị hư hại thì vẫn còn.
+- *Đã cân nhắc:* tính "tới sáng" là lúc dọn xong quái. Bỏ, vì khi đó công binh có thể sửa thong thả sau khi hết nguy hiểm, và việc chọn sửa hay giữ vị trí không còn ý nghĩa.
+
+## 91. Xây và sửa bằng búa
+- Trước đây lính xây công sự chỉ đứng khua hai tay không. Giờ họ quỳ một gối, tay trái giữ, tay phải cầm búa gõ thật, đứng sát và quay mặt vào thứ đang sửa.
+- Lấy đạn ở kho có động tác riêng: quỳ xuống, lần lượt từng tay lấy băng đạn trong thùng cất vào túi ở thắt lưng.
+
+## 92. Mệnh lệnh của sĩ quan, và nhập vai sĩ quan
 - Bảy lệnh. Bốn lệnh về chỗ đứng: tập hợp, giữ vị trí, rút lui, tiến lên. Ba lệnh về cách bắn: bắn tập trung, bắn tự do, chờ tới gần. Mỗi lúc có thể có một lệnh chỗ đứng cùng một lệnh cách bắn.
 - Sĩ quan tự ra lệnh theo tình hình. Bạn chọn sĩ quan và bấm nút thì lệnh của bạn thay cho lệnh của anh ta, bấm lại lần nữa là bỏ. Dấu lệnh hiện trên đầu sĩ quan: vàng là lệnh của bạn, nhạt là lệnh của anh ta. Trời sáng thì mọi lệnh hết hiệu lực.
 - Tập hợp: cả tiểu đội chạy về quanh sĩ quan. Khi bạn đang nhập vai sĩ quan thì họ đi theo bạn.
