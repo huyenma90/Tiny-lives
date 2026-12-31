@@ -1,4 +1,5 @@
-# python narrate.py vi|en <voice,voice...> [takes]   Reads the story of the films (STORY in js/i18n.js) aloud; takes go to nar/<lang>/<voice>/.
+# python narrate.py vi|en <voice,voice...> [takes] [film]   Reads the story of the films (STORY in js/i18n.js) aloud; takes go to nar/<lang>/<voice>/.
+# The films are read by one man (Đức Trí, bm_lewis), the tutorial ('tut') by the sergeant (Thiện Minh, bm_daniel): record it by itself and add it with narrate_add.py.
 # Same installs as speak.py. Afterwards: python -I narrate_pack.py nar/<lang>/<voice> <game>/assets/voice/story-<lang>.bin
 import sys, json, subprocess, os, soundfile as sf, numpy as np
 L = sys.argv[1]; voices = sys.argv[2].split(','); takes = int(sys.argv[3]) if len(sys.argv) > 3 else 3
@@ -7,6 +8,7 @@ S = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "gl
 SAID = {'Normandie, tháng 6 năm 1944.': 'Noóc-măng-đi, tháng sáu, năm một nghìn chín trăm bốn mươi bốn.', 'Berlin': 'Béc-lin', 'Normandy, June 1944.': 'Normandy. June, nineteen forty-four.'}
 jobs = []
 for film, ls in S.items():
+    if len(sys.argv) > 4 and film != sys.argv[4] or len(sys.argv) < 5 and film == 'tut': continue
     for i, l in enumerate(ls):
         t = l[0 if L == 'vi' else 1]
         if not t: continue
