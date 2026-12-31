@@ -333,3 +333,12 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Đồng hồ chuẩn bị, nút "Bắt đầu đêm" và dòng thưởng vàng gộp thành một hàng thấp ở trên. Nút nhỏ lại nhưng vùng chạm vẫn rộng như cũ.
 - Bản đồ góc phải còn hai phần ba. Chấm lính và quái trên đó được vẽ to lên tương ứng để vẫn đọc được. Khi cầm máy ngang, phần chỗ dư ra dành cho hàng thẻ gọi lính.
 - Trên máy tính giữ nguyên.
+
+## 62. Tay lính ôm đúng súng
+- Trước đây mọi loại súng dùng chung vài dáng tay làm sẵn, nên ngón tay xuyên qua báng súng hoặc nắm vào khoảng không. Giờ mỗi khẩu có cách cầm riêng, tính từ hình dạng thật của khẩu súng và da tay thật của lính: lòng bàn tay áp vào trước, rồi từng ngón khép lại tới khi chạm thì dừng. Ngón trỏ đặt ở cò.
+- Súng trường, súng bắn tỉa và súng máy lúc vác: ốp súng nằm trong lòng tay trái, ngón cái dọc bên trái, đầu ngón vừa tới mép trên bên phải. Tiểu liên: tay trái ôm băng đạn. Súng phun lửa: hai tay ở hai tay cầm.
+- Khi một tay rời súng để thay đạn, kéo khóa nòng hay ném lựu đạn thì tay đi vòng quanh súng, không cắt ngang qua.
+- Sửa luôn những chỗ thấy khi soát: súng máy lơ lửng 17 cm trên giá ba chân, bàn chân trước của lính quỳ hở đất 7 cm, người nạp đạn cối với tay cách viên đạn 18 cm.
+- Cách tính nằm ở `tools/bake/grip.js`, chỗ cầm từng khẩu ở `tools/bake/holds.js`. Đổi súng hay đổi chỗ cầm thì chạy `node tools/bake/grips.mjs` rồi nướng lại mô hình lính. `test/hands.test.mjs` đo khoảng cách từ ngón tay tới súng ở mọi động tác, sai là báo.
+- Tệp mô hình lính nặng thêm khoảng 0,8 MB, vì mỗi khẩu có bộ động tác riêng.
+- *Đã cân nhắc:* tính tay ngay trong lúc chơi. Bỏ, vì trận đông có hơn trăm lính và điện thoại sẽ giật. Cũng cân nhắc chỉ sửa góc nhập vai, nhưng khi phóng gần thì lính nào cũng thấy lỗi như nhau.
