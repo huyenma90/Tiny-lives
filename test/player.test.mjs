@@ -34,3 +34,10 @@ test('fire does not ask whose side a man is on, and the player is warned', () =>
   const [s, m] = be('flamer'); run(s, 0.1); assert.ok(!mateAhead(s, m)); const o = s._soldier('rifle', m.x + 6, 0); s.step(DT); o.x = m.x + 6; o.z = 0; s.sb.clear?.(); s.step(DT); assert.ok(mateAhead(s, m)); aim(s, m, { x: o.x, y: o.y, z: o.z, def: { h: 1.8 } }); const hp = o.hp; s.input.fire = true; run(s, 0.4, () => { o.x = m.x + 6; o.z = 0; }); assert.ok(o.hp < hp);
 });
 test('a fuel tank with room in it can be filled at the dump', () => { const [s, m] = be('flamer', { flamer: 2 }); m.arm.mag = 120; const hq = s.hq; m.x = hq.x + 9; m.z = hq.z; m.y = s.map.height(m.x, m.z); s.input.tap.use = true; run(s, 1.6); assert.equal(m.arm.mag, 150); });
+
+test('a kind picked in the list turns gold on the small map, men and vehicles alike, and nothing is drawn over it', async () => {
+  const { dots, GOLD } = await import('../js/dots.js'); const sim = new Sim({ seed: 3 }); for (const k of ['smg', 'medic', 'mortar']) for (let i = 0; i < 3; i++) sim._soldier(k, -150 + i * 4, i * 5);
+  for (const k of ['halftrack', 'panzer', 'tiger']) { Object.assign(sim.tech, { halftrack: 1, panzer: 1, tiger: 1 }); sim.gold = 9999; sim.vehicles.push({ k, x: -100, z: 5 * sim.vehicles.length, vehicle: true, hp: 1, max: 1 }); }
+  const all = [...sim.soldiers, ...sim.vehicles]; assert.ok(dots(sim).every((d) => d[4] !== GOLD), 'nobody is gold before a kind is picked'); assert.equal(dots(sim).length, all.length);
+  for (const k of new Set(all.map((m) => m.k))) { const L = dots(sim, k), mine = all.filter((m) => m.k === k), gold = L.filter((d) => d[4] === GOLD); assert.equal(L.length, all.length); assert.equal(gold.length, mine.length, k); assert.deepEqual(L.slice(-mine.length), gold, `${k} is drawn last`); for (const m of mine) assert.ok(gold.some((d) => d[0] === m.x && d[1] === m.z && d[2] === (m.vehicle ? 'box' : 'dot')), k); }
+});

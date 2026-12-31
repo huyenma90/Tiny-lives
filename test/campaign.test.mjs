@@ -70,3 +70,10 @@ test('an upgrade bought in the evening, with the creatures of the night known, c
 test('the aircraft and the men of the last morning are in the repository', () => {
   for (const id of ['b17', 'c47', 'trooper']) for (const x of ['bin', 'webp']) assert.ok(existsSync(new URL(`../assets/models/${id}.${x}`, import.meta.url)), `${id}.${x}`);
 });
+
+test('merit spent this evening can be taken back, what was chosen on earlier nights cannot', () => {
+  const sim = new Sim({ seed: 5 }); sim.merit = 20; sim.gold = 5000; sim.learn('hq'); assert.equal(sim.canUndo('hq'), ''); sim.beginPrep(); assert.equal(sim.canUndo('hq'), 'old', 'a new evening: it stays'); assert.equal(sim.undo('hq'), 'old'); assert.equal(sim.lvl('hq'), 1);
+  const before = JSON.stringify([sim.merit, sim.tech, sim.support, sim.structs.map((s) => [s.k, Math.round(s.max), Math.round(s.hp)]), sim.soldiers.map((m) => [m.max, m.hp])]); for (const k of ['halftrack', 'panzer', 'walls', 'walls', 'vigor', 'barrage', 'hq', 'sappers', 'sappers']) assert.equal(sim.learn(k), '', k);
+  assert.equal(sim.undo('halftrack'), ''); assert.equal(sim.lvl('panzer'), 0, 'what was built upon it goes too'); for (const k of ['walls', 'walls', 'vigor', 'barrage', 'hq', 'sappers', 'sappers']) assert.equal(sim.undo(k), '', k); assert.equal(JSON.stringify([sim.merit, sim.tech, sim.support, sim.structs.map((s) => [s.k, Math.round(s.max), Math.round(s.hp)]), sim.soldiers.map((m) => [m.max, m.hp])]), before, 'as if nothing had been chosen');
+  sim.learn('flamer'); sim.learn('flamer'); assert.equal(sim.hire('flamer'), ''); assert.equal(sim.undo('flamer'), '', 'the second level is not needed for the men'); assert.equal(sim.undo('flamer'), 'used'); sim.startNight(); assert.equal(sim.canUndo('flamer'), 'old');
+});

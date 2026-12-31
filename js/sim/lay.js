@@ -14,6 +14,10 @@ export function layOf(map, x, z, yaw, [hw, hd]) {
   for (const u of G) for (const v of G) { const lx = u * hw, lz = v * hd, h = map.height(x + lx * co + lz * si, z - lx * si + lz * co); m += h; a += h * u; b += h * v; d += h * u * v; c += h * (u * u - 0.5); e += h * (v * v - 0.5); }
   c /= 4.375; e /= 4.375; return { y: m / 25 - 0.5 * c - 0.5 * e, lay: [a / 12.5 / hw, b / 12.5 / hd, c / (hw * hw), d / 6.25 / (hw * hd), e / (hd * hd)] };
 }
+/** How a small flat thing of radius `r` lies: [height of the ground under it, and the turn (x, y, z, w) that lays it along the slope]. */
+export function flatOn(map, x, z, r) {
+  const h = (a, b) => map.height(a, b), e = h(x + r, z), w = h(x - r, z), s = h(x, z + r), n = h(x, z - r), gx = (e - w) / (2 * r), gz = (s - n) / (2 * r), l = Math.hypot(gx, 1, gz), c = 1 + 1 / l, k = Math.hypot(gx / l, gz / l, c); return [(e + w + s + n) / 4, -gz / l / k, 0, gx / l / k, c / k];
+}
 /** How a new work will lie: [height of its middle, surface or null when it gets a level floor]. */
 export function fit(map, k, x, z, yaw, box) { const f = layOf(map, x, z, yaw, box); if (LEVEL[k]) return [f.y, null]; if (TILT[k]) f.lay = [clamp(f.lay[0], -LEAN, LEAN), clamp(f.lay[1], -LEAN, LEAN), 0, 0, 0]; return [f.y, f.lay]; }
 /** How much higher than its middle the ground is at a point of the work, and how it slopes there. */
