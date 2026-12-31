@@ -16,7 +16,7 @@ float bk(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); v
 float bankAt(vec2 p) { if (uBank.y <= 0.) return 0.; float w = bk(p * .045 + vec2(uTime * .05, uTime * .02)), q = bk(p * .13 - vec2(uTime * .09, 0.)); return uBank.y * smoothstep(-7., 9., p.x - uBank.x + (w - .5) * 22.) * (.62 + .5 * w + .26 * q); }
 /** Billows, so that it reads as fog and not as a grey sheet. */
 float bankTint(vec2 p) { float a = bk(p * .055 + vec2(uTime * .06, uTime * .015)), b = bk(p * .16 - vec2(uTime * .08, uTime * .03)), c = bk(p * .42 + vec2(uTime * .12, 0.)); return .52 + .62 * a + .3 * b + .14 * c; }
-float bankThick(vec3 p, float d) { float c = bankAt(p.xz); if (c <= 0.) return 0.; vec3 v = p - cameraPosition; float H = uBank.z, a = max(.02, abs(v.y)), in_ = clamp((H - min(p.y, cameraPosition.y)) / a, 0., 1.), side = cameraPosition.x < uBank.x && p.x > uBank.x ? clamp((p.x - uBank.x + 6.) / (p.x - cameraPosition.x), 0., 1.) : 1.; return c * uBank.w * d * in_ * side; }`;
+float bankThick(vec3 p, float d) { float c = bankAt(p.xz); if (c <= 0.) return 0.; vec3 v = p - cameraPosition; float H = uBank.z, a = max(.02, abs(v.y)), in_ = clamp((H - min(p.y, cameraPosition.y)) / a, 0., 1.), side = cameraPosition.x < uBank.x - 18. ? clamp((p.x - uBank.x + 18.) / max(1., p.x - cameraPosition.x), 0., 1.) : 1.; return c * uBank.w * d * in_ * side; }`;
 const HEAD = /* glsl */`
 uniform sampler2D uDyn; uniform vec4 uArea; uniform vec3 uFogC; uniform float uFogD; uniform vec2 uFogH; uniform float uWet; uniform float uTime; uniform vec3 uSkyC;
 varying vec3 vW; ${BANK}
@@ -31,7 +31,8 @@ vec3 dynLight(vec3 p, vec3 n) {
 vec3 fogged(vec3 col, vec3 p) {
   vec3 v = p - cameraPosition; float d = length(v), h = uFogH.x, a = max(0.02, abs(v.y)), low = exp(-max(0., min(p.y, cameraPosition.y)) / h);
   float thick = uFogD * d + uFogH.y * d * low * min(1., h / a) ; 
-  vec2 o = max(vec2(uArea.x + 6. - p.x, abs(p.z) + uArea.y + 14.), 0.); thick += (o.x + o.y) * .022; float f = 1. - exp(-thick), b = 1. - exp(-bankThick(p, d)); vec3 lit = dynAt(p.xz);
+  vec2 o = max(vec2(-640. - p.x, abs(p.z) - 470.), 0.); thick += (o.x + o.y) * .005; // haze closes what lies behind the hills
+  float f = 1. - exp(-thick), b = 1. - exp(-bankThick(p, d)); vec3 lit = dynAt(p.xz);
   return mix(mix(col, uFogC + lit * 0.16, clamp(f, 0., 1.)), (uFogC * 1.5 + uSkyC * .5) * bankTint(p.xz) + lit * .15, b);
 }`;
 

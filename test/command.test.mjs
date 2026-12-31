@@ -56,7 +56,7 @@ test('a man under the orders of the player, or played by him, is left alone', ()
 });
 
 test('the men at the front do not know what happens on the other wing', () => {
-  const src = readFileSync(new URL('../js/sim/soldiers.js', import.meta.url), 'utf8'); assert.match(src, /told/); const sim = quiet(), m = men(sim, 6, -50, 84); run(sim, 8); const at = m.map((o) => [o.x, o.z]); sim.hq.hp = sim.hq.max; for (const q of pack(sim, -60, -96, 30, 0)) q.hp = 1e6; run(sim, 25); assert.ok(m.every((o) => wingOf(o.z) === 2), 'nobody runs off by himself'); void at;
+  const src = readFileSync(new URL('../js/sim/soldiers.js', import.meta.url), 'utf8'); assert.match(src, /told/); const sim = quiet(), m = men(sim, 6, -50, 84); run(sim, 8); const at = m.map((o) => wingOf(o.post?.z ?? o.z)); sim.hq.hp = sim.hq.max; for (const q of pack(sim, -60, -96, 30, 0)) q.hp = 1e6; run(sim, 25); assert.ok(at.filter((w) => w === 2).length >= 4); assert.ok(m.every((o, i) => wingOf(o.z) === at[i]), 'nobody runs off by himself');
 });
 
 test('the radio is not used all the time, and every message can be shown and heard', () => {

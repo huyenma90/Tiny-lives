@@ -285,3 +285,28 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Xe tăng và xe bán xích đang rảnh cũng được gọi. Súng cối dồn đạn vào chỗ thủng.
 - *Đã cân nhắc:* điều quân thẳng tới chỗ vỡ. Bỏ, vì khi quân tới nơi thì quái đã đi qua, lính chạy vào giữa bầy và chết. Cũng đã thử đặt tuyến chặn cách quái 10 mét, lính vẫn không kịp nấp.
 - Độ khó: đánh lại ba đêm sát nút, mỗi đêm bốn trận. Bản cũ mất trung bình 52 lính, sở chỉ huy còn 62% máu. Có AI điều phối thì sở chỉ huy còn 99% nhưng mất 68 lính, vì quân ứng cứu phải chạy ra chỗ trống. Từ đêm 4, quái trâu thêm 2% mỗi đêm để không dễ đi: còn 92% và mất 61 lính.
+
+## 55. Bản đồ sâu hơn 45 mét
+- Sở chỉ huy, đường băng và mọi thứ quanh đó lùi thêm 45 mét về phía tây. Lính ra trận xa hơn khoảng một phần tư quãng đường cũ, quái tới sở chỉ huy cũng lâu hơn chừng ấy. Bãi biển, tường chắn và gờ đất giữ nguyên chỗ.
+- Trận đã lưu từ bản đồ cũ vẫn mở được: những gì nằm sau gờ đất được dời theo sở chỉ huy.
+- Bản đồ nhỏ vẽ đúng tỉ lệ dài rộng của chiến trường mới.
+
+## 56. Ngoài chiến trường vẫn còn cả một vùng đất
+- Ngoài rìa có bãi biển chạy tiếp hai bên, đồng ruộng chia ô bằng hàng rào cây, vài nông trại và xóm nhà. Tất cả nằm trong một lưới đất vẽ một lần, nên máy không phải làm việc nhiều hơn: cùng một góc nhìn, số tam giác và số lệnh vẽ gần như không đổi.
+- Hai dãy núi chạy song song từ biển vào đất liền ở hai bên là ranh giới. Máy quay chỉ đi trong khoảng giữa hai dãy, và không lùi xa tới mức thấy mép của vùng đất.
+- *Đã cân nhắc:* chỉ phủ sương ở rìa. Bỏ, vì đêm quang thì vẫn lộ mép bản đồ.
+
+## 57. Nhà bỏ hoang có ba tầng, vào được
+- Ba căn nhà đá đứng trước sở chỉ huy, mỗi căn có một cửa ở phía sau, một cầu thang và 12 cửa sổ để bắn: 4 ở tầng trệt, 4 ở lầu 1, 4 ở lầu 2. Từ lầu 2 bắn được qua đầu bao cát và đồng đội. Nhà dùng đúng luật phòng kín của lô cốt (mục 51): tường, sàn và trần chặn đạn, ra vào phải qua cửa.
+- Bình thường chỉ khoảng một phần mười hai số lính lên nhà canh, còn lại ra tiền tuyến. Khi quái tới gần thì cửa sổ mới mở cho mọi người, và lính đang bắn từ cửa sổ không bỏ đi nơi khác. Bản nháp đầu để lính tự chọn thoải mái thì gần nửa số quân đứng trong nhà, tiền tuyến trống.
+- Bấm chuột phải vào tường hoặc mái nhà là gửi lính vào nhà và ưu tiên lầu cao. Bấm trái thì hiện số lính bên trong.
+- Quái không vào nhà được, phải phá nhà. Nhà sập thì người bên trong bị thương nặng, và chỗ đó còn lại một đống đá có thể nấp phía sau.
+- *Đã cân nhắc:* cho quái leo cầu thang. Bỏ, vì nhà sẽ thành cái bẫy và lính không còn lý do để lên lầu.
+
+## 58. Mức uy hiếp của từng loại quái
+- Mức uy hiếp tính từ máu và chiều cao, từ 0 (kẻ chết đuối) tới 1 (Leviathan). Con càng đáng sợ thì gây sợ từ càng xa và càng nhanh. Tên khổng lồ ở mức 0,38, nhện mẹ 0,66.
+- Càng gần càng sợ, và khi đã đối mặt trực tiếp (trong khoảng 13 mét với tên khổng lồ, 21 mét với Leviathan) thì nỗi sợ dồn thêm gần gấp đôi.
+- Một mình trước tên khổng lồ, lính mất bình tĩnh sau vài giây, hô "To quá! Lùi ra xa!" rồi chạy tới chỗ nấp cách nó xa hơn. Năm người đứng cạnh nhau thì trụ được. Trước Leviathan thì nhóm năm người cuối cùng cũng phải lùi.
+- Người đang giữ pháo hoặc súng máy và người đang theo lệnh của người chơi vững hơn. Người có mái che thì không chạy. Lính theo lệnh chạy ra một lúc rồi tự quay lại chỗ được giao. Sát sở chỉ huy thì không ai chạy nữa.
+- Bảng giới thiệu quái trước mỗi đêm có thêm thanh "Mức uy hiếp".
+- Độ khó của cả bốn thay đổi 55 đến 58: đánh lại ba đêm sát nút, mỗi bản 16 trận. Bản trước mất trung bình 68 lính, sở chỉ huy còn 88% máu, thua 2 trận. Bản này mất 81 lính, sở chỉ huy còn 98% máu, không thua trận nào. Sở chỉ huy an toàn hơn vì xa hơn và có nhà chắn phía trước, bù lại mỗi đêm tốn quân hơn. Đêm mà bản trước luôn thua thì bản này vẫn thua.

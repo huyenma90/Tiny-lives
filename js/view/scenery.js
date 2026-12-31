@@ -4,8 +4,9 @@ import { Prop } from './props.js';
 import { build, BUILDS } from './kit.js';
 import { model, texture } from './assets.js';
 import { rng, fbm } from '../sim/util.js';
-import { coast, X0, X1, Z0, Z1, W } from '../sim/map.js';
+import { coast, HQ, X0, X1, Z0, Z1, W } from '../sim/map.js';
 import { inBox } from '../sim/nav.js';
+import { growth } from './outland.js';
 import { dress } from './shade.js';
 
 const FAR = { oak: [70, 420], house: [120, 900], church: [160, 1200], barn: [120, 900], lamp: [45, 500], crate: [999, 160], barrel: [999, 140], grave: [999, 170], sign: [999, 260], opel: [60, 500], stake: [999, 420], ramp: [999, 420], gate: [999, 420], hedgehog: [40, 420], wall: [999, 600], tent: [999, 500], ruin: [999, 900] };
@@ -13,9 +14,9 @@ const RADIUS = { church: 26, house: 12, barn: 10, oak: 8, ruin: 9, lamp: 6 };
 
 export class Scenery {
   constructor(map) { this.map = map; this.group = new THREE.Group(); this.sets = []; this.frustum = new THREE.Frustum(); this.m = new THREE.Matrix4(); this.sphere = new THREE.Sphere(); }
-  static needs() { return ['oak', 'grass', 'house', 'church', 'barn', 'lamp', 'crate', 'opel'].map((n) => () => model(n)).concat([() => texture('ground/kit.webp')]); }
-  async init() {
-    const kinds = new Map(); for (const s of this.map.statics) { if (!kinds.has(s.k)) kinds.set(s.k, []); kinds.get(s.k).push(s); } const kit = await texture('ground/kit.webp'), q = new THREE.Quaternion(), e = new THREE.Euler();
+  static needs() { return ['oak', 'grass', 'house', 'church', 'barn', 'lamp', 'crate', 'opel'].map((n) => () => model(n)).concat([() => texture('ground/kit.webp'), () => texture('ground/house.webp')]); }
+  async init(few = false) {
+    this.out = growth(few); const kinds = new Map(); for (const s of [...this.map.statics, ...this.out.statics]) { if (!kinds.has(s.k)) kinds.set(s.k, []); kinds.get(s.k).push(s); } const kit = await texture('ground/kit.webp'), q = new THREE.Quaternion(), e = new THREE.Euler();
     for (const [k, items] of kinds) {
       for (const s of items) { q.setFromEuler(e.set(s.tx || 0, s.yaw || 0, s.tz || 0, 'YXZ')); s.q = q.clone(); s.shade = Math.abs(Math.sin(s.x * 12.7 + s.z * 3.1)); }
       const cap = items.length + 4; let p; if (BUILDS[k]) p = new Prop(build(k), { map: kit, capacity: cap }); else { const a = await model(k); p = new Prop(a.meta, { map: a.map, normalMap: a.normalMap, capacity: cap, params: k === 'oak' ? { alphaTest: 0.42, color: 0x8b9a6c } : k === 'barn' ? { normalScale: new THREE.Vector2(0.45, 0.45) } : {}, sway: k === 'oak' ? 0.012 : 0, emissive: k === 'lamp' ? 'if (vL.y > 4.05 && vL.y < 4.55 && vL.x < -.12) outgoingLight += vec3(1., .72, .38) * 9. * vI.w;' : k === 'house' || k === 'church' ? '' : '' }); }
@@ -31,10 +32,12 @@ export class Scenery {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setAttribute('aMat', new THREE.Uint8BufferAttribute(new Uint8Array(M), 4, true)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I);
     const p = new Prop({ lods: [g], bbox: [[-1, 0, -1], [1, 1.2, 1]] }, { map: oak.map, capacity: this.map.hedges.length + 4, params: { alphaTest: 0.4, color: 0x7d8c5c }, sway: 0.02 }), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     const items = this.map.hedges.map((h) => ({ x: h.x, y: this.map.height(h.x, h.z) - 0.15, z: h.z, s: h.r * 1.15, q: q.clone().setFromAxisAngle(up, h.x * 7), shade: Math.abs(Math.sin(h.x * 3)) })); this.sets.push({ k: 'hedge', prop: p, items, near: 999, far: 600, r: 3 }); this.group.add(p.group);
+    // the same leaves, a tree at a time, for hedges and woods in the country around: cheap enough for a thousand of them
+    const w = new Prop({ lods: [g], bbox: [[-1, 0, -1], [1, 1.2, 1]] }, { map: oak.map, capacity: this.out.woods.length + 4, shadow: false, params: { alphaTest: 0.4, color: 0x6f7f52 } }), wood = this.out.woods.map((h) => ({ x: h.x, y: h.y, z: h.z, s: h.r, q: q.clone().setFromAxisAngle(up, h.x * 7), shade: Math.abs(Math.sin(h.x * 3)) })); this.sets.push({ k: 'wood', prop: w, items: wood, near: 999, far: 900, r: 1.3 }); this.group.add(w.group);
   }
   async _grass() {
     const a = await model('grass'), p = this.grass = new Prop(a.meta, { map: a.map, capacity: 190, shadow: false, params: { alphaTest: 0.3, color: new THREE.Color(1.9, 2.3, 1.25) }, sway: 0.1 }); this.group.add(p.group); const R = rng(11), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0); this.tufts = [];
-    for (let z = Z0 + 4; z < Z1 - 4; z += 3.1) for (let x = -200; x < 12; x += 3.1) { const X = x + R.range(-1.2, 1.2), Z = z + R.range(-1.2, 1.2), k = (Math.round(Z - Z0) * W + Math.round(X - X0)) * 4, L = this.map.L; if (L[k] < 150 || L[k + 3] > 30 || L[k + 2] > 120) continue; const dune = X - coast(Z) > -42; if (!dune && fbm(X * 0.06, Z * 0.06, 3) < 0.42) continue; const sl = Math.abs(this.map.height(X + 1.5, Z) - this.map.height(X - 1.5, Z)); if (sl > 2.6) continue; this.tufts.push({ x: X, z: Z, y: this.map.height(X, Z), s: dune ? R.range(0.75, 1.15) : R.range(0.45, 0.8), q: q.clone().setFromAxisAngle(up, R.range(0, 6.28)), shade: R() }); }
+    for (let z = Z0 + 4; z < Z1 - 4; z += 3.1) for (let x = HQ.x - 28; x < 12; x += 3.1) { const X = x + R.range(-1.2, 1.2), Z = z + R.range(-1.2, 1.2), k = (Math.round(Z - Z0) * W + Math.round(X - X0)) * 4, L = this.map.L; if (L[k] < 150 || L[k + 3] > 30 || L[k + 2] > 120) continue; const dune = X - coast(Z) > -42; if (!dune && fbm(X * 0.06, Z * 0.06, 3) < 0.42) continue; const sl = Math.abs(this.map.height(X + 1.5, Z) - this.map.height(X - 1.5, Z)); if (sl > 2.6) continue; this.tufts.push({ x: X, z: Z, y: this.map.height(X, Z), s: dune ? R.range(0.75, 1.15) : R.range(0.45, 0.8), q: q.clone().setFromAxisAngle(up, R.range(0, 6.28)), shade: R() }); }
     void X1;
   }
   _signs() {

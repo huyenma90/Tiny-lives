@@ -37,6 +37,9 @@ export const UNITS = {
  */
 export const STRUCTS = {
   hq: { hp: 5200, box: [9, 7], build: 1, detour: 0, men: 99, h: 5, ammo: 1, fixed: 1, posts: [[-3.4, 9.9, 'kneel', 0.6, 0], [0.4, 9.9, 'kneel', 0.6, 0], [3.6, 1.6, 'kneel', 0.7, 4.05], [12.4, 3.7, 'aim', 0.6, 0, 1.0], [12.4, 1.9, 'kneel', 0.6, 0, 1.4]] },
+  // an empty stone house: windows on three floors, four men to a floor
+  villa: { hp: 3000, box: [4.2, 3.5], build: 30, detour: 24, men: 99, h: 9, roof: 1, fixed: 1, round: 1, ward: 'shut', slit: 0.22, aim: 1.1, posts: [5.75, 2.95, 0.15].flatMap((h) => [[-1.9, 2.5, 'aim', 0.85, h], [1.9, 2.5, 'aim', 0.85, h], [3.2, 0.9, 'aim', 0.85, h, 1.57], [-3.2, 0.9, 'aim', 0.85, h, -1.57]]) },
+  rubble: { hp: 1200, box: [4.4, 3.7], build: 1, detour: 9, men: 99, h: 1.5, fixed: 1, posts: [[-2.4, -4.25, 'aim', 0.6, 0], [0, -4.25, 'aim', 0.6, 0], [2.4, -4.25, 'aim', 0.6, 0]] }, // what is left of it
   bags: { gold: 25, hp: 420, box: [2.0, 0.45], build: 5, detour: 9, men: 60, h: 1, cat: 'def', posts: [[-1.2, -0.95, 'aim', 0.55, 0], [0, -0.85, 'aim', 0.55, 0], [1.2, -0.95, 'aim', 0.55, 0]] },
   wire: { gold: 20, hp: 260, box: [2.2, 0.7], build: 4, detour: 7, men: 70, h: 1, cat: 'def', slow: 0.28, dps: 7, pass: 1 },
   hedgehog: { gold: 15, hp: 600, box: [0.85, 0.85], build: 3, detour: 3, men: 8, h: 1.2, cat: 'def', pass: 1, slow: 0.75 },
