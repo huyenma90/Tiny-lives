@@ -276,3 +276,12 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 
 ## 53. Nút đóng mở bảng quân số
 - Ngay dưới bảng có nút "Thu gọn bảng". Khi bảng đã đóng thì nút ghi "Quân số từng loại". Trước đây phải bấm vào ô quân số, và mũi tên nhỏ trên ô đó không ai nhận ra là nút. Ô quân số vẫn bấm được như cũ.
+
+## 54. Sở chỉ huy là một AI điều phối qua bộ đàm
+- Chỉ AI của sở chỉ huy biết tình hình toàn chiến trường. Từng người lính vẫn chỉ biết những gì mình thấy quanh mình. Mã nằm ở `js/sim/command.js`.
+- Nó chia tuyến thành cánh trái (z < -45), tuyến giữa và cánh phải (z > 45), nhìn đám quái đã lọt qua chỗ không còn ai giữ. Khi một cánh vỡ, nó chọn một chỗ chặn trên đường quái đi, cách đủ xa để lính tới trước quái khoảng 20 mét, rồi gọi quân từ sở chỉ huy hoặc từ cánh đang yên. Quái tới sát mà quân ít hơn hẳn thì tuyến chặn lùi dần về sở chỉ huy.
+- Mọi lệnh đi bằng bộ đàm: sở chỉ huy gọi, người trực máy ở từng cánh trả lời. Lời bộ đàm nghe và hiện ở mọi vị trí máy quay, khác với lời của từng người lính (mục về tiếng nói chỉ nghe khi ở gần), vì đó là cách người chơi biết cánh nào đang thủng. Trên bản đồ nhỏ, chỗ thủng nhấp nháy đỏ.
+- Người lính tự quyết có đi hay không. Anh ta ở lại khi quái đang ở sát chỗ mình, khi mình là người cuối cùng giữ chỗ đó, khi đang bị thương nặng hoặc đang hoảng, và hô lên cho mọi người biết. Lính người chơi đã ra lệnh thì sở chỉ huy không gọi.
+- Xe tăng và xe bán xích đang rảnh cũng được gọi. Súng cối dồn đạn vào chỗ thủng.
+- *Đã cân nhắc:* điều quân thẳng tới chỗ vỡ. Bỏ, vì khi quân tới nơi thì quái đã đi qua, lính chạy vào giữa bầy và chết. Cũng đã thử đặt tuyến chặn cách quái 10 mét, lính vẫn không kịp nấp.
+- Độ khó: đánh lại ba đêm sát nút, mỗi đêm bốn trận. Bản cũ mất trung bình 52 lính, sở chỉ huy còn 62% máu. Có AI điều phối thì sở chỉ huy còn 99% nhưng mất 68 lính, vì quân ứng cứu phải chạy ra chỗ trống. Từ đêm 4, quái trâu thêm 2% mỗi đêm để không dễ đi: còn 92% và mất 61 lính.

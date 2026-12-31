@@ -129,7 +129,7 @@ export const LAST = NIGHTS.length - 1;
 /** Many men stand against them now, so every creature takes this much more killing than its card in the table says. */
 export const HARDY = 1.4;
 /** How much harder creatures are to kill, and how much harder they hit, as the nights go by. */
-const TOUGH = (n) => 1 + n * 0.05 + Math.max(0, n - 2) * 0.18 + Math.max(0, n - 9) * 0.05;
+const TOUGH = (n) => 1 + n * 0.05 + Math.max(0, n - 2) * 0.2 + Math.max(0, n - 9) * 0.05;
 export function nightPlan(n) {
   const hard = TOUGH(n); if (n <= LAST) return { ...NIGHTS[n], hard };
   const over = n - LAST, k = 1 + over * 0.08, b = NIGHTS[LAST - 4 + (n % 5)]; return { ...b, new: [], hard, w: b.w.map(([t, c, a, e, l]) => [t, MONSTERS[t].boss ? c : Math.round(c * k), a, e, l]) }; // after the twentieth night it goes on, worse each time
