@@ -9,8 +9,9 @@ import { stepSoldier, newSoldier, stepVehicle, newVehicle, callGunner, leaveCar,
 import { stepMonsters, spawnMonster } from './monsters.js';
 import { speak, nearest } from './speak.js';
 import { scare, shake } from './morale.js';
+import { roomOf, outOf, stepDoors } from './room.js';
 import { shelterOf, thrownAt } from './shelter.js';
-import { settle, rise } from './lay.js';
+import { settle, rise, LEVEL } from './lay.js';
 import { sortie, poseAt, standOf } from './flight.js';
 import { singe, burst, flameLight } from './flame.js';
 import { PLATE, scatter } from './ownfire.js';
@@ -29,6 +30,7 @@ class Buckets {
   each(x, z, r, fn) { const s = this.s, i0 = Math.floor((x - r) / s), i1 = Math.floor((x + r) / s), j0 = Math.floor((z - r) / s), j1 = Math.floor((z + r) / s); for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) { const b = this.m.get((i + 512) * 1024 + j + 512); if (b) for (const o of b) fn(o); } }
 }
 
+const SHORE = 84; // on most nights the fog comes no nearer than this
 const SOLID = new Set(['hq', 'casemate', 'flaktower', 'aid', 'workshop', 'hangar']);
 export class Sim {
   constructor({ seed = 1944, map = null, save = null } = {}) {
@@ -52,7 +54,7 @@ export class Sim {
   }
   _put(k, x, z, yaw, built = 0) {
     const def = STRUCTS[k], s = { id: this.id++, k, def, x, z, y: this.map.height(x, z), yaw, hp: 1, max: 1, built, builders: 0, dead: false, turret: 0, pitch: 0, recoil: 0, crew: [], flash: 0, aim: null, cool: 0, burn: 0 };
-    if (settle(this.map, s, this.structs.filter((q) => !q.dead && q.def.box).map((q) => ({ x: q.x, z: q.z, yaw: q.yaw, hw: q.def.box[0], hd: q.def.box[1] })))) this.emit('ground', {});
+    if (settle(this.map, s, this.structs.filter((q) => !q.dead && q.def.box).map((q) => ({ x: q.x, z: q.z, yaw: q.yaw, hw: q.def.box[0], hd: q.def.box[1] })))) this.emit('ground', {}); if (LEVEL[s.k]) { this.map.pits.push({ x: s.x, z: s.z, yaw: s.yaw, hw: s.def.box[0] + 1.1, hd: s.def.box[1] + 1.1 }); this.map.version++; } // no grass grows through a floor
     s.max = this._maxHp(k); s.hp = s.max * Math.max(0.12, built); if (def.light) { s.sweep = this.R() * TAU; s.beam = yaw; } if (k === 'mines') this._layMines(s); this.structs.push(s); if (def.dig && built >= 1) this._dig(s); return s;
   }
   _dig(s) { if (s.dug) return; s.dug = true; this.map.dig(s.x, s.z, s.yaw, s.def.box[0] - 0.35, s.def.box[1] - 0.45, s.def.dig); this.emit('ground', {}); }
@@ -73,12 +75,12 @@ export class Sim {
   _postValue(p) { let v = 0; const y = p.y + 1.3; for (const [x, z, h] of this.lane) { const d = Math.hypot(x - p.x, z - p.z); if (d < 6 || d > 80) continue; const w = d < 45 ? 1 : 1 - (d - 45) / 45; if (this.sees(p.x, y, p.z, x, h, z, 5) && this.wallAt(p.x, y, p.z, x, h, z) > 1) v += w; } return v / 34; }
   /** Nothing of the ground between two points. */
   /** Houses, bunkers and tents that no bullet goes through: boxes with a top. */
-  _tall() { const M = this.map, L = M.blocks.filter((b) => b.h > 1.4).map((b) => ({ ...b, top: M.height(b.x, b.z) + b.h })); for (const s of this.structs) if (SOLID.has(s.k) && !s.dead && s.built >= 1) L.push({ x: s.x, z: s.z, yaw: s.yaw, hw: s.def.box[0], hd: s.def.box[1], top: s.y + s.def.h }); for (const b of L) { b.c = Math.cos(b.yaw); b.s = Math.sin(b.yaw); b.r = Math.hypot(b.hw, b.hd); } this.tall = L; }
-  /** How far along the line from one point to another the first of them stands in the way (0 to 1), or 2. Whoever is in it or on it fires out of it. */
+  _tall() { const M = this.map, L = M.blocks.filter((b) => b.h > 1.4).map((b) => ({ ...b, top: M.height(b.x, b.z) + b.h })); for (const s of this.structs) if (SOLID.has(s.k) && !s.dead && s.built >= 1) L.push({ x: s.x, z: s.z, yaw: s.yaw, hw: s.def.box[0], hd: s.def.box[1], top: s.y + s.def.h, work: roomOf(s) ? s : null }); for (const b of L) { b.c = Math.cos(b.yaw); b.s = Math.sin(b.yaw); b.r = Math.hypot(b.hw, b.hd); } this.tall = L; }
+  /** How far along the line from one point to another the first of them stands in the way (0 to 1), or 2. Whoever is in it or on it fires out of it, from a bunker only through its gap. */
   wallAt(x0, y0, z0, x1, y1, z1) {
     const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1; let best = 2; for (const b of this.tall) {
       const ex = b.x - x0, ez = b.z - z0, along = (ex * dx + ez * dz) / L; if (along < -b.r || along > L + b.r || Math.abs(ex * dz - ez * dx) / L > b.r) continue;
-      const ax = -ex * b.c + ez * b.s, az = -ex * b.s - ez * b.c, ux = dx * b.c - dz * b.s, uz = dx * b.s + dz * b.c; if (Math.abs(ax) < b.hw + 0.2 && Math.abs(az) < b.hd + 0.2) continue; let a = 0, e = 1;
+      const ax = -ex * b.c + ez * b.s, az = -ex * b.s - ez * b.c, ux = dx * b.c - dz * b.s, uz = dx * b.s + dz * b.c; if (Math.abs(ax) < b.hw + 0.2 && Math.abs(az) < b.hd + 0.2) { const t = b.work ? outOf(b.work, x0, y0, z0, x1, y1, z1) : undefined; if (t < best) best = t; continue; } let a = 0, e = 1;
       for (const [p, u, h] of [[ax, ux, b.hw], [az, uz, b.hd]]) { if (Math.abs(u) < 1e-6) { if (Math.abs(p) > h) { e = -1; break; } continue; } const q = (-h - p) / u, w = (h - p) / u; a = Math.max(a, Math.min(q, w)); e = Math.min(e, Math.max(q, w)); }
       if (e <= a || a >= best) continue; const h0 = y0 + (y1 - y0) * a, h1 = y0 + (y1 - y0) * e; if (Math.min(h0, h1) < b.top) best = h0 < b.top ? a : a + (e - a) * (h0 - b.top) / (h0 - h1);
     } return best;
@@ -86,8 +88,8 @@ export class Sim {
   sees(x0, y0, z0, x1, y1, z1, n = 7) { for (let i = 1; i < n; i++) { const t = i / n; if (this.map.height(lerp(x0, x1, t), lerp(z0, z1, t)) > lerp(y0, y1, t) + 0.05) return false; } return true; }
   /** Light at a place. Fog throws it back, so even a searchlight shows little inside the bank. */
   lightAt(x, z) { const v = this.light.at(x, z), f = this.fogAt(x, z); return f ? this.light.ambient + (v - this.light.ambient) * (1 - 0.72 * f) : v; }
-  /** Where the fog bank ends, going inland: far out at the start, over nearly the whole beach by the first third of the night, gone with the sun. */
-  _bank() { if (!this.sky().bank) { this.bank = null; return; } const p = this.phase === 'night' ? this.progress() : this.phase === 'prep' ? 0 : 1, ease = (k) => k * k * (3 - 2 * k), away = this.phase === 'dawn' ? 0.5 + 0.5 * clamp(this.dawnT / 18) : ease(clamp((p - 0.86) / 0.14)) * 0.5; this.bank = { x: lerp(lerp(140, -6 + 5 * Math.sin(this.t * 0.06), ease(clamp((p - 0.03) / 0.27))), 170, away), k: 1 - away * 0.6 }; }
+  /** Where the fog bank ends, going inland: far out at the start; by the first third of the night at the water's edge, or with `ashore` over nearly the whole beach; gone with the sun. */
+  _bank() { const w = this.sky(); if (!w.bank) { this.bank = null; return; } const p = this.phase === 'night' ? this.progress() : this.phase === 'prep' ? 0 : 1, ease = (k) => k * k * (3 - 2 * k), away = this.phase === 'dawn' ? 0.5 + 0.5 * clamp(this.dawnT / 18) : ease(clamp((p - 0.86) / 0.14)) * 0.5; this.bank = { x: lerp(lerp(w.ashore ? 140 : 112, w.ashore ? -6 + 5 * Math.sin(this.t * 0.06) : SHORE + 5 * Math.sin(this.t * 0.05), ease(clamp((p - 0.03) / 0.27))), 170, away), k: w.bank * (1 - away * 0.6) }; }
   fogAt(x) { const b = this.bank; return b ? b.k * clamp((x - b.x) / 9 + 0.5) : 0; }
   /** How far off something standing at x, z can still be made out tonight, in metres. */
   seeAt(x, z) { return lerp(this.sky().see, 24, this.fogAt(x, z)); }
@@ -147,7 +149,7 @@ export class Sim {
     if (this.phase === 'night') { this._spawn(dt); if (this.phaseT <= 0) this._dawn(); } else if (this.phase === 'dawn') this._morning(dt);
     for (const s of Object.values(this.support)) if (s.cd > 0) s.cd -= dt;
     this._queue(dt); this.alive = this.soldiers.filter((s) => !s.dead); this.mb.fill(this.monsters); this.sb.fill(this.alive); if (this.tick % 5 === 1) this._lights(); if (this.nav.tick()) { this._lanes(); this.valI = 0; } if (this.valI < this.posts.length) for (let i = 0; i < 12 && this.valI < this.posts.length; i++, this.valI++) this.posts[this.valI].val = this._postValue(this.posts[this.valI]);
-    this._calls(dt); this._air(dt); this._structs(dt); for (let i = this.strikes.length - 1; i >= 0; i--) if ((this.strikes[i].t -= dt) <= 0) this.strikes.splice(i, 1); stepCrews(this, dt); if (this.tick % 10 === 3) stepTeams(this); for (const m of this.alive) if (!m.dead) stepSoldier(this, m, dt); for (const v of this.vehicles) stepVehicle(this, v, dt); stepMonsters(this, dt); this._shells(dt); this._hazards(dt);
+    this._calls(dt); this._air(dt); this._structs(dt); for (let i = this.strikes.length - 1; i >= 0; i--) if ((this.strikes[i].t -= dt) <= 0) this.strikes.splice(i, 1); stepCrews(this, dt); stepDoors(this, dt); if (this.tick % 10 === 3) stepTeams(this); for (const m of this.alive) if (!m.dead) stepSoldier(this, m, dt); for (const v of this.vehicles) stepVehicle(this, v, dt); stepMonsters(this, dt); this._shells(dt); this._hazards(dt);
     this.soldiers = this.soldiers.filter((s) => !s.dead); this.vehicles = this.vehicles.filter((v) => !v.gone); if (this.pending) { this.pending = false; this._restruct(); }
   }
   /** What nobody decides alone: the alarm at the command post, and daybreak. */
@@ -207,10 +209,10 @@ export class Sim {
     if (m.dead) return; m.dead = true; m.anim = 'die'; m.animT = 0; const g = Math.round(m.def.gold * (by?.hero ? 1.5 : 1)); this.gold += g; this.stats.gold += g; this.stats.kills++; this.total.kills++; this.stats.by[m.k] = (this.stats.by[m.k] || 0) + 1; if (by) by.kills = (by.kills || 0) + 1; this.emit('die', { m, x: m.x, y: m.y, z: m.z, k: m.k });
     if (m.def.burst) { this.blast(m.x, m.y + 0.6, m.z, m.def.blast, m.def.burst, { k: 'gas', hurtsAll: 1 }); this.gas.push({ x: m.x, z: m.z, r: 5, t: 6 }); m.gone = true; } else { this.corpses.push(m); if (this.corpses.length > 420) this.corpses.shift(); }
   }
-  hitMan(s, dmg, { x = null, z = null, blast = 0, open = 0 } = {}) { if (s.dead || s.fall > 0 || s.inside) return; const cov = open ? 0 : s.at && s.post ? s.post.cover : s.up ? 0.5 : 0; dmg *= 1 - cov * (blast ? 0.75 : 0.35); s.hp -= dmg; s.flash = 1; scare(this, s, dmg / 90); if (s.hp <= 0) { s.dead = true; const from = x == null ? s.yaw : Math.atan2(x - s.x, z - s.z), hero = s === this.hero; fall(this, s, from); if (s.k === 'flamer' && s.arm.mag > 15 && this.R() < 0.4) burst(this, s); this.emit('mandown', { s, x: s.x, y: s.y, z: s.z, from, hero }); nearest(this, s.x, s.z, 'down', 22, s); shake(this, s, 11, 0.3); } else if (dmg > 6 || s.hp < s.max * 0.5) speak(this, s, 'hurt', 0.6); }
+  hitMan(s, dmg, { x = null, z = null, blast = 0, open = 0 } = {}) { if (s.dead || s.fall > 0 || s.inside) return; const cov = open ? 0 : s.at && s.post ? s.post.cover : s.room ? 0.92 : s.up ? 0.5 : 0; dmg *= 1 - cov * (blast ? 0.75 : 0.35); s.hp -= dmg; s.flash = 1; scare(this, s, dmg / 90); if (s.hp <= 0) { s.dead = true; const from = x == null ? s.yaw : Math.atan2(x - s.x, z - s.z), hero = s === this.hero; fall(this, s, from); if (s.k === 'flamer' && s.arm.mag > 15 && this.R() < 0.4) burst(this, s); this.emit('mandown', { s, x: s.x, y: s.y, z: s.z, from, hero }); nearest(this, s.x, s.z, 'down', 22, s); shake(this, s, 11, 0.3); } else if (dmg > 6 || s.hp < s.max * 0.5) speak(this, s, 'hurt', 0.6); }
   hitStruct(s, dmg) { if (s.dead || (s.k === 'hq' && this.phase === 'won')) return; s.hp -= dmg; s.flash = 1; if (s.hp <= 0) this.wreck(s); }
   wreck(s) {
-    if (s.dead) return; if (s.k === 'hq') { this._lose(); return; } s.dead = true; s.hp = 0; this.emit('wreck', { k: s.k, x: s.x, y: s.y, z: s.z, yaw: s.yaw }); for (const m of this.soldiers) if (m.post?.s === s) { this._release(m); m.at = false; m.y = this.map.height(m.x, m.z); if (s.k === 'casemate' || s.k === 'tower') this.hitMan(m, 55, { blast: 1 }); } const i = this.structs.indexOf(s); if (i >= 0) this.structs.splice(i, 1); this.pending = true;
+    if (s.dead) return; if (s.k === 'hq') { this._lose(); return; } s.dead = true; s.hp = 0; this.emit('wreck', { k: s.k, x: s.x, y: s.y, z: s.z, yaw: s.yaw }); for (const m of this.soldiers) if (m.post?.s === s || m.room === s) { this._release(m); m.at = false; m.room = m.deck = null; m.y = this.map.height(m.x, m.z); if (s.k === 'casemate' || s.k === 'tower') this.hitMan(m, 55, { blast: 1 }); } const i = this.structs.indexOf(s); if (i >= 0) this.structs.splice(i, 1); this.pending = true;
   }
   _lose() { this.phase = 'lost'; const n = this.wounded.length; this.stats.lost += n; this.total.lost += n; this.hq.dead = true; this.hq.hp = 0; this.pending = true; this.emit('fall', { x: HQ.x, z: HQ.z }); for (const m of this.soldiers) if (!m.dead && m.at && m.post?.s === this.hq) this.hitMan(m, 9999, { blast: 1 }); }
   /** An explosion hurts everybody: it does not ask whose it was. Only our works are left standing by our own. */

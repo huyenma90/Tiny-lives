@@ -45,12 +45,12 @@ export const STRUCTS = {
   foxhole: { gold: 30, hp: 360, box: [1.3, 1.2], build: 5, detour: 3, men: 2, h: 0.5, cat: 'def', posts: [[-0.5, 0.15, 'aim', 0.72, -0.42], [0.55, 0.15, 'aim', 0.72, -0.42]], dig: 0.55, ward: 'front', duck: 0.75 },
   trench: { gold: 70, hp: 700, box: [3.4, 1.0], build: 11, detour: 4, men: 2, h: 0.5, cat: 'def', posts: [[-2.4, 0.05, 'aim', 0.72, -0.42], [-0.8, 0.05, 'aim', 0.72, -0.42], [0.8, 0.05, 'aim', 0.72, -0.42], [2.4, 0.05, 'aim', 0.72, -0.42]], dig: 0.7, ward: 'front', duck: 0.6 },
   nest: { gold: 130, hp: 760, box: [1.8, 1.7], build: 10, detour: 9, men: 1, h: 1, cat: 'gun', gun: 'mg42', crew: 1, posts: [[0, -0.62, 'gunner', 0.62, 0], [-1.05, -0.4, 'kneel', 0.6, 0], [1.05, -0.4, 'kneel', 0.6, 0]], gunAt: [0, 0, 0.22], ward: 'shut', aim: 1.15, punch: 1.1 },
-  casemate: { gold: 340, hp: 3600, box: [3.1, 2.6], build: 26, detour: 30, men: 3, h: 2.6, cat: 'gun', gun: 'mg42', crew: 1, tech: 'concrete', roof: 1, posts: [[0, -0.35, 'gunner', 0.92, 0.12], [-1.0, 0.3, 'kneel', 0.92, 0.2], [1.0, 0.3, 'kneel', 0.92, 0.2]], gunAt: [0, 0.13, 0.5], door: [1.2, -3.6], ward: 'shut', slit: 0.3 },
+  casemate: { gold: 340, hp: 3600, box: [3.1, 2.6], build: 26, detour: 30, men: 3, h: 3, cat: 'gun', gun: 'mg42', crew: 1, tech: 'concrete', roof: 1, posts: [[0, -0.2, 'gunner', 0.92, 0.12], [-1.05, 0.85, 'aim', 0.92, 0.12], [1.05, 0.85, 'aim', 0.92, 0.12]], gunAt: [0, 0.13, 0.65], ward: 'shut', slit: 0.3, aim: 1.2, punch: 1.15 },
   mortarpit: { gold: 140, hp: 620, box: [2.2, 2.2], build: 10, detour: 8, men: 1, h: 0.8, cat: 'gun', gun: 'mortar', crew: 2, tech: 'mortar', posts: [[-0.38, 0, 'crew', 0.55, 0], [0.54, 0.4, 'loader', 0.55, 0, -1.57]], gunAt: [0, 0, 0.12], ward: 'shut', aim: 1.3, punch: 1.1 },
   pak40: { gold: 300, hp: 900, box: [1.9, 2.2], build: 14, detour: 10, men: 1, h: 1.4, cat: 'gun', gun: 'pak', crew: 2, tech: 'pak40', posts: [[-0.75, -0.75, 'crew', 0.6, 0, 0.1], [0.8, -1.2, 'crew', 0.6, 0, -0.3]], gunAt: [0, 0, 0], tip: [1.15, 3.35], ward: 'shut' },
   flak88: { gold: 560, hp: 1600, box: [3.4, 3.4], build: 24, detour: 14, men: 1, h: 2.2, cat: 'gun', gun: 'flak', crew: 3, tech: 'flak88', posts: [[-1.35, -1.6, 'crew', 0.55, 0, 0.2], [1.35, -1.8, 'crew', 0.55, 0, -0.2], [0.3, -3, 'crew', 0.5, 0, 0]], gunAt: [0, 0, 0], tip: [1.92, 3.95], ward: 'shut' },
   flaktower: { gold: 320, hp: 1900, box: [2.95, 2.95], build: 20, detour: 12, men: 60, h: 4.2, cat: 'gun', gun: 'flak38', crew: 3, tech: 'flak38', posts: [[0, -1.85, 'crew', 0.6, 3.4, 0], [-1.75, -0.7, 'crew', 0.6, 3.4, 0.5], [1.75, 0.3, 'crew', 0.6, 3.4, -0.6]], gunAt: [0, 3.4, 0.1], muzzle: [1.3, 2.2, 0.34], ward: 'shut' },
-  tower: { gold: 160, hp: 700, box: [1.9, 1.9], build: 14, detour: 8, men: 60, h: 10, cat: 'gun', tech: 'tower', posts: [[-0.7, 0.9, 'kneel', 0.5, 7.7], [0.7, 0.9, 'kneel', 0.5, 7.7]], light: { len: 70, wide: 0.16, power: 0.9, y: 9 }, ward: 'shut' },
+  tower: { gold: 160, hp: 700, box: [1.9, 1.9], build: 14, detour: 8, men: 60, h: 10, cat: 'gun', tech: 'tower', posts: [[-0.75, 0.75, 'aim', 0.5, 8.6], [0.75, 0.75, 'aim', 0.5, 8.6]], light: { len: 70, wide: 0.16, power: 0.9, y: 9 }, ward: 'shut' },
   searchlight: { gold: 110, hp: 420, box: [1.4, 1.7], build: 9, detour: 6, men: 60, h: 2.6, cat: 'sup', light: { len: 135, wide: 0.105, power: 1.5, y: 2.2 } },
   lamp: { gold: 25, hp: 120, box: [0.3, 0.3], build: 3, detour: 1, men: 60, h: 5, cat: 'sup', pool: 15 },
   dump: { gold: 80, hp: 520, box: [2.0, 1.3], build: 8, detour: 8, men: 60, h: 1.7, cat: 'sup', ammo: 1 },
@@ -136,14 +136,15 @@ export function nightPlan(n) {
 }
 /**
  * The weather. aim: what is left of a man's chance to hit; see: how many metres off he can still make something out;
- * bank: a wall of fog that comes up out of the sea and lies over the beach until morning (Sim.fogAt).
+ * bank: a wall of fog comes up out of the sea every night. On most nights it stays out over the water; with `ashore` it
+ * rolls in and lies over the beach until morning (Sim.fogAt).
  */
 export const SKIES = {
-  clear: { rain: 0, fog: 0.0011, low: 0.0, moon: 1, cloud: 0.18, wind: 0.35, sight: 1, aim: 1, see: 999 },
-  fog: { rain: 0, fog: 0.0034, low: 0.024, moon: 0.62, cloud: 0.7, wind: 0.15, sight: 0.72, aim: 1, see: 58 },
-  rain: { rain: 1, fog: 0.0024, low: 0.004, moon: 0.5, cloud: 1, wind: 0.8, sight: 0.82, aim: 0.75, see: 115 },
-  storm: { rain: 1.35, fog: 0.0026, low: 0.004, moon: 0.45, cloud: 1.05, wind: 1.2, sight: 0.8, aim: 0.68, see: 100, thunder: 1 },
-  seafog: { rain: 0, fog: 0.0018, low: 0.004, moon: 0.75, cloud: 0.55, wind: 0.12, sight: 0.8, aim: 1, see: 85, bank: 1 },
+  clear: { rain: 0, fog: 0.0011, low: 0.0, moon: 1, cloud: 0.18, wind: 0.35, sight: 1, aim: 1, see: 999, bank: 0.85 },
+  fog: { rain: 0, fog: 0.0034, low: 0.024, moon: 0.62, cloud: 0.7, wind: 0.15, sight: 0.72, aim: 1, see: 58, bank: 1 },
+  rain: { rain: 1, fog: 0.0024, low: 0.004, moon: 0.5, cloud: 1, wind: 0.8, sight: 0.82, aim: 0.75, see: 115, bank: 0.9 },
+  storm: { rain: 1.35, fog: 0.0026, low: 0.004, moon: 0.45, cloud: 1.05, wind: 1.2, sight: 0.8, aim: 0.68, see: 100, thunder: 1, bank: 0.8 },
+  seafog: { rain: 0, fog: 0.0018, low: 0.004, moon: 0.75, cloud: 0.55, wind: 0.12, sight: 0.8, aim: 1, see: 85, bank: 1, ashore: 1 },
 };
 
 /** Improvements bought with merit between nights. */

@@ -25,7 +25,7 @@ test('in fog no rifleman fires at what is too far to see', () => {
 });
 
 test('one night the fog comes out of the sea, covers most of the beach, and swallows the searchlights', () => {
-  assert.ok(NIGHTS.some((n) => SKIES[n.sky].bank)); const sim = under('seafog'); sim.step(DT); assert.equal(sim.fogAt(40, 0), 0); const far = sim.seeAt(40, 0); sim.phaseT = 300 * 0.55; sim.step(DT); assert.ok(sim.fogAt(8, 0) > 0.9 && sim.fogAt(60, 0) > 0.9, 'over the sand'); assert.ok(sim.fogAt(-60, 0) < 0.05, 'not over the bluff'); assert.ok(sim.seeAt(40, 0) < far * 0.4);
+  assert.ok(NIGHTS.some((n) => SKIES[n.sky].ashore)); const sim = under('seafog'); sim.step(DT); assert.equal(sim.fogAt(40, 0), 0); const far = sim.seeAt(40, 0); sim.phaseT = 300 * 0.55; sim.step(DT); assert.ok(sim.fogAt(8, 0) > 0.9 && sim.fogAt(60, 0) > 0.9, 'over the sand'); assert.ok(sim.fogAt(-60, 0) < 0.05, 'not over the bluff'); assert.ok(sim.seeAt(40, 0) < far * 0.4);
   sim.light.pool(20, 0, 14, 1); const lit = sim.lightAt(20, 0); sim.bank = null; assert.ok(lit < sim.lightAt(20, 0) * 0.55, 'a beam shows little in there');
 });
 
