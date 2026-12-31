@@ -18,7 +18,7 @@ import { fit } from './sim/lay.js';
 import { DECK } from './sim/room.js';
 import { clamp, lerp } from './sim/util.js';
 import { t, setLang, lang } from './i18n.js';
-import { LINES } from './lines.js';
+import { LINES, RADIO, VOICE } from './lines.js';
 import { U } from './view/shade.js';
 
 /** What everyone should know, wherever they are looking. */
@@ -145,9 +145,14 @@ class Game {
     const clip = this.sound.line(v.k, v.id), all = LINES[v.k]; if (!all) return; const i = clip ? clip[0] : Math.floor(Math.random() * all.length), text = all[i % all.length][lang() === 'vi' ? 0 : 1];
     this.over.talk(v.m, text, v.urgent); this.sound.say(clip, v.m, this.cam(), v.urgent);
   }
+  /** The radio net: the whole field hears it. */
+  _radio(v) {
+    const all = RADIO[v.k], i = all.length === 3 ? v.w : Math.floor(Math.random() * all.length); if (!all[i]) return; const go = v.x == null || this.mode !== 'play' ? null : () => { if (this.sim.hero) return; const r = this.rig; r.tx = v.x; r.tz = v.z; r.tdist = Math.min(r.tdist, 95); };
+    this.ui.radio(t(`net.${v.k in VOICE ? (v.from === 'hq' ? 'rest' : v.from) : 'hq'}`), all[i][lang() === 'vi' ? 0 : 1], v.k, go); this.sound.radio(this.sound.net(v.k, i, VOICE[v.k] ? VOICE[v.k](v.w, v.from) : 5));
+  }
   /** Turns events into words for the player. */
   _news(S) {
-    if (this.mode !== 'play') return; const u = this.ui; for (const v of S.events) switch (v.t) { case 'nightfall': u.shout(t('n.night')); this.waveSaid = false; break; case 'emerge': if (!this.waveSaid) { this.waveSaid = true; u.say(t('n.wave'), 'bad'); } break; case 'dry': { const d = S.structs.some((s) => s.def.ammo && s.k !== 'hq' && Math.hypot(s.x - v.x, s.z - v.z) < 90); if (!d) u.say(t('n.nodump'), 'warn', 25); break; } case 'say': this._says(v); break; case 'mandown': u.say(t('n.down', { n: v.s.name }), 'bad', 1.2, 'lost'); if (v.hero) this._heroDied(v.s); break; case 'wreck': if (STRUCTS[v.k]) u.say(t('n.wreck', { s: t(`s.${v.k}`) }), 'bad', 3, `w${v.k}`); break; case 'built': if (['casemate', 'pak40', 'flak88', 'searchlight', 'nest', 'tower', 'dump', 'aid', 'workshop', 'mortarpit'].includes(v.k)) u.say(t('n.built', { s: t(`s.${v.k}`) }), 'good', 3, `b${v.k}`); break; case 'nocrew': u.say(t('n.nocrew', { a: v.n, b: v.of }), 'warn', 20, 'nocrew'); break; case 'boss': u.shout(t('n.boss', { m: t(`k.${v.k}`) })); break; case 'dawn': u.shout(t('dawn')); if (v.n) u.say(t('n.hunt'), 'warn'); break; case 'clear': u.shout(t('n.clear')); break; case 'herohit': u.mark(v.dead); break; default: }
+    if (this.mode !== 'play') return; const u = this.ui; for (const v of S.events) switch (v.t) { case 'nightfall': u.shout(t('n.night')); this.waveSaid = false; break; case 'emerge': if (!this.waveSaid) { this.waveSaid = true; u.say(t('n.wave'), 'bad'); } break; case 'dry': { const d = S.structs.some((s) => s.def.ammo && s.k !== 'hq' && Math.hypot(s.x - v.x, s.z - v.z) < 90); if (!d) u.say(t('n.nodump'), 'warn', 25); break; } case 'say': this._says(v); break; case 'radio': this._radio(v); break; case 'mandown': u.say(t('n.down', { n: v.s.name }), 'bad', 1.2, 'lost'); if (v.hero) this._heroDied(v.s); break; case 'wreck': if (STRUCTS[v.k]) u.say(t('n.wreck', { s: t(`s.${v.k}`) }), 'bad', 3, `w${v.k}`); break; case 'built': if (['casemate', 'pak40', 'flak88', 'searchlight', 'nest', 'tower', 'dump', 'aid', 'workshop', 'mortarpit'].includes(v.k)) u.say(t('n.built', { s: t(`s.${v.k}`) }), 'good', 3, `b${v.k}`); break; case 'nocrew': u.say(t('n.nocrew', { a: v.n, b: v.of }), 'warn', 20, 'nocrew'); break; case 'boss': u.shout(t('n.boss', { m: t(`k.${v.k}`) })); break; case 'dawn': u.shout(t('dawn')); if (v.n) u.say(t('n.hunt'), 'warn'); break; case 'clear': u.shout(t('n.clear')); break; case 'herohit': u.mark(v.dead); break; default: }
     if (S.phase === 'night') { const f = S.hq.hp / S.hq.max, W = this.warn; if (f < (W.f ?? 1) - 0.001) u.say(t('n.hq'), 'bad', 12); if (f < 0.25 && !W.low) { W.low = 1; u.shout(t('n.hqlow')); } W.f = f; if (S.progress() > 0.86 && !W.soon) { W.soon = 1; u.say(t('n.dawnsoon'), 'good'); } } else { this.warn.f = 1; }
   }
   _heroDied(m) { m.hero = false; const name = m.name; this.ui.shout(t('h.dead', { n: name })); const c = this.stage.camera; this.sim.hero = null; this.sim.input = null; this.ui.heroOff(); if (document.pointerLockElement) { this.locked = false; document.exitPointerLock(); } c.near = 0.3; c.far = 5200; c.updateProjectionMatrix(); const r = this.rig; r.x = r.tx = m.x; r.z = r.tz = m.z; r.yaw = r.tyaw = this.view.yaw; r.dist = 7; r.tdist = 34; r.tilt = null; r.y = r.ground(m.x, m.z); }

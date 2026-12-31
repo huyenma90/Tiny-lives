@@ -13,7 +13,7 @@ export const LINES = {
   lamp: [['Ra dựng cột đèn!', 'Putting up the lamp!']], dump: [['Ra dựng kho đạn!', 'Setting up the ammo dump!']], aid: [['Dựng trạm cứu thương!', 'Setting up the aid station!']], workshop: [['Ra dựng xưởng!', 'Building the workshop!']],
   repair: [['Chỗ này hỏng rồi, sửa ngay!', "It's damaged! Fixing it!"]], built: [['Xong rồi! Vào vị trí!', 'Done! Take your positions!'], ['Công sự xong rồi!', "It's ready!"]],
   high: [['Lên chỗ cao bắn xuống!', 'Taking the high ground!']], bunker: [['Vào lô cốt!', 'Getting into the bunker!']], gun: [['Vào giữ súng máy!', 'Taking the machine gun!']], crew: [['Ra giữ pháo!', 'Manning the gun!']], cover: [['Vào chỗ nấp!', 'Moving into cover!']],
-  north: [['Cánh bắc cần người, sang ngay!', 'The north needs men! Moving!']], centre: [['Ở giữa đang yếu, tới ngay!', 'The centre is weak! Moving in!']], south: [['Cánh nam cần người, sang ngay!', 'The south needs men! Moving!']],
+  north: [['Cánh trái cần người, sang ngay!', 'The left needs men! Moving!']], centre: [['Ở giữa đang yếu, tới ngay!', 'The centre is weak! Moving in!']], south: [['Cánh phải cần người, sang ngay!', 'The right needs men! Moving!']],
   watch: [['Canh gác ở đây.', 'Keeping watch here.'], ['Biển im quá.', 'The sea is too quiet.']],
   order: [['Rõ!', 'Yes, sir!'], ['Tuân lệnh!', 'On it!'], ['Tới đó ngay!', 'Moving there now!']],
   contact: [['Chúng tới rồi!', 'Here they come!'], ['Ngoài biển kìa! Chúng đang lên bờ!', "In the water! They're coming ashore!"], ['Thấy quái rồi! Bắn!', 'There they are! Open fire!']],
@@ -54,4 +54,24 @@ export const LINES = {
   loader: [['Súng cối thiếu người! Vào nạp đạn đây!', "Mortar's a man short! Coming to load!"], ['Giữ nòng đi, để đây nạp đạn!', 'Stay on the tube! Loading for you!']],
   short: [['Súng cối cần người nạp đạn!', 'Need a loader on the mortar!']],
   home: [['Bãi biển sạch rồi, quay về vị trí!', 'Beach is clear! Back to our position!'], ['Hết quái rồi, về giữ phòng tuyến!', 'Nothing left out here! Back to the line!']],
+  going: [['Rõ, sang lấp chỗ thủng!', 'Copy! Going to close the gap!'], ['Đi thôi, bên đó cần người!', 'Come on, they need men over there!']],
+  stay: [['Không bỏ chỗ này được, chúng sát quá!', "Can't leave this spot! They're too close!"], ['Đi bây giờ là mất luôn chỗ này!', 'Leave now and this spot is lost too!']],
+  plug: [['Chặn ở đây, không cho con nào qua!', 'Stop them here! Nothing gets through!']],
 };
+
+/** What is said over the radio, which everyone hears. Where there are three lines they are for the left, the centre and the right. */
+export const RADIO = {
+  start: [['Sở chỉ huy gọi các cánh! Giữ vững vị trí, có gì báo ngay!', 'Command to all wings! Hold your ground and report what you see!']],
+  call: [['Cánh trái gọi sở chỉ huy! Chúng tràn qua rồi!', 'Left wing to command! They have broken through!'], ['Ở giữa gọi sở chỉ huy! Chúng tràn qua rồi!', 'Centre to command! They have broken through!'], ['Cánh phải gọi sở chỉ huy! Chúng tràn qua rồi!', 'Right wing to command! They have broken through!']],
+  lost: [['Mất liên lạc với cánh trái! Cho quân tới đó ngay!', 'We have lost contact with the left! Get men over there!'], ['Mất liên lạc với tuyến giữa! Cho quân tới đó ngay!', 'We have lost contact with the centre! Get men over there!'], ['Mất liên lạc với cánh phải! Cho quân tới đó ngay!', 'We have lost contact with the right! Get men over there!']],
+  send: [['Cánh trái bị thủng! Ai rời được vị trí thì sang lấp ngay!', 'The left is broken! Anyone who can leave his post, close that gap!'], ['Tuyến giữa bị thủng! Ai rời được vị trí thì tới lấp ngay!', 'The centre is broken! Anyone who can leave his post, close that gap!'], ['Cánh phải bị thủng! Ai rời được vị trí thì sang lấp ngay!', 'The right is broken! Anyone who can leave his post, close that gap!']],
+  weak: [['Cánh trái đang mỏng! Thêm người sang đó!', 'The left is getting thin! More men over there!'], ['Tuyến giữa đang mỏng! Thêm người tới đó!', 'The centre is getting thin! More men over there!'], ['Cánh phải đang mỏng! Thêm người sang đó!', 'The right is getting thin! More men over there!']],
+  held: [['Cánh trái giữ được rồi! Trở lại vị trí!', 'The left is holding! Back to your posts!'], ['Tuyến giữa giữ được rồi! Trở lại vị trí!', 'The centre is holding! Back to your posts!'], ['Cánh phải giữ được rồi! Trở lại vị trí!', 'The right is holding! Back to your posts!']],
+  no: [['Cánh trái đây! Không rời được, chúng sát quá rồi!', "Left wing here! Can't leave, they're right on top of us!"], ['Tuyến giữa đây! Không rời được, chúng sát quá rồi!', "Centre here! Can't leave, they're right on top of us!"], ['Cánh phải đây! Không rời được, chúng sát quá rồi!', "Right wing here! Can't leave, they're right on top of us!"]],
+  yes: [['Rõ! Đang sang ngay!', 'Copy that! On our way!'], ['Nghe rõ! Cho người đi ngay!', 'Understood! Sending men now!']],
+  hq: [['Chúng tới sở chỉ huy rồi! Lùi về giữ sở chỉ huy!', 'They have reached the command post! Fall back and hold it!']],
+  tank: [['Xe tăng, ra chặn chỗ thủng!', 'Armour! Block that gap!']],
+  dawn: [['Trời sáng rồi! Tiến ra quét sạch bãi biển!', "It's daylight! Move out and clear the beach!"]],
+};
+/** Who speaks: 5 is the officer at the command post, 0 to 2 are the operators of the wings, 3 the men waiting at the command post. */
+export const VOICE = { call: (w) => w, no: (w) => w, yes: (w, from) => ({ left: 0, centre: 1, right: 2 })[from] ?? 3 };
