@@ -64,6 +64,7 @@ const gap = (m, t) => { if (m.tk !== 's' || !t.def.box) return Math.hypot(t.x - 
 function stepOne(sim, m, dt) {
   const d = m.def, R = sim.R; m.flash = Math.max(0, m.flash - dt * 6); if (m.pain > 0) m.pain = Math.max(0, m.pain - dt * 3); m.animT += dt; if (m.stun > 0) m.stun -= dt; m.cd -= dt; if (d.regen && m.hp < m.max) m.hp = Math.min(m.max, m.hp + d.regen * dt);
   if (m.burn > 0) { smoulder(sim, m, dt); if (m.dead) return; }
+  if (m.numb > 0) { m.numb -= dt; m.speed = 0; m.charge = Math.min(m.charge, 0); if (m.rise < 0) m.anim = 'idle'; m.y = sim.map.height(m.x, m.z); return; } // a stun grenade: it stands there and knows nothing
   if (d.burrow) return worm(sim, m, dt); if (m.rise >= 0) { m.rise += dt; m.anim = 'rise'; m.speed = 0; if (m.rise > 1.55) { m.rise = -1; m.out = true; } m.y = sim.map.height(m.x, m.z); return; }
   m.thinkT -= dt; if (m.thinkT <= 0) { m.thinkT = 0.35 + R() * 0.3; if (!(m.atk > 0)) { choose(sim, m); if (m.target) trail(sim, m, m.target); else m.trail = null; } if (d.brood && sim.phase === 'night' && (m.broodT -= 0.5) <= 0) { m.broodT = d.brood.cd; if (sim.monsters.length < 1300) for (let i = 0; i < d.brood.n; i++) { const a = R.range(0, TAU), q = spawnMonster(sim, d.brood.k, m.x + Math.sin(a) * (d.r + 1.5), m.z + Math.cos(a) * (d.r + 1.5), m.hard); q.out = true; q.born = 1; } } }
   if (m.target && (m.target.dead || m.target.gone)) { m.target = null; m.atk = 0; }

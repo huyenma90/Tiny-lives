@@ -1,6 +1,7 @@
 // The man the player has become. He walks, aims and fires as the player says, with the weapon he carries.
 import { clamp, lerp, angDiff } from './util.js';
 import { HQ, coast } from './map.js';
+import { SQUAD } from './data.js';
 import { inBox } from './nav.js';
 import { ROOM, DECK, roomAt, inWall, floorIn, into } from './room.js';
 import { place } from './sim.js';
@@ -21,7 +22,7 @@ export const canPlay = (m) => !!HERO[m?.k] && !m.vehicle && !m.dead && !m.inside
 export const zoomOf = (sim, m) => { const z = HERO[m.k]?.zoom; return z ? z + sim.lvl('optics') : 1; };
 export const fullOf = (sim, a) => (a.d.flame ? tank(sim, a.d) : a.d.mag);
 /** How far a round may stray at this moment, in radians. */
-export const strays = (sim, m, crouch) => { const H = HERO[m.k]; return ((m.moving ? H.walk : H.still) * (crouch ? 0.6 : 1) * lerp(1, H.sight, m.sight || 0)) / sim.sky().aim + (m.recoil || 0) * 0.012 * (H.zoom ? 0.1 : 1); };
+export const strays = (sim, m, crouch) => { const H = HERO[m.k]; return ((m.moving ? H.walk : H.still) * (crouch ? 0.6 : 1) * lerp(1, H.sight, m.sight || 0)) / sim.sky().aim / (m.led ? SQUAD.aim : 1) + (m.recoil || 0) * 0.012 * (H.zoom ? 0.1 : 1); };
 
 const solidAt = (sim, x, z, r, y) => { for (const b of sim.map.blocks) if (Math.abs(b.x - x) < 20 && Math.abs(b.z - z) < 20 && inBox(b, x, z, r)) return true; for (const s of sim.structs) if (!s.dead && s.def.box && (s.def.men >= 50) && !ROOM[s.k] && s.built >= 1 && Math.abs(s.x - x) < 14 && Math.abs(s.z - z) < 14 && inBox({ x: s.x, z: s.z, yaw: s.yaw, hw: s.def.box[0], hd: s.def.box[1] }, x, z, r * (s.k === 'bags' ? 0.4 : 1))) return true; for (const s of sim.structs) if (Math.abs(s.x - x) < 6 && Math.abs(s.z - z) < 6 && inWall(s, x, z, r, y)) return true; return sim.map.slope(x, z) > 1.5 && !roomAt(sim, x, z); };
 /** Up on a tower or a roof there is only the platform to walk on. */
@@ -30,7 +31,7 @@ const keepOn = (m) => { const D = DECK[m.deck.k], [a, b] = into(m.deck, m.x, m.z
 // A press can begin and end between two steps, so presses are also noted in `input.tap` and kept until the man has acted on them.
 export function stepHero(sim, m, dt) {
   const I = sim.input || {}, P = I.tap || {}, H = HERO[m.k] || HERO.rifle, a = m.arm, fire = I.fire || P.fire, reload = I.reload || P.reload, melee = I.melee || P.melee, use = I.use || P.use; P.reload = P.melee = P.use = false;
-  m.yaw = I.yaw ?? m.yaw; m.pitch = I.pitch ?? 0; m.sight = clamp((m.sight || 0) + (I.ads ? dt : -dt) * 6); const l = Math.hypot(I.mx || 0, I.mz || 0), run = I.sprint && I.mz > 0.3 && !fire && !I.ads, load = clamp(m.u.speed / 4.5, 0.88, 1.08), top = (I.crouch || (H.zoom && I.ads) ? 1.7 : run ? 6.4 : H.fuel && fire && a.mag > 0 ? 2.6 : 3.9) * load;
+  m.yaw = I.yaw ?? m.yaw; m.pitch = I.pitch ?? 0; m.sight = clamp((m.sight || 0) + (I.ads ? dt : -dt) * 6); const l = Math.hypot(I.mx || 0, I.mz || 0), run = I.sprint && I.mz > 0.3 && !fire && !I.ads, load = clamp(m.u.speed / 4.5, 0.88, 1.08) * (m.led ? SQUAD.speed : 1), top = (I.crouch || (H.zoom && I.ads) ? 1.7 : run ? 6.4 : H.fuel && fire && a.mag > 0 ? 2.6 : 3.9) * load;
   if (l > 0.05) { const s = Math.sin(m.yaw), c = Math.cos(m.yaw), k = Math.min(1, l) / l, vx = (I.mz * s - I.mx * c) * k, vz = (I.mz * c + I.mx * s) * k; m.speed += (top * Math.min(1, l) * (1 - 0.4 * clamp(sim.map.slope(m.x, m.z))) - m.speed) * Math.min(1, dt * 9); const nx = m.x + vx * m.speed * dt, nz = m.z + vz * m.speed * dt, in0 = m.deck || solidAt(sim, m.x, m.z, 0.3, m.y); if (in0 || !solidAt(sim, nx, m.z, 0.35, m.y)) m.x = nx; if (in0 || !solidAt(sim, m.x, nz, 0.35, m.y)) m.z = nz; if (m.deck) keepOn(m); m.x = clamp(m.x, HQ.x - 70, coast(m.z) + 118); m.z = clamp(m.z, -196, 196); m.phase += m.speed * dt * (I.mz < -0.2 ? -1 : 1); } else m.speed *= 1 - Math.min(1, dt * 12);
   if (m.deck && (m.deck.dead || use)) { const s = m.deck, D = DECK[s.k]; m.deck = null; m.speed = 0; if (!s.dead) [m.x, m.z] = place(s, ...D.foot); P.use = false; m.fetchT = 0; m.y = sim.map.height(m.x, m.z); return; }
   const in1 = m.room; m.room = m.deck ? null : roomAt(sim, m.x, m.z); if (m.room || in1) m.sillT = 0.5; else m.sillT = Math.max(0, (m.sillT || 0) - dt); const floor = m.deck ? m.deck.y + DECK[m.deck.k].y : m.room ? floorIn(m.room, m.x, m.z, m.y) : sim.map.height(m.x, m.z); m.y = m.sillT > 0 ? lerp(m.y, floor, Math.min(1, dt * 14)) : floor;

@@ -23,6 +23,7 @@ export const UNITS = {
   flamer: { gold: 60, hp: 130, w: 'flame', n: 1, speed: 4.1, tech: 'flamer' },
   sniper: { gold: 85, hp: 90, w: 'kar98', n: 1, speed: 4.4, tech: 'sniper' },
   engineer: { gold: 35, hp: 100, w: 'mp40', n: 1, speed: 4.7, build: 2.6 },
+  officer: { gold: 120, hp: 130, w: 'm712', n: 1, speed: 4.9 },
   mortar: { gold: 110, hp: 95, w: 'mortar', n: 2, speed: 4.0, tech: 'mortar' },
   medic: { gold: 70, hp: 120, w: 'm712', n: 2, speed: 5, tech: 'aid' },
   halftrack: { gold: 420, hp: 1500, vehicle: 'halftrack', w: 'mg42', speed: 5.2, tech: 'halftrack', box: [1.3, 3.1] },
@@ -30,6 +31,12 @@ export const UNITS = {
   panzer: { gold: 780, hp: 4200, vehicle: 'panzer', w: 'tank', speed: 4.2, tech: 'panzer', box: [1.6, 3.4], tank: { ring: -0.55, tube: 4.15, arm: 2.45, high: 2.12, turn: 1.3, hatch: [0, 1.62, -0.53], coax: [2, 2.02] } },
   tiger: { gold: 1450, hp: 7600, vehicle: 'tiger', w: 'kwk36', speed: 3.4, tech: 'tiger', box: [1.8, 3.3], tank: { ring: 0.15, tube: 5.65, arm: 4.62, high: 2.28, turn: 0.8, hatch: [0.47, 1.8, -0.62], coax: [1.75, 2.3] } },
 };
+
+/** The squad an officer leads. n: how many men, join: from how far he takes a man in, hold: at what distance he loses him, back: how far he stands
+ *  behind them, metres; speed, aim: how much faster they run and more often they hit; nerve: what is left of a fright, rest: how much faster it wears off. */
+export const SQUAD = { n: 8, join: 26, hold: 46, back: 13, speed: 1.18, aim: 1.22, nerve: 0.55, rest: 1.7 };
+/** His stun grenade: how wide it works, for how long, how far he throws it. */
+export const STUN = { r: 7, last: 1, reach: 17 };
 
 /**
  * Structures. box: half width and half depth; build: man-seconds; detour: how many extra metres a monster would rather
@@ -70,7 +77,7 @@ export const seats = (k) => (UNITS[k].vehicle ? 0 : UNITS[k].n);
 /** The men and vehicles on the field, counted by kind. */
 export const head = (sim) => { const n = {}; for (const m of [...sim.soldiers, ...sim.vehicles]) if (!m.dead) n[m.k] = (n[m.k] || 0) + 1; return n; };
 export const BUILD_MENU = ['dump', 'bags', 'wire', 'hedgehog', 'mines', 'foxhole', 'trench', 'teeth', 'nest', 'casemate', 'mortarpit', 'pak40', 'flak88', 'flaktower', 'tower', 'searchlight', 'lamp', 'aid', 'workshop', 'hangar'];
-export const HIRE_MENU = ['rifle', 'smg', 'mg', 'flamer', 'sniper', 'engineer', 'medic', 'mortar', 'halftrack', 'panzer', 'tiger'];
+export const HIRE_MENU = ['rifle', 'smg', 'mg', 'officer', 'flamer', 'sniper', 'engineer', 'medic', 'mortar', 'halftrack', 'panzer', 'tiger'];
 
 /** Calls for help from outside. Each has a number of uses per night. */
 export const SUPPORT = {

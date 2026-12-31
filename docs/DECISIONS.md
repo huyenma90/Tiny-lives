@@ -400,3 +400,15 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Khi làm hiệu ứng máu văng, một dòng ghi chú chen vào giữa dòng lệnh đã tắt mất đoạn cho xác nằm theo dốc và vệt tối dưới chân mọi con quái. Vì vậy xác nằm ngang, lơ lửng trên sườn đồi.
 - Đã bật lại. Đo trên 56 xác của mọi loại quái ở những chỗ dốc nhất, thân cách mặt đất không quá 16 cm.
 - Có bài kiểm tra chạy đúng đoạn mã vẽ thật mà không cần màn hình, và một bài soát mọi tệp để không ghi chú nào nuốt mất lệnh phía sau nữa.
+
+## 69. Lính sĩ quan và tiểu đội
+- Giá 120 vàng, có từ đêm đầu, không cần mở khóa, chiếm 1 chỗ quân số. Mỗi sĩ quan gom tối đa 8 lính ở trong vòng 26 mét. Quân y, tổ súng cối và lính bạn đang nhập vai không bị gom.
+- Lính trong tiểu đội chạy nhanh hơn 18%, bắn trúng nhiều hơn 22%, chỉ sợ bằng một nửa bình thường và lấy lại bình tĩnh nhanh hơn 70%. Bạn đang nhập vai một lính trong tiểu đội thì vẫn được hưởng tốc độ và độ chính xác.
+- Phối hợp: chọn chỗ nấp gần nhau, cùng dồn hỏa lực vào con sĩ quan đang chỉ, chia nhau bắn những con còn lại thay vì cùng bắn một con, cùng lùi một chặng khi bị tràn rồi cùng trở lên khi yên.
+- Sĩ quan đứng sau tiểu đội khoảng 13 mét, quan sát bằng ống nhòm, nhìn xa hơn lính thường 1,7 lần. Chỉ rút súng lục khi quái tới gần dưới 13 mét, và lùi ra khi bị cả bầy áp sát.
+- Bom khói ném khi quái đông trước tiểu đội hoặc khi cần rút, dùng chung màn khói với quân y. Bom choáng ném khi quái dồn cục sát lính: mọi con trong vòng 7 mét đứng khựng 1 giây và hụt cú đánh đang ra. Trùm và con đang chui dưới cát không bị choáng. Mỗi thứ 1 quả một đêm, có thêm khi sĩ quan ghé điểm nạp đạn lúc yên.
+- Ra lệnh cho sĩ quan thì cả tiểu đội đi theo. Chọn sĩ quan hoặc một lính của anh ta thì thấy vòng xanh dưới chân cả tiểu đội.
+- Sĩ quan ngã thì tiểu đội tan ngay, mất hết phần cộng thêm và hoảng một chút.
+- Mũ kê-pi, ống nhòm, túi bản đồ, bao súng và cầu vai bạc dựng bằng mã khi nạp mô hình lính, không thêm tệp tải về. Mũ để trơn, không gắn phù hiệu nào.
+- Đo ở đêm 3 với 24 súng trường, 5 súng máy, 6 tiểu liên: không có sĩ quan thắng 13 trên 17 trận, mất khoảng 25 người. Có 2 sĩ quan thắng 11 trên 12 trận, mất khoảng 22 người.
+- *Đã cân nhắc:* cho sĩ quan luôn dẫn tiểu đội ra vách dốc phía trước. Bỏ, vì đánh thử thua nhiều hơn. Giờ anh ta chỉ dời tiểu đội khi chỗ mới thật sự tốt hơn chỗ đang đứng. Cũng cân nhắc cho nhập vai sĩ quan. Bỏ, vì anh ta gần như không bắn, và tiểu đội cần anh ta tự chỉ huy.
