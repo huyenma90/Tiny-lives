@@ -310,3 +310,13 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Người đang giữ pháo hoặc súng máy và người đang theo lệnh của người chơi vững hơn. Người có mái che thì không chạy. Lính theo lệnh chạy ra một lúc rồi tự quay lại chỗ được giao. Sát sở chỉ huy thì không ai chạy nữa.
 - Bảng giới thiệu quái trước mỗi đêm có thêm thanh "Mức uy hiếp".
 - Độ khó của cả bốn thay đổi 55 đến 58: đánh lại ba đêm sát nút, mỗi bản 16 trận. Bản trước mất trung bình 68 lính, sở chỉ huy còn 88% máu, thua 2 trận. Bản này mất 81 lính, sở chỉ huy còn 98% máu, không thua trận nào. Sở chỉ huy an toàn hơn vì xa hơn và có nhà chắn phía trước, bù lại mỗi đêm tốn quân hơn. Đêm mà bản trước luôn thua thì bản này vẫn thua.
+
+## 59. Nhập vai thêm ba loại lính
+- Người chơi vào vai được bốn loại: súng trường, tiểu liên, phun lửa và bắn tỉa. Các loại khác vẫn do AI điều khiển, vì họ gắn với một tổ, một khẩu súng đặt cố định hoặc một việc riêng.
+- Tiểu liên: giữ chuột là bắn liên thanh, khoảng 8 viên mỗi giây. Xả càng dài thì nòng càng giật và đạn càng tản, ngừng khoảng một giây là vững lại. Trúng đủ lực trong 45 mét, xa hơn thì yếu dần.
+- Bắn tỉa: giữ chuột phải để nhìn qua ống kính phóng to 4 lần, mỗi cấp nâng ống ngắm thêm 1 lần. Hơi thở làm tâm ngắm trôi nhẹ, ngồi xuống thì đỡ hơn. Sau mỗi phát phải kéo khóa nòng 1,5 giây. Bắn mà không ngắm thì phần lớn trượt.
+- Phun lửa: lửa đi theo hướng ngắm, lên xuống cũng theo, bị tường chặn lại. Một bình phun khoảng 15 giây khi đã nâng cấp, 10 giây lúc đầu, vơi thì phải về điểm nạp.
+- Lửa của người chơi đốt cả đồng đội, đúng theo quyết định trước đây là mọi vụ nổ đều gây hại cho quân ta. Vì vậy tâm ngắm đổi màu đỏ và có dòng chữ báo khi có đồng đội đứng phía trước.
+- Trên điện thoại có nút "Ngắm" bấm một lần để bật, bấm lần nữa để tắt, và kéo ngón tay ngay trên nút bắn thì vừa bắn vừa xoay được.
+- Lính AI vẫn bắn như cũ nên độ khó không đổi. Riêng động tác thì cả họ cũng được sửa: tay trái nắm băng đạn tiểu liên, lính bắn tỉa kéo khóa nòng sau mỗi phát.
+- *Đã cân nhắc:* tự động bám mục tiêu cho điện thoại. Chưa làm, vì khi đó người chơi không còn thật sự ngắm. Cũng cân nhắc cho lửa bỏ qua đồng đội khi người chơi cầm súng, nhưng như vậy sẽ khác luật của cả trận.

@@ -1,6 +1,6 @@
 // Every man thinks for himself: find ammunition, obey an order, serve a gun, build, or take the best place to shoot from.
 import { clamp, lerp, angDiff, turnTo, TAU } from './util.js';
-import { HQ, coast } from './map.js';
+import { HQ } from './map.js';
 import { inBox } from './nav.js';
 import { UNITS, WEAPONS, STRUCTS } from './data.js';
 import { speak, postWords, JOBS } from './speak.js';
@@ -10,7 +10,8 @@ import { dodge, friends, held } from './ownfire.js';
 import { DROP, LIFT, MOUTH, about, tubeAt, REACH } from './drill.js';
 import { mortarPlace } from './team.js';
 import { answer } from './command.js';
-import { ROOM, DECK, roomOf, roomAt, inWall, wayIn, wayTo, corner, floorIn, levelOf, into } from './room.js';
+import { ROOM, roomOf, roomAt, wayIn, wayTo, corner, floorIn, levelOf, into } from './room.js';
+import { stepHero } from './hero.js';
 import { place } from './sim.js';
 import { rise } from './lay.js';
 import { BESIDE, calm, company, nerves, shake, shun, swamped } from './morale.js';
@@ -188,29 +189,7 @@ export function shoot(sim, m, a, T, r, gun, kneel) {
   const A = gun && a.w === 'mg42' && gun.def.gunAt; if (A) { const [gx, gz] = place(gun, A[0], A[2]), cp = Math.cos(m.pitch) * 0.76; sim.emit('shot', { x: gx + fx * cp, y: gun.y + rise(gun, A[0], A[2]) + A[1] + 1.15 + Math.sin(m.pitch) * 0.76, z: gz + fz * cp, tx, ty, tz, w: a.w, surf, n: a.mag }); return; } // the flash is at the muzzle of the gun, not at the man
   sim.emit('shot', { x: m.x + fx * 0.95 - fz * 0.05, y: hy, z: m.z + fz * 0.95 + fx * 0.05, tx, ty, tz, w: a.w, surf, n: a.mag });
 }
-function refill(sim, m) { m.thrown = 0; const a = m.arm; a.mag = a.d.flame ? tank(sim, a.d) : a.d.mag; a.mags = fullMags(sim, a); if (m.gunRef && !m.gunRef.dead && m.gunRef.arm) { const g = m.gunRef.arm; g.mag = g.d.mag; g.mags = fullMags(sim, g); } m.gunRef = null; m.depot = null; sim.emit('ammo', { x: m.x, y: m.y, z: m.z }); speak(sim, m, 'ammo'); }
-
-// --- the man the player has become ----------------------------------------------------------------------------------
-const solidAt = (sim, x, z, r, y) => { for (const b of sim.map.blocks) if (Math.abs(b.x - x) < 20 && Math.abs(b.z - z) < 20 && inBox(b, x, z, r)) return true; for (const s of sim.structs) if (!s.dead && s.def.box && (s.def.men >= 50) && !ROOM[s.k] && s.built >= 1 && Math.abs(s.x - x) < 14 && Math.abs(s.z - z) < 14 && inBox({ x: s.x, z: s.z, yaw: s.yaw, hw: s.def.box[0], hd: s.def.box[1] }, x, z, r * (s.k === 'bags' ? 0.4 : 1))) return true; for (const s of sim.structs) if (Math.abs(s.x - x) < 6 && Math.abs(s.z - z) < 6 && inWall(s, x, z, r, y)) return true; return sim.map.slope(x, z) > 1.5 && !roomAt(sim, x, z); };
-/** Up on a tower or a roof there is only the platform to walk on. */
-const keepOn = (m) => { const D = DECK[m.deck.k], [a, b] = into(m.deck, m.x, m.z); [m.x, m.z] = place(m.deck, clamp(a, D.x[0], D.x[1]), clamp(b, D.z[0], D.z[1])); };
-// A press can begin and end between two steps, so presses are also noted in `input.tap` and kept until the man has acted on them.
-export function stepHero(sim, m, dt) {
-  const I = sim.input || {}, P = I.tap || {}, fire = I.fire || P.fire, reload = I.reload || P.reload, melee = I.melee || P.melee, use = I.use || P.use; P.reload = P.melee = P.use = false; m.yaw = I.yaw ?? m.yaw; m.pitch = I.pitch ?? 0; const a = m.arm, l = Math.hypot(I.mx || 0, I.mz || 0), run = I.sprint && I.mz > 0.3 && !fire, top = I.crouch ? 1.7 : run ? 6.4 : 3.9;
-  if (l > 0.05) { const s = Math.sin(m.yaw), c = Math.cos(m.yaw), k = Math.min(1, l) / l, vx = (I.mz * s - I.mx * c) * k, vz = (I.mz * c + I.mx * s) * k; m.speed += (top * Math.min(1, l) * (1 - 0.4 * clamp(sim.map.slope(m.x, m.z))) - m.speed) * Math.min(1, dt * 9); const nx = m.x + vx * m.speed * dt, nz = m.z + vz * m.speed * dt, in0 = m.deck || solidAt(sim, m.x, m.z, 0.3, m.y); if (in0 || !solidAt(sim, nx, m.z, 0.35, m.y)) m.x = nx; if (in0 || !solidAt(sim, m.x, nz, 0.35, m.y)) m.z = nz; if (m.deck) keepOn(m); m.x = clamp(m.x, HQ.x - 70, coast(m.z) + 118); m.z = clamp(m.z, -196, 196); m.phase += m.speed * dt * (I.mz < -0.2 ? -1 : 1); } else m.speed *= 1 - Math.min(1, dt * 12);
-  if (m.deck && (m.deck.dead || use)) { const s = m.deck, D = DECK[s.k]; m.deck = null; m.speed = 0; if (!s.dead) [m.x, m.z] = place(s, ...D.foot); P.use = false; m.fetchT = 0; m.y = sim.map.height(m.x, m.z); return; }
-  const in1 = m.room; m.room = m.deck ? null : roomAt(sim, m.x, m.z); if (m.room || in1) m.sillT = 0.5; else m.sillT = Math.max(0, (m.sillT || 0) - dt); const floor = m.deck ? m.deck.y + DECK[m.deck.k].y : m.room ? floorIn(m.room, m.x, m.z, m.y) : sim.map.height(m.x, m.z); m.y = m.sillT > 0 ? lerp(m.y, floor, Math.min(1, dt * 14)) : floor; m.moving = m.speed > 0.4; m.run = run; m.near = 1e9; m.recoil = Math.max(0, (m.recoil || 0) - dt * 5); let dep = null; for (const s of sim.structs) if (s.def.ammo && s.built >= 1 && Math.hypot(s.x - m.x, s.z - m.z) < (s.k === 'hq' ? 14 : 4.2)) dep = s; for (const v of sim.vehicles) if (v.k === 'halftrack' && !v.dead && Math.hypot(v.x - m.x, v.z - m.z) < 5) dep = v; m.depotNear = !!dep;
-  if (m.fetchT > 0) { m.fetchT -= dt; m.anim = 'build'; if (m.fetchT <= 0) { m.fetchT = 0; refill(sim, m); } P.fire = false; return; } if (use && dep && (a.mags < fullMags(sim, a) || a.mag < a.d.mag)) { m.fetchT = 1.3; m.reloadT = 0; return; }
-  if (m.reloadT > 0) { P.fire = false; m.reloadT -= dt; if (m.reloadT <= 0 && a.mags > 0) { a.mags--; a.mag = a.d.mag; } } else if ((reload || a.mag <= 0) && a.mags > 0 && a.mag < a.d.mag) { m.reloadT = a.d.reload; m.animT = 0; sim.emit('reload', { x: m.x, y: m.y, z: m.z, w: a.w, hero: 1 }); } else if (fire && m.fireT <= 0) { P.fire = false; if (a.mag > 0) heroShot(sim, m, a, I); else { m.fireT = 0.4; sim.emit('click', { x: m.x, y: m.y, z: m.z }); } }
-  if (melee && m.meleeT <= 0) { m.meleeT = 0.75; m.animT = 0; sim.mb.each(m.x, m.z, 3, (q) => { if (Math.hypot(q.x - m.x, q.z - m.z) < 2 + q.r && Math.abs(angDiff(m.yaw, Math.atan2(q.x - m.x, q.z - m.z))) < 0.9) { sim.hurt(q, 60, { x: m.x, z: m.z, by: m }); sim.emit('stab', { x: q.x, y: q.y + 1, z: q.z }); } }); } if (m.meleeT > 0) m.meleeT -= dt;
-  m.anim = m.meleeT > 0 ? 'melee' : m.reloadT > 0 ? (I.crouch && l < 0.05 ? 'kreload' : m.moving ? 'walk' : 'reload') : m.moving ? (m.speed > 2.4 && run ? 'run' : 'walk') : I.crouch ? (sim.t - (m.shotT || 0) < 0.2 ? 'kfire' : 'kneel') : sim.t - (m.shotT || 0) < 0.2 ? 'fire' : 'aim';
-}
-function heroShot(sim, m, a, I) {
-  const d = a.d, R = sim.R, sp = (m.moving ? 0.022 : 0.006) * (I.crouch ? 0.6 : 1) * (I.ads ? 0.45 : 1) / sim.sky().aim + (m.recoil || 0) * 0.012, yaw = m.yaw + R.range(-sp, sp), pit = m.pitch + R.range(-sp, sp), cy = Math.cos(pit), dx = Math.sin(yaw) * cy, dy = Math.sin(pit), dz = Math.cos(yaw) * cy, ox = I.ox ?? m.x, oy = I.oy ?? m.y + 1.55, oz = I.oz ?? m.z; m.fireT = 0.2; m.shotT = sim.t; m.animT = 0; a.mag--; m.recoil = Math.min(1.6, (m.recoil || 0) + 0.45); sim.stats.shots++; let best = 150, T = null, head = false;
-  for (const q of sim.monsters) { if (q.dead || q.under) continue; const ex = q.x - ox, ez = q.z - oz, h2 = dx * dx + dz * dz, t = (ex * dx + ez * dz) / h2; if (t < 0.3 || t > best) continue; const px = ox + dx * t - q.x, pz = oz + dz * t - q.z, py = oy + dy * t - q.y - (q.air || 0), rr = q.r * (q.def.low ? 1.3 : 0.95) + 0.06; if (px * px + pz * pz < rr * rr && py > -0.05 && py < q.def.h * 1.02) { best = t; T = q; head = py > q.def.h * 0.84; } }
-  for (let t = 1; t < best; t += t < 30 ? 0.5 : 1.5) { const y = oy + dy * t; if (y < Math.max(sim.map.height(ox + dx * t, oz + dz * t), y < 0 ? 0 : -9)) { best = t; T = null; break; } } let brick = false; { const w = sim.wallAt(ox, oy, oz, ox + dx * best, oy + dy * best, oz + dz * best); if (w < 1) { best *= w; T = null; brick = true; } } const tx = ox + dx * best, ty = oy + dy * best, tz = oz + dz * best; if (T) { sim.hurt(T, d.dmg * (1 + 0.2 * sim.lvl('ap')) * (head ? 2.4 : 1.15), { x: m.x, z: m.z, by: m, small: 1 }); sim.emit('herohit', { head, dead: T.dead }); }
-  const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw); sim.emit('shot', { x: m.x + fx * 0.95 - fz * 0.14, y: m.y + (I.crouch && !m.moving ? 1.0 : 1.43), z: m.z + fz * 0.95 + fx * 0.14, tx, ty, tz, w: a.w, surf: T ? 'flesh' : brick ? 'stone' : best >= 149 ? 'none' : ty < 0.02 ? 'water' : sim.map.surface(tx, tz), hero: 1, n: a.mag });
-}
+export function refill(sim, m) { m.thrown = 0; const a = m.arm; a.mag = a.d.flame ? tank(sim, a.d) : a.d.mag; a.mags = fullMags(sim, a); if (m.gunRef && !m.gunRef.dead && m.gunRef.arm) { const g = m.gunRef.arm; g.mag = g.d.mag; g.mags = fullMags(sim, g); } m.gunRef = null; m.depot = null; sim.emit('ammo', { x: m.x, y: m.y, z: m.z }); speak(sim, m, 'ammo'); }
 
 // --- the gun on the half-track needs a man behind it ---------------------------------------------------------------------
 const BED = [-0.04, 0.86], TAIL = [-3.5, 0]; // where he stands to fire, and where he climbs in: metres along the car, and height
