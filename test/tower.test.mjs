@@ -20,7 +20,10 @@ test('men climb a tower and an anti-aircraft tower step by step, up and down', (
   }
 });
 test('every kind of soldier may go up except mortar men, medics and flamethrowers', () => {
-  for (const k of ['rifle', 'smg', 'mg', 'sniper', 'engineer', 'flamer', 'mortar', 'medic']) { assert.ok(UNITS[k], k); const [s, t] = field(), m = s._soldier(k, -100, 10); s.order([m], t.x, t.z); run(s, 26); assert.equal(m.post?.s === t && m.at, !['flamer', 'mortar', 'medic'].includes(k), k); }
+  for (const k of ['rifle', 'smg', 'mg', 'sniper', 'engineer', 'officer', 'flamer', 'mortar', 'medic']) { assert.ok(UNITS[k], k); const [s, t] = field(), m = s._soldier(k, -100, 10); s.order([m], t.x, t.z); run(s, 26); assert.equal(m.post?.s === t && m.at, !['flamer', 'mortar', 'medic'].includes(k), k); }
+});
+test('an officer climbs like everybody else, and comes down again', () => {
+  const [s, t] = field(), m = s._soldier('officer', -106, 10); s.order([m], t.x, t.z); let big = 0, y = m.y; const look = () => { big = Math.max(big, Math.abs(m.y - y)); y = m.y; }; run(s, 30, look); assert.ok(m.at && m.post.s === t); assert.ok(Math.abs(m.y - t.y - 8.6) < 0.05); s.order([m], -120, 40); run(s, 30, look); assert.ok(!m.stair && Math.hypot(m.x + 120, m.z - 40) < 3, `${m.x} ${m.z}`); assert.ok(big < 0.4, `${big} m in one step`);
 });
 test('up there they reach farther', () => { const [s, t] = field(), [m] = up(s, t, ['rifle']); const far = reach(m, m.arm.d); assert.ok(m.at); m.at = false; assert.ok(far > reach(m, m.arm.d) * 1.3); });
 test('nothing harms them before the tower falls: not claws, not flyers, not spit', () => {

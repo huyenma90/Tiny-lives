@@ -266,7 +266,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Khi nhập vai bên trong, góc nhìn là mắt người lính. Đạn chỉ ra được qua khe hoặc cửa đang mở, tường chặn đạn cả hai chiều. Ra vào phải đi qua cửa, cửa tự mở khi quân ta tới gần. Quái không mở được cửa, nhưng người đứng ngay cửa đang mở thì bị đánh trúng. Mưa và cỏ không lọt vào phòng.
 - Lính AI theo đúng luật đó: vào bằng cửa, đứng ở ba chỗ bên khe (một súng máy ở giữa, hai lính súng trường hai bên), và chỉ chọn mục tiêu mà mình bắn tới được qua khe.
 - Vì không còn bắn xuyên tường ra sau lưng, quái lọt qua lô cốt dễ tới sở chỉ huy hơn. Để độ khó giữ nguyên, súng tì lên bệ khe được bắn trúng hơn 20% và mạnh hơn 15%. Đánh lại hai đêm sát nút, mỗi luật 36 trận: máu còn lại của sở chỉ huy trung bình là 76% ở bản cũ, 53% khi chưa bù và 70% khi đã bù. Số lính mất gần như nhau (60 và 62).
-- Lính trên tháp canh, tháp phòng không và nóc sở chỉ huy đứng đúng mặt sàn. Người chơi nhập vai ở đó đi lại được trên sàn. (Cách lên xuống: xem mục 85.)
+- Lính trên tháp canh, tháp phòng không và nóc sở chỉ huy đứng đúng mặt sàn. Người chơi nhập vai ở đó đi lại được trên sàn. (Cách lên xuống: xem mục 87.)
 - *Đã cân nhắc:* chỉ kéo máy quay ra ngoài khe và giữ khối bê tông đặc. Bỏ, vì người chơi muốn thấy căn phòng và cái cửa, và đi ra đi vào được.
 
 ## 52. Đêm nào cũng có sương từ biển
@@ -445,7 +445,23 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Đặt công trình đúng chỗ xe đang đậu thì xe tự nhường chỗ. Trận đang chơi dở có xe đứng trong tháp thì khi tải lại xe được đặt ra bên cạnh.
 - Dây kẽm, hố cá nhân và chiến hào thì xe vẫn cán hoặc vượt qua được, như thật.
 
-## 85. Tháp canh: leo cầu thang, và phải phá tháp mới hại được người trên đó
+## 85. Lính sĩ quan và tiểu đội
+- Giá 120 vàng, có từ đêm đầu, không cần mở khóa, chiếm 1 chỗ quân số. Mỗi sĩ quan gom tối đa 8 lính ở trong vòng 26 mét. Quân y và tổ súng cối không bị gom.
+- Lính trong tiểu đội chạy nhanh hơn 18%, bắn trúng nhiều hơn 22%, chỉ sợ bằng một nửa bình thường và lấy lại bình tĩnh nhanh hơn 70%. Bạn đang nhập vai một lính trong tiểu đội thì vẫn được hưởng tốc độ và độ chính xác.
+- Phối hợp: chọn chỗ nấp gần nhau, cùng dồn hỏa lực vào con sĩ quan đang chỉ, chia nhau bắn những con còn lại thay vì cùng bắn một con, cùng lùi một chặng khi bị tràn rồi cùng trở lên khi yên.
+- Sĩ quan đứng sau tiểu đội khoảng 13 mét, quan sát bằng ống nhòm, nhìn xa hơn lính thường 1,7 lần. Chỉ rút súng lục khi quái tới gần dưới 13 mét, và lùi ra khi bị cả bầy áp sát.
+- Bom khói ném khi quái đông trước tiểu đội hoặc khi cần rút, dùng chung màn khói với quân y. Bom choáng ném khi quái dồn cục sát lính: mọi con trong vòng 7 mét đứng khựng 1 giây và hụt cú đánh đang ra. Trùm và con đang chui dưới cát không bị choáng. Mỗi thứ 1 quả một đêm, có thêm khi sĩ quan ghé điểm nạp đạn lúc yên.
+- Ra lệnh cho sĩ quan thì cả tiểu đội đi theo. Chọn sĩ quan hoặc một lính của anh ta thì thấy vòng xanh dưới chân cả tiểu đội.
+- Sĩ quan ngã thì tiểu đội tan ngay, mất hết phần cộng thêm và hoảng một chút.
+- Mũ kê-pi, ống nhòm, túi bản đồ, bao súng và cầu vai bạc dựng bằng mã khi nạp mô hình lính, không thêm tệp tải về. Mũ để trơn, không gắn phù hiệu nào.
+- Đo ở đêm 3 với 24 súng trường, 5 súng máy, 6 tiểu liên, mỗi bên 18 trận: không có sĩ quan thắng 11 trận, mất trung bình 31 người. Thêm 2 sĩ quan thắng cả 18 trận, mất trung bình 20 người.
+- *Đã cân nhắc:* cho sĩ quan luôn dẫn tiểu đội ra vách dốc phía trước. Bỏ, vì đánh thử thua nhiều hơn. Giờ anh ta chỉ dời tiểu đội khi chỗ mới tốt hơn hẳn chỗ đang đứng, ví dụ khi bạn vừa đào chiến hào phía trước. Cũng cân nhắc cho nhập vai sĩ quan. Bỏ, vì anh ta gần như không bắn, và tiểu đội cần anh ta tự chỉ huy.
+
+## 86. Đêm không kết thúc vì một con quái nấp khuất
+- Buổi sáng lính đi lùng những con còn lại, tới cách khoảng 24 mét thì dừng để bắn. Nếu từ đó có gò đất hay bức tường che mất con quái thì ai cũng đứng chờ, không ai bắn, và đêm không bao giờ kết thúc. Gặp ở khoảng 1 trên 6 trận chạy thử.
+- Giờ tới gần mà vẫn không thấy thì lính đi tiếp cho tới tận nơi.
+
+## 87. Tháp canh: leo cầu thang, và phải phá tháp mới hại được người trên đó
 - Trước đây lính tới chân tháp là hiện ngay trên sàn. Giờ họ đi từng bậc: hai vế cầu thang rồi một đoạn thang, chừng 12 giây. Tháp phòng không và thang lên nóc sở chỉ huy cũng vậy. Khi nhập vai thì đi thẳng vào cầu thang để leo, bước vào lối cầu thang trên sàn để xuống, không cần phím nào.
 - Mọi loại lính lên được, trừ súng cối, quân y và phun lửa. Trên đó tầm bắn xa hơn 35% và độ tản đạn nhỏ hơn.
 - Không gì chạm được người trên sàn khi tháp còn đứng, kể cả quái bay và đạn quái. Đòn đánh trúng tháp thì tháp chịu. Bù lại quái ở dưới sẽ cào chân tháp, và lính hô khi tháp sắp đổ.
@@ -453,20 +469,20 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Lửa đầu nòng nhìn từ xa trước đây bị phóng to thành hai quả cầu vàng. Giờ nó là tia lửa nhỏ, dài theo nòng súng. Đèn rọi trên tháp cũng sáng đúng chỗ mặt kính.
 - *Đã cân nhắc:* giữ cho quái bay sà xuống đánh được người trên tháp như mục cũ. Bỏ theo ý người chơi.
 
-## 86. Đưa cáng lên xe trên đất dốc
+## 88. Đưa cáng lên xe trên đất dốc
 - Độ cao mặt đất được tính một lần, rồi lại bị xoay thêm một lần theo độ nghiêng của xe, nên trên dốc quân y có lúc lơ lửng tới 5 m. Giờ chân họ theo đúng mặt đất sau xe rồi mới bước lên sàn xe. Đo trên sáu chỗ dốc, sai số không quá 3 cm.
 
-## 87. Xe sắp nổ thì cả tổ bỏ xe
+## 89. Xe sắp nổ thì cả tổ bỏ xe
 - Còn dưới 15% máu thì xe bốc cháy: xe tăng nổ sau 5,5 giây, xe bán xích sau 7,5 giây. Tổ lái hô, nhảy ra và chạy xa khỏi xe, ưu tiên về phía sau. Quái không đánh xe đang cháy nữa.
 - Xe cháy sớm hơn nên máu của xe được tăng tương ứng, để sức chịu đòn cho tới lúc phải bỏ xe vẫn bằng bản trước.
 - *Đã cân nhắc:* cho công binh dập lửa. Bỏ, vì chỉ có vài giây và sẽ mất cả công binh.
 
-## 88. Đồ hỏng nằm lại, công binh sửa được cho tới khi trời sáng
+## 90. Đồ hỏng nằm lại, công binh sửa được cho tới khi trời sáng
 - Công sự bị phá để lại đống đổ nát, xe nổ để lại xác xe cháy. Có dấu cờ lê ở trên và dấu chữ thập đỏ trên bản đồ nhỏ. Chỉ công binh làm sống lại được: công sự còn 60% máu, xe còn 50%.
 - Mỗi công binh tự tính: món đó đáng bao nhiêu, đường đi bao xa, có kịp trước khi trời sáng không, quanh đó có đông quái không, và chỗ mình đang giữ sẽ mất gì nếu mình đi. Nếu chỗ mình nguy hơn thì ở lại và nói rõ. Sở chỉ huy gọi bộ đàm cho công binh tới món nằm ngoài tầm mắt của họ.
 - Lúc trời sáng, thứ gì đã hỏng hẳn mà chưa sửa xong thì mất. Hỏng trong buổi sáng thì sửa được tới hết buổi sáng. Thứ chỉ bị hư hại thì vẫn còn.
 - *Đã cân nhắc:* tính "tới sáng" là lúc dọn xong quái. Bỏ, vì khi đó công binh có thể sửa thong thả sau khi hết nguy hiểm, và việc chọn sửa hay giữ vị trí không còn ý nghĩa.
 
-## 89. Xây và sửa bằng búa
+## 91. Xây và sửa bằng búa
 - Trước đây lính xây công sự chỉ đứng khua hai tay không. Giờ họ quỳ một gối, tay trái giữ, tay phải cầm búa gõ thật, đứng sát và quay mặt vào thứ đang sửa.
 - Lấy đạn ở kho có động tác riêng: quỳ xuống, lần lượt từng tay lấy băng đạn trong thùng cất vào túi ở thắt lưng.

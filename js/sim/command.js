@@ -11,7 +11,7 @@ import { speak } from './speak.js';
 export const WINGS = ['left', 'centre', 'right'], wingOf = (z) => (z < -45 ? 0 : z > 45 ? 2 : 1);
 /** How far a man sees, how often the post thinks, how long word takes to go out, how fast men run. Metres and seconds. */
 const SIGHT = 60, WORD = 2.4, RUN = 4.3, PACK = 5, LEAD = 20, G = 12, GX = Math.ceil((X1 - X0) / G), GZ = Math.ceil((Z1 - Z0) / G);
-const FORCE = { rifle: 1, smg: 1.2, mg: 1.8, sniper: 1, flamer: 1.8, mortar: 0.5, engineer: 0.7, medic: 0.2 }, force = (m) => (FORCE[m.k] || 1) * (m.post?.crew === 0 && m.at ? 1.5 : 1), weight = (q) => clamp(q.def.hp / 150, 0.5, 14);
+const FORCE = { rifle: 1, smg: 1.2, mg: 1.8, sniper: 1, flamer: 1.8, mortar: 0.5, engineer: 0.7, medic: 0.2, officer: 0.3 }, force = (m) => (FORCE[m.k] || 1) * (m.post?.crew === 0 && m.at ? 1.5 : 1), weight = (q) => clamp(q.def.hp / 150, 0.5, 14);
 const fresh = () => ({ wings: WINGS.map((k) => ({ k, men: [], force: 0, start: 0, foes: 0, head: null, last: null, bad: 0, askT: -99, held: false })), rest: [], holes: [], posts: [], net: [], told: {}, netT: 0, id: 0 });
 
 /** Puts a message on the air. from: 'hq' or the wing that speaks; w: the wing it is about. */
@@ -27,7 +27,7 @@ const menAt = (sim, x, z, r) => { let n = 0; sim.sb.each(x, z, r, (m) => { if (!
 /** What comes in by radio: who is where, and what they see. */
 function listen(sim, C) {
   seen.fill(0); mark(HQ.x, HQ.z, 90); C.rest = []; for (const w of C.wings) { w.men = []; w.force = 0; w.foes = 0; w.head = null; }
-  for (const m of sim.alive) { if (m.fall > 0) continue; mark(m.x, m.z, SIGHT); if (m.k === 'medic') continue; if (Math.hypot(m.x - HQ.x, m.z - HQ.z) < 50) C.rest.push(m); else { const w = C.wings[wingOf(m.z)]; w.men.push(m); w.force += force(m); } }
+  for (const m of sim.alive) { if (m.fall > 0) continue; mark(m.x, m.z, m.k === 'officer' ? SIGHT * 1.7 : SIGHT); if (m.k === 'medic' || m.k === 'officer') continue; if (Math.hypot(m.x - HQ.x, m.z - HQ.z) < 50) C.rest.push(m); else { const w = C.wings[wingOf(m.z)]; w.men.push(m); w.force += force(m); } }
   const L = []; for (const q of sim.monsters) { if (q.dead || q.under || q.x > coast(q.z) - 2 || !seen[spot(q.x, q.z)]) continue; const w = C.wings[wingOf(q.z)]; w.foes += weight(q); if (q.x < -16 && !(q.air > 1)) L.push([sim.nav.toHQ(q.x, q.z), q, w]); }
   L.sort((a, b) => a[0] - b[0]); let tries = 0; for (const [d, q, w] of L) { if (w.head || tries > 90) continue; tries++; const pack = crowdAt(sim, q.x, q.z, 13); if (pack >= PACK) w.head = { x: q.x, z: q.z, d, lane: q.lane || 0, v: clamp(q.def.speed, 1.2, 4), pack }; }
   for (const w of C.wings) if (w.head) w.last = { ...w.head, t: sim.t };
@@ -38,7 +38,7 @@ function road(sim, x, z, lane) { const P = [[x, z]], d = [0, 0]; for (let i = 0;
 
 /** Who can be asked to go. The strongpoints and the guns keep their men; no wing gives away more than it can spare. */
 function spare(sim, C, hole) {
-  const out = [], can = (m) => !(m.hero || m.order || m.ride || m.aid || m.call || m.nurse || m.k === 'medic' || m.k === 'mortar' || m.back > 0 || m.want === 'ammo' || m.want === 'build' && m.k === 'engineer' || (m.deaf || 0) > sim.t || (m.post?.crew >= 0 && m.at) || (m.post?.s?.def.roof && m.post.s.def.gun) || m.arm?.mags + m.arm?.mag <= 0);
+  const out = [], can = (m) => !(m.hero || m.order || m.ride || m.aid || m.call || m.nurse || m.k === 'medic' || m.k === 'mortar' || m.k === 'officer' || m.back > 0 || m.want === 'ammo' || m.want === 'build' && m.k === 'engineer' || (m.deaf || 0) > sim.t || (m.post?.crew >= 0 && m.at) || (m.post?.s?.def.roof && m.post.s.def.gun) || m.arm?.mags + m.arm?.mag <= 0);
   const pick = (L, n) => { if (n > 0) out.push(...L.filter(can).map((m) => [m, Math.hypot(m.x - hole.x, m.z - hole.z) + (m.target ? 22 : 0) + (m.near < 40 ? 12 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, n)); };
   pick(C.rest, C.rest.length - (hole.hq ? 0 : 3)); C.wings.forEach((w, i) => { if (i === hole.w && !hole.hq) return; const own = C.holes.some((h) => h !== hole && h.w === i && !h.over); const load = w.foes / (w.force + 1); pick(w.men, own ? 0 : Math.floor(w.men.length * (hole.hq ? 0.6 : load < 1 ? 0.5 : load < 2.5 ? 0.3 : 0.12))); });
   if (hole.w < 3) pick(C.wings[hole.w].men.filter((m) => m.x < hole.x + 8 && m.near > 20), 6); return out.sort((a, b) => a[1] - b[1]).map((e) => e[0]);

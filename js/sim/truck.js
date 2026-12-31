@@ -97,7 +97,7 @@ export function boardTruck(sim, v, men) { let n = 0; v.empty = false; for (const
 // --- who wants a lift -----------------------------------------------------------------------------------------------------------
 const crowd = (sim, x, z, r) => { let n = 0; sim.mb.each(x, z, r, (q) => { if (!q.dead && Math.hypot(q.x - x, q.z - z) < r) n += q.def.hp > 500 ? 5 : 1; }); return n; };
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
-const can = (sim, m) => m.goal && !m.ride && !m.hero && !(m.fall > 0) && m.k !== 'medic' && m.want !== 'ammo' && !(m.back > 0) && !m.nurse && !m.dodge && !(m.daze > 0) && !m.room && !((m.carT || 0) > sim.t) && m.near > 20;
+const can = (sim, m) => m.goal && !m.ride && !m.hero && !(m.fall > 0) && m.k !== 'medic' && m.k !== 'officer' && m.want !== 'ammo' && !(m.back > 0) && !m.nurse && !m.dodge && !(m.daze > 0) && !m.room && !((m.carT || 0) > sim.t) && m.near > 20;
 /** Seconds he saves by riding to that stop and walking the rest. */
 function saves(sim, v, m, stop) { const w = m.u.speed * (1 + 0.12 * sim.lvl('boots')), g = [m.goal.x, m.goal.z], me = [m.x, m.z], c = [v.x, v.z]; return (1.2 * dist(me, g)) / w - (dist(me, c) / w + 5 + (1.3 * dist(c, stop)) / FAST + 2.5 + (1.2 * dist(stop, g)) / w); }
 /** Where to let them off for a place: a little way behind it, further back if creatures are already there. Null if it is lost. */
