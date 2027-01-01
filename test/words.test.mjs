@@ -14,8 +14,9 @@ test('every line exists in Vietnamese and English, with the same blanks to fill'
 });
 
 test('the men call out what they do, never who is speaking', async () => {
-  const { LINES } = await import('../js/lines.js'), me = /(?<![\p{L}'])(tôi|tao|tớ|mình|I|I'm|I'll|I've|me|my)(?![\p{L}])/iu;
+  const { LINES, RECORDED } = await import('../js/lines.js'), me = /(?<![\p{L}'])(tôi|tao|tớ|mình|I|I'm|I'll|I've|me|my)(?![\p{L}])/iu;
   for (const [k, l] of Object.entries(LINES)) for (const p of l) { assert.equal(p.length, 2, k); for (const s of p) assert.ok(!me.test(s.replace('một mình', '').replace('Một mình', '')), `${k}: ${s}`); }
+  for (const [k, l] of Object.entries(RECORDED)) { assert.ok(LINES[k], k); for (const s of Object.values(l)) assert.ok(!me.test(s), `${k}: ${s}`); }
 });
 
 test('everything with a name has one', () => {

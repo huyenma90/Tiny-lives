@@ -27,7 +27,7 @@ import { putOut } from './sim/village.js';
 import { wayOf } from './sim/climb.js';
 import { clamp, lerp } from './sim/util.js';
 import { t, setLang, lang } from './i18n.js';
-import { LINES, RADIO, VOICE } from './lines.js';
+import { LINES, RADIO, VOICE, wordings } from './lines.js';
 import { U } from './view/shade.js';
 import { phone, finestFor, chip, chipName, shares } from './device.js';
 import { sharp } from './view/assets.js';
@@ -186,7 +186,7 @@ class Game {
   _tick() { const S = this.sim; for (const l of [S.monsters, S.soldiers, S.vehicles]) for (const m of l) { m.px = m.x; m.py = m.y; m.pz = m.z; m.pyaw = m.yaw; m.pp = m.phase; } S.step(DT); this._news(S); this.battle.events(S, S.events, this.cam()); S.events.length = 0; }
   /** A man says what he has decided: over his head and aloud, for whoever is close enough to see and hear him. */
   _says(v) {
-    const clip = this.sound.line(v.k, v.id), all = LINES[v.k]; if (!all) return; const i = clip ? clip[0] : Math.floor(Math.random() * all.length), text = all[i % all.length][lang() === 'vi' ? 0 : 1];
+    if (!LINES[v.k]) return; const clip = this.sound.line(v.k, v.id), all = wordings(v.k, lang()), text = all[(clip ? clip[0] : Math.floor(Math.random() * all.length)) % all.length];
     this.over.talk(v.m, text, v.urgent); this.sound.say(clip, v.m, this.cam(), v.urgent);
   }
   /** The radio net: the whole field hears it. */

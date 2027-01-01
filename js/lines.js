@@ -1,5 +1,6 @@
 // What the men call out. Every line exists as text (over the man's head) and as a voice (assets/voice/<lang>.bin).
 // tools/voice reads this same list, so what is heard is what is written. Change a line, then run the tool again.
+// In English the soldiers of a recorded voice pack say what they can (RECORDED, below), and machine voices that shout the same way say the rest.
 export const LINES = {
   dry: [['Hết đạn rồi! Quay về lấy đạn!', 'Out of ammo! Going back for more!'], ['Hết sạch đạn! Yểm trợ!', 'Empty! Need cover!'], ['Cạn đạn rồi, lùi về nạp đạn!', 'No rounds left! Falling back to load up!']],
   low: [['Còn ít đạn, về lấy thêm!', 'Running low! Fetching more!'], ['Sắp hết đạn, về kho một lát!', 'Nearly out! Going to the dump, back in a minute!']],
@@ -77,6 +78,29 @@ export const LINES = {
   plug: [['Chặn ở đây, không cho con nào qua!', 'Stop them here! Nothing gets through!']],
 };
 
+/** What the recorded soldiers of the Army Voice Pack shout, in English only: { line: { clip of the pack: the words } }. Where there are three or more of them they have the line to themselves; where there are fewer, the English wordings above are heard as well. tools/voice/army.py cuts the clips. */
+export const RECORDED = {
+  dry: { '08_NeedAmmo04': 'Empty!', '08_NeedAmmo05': 'Need more ammo!', '08_NeedAmmo06': "Who's got ammo?" }, low: { '08_NeedAmmo03': 'Low on ammo!', '08_NeedAmmo02': 'Need ammo!', '08_NeedAmmo01': "Who's got ammo?" },
+  reload: { '30_Reload01': 'Reloading!', '30_Reload02': 'Changing mag!' }, retreat: { '44_Retreat01': 'Fall back!', '44_Retreat02': 'Come on, retreat!', '44_Retreat03': 'Back! Everyone back!' }, regroup: { '10_PlantExplosives02': 'Hold them off!', '22_AlmostLose02': 'Never give up!' },
+  built: { '11_ExplosivesPlanted01': 'All right, we got it!', '37_GoodJob02': 'Good job!' }, fixed: { '13_StrongholdCapture03': 'Piece of cake.' }, fixcar: { '09_NeedRepair01': 'Vehicle damaged!' },
+  order: { '49_Affirmative01': 'Roger that.', '49_Affirmative02': 'Copy.', '49_Affirmative03': 'Affirmative.' }, formup: { '49_Affirmative03': 'Affirmative.' }, stay: { '48_Naggitive02': 'Negative.' }, later: { '48_Naggitive02': 'Negative.' }, going: { '43_Forward01': "Let's go!" },
+  contact: { '17_Sniped04': 'Under attack!', '42_Attack02': 'Give them hell!' }, flank: { '03_Friendly01': 'Hey! Watch out!' }, hq: { '22_AlmostLose01': 'Fight them back!' }, plug: { '45_Defence04': 'Stop them!', '10_PlantExplosives02': 'Hold them off!' },
+  hurt: { '07_CallMedic02': 'Hit!', '07_CallMedic04': 'Wounded!', '07_CallMedic05': 'Wounded!', '16_Woubded01': 'Damn, that hurts!', '16_Woubded03': 'Aaah!', '06_Hurt05': 'Aargh!' }, down: { '19_ManDown01': 'Man down! Man down!' },
+  help: { '07_CallMedic03': 'Medic!', '07_CallMedic01': 'Corpsman!', '07_CallMedic06': 'Doctor!', '07_CallMedic07': 'Bleeding out!' }, medin: { '15_HealDone02': "Man, you're lucky." }, dressed: { '15_HealDone01': 'Rise, soldier!' }, mended: { '38_Thanks01': 'Thank you.', '38_Thanks03': 'Appreciated.' },
+  melee: { '01_KillCombo04': 'Get some!', '42_Attack05': "Kill 'em!" }, snipe: { '02_HeadShot02': 'Bullseye!', '02_HeadShot04': 'Headshot!' }, flame: { '35_Flamethrower02': 'Burn, baby, burn!' },
+  nade: { '24_GrenadeIncomming01': 'Grenade!', '24_GrenadeIncomming02': 'Get down! Grenade!', '24_GrenadeIncomming03': 'Hand grenade!', '31_ThrowGrenade01': 'Grenade!', '31_ThrowGrenade02': 'Fire in the hole!' }, smoke: { '32_SmokeGreade01': 'Smoke grenade!', '32_SmokeGreade02': 'Smoke out!', '32_SmokeGreade03': 'Smoke grenade incoming!' }, stun: { '33_FlashGrenade01': 'Flash grenade!', '33_FlashGrenade02': 'Flash out!' },
+  scatter: { '23_ArtilleryIncomming01': 'Incoming!', '23_ArtilleryIncomming02': 'Artillery incoming!', '23_ArtilleryIncomming03': 'Incoming! Take cover!', '47_SpreadOut01': 'Spread out!', '47_SpreadOut02': 'Scatter!' }, bombrun: { '25_AirstrikeIncoming01': 'Air force attack! Take cover!', '25_AirstrikeIncoming02': 'Airstrike! Run!', '25_AirstrikeIncoming03': 'Incoming!' },
+  friendly: { '03_Friendly01': 'Hey! Watch out!', '03_Friendly02': 'Friendly fire!', '03_Friendly03': "Don't shoot!", '03_Friendly04': 'Are you blind?' }, holdfire: { '03_Friendly03': "Don't shoot!" }, land: { '18_Parachute01': 'Geronimo!' },
+  alone: { '45_Defence02': 'Reinforcement needed!', '19_ManDown02': 'We got pinned down!' }, steady: { '22_AlmostLose02': 'Never give up!' }, shaken: { '25_AirstrikeIncoming04': 'Run for your lives!' }, dawn: { '21_AlmostWin01': 'To victory!', '37_GoodJob03': 'Yes! Beautiful!' }, hunt: { '42_Attack04': "Kill 'em all!", '42_Attack01': 'Attack!' },
+  gather: { '46_Regroup01': 'Regroup!', '36_Checkpoint01': "We'll regroup from here!" }, fallback: { '44_Retreat01': 'Fall back!', '44_Retreat03': 'Back! Everyone back!' }, forward: { '14_StrongholdLost03': 'Get it back!' }, lead: { '43_Forward01': "Let's go!", '43_Forward03': 'Come on! Move! Move! Move!' },
+  stand: { '45_Defence01': 'Defense!', '45_Defence04': 'Stop them!' }, onward: { '42_Attack01': 'Attack!', '43_Forward02': 'Go! Go! Go!' }, thatone: { '42_Attack03': 'Destroy!' }, atwill: { '42_Attack02': 'Give them hell!' },
+  board: { '22_AlmostLose03': 'Hurry up!' }, litter: { '22_AlmostLose03': 'Hurry up!' }, depart: { '43_Forward01': "Let's go!", '43_Forward02': 'Go! Go! Go!' },
+};
+/** Every wording of a line in one language. The recorded ones come last, so the numbers of the others are the same in both languages. */
+export const wordings = (k, lang) => (lang === 'vi' ? LINES[k].map((p) => p[0]) : [...LINES[k].map((p) => p[1]), ...Object.values(RECORDED[k] || {})]);
+const bare = (s) => s.toLowerCase().replace(/[^a-z ]/g, '');
+/** Which English wordings of a line a machine voice has to read, because no recorded soldier says it. */
+export const unsaid = (k) => { const R = Object.values(RECORDED[k] || {}).map(bare); return LINES[k].map((_, i) => i).filter((i) => R.length < 3 && !R.some((r) => r.includes(bare(LINES[k][i][1])))); };
 /** What is said over the radio, which everyone hears. Where there are three lines they are for the left, the centre and the right. */
 export const RADIO = {
   start: [['Sở chỉ huy gọi các cánh! Giữ vững vị trí, có gì báo ngay!', 'Command to all wings! Hold your ground and report what you see!']],
