@@ -1,4 +1,4 @@
-# python narrate.py vi|en <voice,voice...> [takes] [film]   Reads the story of the films (STORY in js/i18n.js) aloud; takes go to nar/<lang>/<voice>/.
+# python narrate.py vi|en <voice,voice...> [takes] [film or film:line,line]   Reads the story of the films (STORY in js/i18n.js) aloud; takes go to nar/<lang>/<voice>/.
 # The films are read by one man (Đức Trí, bm_lewis), the map of Europe ('map') by the same man, by itself; the tutorial ('tut') and the question before it ('ask') by the sergeant (Thiện Minh, bm_daniel): record each by itself and add it with narrate_add.py.
 # Dr Vogt on his tape (js/clues.js, `voice`) is recorded the same way, by itself, and packed by finds_pack.py. The rest of the commander's file is read by another man: finds.py
 # pip install vieneu (VieNeu-TTS v3 Turbo) and, for English, kokoro-onnx, with Kokoro-82M's onnx/model.onnx and voices/ in kk/.
@@ -11,12 +11,12 @@ SAID = {'Normandie, tháng 6 năm 1944.': 'Noóc-măng-đi, tháng sáu, năm m�
 # names and years only the Vietnamese voice stumbles over, and a name only the English one does
 SAID_VI = {'Weber': 'Vê-bơ', 'năm 1939': 'năm một nghìn chín trăm ba mươi chín', 'Năm 1941': 'Năm một nghìn chín trăm bốn mươi mốt', 'Năm 1944': 'Năm một nghìn chín trăm bốn mươi bốn', 'Ngày 1 tháng 9': 'Ngày một tháng chín', 'Hitler': 'Hít-le', 'Moskva': 'Mát-xơ-cơ-va', 'Canada': 'Ca-na-đa'}
 SAID_EN = {'Weber': 'Vayber'}
-jobs = []
+jobs = []; FILM, _, ONE = sys.argv[4].partition(':') if len(sys.argv) > 4 else ('', '', '')
 for film, ls in S.items():
-    if len(sys.argv) > 4 and film != sys.argv[4] or len(sys.argv) < 5 and film in OWN: continue
+    if FILM and film != FILM or not FILM and film in OWN: continue
     for i, l in enumerate(ls):
         t = l[0 if L == 'vi' else 1]
-        if not t: continue
+        if not t or ONE and str(i) not in ONE.split(','): continue
         for a, b in SAID.items(): t = t if a == 'Berlin' and L == 'en' else t.replace(a, b)
         for a, b in (SAID_VI if L == 'vi' else SAID_EN).items(): t = t.replace(a, b)
         jobs.append((film, i, t))

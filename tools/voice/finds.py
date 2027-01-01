@@ -31,7 +31,7 @@ def parts(t):
     for s in re.findall(r'[^.?!]+[.?!]+\s*', t if re.search(r'[.?!]$', t) else t + '.'): out[-1:] = [out[-1] + s] if len(out[-1]) < 22 else [out[-1], s]
     if len(out) > 1 and len(out[-1]) < 22: out[-2:] = [out[-2] + out[-1]]
     return [s.strip() for s in out]
-jobs = [['report', 0, ('Báo cáo chỉ huy!', 'Reporting, sir!')[x]]]
+jobs = [['report', 0, ('Báo cáo thiếu úy!', 'Reporting, sir!')[x]]]
 for c in C:
     if only and c['id'] not in only: continue
     add = lambda k, t: jobs.append((c['id'], k, said(t)))

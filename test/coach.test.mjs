@@ -27,6 +27,11 @@ test('the sergeant says every line aloud in both languages', () => {
   for (const lang of ['vi', 'en']) { const b = readFileSync(`${root}assets/voice/story-${lang}.bin`), idx = JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4))); STORY.tut.forEach((_, i) => { const c = idx.tut?.[i]; assert.ok(c && c[2] > 1 && c[2] < 8, `${lang} ${i}`); assert.ok(8 + b.readUInt32LE(4) + c[0] + c[1] <= b.length, `${lang} ${i} is cut off`); }); }
 });
 
+test('he calls the player lieutenant, as in his welcome, and never commander', () => {
+  const said = [...STORY.ask, ...STORY.tut]; for (const [vi, en] of said) { assert.doesNotMatch(vi.replace(/sở chỉ huy/gi, '').replace('quay lại chỉ huy trận đánh', ''), /chỉ huy/i, vi); assert.doesNotMatch(en, /\bcommander\b|\bsir\b/i, en); assert.equal(/thiếu úy/i.test(vi), /\blieutenant\b/i.test(en), `${vi} / ${en}`); }
+  assert.match(STORY.tut[0][0], /thiếu úy/); assert.match(STORY.tut[0][1], /lieutenant/);
+});
+
 test('the opening gold pays for everything he asks for', () => {
   assert.ok(START.gold >= UNITS.rifle.gold * 4 + STRUCTS.bags.gold + STRUCTS.nest.gold + STRUCTS.searchlight.gold + SUPPORT.flare.gold);
 });

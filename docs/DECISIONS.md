@@ -530,7 +530,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 ## 95. Manh mối được vẽ ra và trung sĩ báo cáo
 - Lần đầu thấy, tấm ảnh hiện ra như có người đang vẽ: nét chì lần theo đường viền thật của ảnh, gạch bóng ở chỗ tối, rồi cọ quét từ chỗ tối tới chỗ sáng cho tới khi thành đúng tấm ảnh. Giấy tờ thì được quét cọ ra trước, chữ hiện từng từ đúng lúc giọng đọc nói tới, chữ viết tay thì chạy theo nét bút.
 - Nét vẽ tính ngay trên máy người chơi từ tấm ảnh có sẵn (`js/draw.js`), không thêm phim hay ảnh nào phải tải.
-- Một viên trung sĩ hô "Báo cáo chỉ huy!" rồi đọc tên món đồ và nội dung: dõng dạc, gần, rõ từng chữ, không vang, không có nhạc nền. Giọng được chọn vì phát âm rõ nhất trong các giọng nam đã thử.
+- Một viên trung sĩ hô "Báo cáo thiếu úy!" (trước đây là "Báo cáo chỉ huy!", đổi cho khớp với lời chào của Weber) rồi đọc tên món đồ và nội dung: dõng dạc, gần, rõ từng chữ, không vang, không có nhạc nền. Giọng được chọn vì phát âm rõ nhất trong các giọng nam đã thử.
 - Lời ghi bên lề là của viên chỉ huy nên do chính ông nói, cùng giọng với phim mở đầu, sau một quãng nghỉ ngắn. Trang cuối là sổ của ông nên cũng do ông đọc.
 - 5 giây đầu không có nút nào và bấm vào đâu cũng không bỏ qua được. Sau đó mới có nút "Bỏ qua". Nghe hết thì nút đó đổi thành "Tiếp tục" và "Mở hồ sơ". Sau 5 giây, chạm vào trang thì chữ và ảnh hiện đủ ngay cho ai đọc nhanh, giọng đọc vẫn kể tiếp.
 - Trên điện thoại trang tự cuộn theo câu đang đọc, trừ khi người chơi vừa tự cuộn.
