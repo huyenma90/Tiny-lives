@@ -41,7 +41,7 @@ Sau phần lớn các đêm giữ vững, lính nhặt được một manh mối
 
 Súng, pháo, xe và quân phục đều theo mẫu của quân đội Đức năm 1944. Có hai loại xe tăng, Panzer IV và Tiger I, mỗi xe cần tổ lái 5 người. Cờ ở sở chỉ huy dùng Thập tự Sắt thay cho biểu tượng của đảng Quốc xã.
 
-Lính hết máu thì ngã xuống chứ chưa chết. Có trạm quân y thì mua được lính quân y, hai người một cáng ra đưa họ về lều. Ai chưa được đưa về lúc trận kết thúc thì chết. Quân y cũng tự tìm đến người bị thương còn đứng được để băng bó. Mọi vụ nổ, kể cả đạn của mình, đều làm bị thương quân ta đứng gần. Xe tăng phải có đủ năm lính trèo lên mới chạy và bắn được. Xe bán xích cần một người lái và một người giữ súng máy, chở thêm bảy lính ra trận rồi quay về đón tốp sau, và đưa cáng thương về trạm quân y. Xe nào cũng vừa chạy vừa bắn.
+Lính hết máu thì ngã xuống chứ chưa chết. Có trạm quân y thì mua được lính quân y, hai người một cáng ra đưa họ về lều. Ai chưa được đưa về lúc trận kết thúc thì chết. Quân y cũng tự tìm đến người bị thương còn đứng được để băng bó. Mọi vụ nổ, kể cả đạn của mình, đều làm bị thương quân ta đứng gần. Xe tăng phải có đủ năm lính trèo lên mới chạy và bắn được. Các xe tự chia nhau giữ cánh trái, tuyến giữa và cánh phải, ra sát mép nước đánh, quái tới gần thì vừa lùi vừa bắn, và nhường đường cho nhau. Xe bán xích cần một người lái và một người giữ súng máy, chở thêm bảy lính ra trận rồi quay về đón tốp sau, và đưa cáng thương về trạm quân y. Xe nào cũng vừa chạy vừa bắn.
 
 ## For developers
 
@@ -58,6 +58,7 @@ npm run balance    # a simple bot plays the campaign and prints the result of ea
 | `js/sim/` | The battle itself, with no graphics: map, paths, light, soldiers, monsters, nights. Runs at 20 steps a second and is what the tests exercise. `data.js` has every number worth tuning. |
 | `js/view/` | Drawing: crowds, scenery, lamps and beams, craters, particles, rain. Reads the battle and never changes it. |
 | `js/sim/officer.js`, `orders.js`, `platoon.js` | The officer and his squad: whom he leads, the seven orders, and what changes when he commands from the hatch of a tank. |
+| `js/sim/armour.js`, `traffic.js`, `hull.js`, `clear.js` | The tanks: who holds which stretch and when a crew goes forward or backs off, vehicles giving way to one another, and hulls against walls and men. |
 | `js/sim/homes.js`, `js/view/home.js`, `cottage.js` | The furnished houses: one plan of walls, doors and furniture that stops the player, is drawn, and is lit by `tools/bake/rooms.py`. After changing a plan its light has to be baked again. |
 | `js/clues.js`, `dossier.js`, `draw.js` | The story found after each night, in both languages, the pages that tell it aloud, and the pencil and brush that draw its pictures. Its photographs are taken by `tools/clues.mjs`. |
 | `js/main.js`, `ui.js`, `story.js`, `audio.js`, `i18n.js` | The game around it: input, pages, films, synthesised sound, every line of text in both languages. |

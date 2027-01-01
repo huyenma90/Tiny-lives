@@ -2,6 +2,7 @@
 // wireless, and the men on foot around them. All of them are one squad. His orders move the tanks as they move the men, and the guns fire at what
 // he points out. He gets in when the player sends him; of his own accord only if another officer stays with the men on foot.
 import { HQ } from './map.js';
+import { BACKWARDS } from './armour.js';
 import { angDiff, clamp, turnTo } from './util.js';
 import { aboard, callCrew, CREW, drive, leaveCar } from './soldiers.js';
 import { gaze, scout } from './officer.js';
@@ -14,8 +15,6 @@ import { speak } from './speak.js';
 /** How many tanks follow his besides his own, from how far off they join him, how far they may drift before he loses them, how far behind the men
  *  they stand and how far beside each other. Metres. */
 const MORE = 2, NEAR = 42, KEEP = 65, BEHIND = 11, ABREAST = [0, 10, -10];
-/** Up to here they follow the men by themselves: the top of the bluff, from where the guns reach the whole beach. Only the player sends them down. */
-const EDGE = -62;
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), runs = (v) => !v.dead && !v.gone && !(v.burn > 0);
 
 /** The officer who commands this tank from its hatch, if there is one. */
@@ -69,11 +68,9 @@ export function stepPlatoon(sim, S) {
     q.led = o; if (q === v && o.hero) { q.order = null; return; } if (q.order && !q.order.led) return; // the player drives it, or has sent it somewhere himself
     const side = ABREAST[i], go = (x, z, k) => { if (q.order?.k === k && Math.hypot(q.order.x - x, q.order.z - z) < 5) return; q.order = { x, z, k, led: true }; q.thinkT = Math.min(q.thinkT, 0.1); };
     if (T.move === 'hold') stay(q, 'hold'); else if (R?.k === 'ring') { if (q === v) stay(q, 'ring'); else go(R.x - 2, R.z + side, 'ring'); } else if (R) go(Math.max(R.x - BEHIND, HQ.x + 20), R.z + side, 'line');
-    else { q.order = null; if (S.men.length > 2 && !o.hero && !S.held && sim.phase !== 'dawn') follow(sim, S, q, side); }
+    else q.order = null; // nobody has told them where to stand: they hold the stretch of the front the command post has given them (armour.js)
   });
 }
-/** The tanks stay behind the men they fight with: the men are their eyes, and the guns are the men's cover. */
-function follow(sim, S, v, side) { const x = clamp(S.x - BEHIND, HQ.x + 20, EDGE), z = S.z + side, [hx, hz] = v.home || [v.x, v.z]; if (Math.hypot(hx - x, hz - z) < 13 || (sim.t < (v.moveT || 0) && !S.bound)) return; v.moveT = sim.t + 9; v.home = [x, z]; drive(sim, v, x, z); }
 /** They are on their own again. */
 export function disband(cars, o) { for (const q of cars || []) { if (q.led === o) q.led = null; if (q.order?.led) q.order = null; } }
 
@@ -87,4 +84,4 @@ export function send(sim, cars, x, z) {
 /** The driver does what the player in the hatch tells him: towards where the stick points, and backwards if that is behind the tank. */
 export function steer(v, yaw, l) { if (l < 0.15) { v.helm = null; return; } const back = Math.abs(angDiff(v.yaw, yaw)) > (v.helm?.go < 0 ? 1.9 : 2.3); v.helm = { yaw: back ? yaw + Math.PI : yaw, go: back ? -1 : 1, l: clamp(l) }; v.path = v.order = v.did = null; v.hunts = false; v.home = [v.x, v.z]; }
 /** One step of driving by hand. `free`: how much of his speed those in front leave him. */
-export function helm(v, full, free, dt) { const H = v.helm, e = Math.abs(angDiff(v.yaw, H.yaw)); v.yaw = turnTo(v.yaw, H.yaw, dt * 1.1); const top = (H.go < 0 ? -0.5 : free) * full * H.l * (e > 0.7 ? 0.15 : 1 - 0.7 * clamp((e - 0.1) / 0.6)); v.speed += (top - v.speed) * Math.min(1, dt * (Math.abs(top) < Math.abs(v.speed) ? 3 : 1.6)); }
+export function helm(v, full, free, dt) { const H = v.helm, e = Math.abs(angDiff(v.yaw, H.yaw)); v.yaw = turnTo(v.yaw, H.yaw, dt * 1.1); const top = (H.go < 0 ? -BACKWARDS : free) * full * H.l * (e > 0.7 ? 0.15 : 1 - 0.7 * clamp((e - 0.1) / 0.6)); v.speed += (top - v.speed) * Math.min(1, dt * (Math.abs(top) < Math.abs(v.speed) ? 3 : 1.6)); }

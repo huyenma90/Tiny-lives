@@ -623,8 +623,8 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 ## 107. Sĩ quan trong tiểu đội xe tăng
 - Chọn sĩ quan rồi bấm vào xe tăng, hoặc bấm "Lên xe tăng": sĩ quan chạy tới, leo lên và làm trưởng xe. Người đang giữ chỗ đó xuống xe, đánh tiếp như lính súng trường. Mỗi xe chỉ có một sĩ quan.
 - Tiểu đội gồm xe của sĩ quan, tối đa 2 xe tăng khác trong vòng 42 mét, và lính bộ quanh đó (vẫn tối đa 8 người). Xe trong tiểu đội chạy nhanh và quay tháp pháo nhanh hơn 18%, bắn chính xác hơn 22%, và cùng bắn con quái sĩ quan chỉ.
-- Bảy mệnh lệnh áp dụng cho cả xe: tập hợp quanh xe chỉ huy, giữ vị trí, rút lui, tiến lên, bắn tập trung, bắn tự do, chờ tới gần. Xe luôn đứng sau lính khoảng 11 mét. Bạn cho một xe đi đâu thì cả tiểu đội đi cùng.
-- Sĩ quan đứng trên nắp xe soi ống nhòm, giơ tay ra lệnh, và thụt xuống khi quái tới gần 13 mét. Tự mình thì sĩ quan chỉ cho xe đi tới mép đồi, không xuống bãi cát.
+- Bảy mệnh lệnh áp dụng cho cả xe: tập hợp quanh xe chỉ huy, giữ vị trí, rút lui, tiến lên, bắn tập trung, bắn tự do, chờ tới gần. Khi có lệnh, xe đứng sau lính khoảng 11 mét. Bạn cho một xe đi đâu thì cả tiểu đội đi cùng.
+- Sĩ quan đứng trên nắp xe soi ống nhòm, giơ tay ra lệnh, và thụt xuống khi quái tới gần 13 mét. Khi không có lệnh, xe của sĩ quan theo kế hoạch ba khu vực như mọi xe khác (mục 117).
 - Sĩ quan tự lên xe tăng khi còn một sĩ quan khác ở lại với lính bộ và bản thân đang có dưới 3 lính. Còn lại là do bạn quyết định.
 - Nhập vai được trưởng xe: WASD bảo lái xe chạy về hướng đang nhìn, kéo ngược thì xe lùi, pháo thủ tự bắn. Ống nhòm, bảy lệnh, súng lục và hai quả bom dùng như khi đi bộ. F để lên và xuống xe. Xe cháy thì bạn tự nhảy ra.
 - *Đã cân nhắc:* cho người chơi tự ngắm và bắn pháo chính. Chưa làm, vì vai này là chỉ huy: chỉ mục tiêu cho cả tiểu đội có ích hơn tự bắn một khẩu.
@@ -649,7 +649,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Xe đón quân y buổi sáng đậu ở phía gần trạm hơn của người bị thương. Trước đây hai bên cách đều nên bên nào được chọn là may rủi, có sáng về trễ 4 giây.
 - Việc nhận ra "mình đang bị kẹt" tính lại từ đầu mỗi khi đổi đích. Trước đây nó so với đích cũ, nên đội cáng thỉnh thoảng bỏ đường đi đúng và đứng khựng.
 - Xe không đậu đè lên vị trí của lính hay trước cửa trạm quân y. Xe mới chờ tổ lái ở bãi trống sau sở chỉ huy, không đứng trong khe cạnh tháp phòng không nữa.
-- *Đã cân nhắc:* đưa xe vào bản đồ tìm đường. Bỏ, vì ô lưới 2 m quá thô cho khe hẹp và phải tính lại mỗi khi xe nhúc nhích.
+- *Đã cân nhắc:* đưa xe vào bản đồ tìm đường. Bỏ, vì ô lưới 2 m quá thô cho khe hẹp và phải tính lại mỗi khi xe nhúc nhích. Riêng xe tìm đường tránh xe thì có dùng (mục 118).
 
 ## 111. Mất tiếng khi trận đông
 - Nguyên nhân: mỗi tiếng súng gồm nhiều mảnh ghép tại chỗ, và mảnh đã phát xong không được gỡ ra. Càng đánh lâu càng nặng, tới lúc trình duyệt không kịp thì tiếng đứt. Dựng lại với âm thanh của một đêm 9: 40 giây mất 6,5 giây tiếng.
@@ -684,3 +684,20 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Vân bị kéo thành sọc vì hình bề mặt được lật gương ở giữa khối mà chỗ đó không có điểm nào, nên hai mép cùng chỉ vào một chỗ trên hình. Lỗi này có ở hầu hết những gì dựng bằng `kit.js`, từ 20% tới 100% bề mặt. Giờ `js/view/fold.js` dời hình để mặt nhỏ không bị lật, và chỉ cắt mặt lớn đúng ở đường lật. Số tam giác tăng khoảng 14%.
 - Các khúc tường chồng lên nhau 30 phân ở cùng độ cao nên tranh nhau. Giờ cứ hai khúc thì một khúc lớn hơn 0,6% và quay ngược lại, nhờ vậy vân của chúng cũng không lặp.
 - *Đã cân nhắc:* truyền độ sáng kiểu `flat` để card không nội suy. Bỏ, vì trên một số máy, nhất là máy Apple, cách đó có thể bắt trình duyệt xử lý lại danh sách điểm của mọi vật.
+
+## 117. Xe tăng giữ ba khu vực và đánh ở mép nước
+- Trước đây mỗi xe tự tìm một chỗ tốt trên mép đồi nên cả đoàn dồn về cùng một chỗ. Giờ sở chỉ huy chia đều xe cho cánh trái, tuyến giữa và cánh phải, rồi dàn đều trong từng khu (`js/sim/armour.js`).
+- Cứ 5 giây sở chỉ huy xem lại. Khu nào mất xe hoặc bị ép nặng hơn hẳn thì được điều thêm một xe từ khu đang dư. Mỗi lần chỉ một xe, và xe đã chuyển thì ở lại ít nhất 30 giây để không chạy qua chạy lại.
+- Kíp lái cho xe ra cách mép nước khoảng 30 mét và bắn ngay khi quái ngoi lên. Quái nhỏ tới gần hơn 20 mét, hay quái lớn gần hơn 34 mét, thì xe lùi mà mũi và súng vẫn hướng về chúng. Xe lùi về mép đồi trước, rồi sau đồi, cuối cùng là trước sở chỉ huy. Yên được 3 giây thì tiến ra lại.
+- Xe còn dưới 45% máu ở lại sau đồi chờ công binh sửa, được 70% mới ra lại. Khi quái lọt tới sở chỉ huy thì xe đang ở trên đồi quay về chặn.
+- Lệnh của bạn, người nhập vai trưởng xe và lệnh của sĩ quan luôn được ưu tiên. Bấm vào xe thì thấy tổ lái đang làm gì.
+- Đo ở đêm 11 với 8 xe tăng, 4 trận: trước thắng 3, mất 43 đến 107 người; sau thắng cả 4, mất 19 đến 32 người. Đêm 8 với 2 xe tăng thì số người mất gần như cũ. Xe tăng vì vậy mạnh hơn rõ khi có nhiều xe. Giá và máu của xe chưa đổi.
+- *Đã cân nhắc:* chia xe theo số quái đang thấy ở từng khu. Bỏ, vì quái đổi hướng liên tục và xe chạy ngang trận địa nhiều hơn bắn. Áp lực giờ được lấy trung bình trong khoảng nửa phút.
+- *Đã cân nhắc:* chỉ lùi khi máu thấp. Bỏ, vì lúc đó xe đã bị vây và không còn đường lùi.
+
+## 118. Xe không đẩy được xe
+- Trước đây hai xe chạm nhau thì cùng trượt ra như hai hộp giấy, và khi đông thì lồng vào nhau tới 3,5 mét. Giờ xe nào chạm xe khác thì dừng tại chỗ. Xe kia không nhúc nhích, kể cả xe bán xích và xác xe cháy (`js/sim/traffic.js`).
+- Để không phải chạm nhau, lái xe nhìn trước 28 mét. Đi sau thì giữ khoảng cách. Hai đường cắt nhau thì một xe chờ: xe đang lùi trước quái được đi trước. Xe đậu chắn lối thì tránh sang bên nếu có chỗ, còn không thì xe kia đi vòng.
+- Chỗ đậu cách nhau ít nhất 8,6 mét. Trận đã lưu từ trước mà có xe lồng vào nhau thì được tách ra khi mở lại.
+- Đo ở đêm 8 với 9 xe tăng trong 4 phút: trước có 232 giây có xe lồng vào nhau, sau không còn giây nào. Ở đêm 11 xe phải đứng chờ nhau lâu nhất 6 giây.
+- *Đã cân nhắc:* cho xe nặng đẩy xe nhẹ. Bỏ, vì Panzer IV nặng 25 tấn, bánh xích bám đất, húc vào nhau thì hỏng chứ không trượt.

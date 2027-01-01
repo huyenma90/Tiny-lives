@@ -19,7 +19,7 @@ test('the Tiger waits for the Panzer IV to be learned, and then can be bought', 
 
 test('it is slower and harder to kill than the Panzer IV, and does more with every round', () => {
   assert.ok(UNITS.tiger.hp > UNITS.panzer.hp * 1.3 && UNITS.tiger.speed < UNITS.panzer.speed && UNITS.tiger.gold > UNITS.panzer.gold);
-  const hurt = (k) => { const sim = quiet(), v = manned(sim, k, -100, 6), q = beast(sim, 'brute', -30, 6); let first = 0, n = 0; run(sim, 40, () => { for (const e of sim.events) if (e.t === 'cannon' && e.id === v.id) n++; if (q.hp < 1e6 - 100 && !first) first = 1e6 - q.hp; return n > 3; }); return first; };
+  const hurt = (k) => { const sim = quiet(), v = manned(sim, k, -88, 6), q = beast(sim, 'brute', -30, 6); let first = 0, n = 0; run(sim, 40, () => { for (const e of sim.events) if (e.t === 'cannon' && e.id === v.id) n++; if (q.hp < 1e6 - 100 && !first) first = 1e6 - q.hp; return n > 3; }); return first; };
   const a = hurt('panzer'), b = hurt('tiger'); assert.ok(a > 0 && b > a * 1.2, `${a.toFixed(0)} against ${b.toFixed(0)}`);
   assert.ok(WEAPONS.kwk36.range > WEAPONS[UNITS.panzer.w].range);
 });
