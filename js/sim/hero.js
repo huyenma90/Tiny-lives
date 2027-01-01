@@ -58,7 +58,7 @@ export function stepHero(sim, m, dt) {
  *  Returns whether he fires his pistol: not with the glasses up, and not with the press that has just picked a creature. */
 function command(sim, m, I, P) {
   const seek = m.picking || I.ads; m.eyed = seek ? eyed(sim, m, I) : null; if (P.fire && seek) { P.fire = false; m.block = true; if (m.eyed) { tell(sim, [m], 'focus', m.eyed); m.picking = false; } else sim.emit('click', { x: m.x, y: m.y, z: m.z }); } if (!I.fire) m.block = false;
-  if ((P.smoke || P.stun) && !(m.throwT > 0) && !(m.fetchT > 0)) { const k = P.smoke ? 'smoke' : 'stun', n = k === 'smoke' ? 'smoke' : 'bang'; if (m[n] > 0 && !(m.shut > 0)) { const at = trace(sim, eye(m, I, m.yaw, m.pitch), 60, true), far = Math.min(k === 'smoke' ? SMOKE.reach : STUN.reach, Math.max(4, Math.hypot(at.x - m.x, at.z - m.z))); m.throwT = 1.1; m.animT = 0; m.reloadT = 0; m.toss = { k, x: m.x + Math.sin(m.yaw) * far, z: m.z + Math.cos(m.yaw) * far }; sim.emit('say', { k, id: m.id, m, x: m.x, y: m.y, z: m.z, urgent: true }); } } P.smoke = P.stun = false;
+  if ((P.smoke || P.stun) && !(m.throwT > 0) && !(m.fetchT > 0)) { const k = P.smoke ? 'smoke' : 'stun', n = k === 'smoke' ? 'smoke' : 'bang'; if (m[n] > 0 && !(m.shut > 0)) { const at = trace(sim, m, eye(m, I, m.yaw, m.pitch), 60, true), far = Math.min(k === 'smoke' ? SMOKE.reach : STUN.reach, Math.max(4, Math.hypot(at.x - m.x, at.z - m.z))); m.throwT = 1.1; m.animT = 0; m.reloadT = 0; m.toss = { k, x: m.x + Math.sin(m.yaw) * far, z: m.z + Math.cos(m.yaw) * far }; sim.emit('say', { k, id: m.id, m, x: m.x, y: m.y, z: m.z, urgent: true }); } } P.smoke = P.stun = false;
   return !seek && !m.block && (I.fire || P.fire);
 }
 /** The creature closest to the middle of what he sees, if it is close enough to it and nothing hides it. */
@@ -69,24 +69,24 @@ function eyed(sim, m, I) {
 /** Where his eye looks: a point and a direction. */
 const eye = (m, I, yaw, pit) => { const c = Math.cos(pit); return [I.ox ?? m.x, I.oy ?? m.y + 1.55, I.oz ?? m.z, Math.sin(yaw) * c, Math.sin(pit), Math.cos(yaw) * c]; };
 /** The first thing on a straight line, up to `far` metres: a creature, a wall, the ground, or a work or a vehicle of ours, which stops a round but takes no
- *  harm from it. `lob`: what is thrown goes over whatever is not a house. `of`: what has been struck. */
-function trace(sim, [ox, oy, oz, dx, dy, dz], far, lob = false) {
+ *  harm from it. `lob`: what is thrown goes over whatever is not a house. `m`: who fires; the eye may be a camera behind him. `of`: what has been struck. */
+function trace(sim, m, [ox, oy, oz, dx, dy, dz], far, lob = false) {
   let best = far, T = null, head = false, brick = false, of = null; const h2 = dx * dx + dz * dz || 1e-6;
   for (const q of sim.monsters) { if (q.dead || q.under) continue; const t = ((q.x - ox) * dx + (q.z - oz) * dz) / h2; if (t < 0.3 || t > best) continue; const px = ox + dx * t - q.x, pz = oz + dz * t - q.z, py = oy + dy * t - q.y - (q.air || 0), rr = q.r * (q.def.low ? 1.3 : 0.95) + 0.06; if (px * px + pz * pz < rr * rr && py > -0.05 && py < q.def.h * 1.02) { best = t; T = q; head = py > q.def.h * 0.84; } }
   for (let t = 1; t < best; t += t < 30 ? 0.5 : 1.5) { const y = oy + dy * t; if (y < Math.max(sim.map.height(ox + dx * t, oz + dz * t), y < 0 ? 0 : -9)) { best = t; T = null; break; } }
-  const w = sim.wallAt(ox, oy, oz, ox + dx * best, oy + dy * best, oz + dz * best, !lob); if (w < 1) { best *= w; T = null; brick = true; of = 'stone'; } const own = lob ? null : strike(sim, ox, oy, oz, dx, dy, dz, best); if (own) { best = own.d; T = null; brick = true; of = own.of; } return { d: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, T, head, brick, of };
+  const w = sim.wallAt(ox, oy, oz, ox + dx * best, oy + dy * best, oz + dz * best, !lob); if (w < 1) { best *= w; T = null; brick = true; of = 'stone'; } const own = lob ? null : strike(sim, ox, oy, oz, dx, dy, dz, best, Math.max(0, (m.x - ox) * dx + (m.y + 1.5 - oy) * dy + (m.z - oz) * dz)); if (own) { best = own.d; T = null; brick = true; of = own.of; } return { d: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, T, head, brick, of };
 }
 /** Where the muzzle is: height, metres ahead and to the right when he aims level. Looking up or down he bends at the chest and the weapon goes along. */
 const MUZZLE = { m712: [1.5, 0.82, 0.03], g43: [1.51, 1.16, 0.115], mp40: [1.56, 0.92, 0.115], kar98: [1.54, 1.16, 0.115], flame: [1.445, 0.95, 0.115], low: [1.12, 0.95, 0.235] };
 const muzzle = (m, I, k) => { const [h, on, side] = MUZZLE[k], at = k === 'low' ? 1.01 : 1.05, down = I.crouch && !m.moving && k !== 'low' ? 0.435 : 0, y = h - at, s = Math.sin(m.pitch), c = Math.cos(m.pitch), f = on * c - y * s, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw); return { x: m.x + fx * f - fz * side, y: m.y + at - down + y * c + on * s, z: m.z + fz * f + fx * side }; };
 function heroShot(sim, m, a, I, H, dt) {
   const d = a.d, R = sim.R, sp = strays(sim, m, I.crouch), E = eye(m, I, m.yaw + R.range(-sp, sp), m.pitch + R.range(-sp, sp)); m.fireT = Math.max(m.fireT, -dt) + H.per; m.shotT = sim.t; m.animT = 0; a.mag--; m.recoil = Math.min(H.zoom ? H.kick : 1.6, (m.recoil || 0) + H.kick); sim.stats.shots++;
-  const { d: far, x, y, z, T, head, brick, of } = trace(sim, E, H.reach); if (T) { const up = d.scope ? 1 + 0.35 * sim.lvl('optics') : 1 + 0.2 * sim.lvl('ap'), weak = H.full ? clamp(1 - (far - H.full) / (H.reach - H.full) * 0.65, 0.35) : 1; sim.hurt(T, d.dmg * up * weak * (head ? 2.4 : 1.15), { x: m.x, z: m.z, by: m, small: 1 - (d.pierce || 0) }); if (!T.dead) sim.emit('herohit', { head }); }
+  const { d: far, x, y, z, T, head, brick, of } = trace(sim, m, E, H.reach); if (T) { const up = d.scope ? 1 + 0.35 * sim.lvl('optics') : 1 + 0.2 * sim.lvl('ap'), weak = H.full ? clamp(1 - (far - H.full) / (H.reach - H.full) * 0.65, 0.35) : 1; sim.hurt(T, d.dmg * up * weak * (head ? 2.4 : 1.15), { x: m.x, z: m.z, by: m, small: 1 - (d.pierce || 0) }); if (!T.dead) sim.emit('herohit', { head }); }
   sim.emit('shot', { ...muzzle(m, I, a.w), tx: x, ty: y, tz: z, w: a.w, q: T, surf: T ? 'flesh' : brick ? of : far >= H.reach - 1 ? 'none' : y < 0.02 ? 'water' : sim.map.surface(x, z), hero: 1, fp: !!I.fp, n: a.mag }); if (H.bolt && a.mag > 0) sim.emit('bolt', { x: m.x, y: m.y, z: m.z });
 }
 /** The jet leaves the nozzle and goes to where he is looking, as far as it carries. */
 function heroJet(sim, m, a, I, dt) {
-  const at = trace(sim, eye(m, I, m.yaw, m.pitch), 40), { x: nx, y: ny, z: nz } = muzzle(m, I, I.fp ? 'flame' : 'low'), dx = at.x - nx, dz = at.z - nz, flat = Math.max(0.5, Math.hypot(dx, dz)), near = flat < 1.6; m.fireT = Math.max(m.fireT, -dt) + 1 / a.d.rate; m.shotT = sim.t; a.mag--; sim.stats.shots++;
+  const at = trace(sim, m, eye(m, I, m.yaw, m.pitch), 40), { x: nx, y: ny, z: nz } = muzzle(m, I, I.fp ? 'flame' : 'low'), dx = at.x - nx, dz = at.z - nz, flat = Math.max(0.5, Math.hypot(dx, dz)), near = flat < 1.6; m.fireT = Math.max(m.fireT, -dt) + 1 / a.d.rate; m.shotT = sim.t; a.mag--; sim.stats.shots++;
   jet(sim, m, a.d, { x: nx, y: ny, z: nz, yaw: near ? m.yaw : Math.atan2(dx, dz), rise: near ? Math.tan(m.pitch) : (at.y - ny) / flat, len: Math.min(a.d.range, at.brick ? flat : flat + 1.5) });
 }
 /** One of ours in the way of the jet. */

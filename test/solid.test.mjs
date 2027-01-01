@@ -29,3 +29,9 @@ test('from the platform of a watchtower he sees and fires between the posts', ()
 test('he cannot walk through a vehicle, but one that has come over him lets him out', () => {
   const s = field(), v = car(s, 'panzer', X, Z), m = man(s, X - 4, Z); s.input = { yaw: Math.PI / 2, mx: 0, mz: 1, tap: {} }; for (let i = 0; i < 200; i++) stepHero(s, m, 0.05); assert.ok(m.x < X - 1.6, `${m.x - X}`); m.x = v.x; for (let i = 0; i < 60; i++) stepHero(s, m, 0.05); assert.ok(!inCar(s, m.x, m.z, 0.3));
 });
+test('seen from behind his shoulder, what stands between the camera and his back does not catch his rounds', () => {
+  const s = field(), w = work(s, 'bags', X - 3, Z, Math.PI / 2), v = car(s, 'halftrack', X + 9, Z), y = w.y + 0.6; assert.ok(strike(s, X - 5, y, Z, 1, 0, 0, 40).d < 3); const q = strike(s, X - 5, y, Z, 1, 0, 0, 40, 5); assert.equal(q.by, v);
+});
+test('the jet of a flamethrower stops at a vehicle of ours as well', () => {
+  const s = field(); car(s, 'panzer', X, Z); const m = man(s, X - 6, Z, 'flamer'), q = spawnMonster(s, 'drowned', X + 5, Z); q.out = true; q.rise = 9; q.y = s.map.height(q.x, q.z); const hp = q.hp; for (let i = 0; i < 20; i++) fire(s, m, X, m.y + 1.2, Z); assert.equal(q.hp, hp);
+});
