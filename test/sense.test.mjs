@@ -38,7 +38,7 @@ test('a gun stands on a bed that hardly leans', () => {
 test('when the beach is clear the tanks go back to their places and keep apart', () => {
   const sim = new Sim({ seed: 2 }); for (const k of ['halftrack', 'panzer']) sim.tech[k] = 1; sim.tech.hq = 3; sim.night = 6; sim.gold = 1e6; for (let i = 0; i < 40; i++) sim.hire('rifle'); for (let i = 0; i < 6; i++) sim.hire('panzer'); sim.waves = []; run(sim, 75, () => { sim.phaseT = Math.max(sim.phaseT, 100); });
   const cars = sim.vehicles.filter((v) => !v.dead); assert.equal(cars.length, 6); sim.phase = 'night'; sim.waves = []; sim.phaseT = 1; for (let i = 0; i < 12; i++) { const m = beast(sim, 'drowned', 8, -44 + i * 8); m.hp = 60; m.def = { ...m.def, speed: 0.3 }; } let far = -999; run(sim, 40, () => { for (const v of cars) far = Math.max(far, v.x); return !sim.monsters.length; });
-  run(sim, 70, () => sim.phase === 'won' && cars.every((v) => !v.path && v.speed < 0.1)); for (const v of cars) assert.ok(v.x < -50, `a tank is still at ${v.x.toFixed(0)}`); for (const a of cars) for (const b of cars) if (a.id < b.id) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 5, 'two tanks stand in one another');
+  run(sim, 70, () => sim.phase === 'won' && cars.every((v) => !v.path && v.speed < 0.1)); for (const v of cars) assert.ok(Math.hypot(v.x - v.home[0], v.z - v.home[1]) < 12, `a tank is at ${v.x.toFixed(0)}, ${v.z.toFixed(0)}`); for (const a of cars) for (const b of cars) if (a.id < b.id) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 8, 'two tanks stand close together');
 });
 
 test('whoever an explosion kills is marked with where it was and how near', () => {

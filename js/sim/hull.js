@@ -43,6 +43,6 @@ export function inTheWay(sim, v) {
  * After three tries he forces his way: low works give, and the sides may scrape. `drive` finds a way to a point. */
 export function bump(sim, v, dt, drive) {
   if (v.thin > 0) v.thin -= dt; const hit = keepOut(sim, v, dt);
-  if (v.backT > 0) { v.backT -= dt; if (v.backT <= 0 && v.path) drive(sim, v, v.path[v.path.length - 2], v.path[v.path.length - 1]); return; }
+  if (v.backT > 0) { v.backT -= dt; if (v.backT <= 0 && v.path) { const way = v.way; drive(sim, v, v.path[v.path.length - 2], v.path[v.path.length - 1], v.rev); v.way = way; } return; }
   if (hit > 0.35 && v.path) { v.speed *= 1 - Math.min(1, dt * 5 * hit); v.jam = (v.jam || 0) + dt; if (v.jam > 1.5) { v.jam = 0; v.backT = 1.2; v.tries = (v.tries || 0) + 1; if (v.tries > 2) { v.tries = 0; v.thin = 6; } } } else if (hit > 0.35 && v.helm) v.speed *= 1 - Math.min(1, dt * 5 * hit); else if (v.jam > 0) v.jam = Math.max(0, v.jam - dt * 0.4); else if (!v.path) v.tries = 0;
 }
