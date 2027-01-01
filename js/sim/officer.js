@@ -13,7 +13,7 @@ import { speak } from './speak.js';
 import { stepClimb, upThere } from './climb.js';
 import { NEAR, outlook, shut, spies, vista } from './sight.js';
 import { disband, stepPlatoon, strength, volunteer } from './platoon.js';
-import { arrive, goPost, goTo, nearestAmmo, refill, shoot, take, walk } from './soldiers.js';
+import { arrive, goPost, goTo, nearestAmmo, rearward, refill, shoot, take, walk } from './soldiers.js';
 
 /** Who can be led. Medics, mortars and the crews of vehicles have their own work. */
 const LED = new Set(['rifle', 'smg', 'mg', 'flamer', 'sniper', 'engineer']);
@@ -64,11 +64,11 @@ const loose = (S) => S.men.filter((m) => !m.order && !m.aid && !m.hero && !gunne
 export function lead(sim, S, x, z, word, keep) { S.x = x; S.z = z; S.keep = sim.t + keep; for (const m of loose(S)) { if (word === 'fallback') { sim._release(m); m.back = 5; m.fled = true; } m.reT = 0; } if (word) speak(sim, S.o, word); }
 /** The best stretch of the front for so many men: cover for all of them, a view of the way the creatures come, and few others there already. */
 function stretch(sim, S) {
-  const mine = new Set(S.men.map((m) => m.id)), w = (p) => p.val * 0.6 + p.cover * 1.2 + p.high * 0.3 + (p.s ? 0.4 : 0) + clamp((p.x - HQ.x) / 120) * 1.2 - clamp((p.x - HQ.x - 170) / 40, 0, 1.5), L = sim.posts.filter((p) => p.crew < 0 && p.role == null && !p.aid && (!p.by || mine.has(p.by)) && p.s?.k !== 'hq' && p.x > HQ.x + 15 && !p.s?.def.roof).map((p) => [p, w(p)]); let best = null, bs = -1e9;
+  const mine = new Set(S.men.map((m) => m.id)), w = (p) => p.val * 0.6 + p.cover * 1.2 + p.high * 0.3 + (p.s ? 0.4 : 0) + clamp((p.x - HQ.x) / 120) * 1.2 - clamp((p.x - HQ.x - 170) / 40, 0, 1.5), L = sim.posts.filter((p) => p.crew < 0 && p.role == null && !p.aid && (!p.by || mine.has(p.by)) && p.s?.k !== 'hq' && !rearward(p) && !p.s?.def.roof).map((p) => [p, w(p)]); let best = null, bs = -1e9;
   for (const [p] of L) {
     const N = L.filter(([q]) => Math.abs(q.x - p.x) < 9 && Math.abs(q.z - p.z) < 9).map((e) => e[1]).sort((a, b) => b - a).slice(0, S.men.length); let v = N.reduce((a, b) => a + b, 0) - far(p, S) / 150 + (sim.heat?.[clamp(Math.floor((p.z + 180) / 36), 0, 9)] || 0) * 2 - Math.abs(p.z) / 60; sim.sb.each(p.x, p.z, 14, (m) => { if (!mine.has(m.id) && far(m, p) < 14) v -= 0.5; });
     for (const q of sim.squads) if (q !== S && q.line && far(q, p) < 34) v -= 6; if (v > bs) { bs = v; best = p; }
-  } const here = S.men.reduce((v, m) => v + (m.post && !gunner(m) ? w(m.post) : 1), 0); if (best && bs > here + 2) return { x: best.x, z: best.z }; // moving costs time and breaks up what stands well: only for something plainly better
+  } const here = S.men.reduce((v, m) => v + (m.post && !gunner(m) ? (rearward(m.post) ? 0 : w(m.post)) : 1), 0); if (best && bs > here + 2) return { x: best.x, z: best.z }; // moving costs time and breaks up what stands well: only for something plainly better
   const mid = (k) => { const v = S.men.map((m) => (m.post || m)[k]).sort((a, b) => a - b); return v[v.length >> 1]; }; S.x = mid('x'); S.z = mid('z'); return { x: S.x, z: S.z }; // they already have the best there is
 }
 /** Where the squad is. If the command post has called half of it to a hole, all of it goes there. In the morning it follows its hunters. */
@@ -94,7 +94,7 @@ function bound(sim, S) {
 
 /** Where men are who have nobody to lead them. */
 export function scout(sim, o, S) {
-  const at = (m) => m.post || m, L = sim.alive.filter((m) => fit(m) && (!m.led || m.led === o) && !m.order && m.post?.s?.k !== 'hq' && !gunner(m)); let best = null, bs = -1e9;
+  const at = (m) => m.post || m, L = sim.alive.filter((m) => fit(m) && (!m.led || m.led === o) && !m.order && !(m.post && rearward(m.post)) && !gunner(m)); let best = null, bs = -1e9;
   for (const m of L) { const p = at(m); let n = 0; for (const q of L) if (Math.hypot(at(q).x - p.x, at(q).z - p.z) < SQUAD.join * 0.7) n++; let v = Math.min(n, SQUAD.n) - far(p, o) / 40; for (const q of sim.squads) if (q !== S && Math.hypot(q.x - p.x, q.z - p.z) < 34) v -= 3; if (v > bs) { bs = v; best = p; } } if (best) { S.x = best.x; S.z = best.z; S.line = null; S.waits = 0; S.ready = false; }
 }
 /** Somewhere behind his men from which he can see over them: high if he can, behind something if there is anything. */
