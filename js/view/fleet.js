@@ -6,7 +6,8 @@ import { rowsAt } from './crowd.js';
 import { WAKE, plates } from './ships.js';
 import { model, texture } from './assets.js';
 import { PI, WEST, SEA, KIND, FLOOR, SILL, RAMP, SPEED, DOWN, planFleet, planMeeting, shipAt } from './landing.js';
-import { coast } from '../sim/map.js';
+import { Banner } from './flag.js';
+import { coast, FLAG } from '../sim/map.js';
 import { clamp, lerp, smooth } from '../sim/util.js';
 import * as THREE from 'three';
 
@@ -18,10 +19,14 @@ export class Fleet {
     P('sea:cruiser', cruiser, 60, { shadow: false, emissive: plates(7, 15.6, 72) }); P('sea:battleship', battleship, 8, { shadow: false, emissive: plates(7.5, 14, 70) }); P('sea:lcvp', boat, 260); P('sea:lst', made('lst'), 90, { shadow: false, emissive: plates(0, 6.4) }); P('sea:liberty', made('liberty'), 64, { shadow: false, emissive: plates(0, 7) }); P('sea:balloon', made('balloon'), 90, { shadow: false }); P('sea:wake', made('wake'), 420, WAKE); B.props['sea:wake'].group.traverse((o) => { o.renderOrder = 3; }); /* over the sea, which is drawn second */ for (const [k, a] of Object.entries({ gewehr, mp40, kar98 })) P(`lay:${k}`, a, 24);
   }
   /** Brings both sides together: from now on our men stand where planMeeting puts them, and whoever or whatever was there before makes room. */
-  meet() { if (this.place) return; Object.assign(this, planMeeting(this.sim)); for (const m of [...this.men, ...this.raid.men]) if (this._here(m.gx, m.gz)) m.gone = true; this.sim.corpses = this.sim.corpses.filter((c) => !this._here(c.x, c.z)); }
+  meet() { if (this.place) return; Object.assign(this, planMeeting(this.sim, this.yard?.map((r) => r.m))); for (const m of [...this.men, ...this.raid.men]) if (this._here(m.gx, m.gz)) m.gone = true; this.sim.corpses = this.sim.corpses.filter((c) => !this._here(c.x, c.z)); }
+  /** Whoever is nearest to the mast takes the line, and a few come to watch. */
+  strike() {
+    if (this.yard) return; const map = this.sim.map, [fx, fz] = FLAG, men = this.sim.soldiers.filter((m) => !m.dead && !m.ride && !m.inside && !m.fall && ['rifle', 'smg', 'sniper'].includes(m.k)).sort((a, b) => Math.hypot(a.x - fx, a.z - fz) - Math.hypot(b.x - fx, b.z - fz)); while (men.length < 6) men.push(this.sim._soldier('rifle', fx, fz)); this.yard = [[0.12, 0.4], [-0.9, 3.6], [1.5, 4.3], [2.3, 3.9], [-2.2, 4.6], [3.5, 5]].map(([a, r], i) => { const x = fx + 0.02 + Math.sin(a) * r, z = fz + 0.17 + Math.cos(a) * r; return { m: men[i], x, z, y: map.height(x, z), yaw: Math.atan2(fx + 0.02 - x, fz + 0.17 - z), name: i ? 'stand' : 'haul' }; });
+  }
   _here(x, z) { const p = this.place; return Math.abs(z - p.z) < 21 && x - p.x > -13 && x - p.x < 17; }
   /** What one of our own men does in the meeting. Nothing if he is not in it, 'away' if he would stand in its way. */
-  role(m) { const r = this.roles.get(m); if (!r) return this.place && !m.ride && this._here(m.x, m.z) ? 'away' : null; const t = this.raid.t, name = t < r.up ? 'stand' : t < SEA.free ? 'yield' : r.rest; return { x: r.x, z: r.z, y: this.sim.map.height(r.x, r.z), yaw: r.yaw, name }; }
+  role(m) { const y = this.yard?.find((r) => r.m === m), up = y && this.raid.t > SEA.flag + 17.5; if (y) return { ...y, name: up ? 'stand' : y.name }; if (this.yard && !m.ride && !m.inside && Math.hypot(m.x - FLAG[0], m.z - FLAG[1]) < 6.5) return 'away'; const r = this.roles.get(m); if (!r) return this.place && !m.ride && this._here(m.x, m.z) ? 'away' : null; const t = this.raid.t, name = r.flag ? 'banner' : t < r.up ? 'stand' : t < SEA.free ? 'yield' : r.rest; return { x: r.x, z: r.z, y: this.sim.map.height(r.x, r.z), yaw: r.yaw, name }; }
   /** Where a ship is, for a camera that sails along. */
   ship(t, kind = 'cruiser') { const s = (this.pick ??= this.ships.filter((s) => s.kind === kind).sort((a, b) => a.x + Math.abs(a.z) * 0.7 - b.x - Math.abs(b.z) * 0.7)[0]), [x, z] = this._at(s, t); return { x, y: 0, z, yaw: s.yaw }; }
   /** The first boat to touch the sand near the middle: where its ramp comes down. */
@@ -29,18 +34,20 @@ export class Fleet {
   _at(s, t) { return shipAt(s, t); }
 
   frame(dt, cp) {
-    const t = this.raid.t, B = this.b, P = B.props; if (t < SEA.from || !P['sea:wake']) return; this._ships(t, cp); this._boats(t, cp); this._men(t, dt, cp); this._guests(t, dt, cp);
+    const t = this.raid.t, B = this.b, P = B.props; if (!P['sea:wake']) return; this._ships(t, cp); this._banner(dt); if (t < SEA.from) return; this._boats(t, cp); this._men(t, dt, cp); this._guests(t, dt, cp);
     for (const g of this.guns) { const p = P[`lay:${g.k}`] || P['lay:gewehr'], y = this._ground(g.x, g.z); q2.setFromAxisAngle(UP, g.a); q.multiply(q2).multiply(q2.setFromAxisAngle(v.set(0, 0, 1), g.flip * PI * 0.47)); p.push(0, g.x, y + 0.035, g.z, 1, q.x, q.y, q.z, q.w, 0, 0, 0, 1, 0.5); }
   }
+  /** The white sheet in front of our line. */
+  _banner(dt) { const B = this.b, r = [...this.roles.values()].find((r) => r.flag); if (r && !B.banner) B.group.add((B.banner = new Banner()).group); if (B.banner) { B.banner.group.visible = !!r; if (r) B.banner.update(dt, r.x, this.sim.map.height(r.x, r.z), r.z, r.yaw, B.sky.wind, B.wet); } }
   /** Height of the ground, and `q` laid along its slope. */
   _ground(x, z) { const h = (a, b) => this.sim.map.height(a, b), k = 0.5; q.setFromUnitVectors(UP, n.set((h(x - k, z) - h(x + k, z)) / (2 * k), 1, (h(x, z - k) - h(x, z + k)) / (2 * k)).normalize()); return h(x, z); }
   _wake(x, z, yaw, l, k) { const p = this.b.props['sea:wake']; q2.setFromAxisAngle(UP, yaw); p.push(0, x, 0.16 + l * 0.002, z, l, q2.x, q2.y, q2.z, q2.w, 0, 0, 0, 1, 0.5, 0, 0, k); }
   _ships(t, cp) {
     const B = this.b, P = B.props, time = B.time; for (const s of this.ships) {
-      const K = KIND[s.kind], [x, z] = this._at(s, t), small = s.kind === 'lcvp', d = Math.hypot(x - cp.x, z - cp.z), top = s.balloon ? s.balloon + 10 : 0;
+      const small = s.kind === 'lcvp'; if (small && t < SEA.from) continue; const K = KIND[s.kind], [x, z] = this._at(s, t), d = Math.hypot(x - cp.x, z - cp.z), top = s.balloon ? s.balloon + 10 : 0;
       if (top && B._vis(x, top, z, 14)) { const w = time * 0.22 + s.w; q.setFromEuler(e.set(0.1 + 0.05 * Math.sin(w * 1.7), WEST + 0.5 + 0.3 * Math.sin(w), 0.04 * Math.sin(w * 1.3), 'YXZ')); P['sea:balloon'].push(0, x + 3 * Math.sin(w), top, z, 1, q.x, q.y, q.z, q.w, 0, 0, 0, 1, s.shade); }
       if (!B._vis(x, 12, z, K.l * 0.6)) continue; const p = P[`sea:${K.of || s.kind}`], px = (K.l * B.pxk) / d, w = time * (small ? 1.5 : 0.35) + s.w; q.setFromEuler(e.set((small ? 0.045 : 0.006) * Math.sin(w), s.yaw, (small ? 0.05 : 0.01) * Math.sin(w * 0.8 + 1), 'YXZ'));
-      p.push(Math.min(p.lods.length - 1, small ? (px > 200 ? 0 : px > 60 ? 1 : 2) : px > 900 ? 0 : px > 330 ? 1 : px > 110 ? 2 : 3), x, -K.dip * 1 + (small ? 0.18 : 0.25) * Math.sin(w * 1.1), z, K.s || 1, q.x, q.y, q.z, q.w, 0, 0, 0, 1, s.shade); if (px > 24) this._wake(x, z, s.yaw, K.l * 0.96, small ? 1 : 0.35 + s.v * 0.13); if (small && d < 110) this._crew(s, x, z, w, cp);
+      p.push(Math.min(p.lods.length - 1, small ? (px > 200 ? 0 : px > 60 ? 1 : 2) : px > 900 ? 0 : px > 330 ? 1 : px > 110 ? 2 : 3), x, -K.dip * 1 + (small ? 0.18 : 0.25) * Math.sin(w * 1.1), z, K.s || 1, q.x, q.y, q.z, q.w, 0, 0, 0, 1, s.shade); if (px > 24 && t < SEA.stop) this._wake(x, z, s.yaw, K.l * 0.96, small ? 1 : 0.35 + s.v * 0.13); if (small && d < 110) this._crew(s, x, z, w, cp);
     }
   }
   /** The men standing in a boat that waits for its turn, when the camera is near enough to miss them. */
