@@ -65,6 +65,7 @@ npm run balance    # a simple bot plays the campaign and prints the result of ea
 | `js/sim/officer.js`, `orders.js`, `platoon.js` | The officer and his squad: whom he leads, the seven orders, and what changes when he commands from the hatch of a tank. |
 | `js/sim/armour.js`, `traffic.js`, `hull.js`, `clear.js` | The tanks: who holds which stretch and when a crew goes forward or backs off, vehicles giving way to one another, and hulls against walls and men. |
 | `js/sim/homes.js`, `js/view/home.js`, `cottage.js` | The furnished houses: one plan of walls, doors and furniture that stops the player, is drawn, and is lit by `tools/bake/rooms.py`. After changing a plan its light has to be baked again. |
+| `js/atlas.js`, `js/view/atlas.js` | The map of Europe before the prologue. The first says what is told, where every arrow runs and where the camera looks, and knows nothing of graphics; the second draws it. The outlines are made by `tools/bake/atlas.py`, and `tools/atlas.html` shows any second of the film without the game. |
 | `js/clues.js`, `dossier.js`, `draw.js` | The story found after each night, in both languages, the pages that tell it aloud, and the pencil and brush that draw its pictures. Its photographs are taken by `tools/clues.mjs`. |
 | `js/saves.js`, `slots.js` | The three places for a campaign in the browser's storage, and the page on which one is chosen. |
 | `js/main.js`, `ui.js`, `story.js`, `audio.js`, `i18n.js` | The game around it: input, pages, films, synthesised sound, every line of text in both languages. |
