@@ -686,3 +686,9 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Ván lưu từ bản cũ không ghi nâng cấp nào được chọn ở đêm nào. Ở đêm đang chơi dở của ván đó, người chơi được chọn lại bất kỳ nâng cấp nào, tối đa bằng chiến công kiếm được nhiều nhất trong một đêm (4 hoặc 5), trừ đi số còn lại. Chỉ là chọn lại, tổng chiến công không tăng. Thắng đêm đó xong thì hết.
 - *Đã cân nhắc:* đoán nâng cấp mới nhất theo thứ tự trong bản lưu. Bỏ, vì thứ tự đó không cho biết lần nâng thêm cấp, đoán sai là lấy mất nâng cấp của đêm trước.
 - *Đã cân nhắc:* giữ sẵn lựa chọn cũ và chỉ cho bấm đổi. Bỏ theo ý người chơi: coi như chưa chọn.
+
+## 116. Bê tông không còn lấm tấm và không còn bị kéo thành sọc
+- Vệt lấm tấm trên tường chắn biển không phải do bóng đổ. Mỗi vật có một độ sáng riêng từ 0 đến 1, được gói chung với mức xây xong trong một con số. Một khúc tường có độ sáng 0,99998, và card đồ họa làm tròn số đó lúc thì thành gần 1, lúc thì thành 0, nên từng điểm ảnh nhảy giữa sáng và tối. Giờ độ sáng được giữ trong khoảng 0,02 đến 0,98 (`props.js`), nên không vật nào gặp lại lỗi này.
+- Vân bị kéo thành sọc vì hình bề mặt được lật gương ở giữa khối mà chỗ đó không có điểm nào, nên hai mép cùng chỉ vào một chỗ trên hình. Lỗi này có ở hầu hết những gì dựng bằng `kit.js`, từ 20% tới 100% bề mặt. Giờ `js/view/fold.js` dời hình để mặt nhỏ không bị lật, và chỉ cắt mặt lớn đúng ở đường lật. Số tam giác tăng khoảng 14%.
+- Các khúc tường chồng lên nhau 30 phân ở cùng độ cao nên tranh nhau. Giờ cứ hai khúc thì một khúc lớn hơn 0,6% và quay ngược lại, nhờ vậy vân của chúng cũng không lặp.
+- *Đã cân nhắc:* truyền độ sáng kiểu `flat` để card không nội suy. Bỏ, vì trên một số máy, nhất là máy Apple, cách đó có thể bắt trình duyệt xử lý lại danh sách điểm của mọi vật.
