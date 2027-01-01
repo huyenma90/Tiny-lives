@@ -183,3 +183,5 @@ export const TECH = {
 export const ROOM = [64, 112, 168, 240];
 export const START = { gold: 780, merit: 0, grant: (n) => 420 + n * 70 };
 export const PREP = 60;
+/** How often there is nothing left to save: of the men who fall, and of the vehicles that are destroyed. Everybody else can be brought home, everything else mended. */
+export const DOOM = { man: 0.1, car: 0.1 };

@@ -41,9 +41,10 @@ vec3 qPart(vec3 p, float w) {
   float part = aMat.w * 255.;
   if (uSlump > 0. && w > 0.) { float k = iP.z, r = length(p.xz), an = atan(p.x, p.z), f = (.5 * sin(an * 2. + iS.x * 40.) + .3 * sin(an * 5. + iS.x * 70.) + .3 * sin(an * 9. + iS.x * 23.)) * smoothstep(.3, 3., r) * k; p.xz *= 1. - .42 * k * smoothstep(0., 1., r) + .22 * f; if (p.y > uSlump) p.y = uSlump + (p.y - uSlump) * (1. - .55 * k) + .5 * f + .35 * k * sin(p.x * 2.1 + iS.x * 9.); return p; } // a canopy with the air going out of it
   bool cradle = part > 4.5; // what holds the barrel: it goes up and down with it but does not run back
-  if ((part > 1.5 && part < 2.5) || cradle) { float c = cos(-iP.y), s = sin(-iP.y); p -= uPivB * w; if (!cradle) p.z -= iP.z * w; p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); p += uPivB * w; }
+  if (iP.z < -.5) { bool top = (part > .5 && part < 2.5) || cradle; if (top == (iP.z > -1.5)) return w > 0. ? uPivA : p; } // a car in two pieces: -1 leaves out what turns on top of it, -2 everything else
+  if ((part > 1.5 && part < 2.5) || cradle) { float c = cos(-iP.y), s = sin(-iP.y); p -= uPivB * w; if (!cradle) p.z -= max(iP.z, 0.) * w; p = vec3(p.x, p.y * c - p.z * s, p.y * s + p.z * c); p += uPivB * w; }
   if ((part > .5 && part < 2.5) || cradle) { float c = cos(iP.x), s = sin(iP.x); p -= uPivA * w; p = vec3(p.x * c + p.z * s, p.y, -p.x * s + p.z * c); p += uPivA * w; }
-  if (part > 2.5 && !cradle) { float side = part < 3.5 ? 1. : -1., c = cos(iP.z), s = -sin(iP.z) * side; vec2 h = vec2(uPivC.x * side, uPivC.z) * w; p.xz -= h; p.xz = vec2(p.x * c + p.z * s, -p.x * s + p.z * c) + h; } // two doors, hung on either side
+  if (part > 2.5 && !cradle) { float side = part < 3.5 ? 1. : -1., c = cos(abs(iP.z)), s = -sin(abs(iP.z)) * side; vec2 h = vec2(uPivC.x * side, uPivC.z) * w; p.xz -= h; p.xz = vec2(p.x * c + p.z * s, -p.x * s + p.z * c) + h; } // two doors, hung on either side
   return p;
 }`;
 const patch = (s, hub, own, roll = 0) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${hub ? '#define HUB\n' : ''}${own ? '#define OWN\n' : ''}${roll ? `#define ROLL ${roll}\n` : ''}${PARS}`)
