@@ -18,7 +18,7 @@ const out = await p.evaluate(async (WHAT) => {
     const g = P.lods[0].g, pos = g.attributes.position, mat = g.attributes.aMat, ix = g.index, lo = P.material && P.meta.lods[0].isBufferGeometry ? [0, 0, 0] : P.meta.bbox[0], sp = P.meta.lods[0].isBufferGeometry ? [1, 1, 1] : P.meta.bbox[1].map((x, k) => x - P.meta.bbox[0][k]), piv = P.meta.pivots?.[0] || [0, 0, 0];
     const sets = [new Set(), new Set()], V = (i) => [pos.getX(i) * sp[0] + lo[0], pos.getY(i) * sp[1] + lo[1], pos.getZ(i) * sp[2] + lo[2]];
     for (let t = 0; t < ix.count; t += 3) {
-      const I = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)], [a, c, d] = I.map(V), part = Math.round((mat ? mat.getW(I[0]) : 0) * 255), turn = part === 1 || part === 2 ? 1 : 0, S = sets[turn];
+      const I = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)], [a, c, d] = I.map(V), part = Math.round((mat ? mat.getW(I[0]) : 0) * 255), turn = part === 1 || part === 2 || part === 5 ? 1 : 0, S = sets[turn];
       const len = (u, v) => Math.hypot(u[0] - v[0], u[1] - v[1], u[2] - v[2]), N = Math.max(1, Math.ceil(Math.max(len(a, c), len(c, d), len(a, d)) / (cell / 3)));
       for (let i = 0; i <= N; i++) for (let j = 0; j <= N - i; j++) { const u = i / N, v = j / N, w = 1 - u - v, q = [0, 1, 2].map((k) => a[k] * w + c[k] * u + d[k] * v - (turn && k !== 1 ? piv[k] : 0)); if (q[1] > 0.03) S.add(`${Math.floor(q[0] / cell)},${Math.floor(q[1] / cell)},${Math.floor(q[2] / cell)}`); }
     }

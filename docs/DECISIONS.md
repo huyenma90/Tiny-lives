@@ -480,7 +480,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 ## 90. Đồ hỏng nằm lại, công binh sửa được cho tới khi trời sáng
 - Công sự bị phá để lại đống đổ nát, xe nổ để lại xác xe cháy. Có dấu cờ lê ở trên và dấu chữ thập đỏ trên bản đồ nhỏ. Chỉ công binh làm sống lại được: công sự còn 60% máu, xe còn 50%.
 - Mỗi công binh tự tính: món đó đáng bao nhiêu, đường đi bao xa, có kịp trước khi trời sáng không, quanh đó có đông quái không, và chỗ mình đang giữ sẽ mất gì nếu mình đi. Nếu chỗ mình nguy hơn thì ở lại và nói rõ. Sở chỉ huy gọi bộ đàm cho công binh tới món nằm ngoài tầm mắt của họ.
-- *(Hạn này đã đổi, xem mục 109.)* Lúc trời sáng, thứ gì đã hỏng hẳn mà chưa sửa xong thì mất. Hỏng trong buổi sáng thì sửa được tới hết buổi sáng. Thứ chỉ bị hư hại thì vẫn còn.
+- *(Hạn này đã đổi, xem mục 111.)* Lúc trời sáng, thứ gì đã hỏng hẳn mà chưa sửa xong thì mất. Hỏng trong buổi sáng thì sửa được tới hết buổi sáng. Thứ chỉ bị hư hại thì vẫn còn.
 - *Đã cân nhắc:* tính "tới sáng" là lúc dọn xong quái. Bỏ, vì khi đó công binh có thể sửa thong thả sau khi hết nguy hiểm, và việc chọn sửa hay giữ vị trí không còn ý nghĩa.
 
 ## 91. Xây và sửa bằng búa
@@ -593,20 +593,38 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Đứng ở chỗ không thấy gì xa quá 30 mét thì sĩ quan hạ ống nhòm và tìm chỗ khác. Con đang chỉ mà gần hơn 18 mét thì anh ta nhìn bằng mắt thường.
 - Đo ở đêm 3 với 2 sĩ quan, mỗi bên 8 trận: trước thắng 7, mất trung bình 30 người; sau thắng 6, mất trung bình 27 người. Chênh lệch này nằm trong mức may rủi.
 
-## 105. Tường và công sự chặn lửa
+## 105. Không còn khựng khi nhập vai, không còn lớp hình đè nhau, camera không rung
+- Lúc nhập vai, game mới dịch hiệu ứng và đưa 117 MB hình lên card trong đúng một khung hình, rồi cứ 14 đến 20 khung lại thêm khoảng 34 MB cho những căn nhà gần đó. Giờ mọi thứ được đưa lên card sau thanh tải của buổi tối: hình cỡ gốc được tải trong lúc còn ở màn hình chính, và `Stage.warm()` vẽ thử mọi vật một lần, kể cả vật đang khuất. Đo lại cả trận tập: không còn lần dịch hay nạp nào trong lúc chơi. Thay cho cách lấy dần ở mục 101.
+- Mặt đất là thứ tốn công vẽ nhất vì mỗi điểm ảnh đọc đủ mọi loại nền. Giờ bản đồ chia thành ô khoảng 42 mét, ô nào có loại nền gì thì chỉ đọc loại đó. Vẽ bằng phần mềm, cả khung hình nhanh hơn từ 26% đến 46% tùy chỗ đứng. Ảnh trước và sau giống nhau tới mức sai lệch lớn nhất là 4 trên 255 ở gần.
+- Máy không kịp thì game vẽ vào một góc nhỏ hơn của khung hình rồi phóng lên và làm nét lại (`js/view/pace.js`), không cấp phát lại bộ nhớ nên không khựng. Nó chỉ giảm khi card đồ họa là thứ chậm, và trả lại độ nét khi có thể.
+- Chrome trên Windows không nghe lời game xin card mạnh. Cài đặt giờ ghi tên card đang vẽ, và nếu là chip tích hợp thì chỉ cách chuyển. Trên chip đó khử răng cưa còn 2 lần, bóng đổ còn 2048, khung hình cao nhất khoảng 1440 điểm và chỉ 10 bề mặt trong nhà hay gặp nhất ở cỡ gốc.
+- Lớp hình đè nhau ở cửa sổ: phần lót của phòng và của tường ngoài nằm đúng cùng một chỗ. Giờ lót ngoài nhô ra nửa phân, và mỗi bề mặt có thứ tự (`order` trong `cottage.js`) để hai mặt trùng nhau luôn chọn cùng một mặt.
+- Dây đeo sau lưng lính từng là hai dải phẳng cắt vào áo, mỗi khung hình lòi ra một khúc khác. `tools/bake/straps.mjs` dò lại dây trên chính mặt áo, gắn mỗi điểm vào đúng chỗ vải bên dưới, và hai dây gặp nhau ở một khoen giữa lưng như đồ thật.
+- Camera không rung vì nổ và súng nữa. Nhịp bước, giật súng và mép tường từng chỉ đổi 20 lần mỗi giây theo bước của trận đánh, giờ đổi đều theo từng khung hình. Bóng đổ dịch theo từng chấm của chính nó nên viền bóng không bò.
+- Nhập vai lúc đang tạm dừng thì đồng hồ chạy ngay.
+- *Đã cân nhắc:* nén hình trên card để nhẹ bộ nhớ hơn. Bỏ, vì người chơi muốn máy tính giữ nguyên chất lượng, và cả bộ chỉ chiếm khoảng 1,3 GB.
+
+## 106. Xe cơ giới: bánh lăn thật, nòng thẳng, người trên xe nghiêng theo xe
+- Bánh xe và xích quay đúng theo quãng đường xe đi, tính riêng cho từng bên. Lùi thì quay ngược, dừng thì đứng yên, vào cua thì bên ngoài quay nhanh hơn, xoay tại chỗ thì hai bên quay ngược nhau. `tools/bake/moving.mjs` tự tìm bánh, xích và từng mắt xích trong mẫu rồi ghi vào file. Đổi mẫu xe thì chạy lại công cụ này.
+- Nòng pháo Panzer IV từng bị gãy khúc vì chỉ đoạn ngoài nâng hạ, còn ống bọc gốc nòng thì đứng yên. Giờ tấm chắn, ống bọc và nòng cùng xoay quanh một trục. Khi giật thì chỉ nòng lùi lại. Tiger cũng vậy.
+- Góc nâng của nòng tính theo thân xe đang nghiêng, nên xe đậu trên dốc vẫn chĩa đúng vào con nó bắn. Nòng nâng hạ từ từ và chỉ bắn khi đã vào đúng góc. Lửa đầu nòng và đạn súng máy cũng xuất phát đúng chỗ khi xe nghiêng.
+- Người đứng trên xe nghiêng cả người theo xe: trưởng xe tăng, lính và xạ thủ trên xe bán xích.
+- Xe vẫn lăn qua được hố cá nhân và hào, nhưng không đậu đè lên. Đào một cái hố ngay chỗ xe đang đậu thì xe tự nhường chỗ.
+
+## 107. Tường và công sự chặn lửa
 - Luồng lửa dừng ở bất cứ thứ gì đặc trên đường đi: tường chắn biển, công sự, xe, nhà. Quái nấp sau đó không bị cháy. Hàng rào, cọc và chân tháp thì quá mảnh để chặn.
 - Đứng sau tường, lính phun lửa nâng vòi lên ngang vai và phun cầu vồng qua đầu tường. Nếu từ chỗ đó không phun tới được con nào trong 2,5 giây thì anh ta bỏ chỗ và tìm chỗ khác. Người chơi nhập vai cũng vậy.
 - Đạn của người chơi giờ cũng dừng ở tường chắn biển.
 - *Đã cân nhắc:* chỉ cắt hình luồng lửa ở mặt tường. Bỏ, vì lính sẽ đứng phun vô ích vào bê tông.
 
-## 106. Mỗi người một chỗ đứng
+## 108. Mỗi người một chỗ đứng
 - Người đứng yên cách nhau ít nhất 0,65 m ở mọi nơi. Ai đứng vào chỗ của người khác thì tự bước sang chỗ trống gần nhất.
 - Mỗi đội cáng có một chỗ chờ riêng bên hông lều. Trước đây mọi đội cùng nhắm tới đúng hai điểm, nên 14 quân y dồn cục ở góc lều và giẫm chân tại chỗ.
 - Khoảng đất trước cửa lều luôn để trống. Lính vừa khỏi đi ra hai bên, hai cáng vào cùng lúc thì đi song song.
 - Người đang đi thì vòng qua người đứng yên: thử các hướng lệch dần sang hai bên và giữ nguyên bên đã chọn. Người đứng rảnh nhường đường cho cáng.
 - *Đã cân nhắc:* đẩy nhau ra như hai vật thể. Bỏ, vì gặp cả một hàng người thì lực đẩy cộng lại và người đi bị ghim tại chỗ, đúng lỗi người chơi chụp được.
 
-## 107. Xe là vật đặc với cả người đi bộ
+## 109. Xe là vật đặc với cả người đi bộ
 - Không ai đứng trong xe hay đi xuyên xe. Gặp xe đậu thì đi vòng theo góc gần nhất mà không vướng tường. Xe chạy tới thì người phía trước bước sang bên còn trống, hai bên đều là tường thì đi tiếp lên trước xe.
 - Lái xe chờ tối đa 5 giây cho người chưa tránh được, như người đang được băng bó, và lái vòng qua người bị thương nằm trên đường.
 - Xe đón quân y buổi sáng đậu ở phía gần trạm hơn của người bị thương. Trước đây hai bên cách đều nên bên nào được chọn là may rủi, có sáng về trễ 4 giây.
@@ -614,13 +632,13 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Xe không đậu đè lên vị trí của lính hay trước cửa trạm quân y. Xe mới chờ tổ lái ở bãi trống sau sở chỉ huy, không đứng trong khe cạnh tháp phòng không nữa.
 - *Đã cân nhắc:* đưa xe vào bản đồ tìm đường. Bỏ, vì ô lưới 2 m quá thô cho khe hẹp và phải tính lại mỗi khi xe nhúc nhích.
 
-## 108. Mất tiếng khi trận đông
+## 110. Mất tiếng khi trận đông
 - Nguyên nhân: mỗi tiếng súng gồm nhiều mảnh ghép tại chỗ, và mảnh đã phát xong không được gỡ ra. Càng đánh lâu càng nặng, tới lúc trình duyệt không kịp thì tiếng đứt. Dựng lại với âm thanh của một đêm 9: 40 giây mất 6,5 giây tiếng.
 - Cách sửa: tiếng súng, nổ và lửa được dựng sẵn một lần rồi phát lại, tiếng nào xong thì gỡ ngay, tối đa 48 tiếng cùng lúc. Tải giảm từ 85% và còn tăng xuống 10% và đứng yên, không còn mất giây nào.
 - Tiếng gần không bị tiếng xa giành lượt: trong 25 m nghe được khoảng 90% số phát, trước là 53%.
 - Nếu trình duyệt vẫn làm mất tiếng, game tự nhận ra và dựng lại âm thanh sau vài giây.
 
-## 109. Hạn sửa là lúc đội cáng cuối cùng về trạm
+## 111. Hạn sửa là lúc đội cáng cuối cùng về trạm
 - Thay cho hạn "trời sáng" ở mục 90. Công binh sửa tiếp suốt buổi sáng. Khi đội cáng cuối cùng về tới trạm thì buổi sáng kết thúc, món nào chưa xong thì mất hẳn. Đêm không có đội cáng nào phải chờ thì hạn là lúc dọn xong quái.
 - Đồng hồ trên màn hình ghi còn bao nhiêu món chưa sửa, sở chỉ huy giục qua bộ đàm, và trang tổng kết ghi số món bị mất.
 - *Đã cân nhắc:* giữ hạn "trời sáng" cho đêm không có cáng. Bỏ, vì cùng một việc mà hai hạn khác nhau thì người chơi không đoán được.
