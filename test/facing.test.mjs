@@ -18,7 +18,7 @@ function turned({ F, H }) {
 /** Which way the feet on the ground carry it. */
 function carried({ F, H }) { let x = 0, z = 0; for (let f = 0; f < F.length; f++) { const a = F[f], b = F[(f + 1) % F.length]; for (let i = 0; i < a.length; i++) if (a[i][1] < 0.03 * H && b[i][1] < 0.03 * H) { x -= b[i][0] - a[i][0]; z -= b[i][2] - a[i][2]; } } return Math.atan2(x, z) * DEG; }
 
-const WALK = { drowned: 'walk', husk: 'walk', stalker: 'run', crawler: 'walk', ripper: 'walk', bloater: 'walk', brute: 'walk', mantis: 'walk', goonch: 'walk', hound: 'walk', howler: 'walk', butcher: 'walk', matron: 'walk', leviathan: 'walk', ray: 'fly' }, DRAGS = new Set(['crawler', 'leviathan', 'ray']); // on its belly, with long feelers behind it, in the air
+const WALK = { drowned: 'walk', husk: 'walk', stalker: 'run', crawler: 'walk', ripper: 'walk', bloater: 'walk', brute: 'walk', mantis: 'walk', goonch: 'walk', hound: 'walk', howler: 'walk', coat: 'walk', butcher: 'walk', matron: 'walk', leviathan: 'walk', ray: 'fly' }, DRAGS = new Set(['crawler', 'leviathan', 'ray']); // on its belly, with long feelers behind it, in the air
 for (const [id, clip] of Object.entries(WALK)) test(`the ${id} walks the way it looks`, () => {
   const f = frames(id, clip), a = turned(f); assert.ok(Math.abs(a) <= 15, `its body is turned ${a} degrees aside`); if (DRAGS.has(id)) return; const b = carried(f); assert.ok(Math.abs(b) < 12, `its feet go ${b.toFixed(0)} degrees aside`);
 });
