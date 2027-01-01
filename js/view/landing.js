@@ -4,16 +4,20 @@ import { cellOf } from '../sim/nav.js';
 import { lerp, rng } from '../sim/util.js';
 
 export const PI = Math.PI, WEST = -PI / 2, EAST = PI / 2;
-/** When: the ships come out of the haze, the first boats touch the sand, both sides stand face to face, hands go up, it is over. */
-export const SEA = { from: 56, beach: 84, meet: 112, yield: 122.5, free: 136 };
+/** When: the boats leave the ships, the first of them touch the sand, the colours over the command post come down, both sides stand face to face, hands go up, it is over, the last ship drops anchor. */
+export const SEA = { from: 56, beach: 84, flag: 103.5, meet: 122, yield: 132.5, free: 146, stop: 160 };
+/** What flies over the command post: the colours come down, then a bed sheet goes up, as fast as one man can haul. Nothing before that. */
+export const colours = (t) => (t < SEA.flag ? null : t < SEA.flag + 6.8 ? { white: false, up: Math.max(0, 1 - (t - SEA.flag) / 6.5) } : { white: true, up: Math.min(1, (t - SEA.flag - 6.8) / 10) });
+/** How much farther out the whole fleet still is: at sunrise it is a line of shadows under the sky, and from cut to cut it has come nearer. */
+const FAR = 760, away = (t) => (t < SEA.from ? FAR * Math.min(1, (SEA.from - t) / 84) ** 1.25 : 0);
 /** Length, and how deep the bow-to-stern middle of each model lies in the water (metres the model is let down). */
 export const KIND = { battleship: { l: 190, w: 33, dip: 7.5 }, cruiser: { l: 187, w: 20, dip: 7 }, escort: { l: 115, w: 13, dip: 4.3, s: 0.615, of: 'cruiser' }, lst: { l: 100, w: 16, dip: 0 }, liberty: { l: 134, w: 18, dip: 0 }, lcvp: { l: 11, w: 4, dip: 1.02 } };
 /** Where a ship is at a moment. The later waves of boats lie off the beach and wait their turn. */
-export function shipAt(s, t) { const d = s.v * (t - SEA.beach), x = s.x + Math.sin(s.yaw) * d; return [s.kind === 'lcvp' ? Math.max(x, s.stop) : x, s.z + Math.cos(s.yaw) * d]; }
+export function shipAt(s, t) { const d = s.v * (Math.min(Math.max(t, SEA.from), SEA.stop) - SEA.beach), x = s.x + Math.sin(s.yaw) * d + away(t); return [s.kind === 'lcvp' ? Math.max(x, s.stop) : x, s.z + Math.cos(s.yaw) * d]; }
 /** Do two ships touch, with so many metres of water round them? */
 export function touch(a, b, t, room = 0) { const A = KIND[a.kind], B = KIND[b.kind], [x, z] = shipAt(a, t), [u, v] = shipAt(b, t), dx = u - x, dz = v - z; if (Math.hypot(dx, dz) > (A.l + B.l) / 2 + room + 20) return false; const c = Math.abs(Math.cos(a.yaw - b.yaw)), s = Math.abs(Math.sin(a.yaw - b.yaw)), on = (y, P, Q) => { const f = Math.abs(dx * Math.sin(y) + dz * Math.cos(y)), g = Math.abs(dx * Math.cos(y) - dz * Math.sin(y)); return f > (P.l + Q.l * c + Q.w * s) / 2 + room || g > (P.w + Q.w * c + Q.l * s) / 2 + room; }; return !on(a.yaw, A, B) && !on(b.yaw, B, A); }
 /** Do their courses ever bring them together? */
-function meets(a, b, room) { const side = (s) => Math.abs(Math.cos(s.yaw)) * s.v * 78 + KIND[s.kind].l / 2; if (Math.abs(a.z - b.z) > side(a) + side(b) + room) return false; for (let t = SEA.from; t < 164; t += 4) if (touch(a, b, t, room)) return true; return false; }
+function meets(a, b, room) { const side = (s) => Math.abs(Math.cos(s.yaw)) * s.v * 78 + KIND[s.kind].l / 2; if (Math.abs(a.z - b.z) > side(a) + side(b) + room) return false; for (let t = SEA.from; t <= SEA.stop + 3; t += 4) if (touch(a, b, t, room)) return true; return false; }
 export const FLOOR = 1.22, SILL = [1.4, 4.84], RAMP = 2.46, SPEED = 5.2, DOWN = 1.1; // inside a boat: height of its floor, the hinge of the ramp, the ramp's length, metres a second, seconds the ramp takes
 
 export function planFleet(sim, { low = false, seed = 606 } = {}) {
@@ -39,10 +43,11 @@ function openSand(sim, ok) {
   let best = [0, 9], top = -1; for (let z = -96; z <= 96; z += 4) for (let u = 7; u <= 46; u += 3) { let s = 0; for (let a = -1; a <= 11; a += 2) for (let b = -15; b <= 15; b += 2.5) if (ok(coast(z + b) + u + a, z + b)) s += sim.map.slope(coast(z + b) + u + a, z + b) < 0.16 ? 1 : 0.45; s -= Math.abs(z) * 0.05 + u * 0.12; if (s > top) { top = s; best = [z, u]; } } return best;
 }
 /** Who of our own men stands in front of the wall at the end, where his weapon lies, and who comes up to them. */
-export function planMeeting(sim) {
-  const R = rng(99), J = (k) => R.range(-k, k), map = sim.map, nav = sim.nav, ok = (x, z) => !nav.solid[cellOf(x, z)] && !nav.near(x, z) && map.slope(x, z) < 0.4 && !sim.vehicles.some((c) => Math.hypot(c.x - x, c.z - z) < 4.5), [mid, u] = openSand(sim, ok), ours = sim.soldiers.filter((m) => !m.dead && !m.ride && !m.inside && !m.fall && ['rifle', 'smg', 'sniper'].includes(m.k)).sort((a, b) => Math.hypot(a.x - coast(a.z), a.z) - Math.hypot(b.x - coast(b.z), b.z)), roles = new Map(), guns = [], guests = [];
+export function planMeeting(sim, busy = []) {
+  const R = rng(99), J = (k) => R.range(-k, k), map = sim.map, nav = sim.nav, ok = (x, z) => !nav.solid[cellOf(x, z)] && !nav.near(x, z) && map.slope(x, z) < 0.4 && !sim.vehicles.some((c) => Math.hypot(c.x - x, c.z - z) < 4.5), [mid, u] = openSand(sim, ok), ours = sim.soldiers.filter((m) => !m.dead && !m.ride && !m.inside && !m.fall && !busy.includes(m) && ['rifle', 'smg', 'sniper'].includes(m.k)).sort((a, b) => Math.hypot(a.x - coast(a.z), a.z) - Math.hypot(b.x - coast(b.z), b.z)), roles = new Map(), guns = [], guests = [];
   const spot = (x, z) => { for (let i = 0; i < 14; i++) { const a = x + J(i * 0.35), b = z + J(i * 0.35); if (ok(a, b) && ![...roles.values(), ...guests].some((o) => Math.hypot((o.gx ?? o.x) - a, (o.gz ?? o.z) - b) < 1.15)) return [a, b]; } return null; };
   for (let i = 0; i < 17 && ours.length; i++) { const z = mid + (i - 8) * 1.85 + J(0.35), at = spot(coast(z) + u + J(0.9) + (i % 3) * 0.7, z); if (!at) continue; const m = ours.shift(), [x, zz] = at; roles.set(m, { x, z: zz, yaw: EAST + J(0.3), up: SEA.yield + Math.abs(i - 8) * 0.18 + R.range(0, 1.5), rest: R() < 0.5 ? 'squat' : 'stand', shade: m.shade }); guns.push({ k: m.arm.d.model, x: x + 0.95 + J(0.15), z: zz + J(0.25), a: J(1.5), flip: R() < 0.5 ? 1 : -1 }); }
-  for (let i = 0; i < 26; i++) { const back = i % 2, z = mid + (i - 12.5) * 1.3 + J(0.5), at = spot(coast(z) + u + 6.5 + back * 3 + J(1.1), z); if (!at) continue; const [gx, gz] = at; guests.push({ gx, gz, x: gx + 13 + R.range(0, 5), z: gz + J(2.5), t0: SEA.meet + R.range(-2, 2.2), yaw: WEST + J(0.25), end: R() < 0.3 && back ? 'kneel' : 'idle', rest: R() < 0.3 ? 'cheer' : R() < 0.3 ? 'kneel' : 'idle', shade: R(), sway: R() * 6.28 }); }
+  const first = ours.shift(), lead = first && (spot(coast(mid) + u + 3, mid) || spot(coast(mid) + u + 2.6, mid + 2)); if (lead) roles.set(first, { x: lead[0], z: lead[1], yaw: EAST, flag: true, up: Infinity, rest: 'banner', shade: first.shade }); // one goes ahead of them with a white sheet on a staff
+  for (let i = 0; i < 26; i++) { const back = i % 2, z = mid + (i - 12.5) * 1.3 + J(0.5), at = lead && Math.abs(z - lead[1]) < 1.9 ? null : spot(coast(z) + u + 6.5 + back * 3 + J(1.1), z); if (!at) continue; /* nobody stands between the white flag and the sea */ const [gx, gz] = at; guests.push({ gx, gz, x: gx + 13 + R.range(0, 5), z: gz + J(2.5), t0: SEA.meet + R.range(-2, 2.2), yaw: WEST + J(0.25), end: R() < 0.3 && back ? 'kneel' : 'idle', rest: R() < 0.3 ? 'cheer' : R() < 0.3 ? 'kneel' : 'idle', shade: R(), sway: R() * 6.28 }); }
   return { roles, guns, guests, place: { x: coast(mid) + u, y: map.height(coast(mid) + u, mid), z: mid } };
 }

@@ -1,7 +1,8 @@
 // The film at the start, the one at the end, and what the camera does behind the title.
 import { STORY, pick, lang } from './i18n.js';
 import { Sim } from './sim/sim.js';
-import { coast, HQ } from './sim/map.js';
+import { coast, HQ, FLAG } from './sim/map.js';
+import { SEA } from './view/landing.js';
 import { spawnMonster } from './sim/monsters.js';
 import { speak } from './sim/speak.js';
 import { clamp, lerp, smooth } from './sim/util.js';
@@ -42,17 +43,19 @@ const WIN = [
   { d: 6.6, a: [0, 0, 40, E - 0.42, -0.1, 1], b: [-1, 0, 27, E - 0.95, -0.42, 2], s: 2, on: cut(-9.2), ride: (r, t) => r.bomber(t) },
   { d: 6.5, a: [18, 4, 62, E + 0.42, 0.13, 6], b: [26, 0, 66, E + 0.3, 0.16, 8], s: 3, on: cut(-2.8) },
   { d: 7, a: [40, 30, 190, E + 0.95, 0.3], b: [40, -10, 210, E + 0.75, 0.34], s: 0, still: 1, on: cut(4) },
-  { d: 4.5, a: [-9, 6, 12, E - 0.95, 0.15], b: [-8, 8, 11, E - 0.75, 0.1], s: 0, still: 1, on: cut(15.5, (g, s, r) => { s.monsters.length = 0; r.hums.push(g.sound.engines(26, 0.4, 3)); }) },
-  { d: 5, a: [2, 0, 34, E - 0.75, -0.16, 2], b: [5, 0, 30, E - 1.35, -0.22, 0], s: 0, still: 1, on: cut(20.6), ride: (r, t) => r.lift(t) },
-  { d: 8.5, a: [-20, 10, 60, E + 0.3, -0.12, 52], b: [-20, -4, 66, E + 0.05, -0.06, 48], s: 4, on: cut(22.5) },
-  { d: 4.5, a: [14, 8, 26, E + 2.5, 0.05, 4], b: [16, 2, 22, E + 2.25, 0.08, 1], s: 0, still: 1, on: cut(33.5), mid: [2, (g, s) => { speak(s, near(s, -11, 4), 'saved'); s.cheerT = 5; }] },
-  { d: 10, a: [-9, -8, 15, E + 0.16, 0.12, 1], b: [-4, 0, 26, E - 0.04, 0.1, 5], s: 5, on: cut(57, (g, s, r) => { s.cheerT = 0; r.hums.push(g.sound.engines(40, 0.3, 6)); }) },
+  { d: 8.5, a: [-9, 6, 12, E - 0.95, 0.15], b: [-7, 9, 10, E - 0.65, 0.09], s: 4, on: cut(12.5, (g, s, r) => { s.monsters.length = 0; r.hums.push(g.sound.engines(26, 0.4, 3)); }) },
+  { d: 5.5, a: [6, 4, 36, E + 2.3, 0.1, 0], b: [-4, 3, 31, E + 2.75, 0.2, -3], s: 0, still: 1, on: cut(20.6), ride: (r, t) => r.lift(t) },
+  { d: 8.5, a: [-70, 8, 150, E + 2.6, 0.12, 34], b: [-110, 0, 140, E + 2.95, 0.15, 30], s: 5, on: cut(23.5) },
+  { d: 5, a: [HQ.x + 20, 6, 34, E + 2.5, 0.1, 5], b: [HQ.x + 20, 2, 29, E + 2.8, 0.1, 3], s: 0, still: 1, on: cut(37.2), mid: [2, (g, s) => { speak(s, near(s, HQ.x + 18, 4), 'saved'); s.cheerT = 5; }] },
+  { d: 10, a: [-9, -8, 15, E + 0.16, 0.12, 1], b: [-4, 0, 26, E - 0.04, 0.1, 5], s: 6, on: cut(57, (g, s, r) => { s.cheerT = 0; r.hums.push(g.sound.engines(40, 0.3, 6)); }) },
   { d: 5.5, a: [-22, 74, 74, E - 0.34, 0.085, 4], b: [-16, 58, 66, E - 0.56, 0.075, 4], s: 0, still: 1, on: cut(69), ride: (r, t) => r.sea.ship(t) },
-  { d: 8.5, a: [-3, 2, 19, E - 0.9, 0.1, 1.4], b: [-5, 1, 16, E - 1.1, 0.12, 1.3], s: 6, on: cut(82.5), ride: (r) => r.sea.boat() },
-  { d: 5.5, a: [50, 7, 15, E + 0.4, 0.07, 0.6], b: [47, 3, 13, E + 0.2, 0.08, 0.6], s: 0, still: 1, on: cut(94.5) },
-  { d: 8.5, a: [0, 3, 19, E + 0.52, 0.15, 0.8], b: [2, 0, 16, E + 0.25, 0.13, 0.8], s: 7, on: cut(109, (g, s, r) => r.sea.meet()), ride: (r) => r.sea.place },
-  { d: 9.5, a: [2, -1, 15, E + 2.75, 0.09, 0.6], b: [1, 1, 12, E + 3.05, 0.07, 0.7], s: 8, on: cut(119.5), ride: (r) => r.sea.place },
-  { d: 11, a: [6, 0, 40, E + 0.3, 0.2, 2], b: [60, 0, 230, E + 0.05, 0.3, 10], s: 0, still: 1, fade: 1, on: cut(133) },
+  { d: 8.5, a: [-3, 2, 19, E - 0.9, 0.1, 1.4], b: [-5, 1, 16, E - 1.1, 0.12, 1.3], s: 7, on: cut(82.5), ride: (r) => r.sea.boat() },
+  { d: 9, a: [50, 7, 15, E + 0.4, 0.07, 0.6], b: [46, 2, 12, E + 0.16, 0.08, 0.6], s: 8, on: cut(94) },
+  { d: 4, a: [FLAG[0], FLAG[1] + 1, 17, E + 3.3, -0.1, 4.6], b: [FLAG[0], FLAG[1] + 1, 15, E + 3.2, -0.06, 3.2], s: 9, on: cut(SEA.flag + 0.6, (g, s, r) => r.sea.strike()) },
+  { d: 5, a: [FLAG[0], FLAG[1] + 1, 12, E + 2.75, -0.05, 2.5], b: [FLAG[0], FLAG[1] + 1, 13.5, E + 2.5, -0.14, 4.4], s: 10, on: cut(SEA.flag + 9) },
+  { d: 6.5, a: [1, 3, 17, E + 0.48, 0.045, 1.25], b: [3, 0, 12.5, E + 0.2, 0.03, 1.35], s: 0, still: 1, on: cut(SEA.meet - 3, (g, s, r) => r.sea.meet()), ride: (r) => r.sea.place },
+  { d: 9.5, a: [2, -1, 15, E + 2.75, 0.09, 0.6], b: [1, 1, 12, E + 3.05, 0.07, 0.7], s: 11, on: cut(SEA.yield - 3), ride: (r) => r.sea.place },
+  { d: 11, a: [6, 0, 40, E + 0.3, 0.2, 2], b: [60, 0, 230, E + 0.05, 0.3, 10], s: 0, still: 1, fade: 1, on: cut(SEA.free - 3) },
 ];
 /** Seconds between the cut and the narrator's first word: the subtitle fades in meanwhile. */
 const LEAD = 0.7;

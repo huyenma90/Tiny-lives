@@ -1,4 +1,4 @@
-// The last morning: hundreds of Allied bombers come in from the sea, then hundreds of men come down on parachutes, then the fleet (fleet.js).
+// The last morning: hundreds of Allied bombers come in from the sea, then hundreds of men come down on parachutes, from the beach to the command post, then the fleet (fleet.js).
 // Everything here follows from one clock, so the film can cut forward by setting it. Nothing of it is saved.
 import { Prop } from './props.js';
 import { Crowd, rowsAt } from './crowd.js';
@@ -14,7 +14,7 @@ import * as THREE from 'three';
 
 const PI = Math.PI, WEST = -PI / 2, V = 62, FALL = 13, V2 = 46, DROP = 22, SINK = 7.6, DRIFT = 1.3, SLOW = 0.45; // metres and seconds
 const out = [0, 0, 0, 0], q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(), ax = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), UP = new THREE.Vector3(0, 1, 0);
-export const RAID = { from: -26, bombs: -2.4, jump: DROP, end: 150 };
+export const RAID = { from: -26, bombs: -2.4, jump: DROP, end: 162 };
 
 /** Where everybody is: planes, bombs and men, laid out once. */
 export function planRaid(sim, { rows = 6, seed = 44 } = {}) {
@@ -30,9 +30,9 @@ export function planRaid(sim, { rows = 6, seed = 44 } = {}) {
   const find = (x, z, far) => { for (let i = 0; i < 16; i++) { const k = (i / 15) * far, u = x + J(k), v = z + J(k); if (free(u, v) && !taken.has(key(u, v))) { taken.set(key(u, v), 1); return [u, v]; } } return null; };
   for (let r = 0; r < 4; r++) for (let c = -5; c <= 5; c++) {
     const p = { ox: r * 84 + Math.abs(c) * 13 + J(5), z: c * 35 + J(4), y: 104 + (r % 2) * 9 + J(3), w: R() * 6.28 }; lifts.push(p); if (Math.abs(c) > 4) continue;
-    for (let i = 0; i < 9; i++) {
-      const at = find(coast(p.z) + 64 - i * 20.5 - (r % 2) * 9 + J(5), p.z + J(7), 22); if (!at) continue; const [x, z] = at, y1 = map.height(x, z), y0 = p.y + 1.5; let down = (y0 - y1) / SINK, te = 0; for (let k = 0; k < 4; k++) te = DROP + (p.ox + 3 - (x + DRIFT * down)) / V2; // over the spot, upwind of it
-      const cx = coast(z), low = x > cx - 42, goal = low ? cx + (R() < 0.62 ? R.range(-5, 6) : R.range(8, 46)) : R.range(-97, -84); let gx = x, gz = z; const tx = clamp(goal, x - 34, x + 30), tz = z + J(9), n = Math.ceil(Math.hypot(tx - x, tz - z) / 1.5); for (let k = 1; k <= n; k++) { const u = lerp(x, tx, k / n), v = lerp(z, tz, k / n); if (!free(u, v)) break; gx = u; gz = v; } const g = find(gx, gz, 3) || [x, z];
+    for (let i = 0; i < 10; i++) { // nobody jumps over water: the first man steps out above the sand, the last one above the command post
+      const at = find(coast(p.z) + 34 - i * 27 - (r % 2) * 12 + J(6), p.z + J(7), 22); if (!at) continue; const [x, z] = at, y1 = map.height(x, z), y0 = p.y + 1.5; let down = (y0 - y1) / SINK, te = 0; for (let k = 0; k < 4; k++) te = DROP + (p.ox + 3 - (x + DRIFT * down)) / V2; // over the spot, upwind of it
+      const cx = coast(z), low = x > cx - 42, goal = low ? cx + (R() < 0.62 ? R.range(-5, 6) : R.range(8, 46)) : x > -140 ? R.range(-97, -84) : x + J(13); let gx = x, gz = z; const tx = clamp(goal, x - 34, x + 30), tz = z + J(9), n = Math.ceil(Math.hypot(tx - x, tz - z) / 1.5); for (let k = 1; k <= n; k++) { const u = lerp(x, tx, k / n), v = lerp(z, tz, k / n); if (!free(u, v)) break; gx = u; gz = v; } const g = find(gx, gz, 3) || [x, z];
       const d = Math.hypot(g[0] - x, g[1] - z); men.push({ x, z, zp: p.z + 1.2 + J(0.2), down, y0, y1, te: te - SLOW, tl: te + down, gx: g[0], gz: g[1], d, run: Math.atan2(g[0] - x, g[1] - z), wait: R.range(1.3, 3), v: R.range(3.5, 4.4), end: R() < 0.62 ? 'kneel' : R() < 0.72 ? 'idle' : 'cheer', yaw: PI / 2 + J(0.5), shade: R(), sway: R() * 6.28, spin: J(1.4) });
     }
   }
@@ -55,8 +55,8 @@ export class Raid {
   static async load(B) {
     if (B.raidKit) return B.raidKit; return (B.raidKit = (async () => {
       const [bomber, lift, man, gun, kit] = await Promise.all([model('b17'), model('c47'), model('trooper'), model('garand'), texture('ground/kit.webp'), Fleet.load(B)]), P = (n, a, capacity, o = {}) => { const p = new Prop(a.meta, { map: a.map, normalMap: a.normalMap, capacity, ...o }); B.props[n] = p; B.group.add(p.group); };
-      P('raid:bomber', bomber, 300, { shadow: false }); P('raid:lift', lift, 60, { shadow: false }); P('raid:whirl', { meta: build('whirl'), map: kit }, 1400, WHIRL); P('raid:radial', { meta: build('radial'), map: kit }, 400, { shadow: false }); P('raid:bomb', { meta: build('bomb'), map: kit }, 520, { shadow: false }); P('raid:chute', { meta: build('chute'), map: kit }, 360, { slump: 5.3, emissive: 'if (vL.y > 5.2) outgoingLight += diffuseColor.rgb * vec3(1., .74, .5) * .55 * uSkyC.r * 2.4;' }); P('raid:cloth', { meta: build('cloth'), map: kit }, 360);
-      const c = new Crowd(man.meta, { map: man.map, normalMap: man.normalMap, capacity: 900, params: { roughness: 1, metalness: 1, side: THREE.DoubleSide } }), g = new Crowd(gun.meta, { map: gun.map, bones: c.bones, rigidTo: man.meta.weapon, capacity: 900, params: { roughness: 1, metalness: 1 } }); B.crowds['raid:men'] = c; B.crowds['raid:guns'] = g; B.group.add(c.group, g.group); this.ready = true; return true;
+      P('raid:bomber', bomber, 300, { shadow: false }); P('raid:lift', lift, 60, { shadow: false }); P('raid:whirl', { meta: build('whirl'), map: kit }, 1400, WHIRL); P('raid:radial', { meta: build('radial'), map: kit }, 400, { shadow: false }); P('raid:bomb', { meta: build('bomb'), map: kit }, 520, { shadow: false }); P('raid:chute', { meta: build('chute'), map: kit }, 400, { slump: 5.3, emissive: 'if (vL.y > 5.2) outgoingLight += diffuseColor.rgb * vec3(1., .74, .5) * .55 * uSkyC.r * 2.4;' }); P('raid:cloth', { meta: build('cloth'), map: kit }, 400);
+      const c = new Crowd(man.meta, { map: man.map, normalMap: man.normalMap, capacity: 960, params: { roughness: 1, metalness: 1, side: THREE.DoubleSide } }), g = new Crowd(gun.meta, { map: gun.map, bones: c.bones, rigidTo: man.meta.weapon, capacity: 960, params: { roughness: 1, metalness: 1 } }); B.crowds['raid:men'] = c; B.crowds['raid:guns'] = g; B.group.add(c.group, g.group); this.ready = true; return true;
     })());
   }
   /** Where the aeroplane is that the film flies along with: one of the bombers near the middle, one of the transports. */

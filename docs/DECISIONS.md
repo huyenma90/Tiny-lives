@@ -545,10 +545,17 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Tên các ô lưu trong trình duyệt (`tiny-lives-normandy`, `tiny-lives-settings`, `tiny-lives-file`) giữ nguyên. Đổi chúng thì mọi người mất chiến dịch.
 
 ## 99. Đoạn kết: quân Đồng Minh đổ bộ thật
-- Thay cho mục 97. Người giải cứu đơn vị là chính kẻ thù ở bên kia bờ biển: B-17 ném bom, C-47 thả lính dù Mỹ, rồi hạm đội hiện ra ngoài khơi, lính lên bờ, và đơn vị hạ súng đầu hàng. Câu cuối là "Chúng tôi đầu hàng. Hay nói đúng hơn, chúng tôi đã được giải thoát khỏi địa ngục." Câu "Lần này, những người bước lên từ mặt nước đúng là quân Đồng Minh" khép lại tên game.
+- Thay cho mục 97. Người giải cứu đơn vị là chính kẻ thù ở bên kia bờ biển: B-17 ném bom, C-47 thả lính dù Mỹ, rồi hạm đội hiện ra ngoài khơi, lính lên bờ, và đơn vị hạ súng đầu hàng. Câu cuối là "Chúng tôi đầu hàng. Hay nói đúng hơn, chúng tôi đã được giải thoát khỏi địa ngục." (Mục 100 thêm lá cờ trắng và lời kể về sự phản bội.) Câu "Lần này, những người bước lên từ mặt nước đúng là quân Đồng Minh" khép lại tên game.
 - Hạm đội có khoảng 320 chiếc: thiết giáp hạm, tuần dương hạm, khu trục hạm, tàu đổ bộ chở xe tăng, tàu hàng Liberty và xuồng Higgins, trên đầu nhiều tàu có khinh khí cầu chắn máy bay. Đường đi của mọi tàu được tính trước để không chiếc nào xuyên qua chiếc nào (`js/view/landing.js`, có bài kiểm tra).
 - Tuần dương hạm lấy theo HMS Belfast, con tàu có thật đã bắn phá Normandie. Tàu đổ bộ chở xe tăng, tàu Liberty và khinh khí cầu dựng bằng mã vì không tìm được mẫu dùng được.
 - Xuồng chạy vào tới khi đáy chạm cát thì hạ cửa, lính chạy qua cửa rồi lội lên bãi. Lính Mỹ cầm súng M1 Garand, đội mũ M1, mang ghệt vải.
 - Lính của người chơi đứng thành hàng, súng đặt trên cát, rồi lần lượt giơ tay. Chỗ gặp nhau là khoảng cát trống và phẳng nhất trên bãi, vì mỗi người xây công sự một kiểu, và máy quay đi theo chỗ đó. Việc này chỉ có trong phần hình của đoạn phim, không đụng tới trận đấu đã lưu.
 - Manh mối đêm 18 đổi lời đề nghị: ném bom, thả dù, rồi cho hạm đội đổ bộ đúng chỗ đó, và không bắn vào đơn vị Đức. Trang cuối trở lại là lính dù Mỹ. Ju 52 vẫn là máy bay thả lính dù chi viện của người chơi.
 - *Đã cân nhắc:* giữ viên tướng lính dù Đức và cho hạm đội Đồng Minh tới sau. Bỏ, vì hai bên cùng tới cứu thì không còn ai là kẻ thù, và câu chuyện mất cú lật. Cũng cân nhắc cảnh hai bên bắt tay nhau. Bỏ, vì giơ tay đầu hàng mà thấy nhẹ nhõm thì đúng ý hơn.
+
+## 100. Đoạn kết: bị chính lãnh đạo phản bội, và cờ trắng
+- Lời kể nói thẳng điều người chơi ghép được từ các manh mối: kẻ tạo ra quái vật là những người đứng đầu đất nước mình. "Berlin đã thả quái vật vào chính quân mình, rồi ngồi sau ống kính, xem chúng tôi cầm cự được bao lâu." Phim mở đầu giữ nguyên, vì nói ra ở đó thì mất cú lật của đêm 12 tới 17.
+- Lính dù không còn nhảy trên mặt biển. Người đầu tiên rời máy bay khi đã ở trên bãi cát, người cuối cùng ở trên sở chỉ huy, và máy quay nhìn vào đất liền.
+- Hạm đội có mặt từ khung hình đầu tiên: một hàng bóng mờ dưới chân trời, xa hơn 760 m so với lúc đổ bộ, rồi mỗi cảnh lại gần hơn. Lời kể nối theo: "Những cái bóng ngoài chân trời giờ đã hiện rõ."
+- Cờ ở sở chỉ huy được hạ xuống và một tấm khăn trải giường trắng được kéo lên thay. Trên bãi, một người đứng trước hàng, giương cờ trắng. Cờ trắng làm từ khăn trải giường vì một đơn vị bị bỏ rơi không có sẵn cờ trắng. Không ai đứng chắn giữa lá cờ và phía biển.
+- *Đã cân nhắc:* cho lính xé lá cờ cũ. Bỏ, vì hạ xuống trong im lặng thì nặng nề hơn và hợp với những người đã kiệt sức. Cũng cân nhắc buộc vải trắng vào nòng súng. Bỏ, vì súng đã nằm trên cát.
