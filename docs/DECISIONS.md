@@ -575,3 +575,12 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Hạm đội có mặt từ khung hình đầu tiên: một hàng bóng mờ dưới chân trời, xa hơn 760 m so với lúc đổ bộ, rồi mỗi cảnh lại gần hơn. Lời kể nối theo: "Những cái bóng ngoài chân trời giờ đã hiện rõ."
 - Cờ ở sở chỉ huy được hạ xuống và một tấm khăn trải giường trắng được kéo lên thay. Trên bãi, một người đứng trước hàng, giương cờ trắng. Cờ trắng làm từ khăn trải giường vì một đơn vị bị bỏ rơi không có sẵn cờ trắng. Không ai đứng chắn giữa lá cờ và phía biển.
 - *Đã cân nhắc:* cho lính xé lá cờ cũ. Bỏ, vì hạ xuống trong im lặng thì nặng nề hơn và hợp với những người đã kiệt sức. Cũng cân nhắc buộc vải trắng vào nòng súng. Bỏ, vì súng đã nằm trên cát.
+
+## 104. Ống nhòm của sĩ quan: nhìn ra xa, và bị che khuất thật
+- Trước đây ống nhòm hay chúc xuống đất, vì dáng đứng gốc hơi cúi đầu và góc soi lấy theo mặt đất thấp hơn ở chân đồi. Giờ ống nhòm luôn song song với hướng nhìn. Khi chưa có gì để chỉ, sĩ quan đưa ống nhòm dọc đường chân trời, lần lượt qua những hướng thoáng. Hướng nào bị che ngay trước mặt thì bỏ qua.
+- Những thứ che khuất: gò đất, nhà, lô cốt, tường biển, hàng rào cây, cây sồi, màn khói, công sự và xe của ta. Công sự và xe tính theo hình dáng thật (chung với phần đạn bị chặn), nên nhìn qua được trên bao cát và giữa các chân tháp canh, còn xe tăng thì che hẳn người đứng sau.
+- Một con quái được tính là thấy khi lộ ra đầu, thân, hoặc một bên vai.
+- Sĩ quan không chỉ được con mà anh ta không thấy. Con đang bị chỉ mà khuất đi thì anh ta còn nhớ chỗ nó 2 giây, sau đó chuyển sang con khác. Lệnh "Bắn tập trung" do bạn chọn từ trên xuống thì vẫn giữ.
+- Nhập vai sĩ quan cũng vậy: khung ngắm không hiện trên con đang bị che, và khung đỏ của con cả đội đang bắn cũng tắt khi bạn không nhìn thấy nó.
+- Đứng ở chỗ không thấy gì xa quá 30 mét thì sĩ quan hạ ống nhòm và tìm chỗ khác. Con đang chỉ mà gần hơn 18 mét thì anh ta nhìn bằng mắt thường.
+- Đo ở đêm 3 với 2 sĩ quan, mỗi bên 8 trận: trước thắng 7, mất trung bình 30 người; sau thắng 6, mất trung bình 27 người. Chênh lệch này nằm trong mức may rủi.

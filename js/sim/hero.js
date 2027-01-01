@@ -12,6 +12,7 @@ import { fullMags, refill } from './soldiers.js';
 import { jet, tank } from './flame.js';
 import { throwIt } from './officer.js';
 import { tell } from './orders.js';
+import { spies } from './sight.js';
 import { SMOKE } from './medic.js';
 
 /** Who can be taken over, and how his weapon behaves in the player's hands. per: seconds between rounds, kick: how far one round throws the muzzle,
@@ -64,7 +65,7 @@ function command(sim, m, I, P) {
 /** The creature closest to the middle of what he sees, if it is close enough to it and nothing hides it. */
 function eyed(sim, m, I) {
   const [ox, oy, oz, dx, dy, dz] = eye(m, I, m.yaw, m.pitch), wide = I.ads ? 0.022 : 0.06, L = []; for (const q of sim.monsters) { if (q.dead || q.under || (q.y < -1.1 && !q.air)) continue; const x = q.x - ox, y = q.y + (q.air || 0) + q.def.h * 0.55 - oy, z = q.z - oz, d = Math.hypot(x, y, z); if (d < 1 || d > 170) continue; const a = Math.acos(clamp((x * dx + y * dy + z * dz) / d, -1, 1)) - Math.atan2(Math.max(q.r, q.def.h * 0.4), d); if (a < wide) L.push([a - Math.min(0.02, q.def.hp / 60000), q, d]); }
-  L.sort((a, b) => a[0] - b[0]); for (const [, q] of L.slice(0, 6)) { const y = q.y + (q.air || 0) + q.def.h * 0.75; if (sim.sees(m.x, m.y + 1.65, m.z, q.x, y, q.z, 5) && sim.wallAt(m.x, m.y + 1.6, m.z, q.x, y, q.z) >= 1 - q.r / Math.max(1, Math.hypot(q.x - m.x, q.z - m.z))) return q; } return null;
+  L.sort((a, b) => a[0] - b[0]); for (const [, q] of L.slice(0, 6)) if (spies(sim, m.x, m.y + 1.65, m.z, q)) return q; return null;
 }
 /** Where his eye looks: a point and a direction. */
 const eye = (m, I, yaw, pit) => { const c = Math.cos(pit); return [I.ox ?? m.x, I.oy ?? m.y + 1.55, I.oz ?? m.z, Math.sin(yaw) * c, Math.sin(pit), Math.cos(yaw) * c]; };

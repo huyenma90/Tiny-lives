@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), M4 = THREE.Matrix4, S = 0.0098356, HEAD = 5, CHEST = 3, HIPS = 0;
+const NECK = [[0, 151.5, -4], [0, 160.5, -1.5]]; // where the neck begins and where the head sits on it
 const EYE = V(0, 171.4, 10.6), HALF = 5.7; // where the eyepieces are; how far to the side the hands find the barrels
 const GREY = [0.16, 0.185, 0.14], DARK = [0.022, 0.034, 0.026], BLACK = [0.012, 0.012, 0.013], LEATHER = [0.05, 0.026, 0.014], SILVER = [0.5, 0.51, 0.5], WHITE = [0.5, 0.5, 0.46], GLASS = [0.05, 0.09, 0.14];
 
@@ -85,9 +86,14 @@ export function poses(meta) {
     // the forearm turns along with half of what the hand turns
     const side = n0.clone().addScaledVector(v0, -n0.dot(v0) / v0.lengthSq()).normalize(), D = v1.clone().normalize(), flat = (m) => { const w = side.clone().transformDirection(m); return w.addScaledVector(D, -w.dot(D)).normalize(); }, p = flat(old), q = flat(hand), tw = Math.atan2(V(0, 0, 0).crossVectors(p, q).dot(D), p.dot(q)) * 0.6, spin = new M4().makeTranslation(e.x, e.y, e.z).multiply(new M4().makeRotationAxis(D, tw)).multiply(new M4().makeTranslation(-e.x, -e.y, -e.z)); for (const b of B.fore) write(row, b, spin.clone().multiply(old));
     write(row, B.hand, hand); const un = hand.clone().multiply(read(grip, B.hand).invert()); for (let b = B.hand + 1; b < B.hand + 16; b++) write(row, b, un.clone().multiply(read(grip, b)));
-  }, copy = (row, from) => out.set(A.subarray(from * W, (from + 1) * W), row * W);
+  }, copy = (row, from) => out.set(A.subarray(from * W, (from + 1) * W), row * W), at = (row, b) => { const o = row * W + b * 12; return new M4().set(...Array.from({ length: 12 }, (_, i) => H.fromHalfFloat(out[o + i])), 0, 0, 0, 1); };
+  /** He stands with his head a little bowed and looks about him. With the glasses up he holds it so that they point straight ahead and level: where he looks is then only a matter of how he turns and bends. */
+  const level = (row, src) => {
+    const f = V(0, 0, 1).transformDirection(read(src, HEAD)), q = new THREE.Quaternion().setFromUnitVectors(f, V(f.x * 0.12, 0, 1).normalize()), half = new THREE.Quaternion().slerp(q, 0.5), about = (p) => new M4().makeTranslation(p.x, p.y, p.z).multiply(new M4().makeRotationFromQuaternion(half)).multiply(new M4().makeTranslation(-p.x, -p.y, -p.z));
+    const low = about(V(...NECK[0]).applyMatrix4(read(src, CHEST))), up = about(V(...NECK[1]).applyMatrix4(read(src, HEAD - 1)).applyMatrix4(low)); write(row, HEAD - 1, low.clone().multiply(read(src, HEAD - 1))); write(row, HEAD, up.multiply(low).multiply(read(src, HEAD)));
+  };
   for (let i = 0; i < n; i++) {
-    const row = start + i, src = C.start + i; copy(row, src); const G = read(src, HEAD).multiply(new M4().makeTranslation(EYE.x, EYE.y, EYE.z)), R = new M4().extractRotation(G);
+    const row = start + i, src = C.start + i; copy(row, src); level(row, src); const G = at(row, HEAD).multiply(new M4().makeTranslation(EYE.x, EYE.y, EYE.z)), R = new M4().extractRotation(G);
     for (const s of [1, -1]) { const P = POLE[s], roll = new M4().makeRotationZ(s * 0.35), flip = (v) => V(v[0], -v[1], -v[2]).applyMatrix4(roll); lay(row, src, s, flip(P.p).multiplyScalar(1 / S).add(V(s * HALF, 0, 8)).applyMatrix4(G), flip(P.f).applyMatrix4(R), flip(P.n).applyMatrix4(R), V(s * 0.62, -1, 0.05), meta.clips.bearwalk.start); }
   }
   // wrist, fingers, palm, elbow at moments of the signal, in metres; he raises a flat hand, brings it down once, and points ahead
