@@ -79,6 +79,13 @@ test('a night played again starts with the merit of that evening unspent, and wi
   assert.equal(back.canUndo('walls'), 'old', 'what was chosen on an earlier night stays'); assert.equal(back.loose, 0); assert.equal(back.learn('mortar'), '', 'something else this time'); back = again(back); assert.equal(back.merit, merit); assert.equal(back.lvl('mortar'), 0, 'as often as one likes');
 });
 
+test('a campaign put aside in the evening comes back with what had been chosen, and it can still be changed', () => {
+  const sim = new Sim({ seed: 3 }); sim.night = 2; sim.merit = 30; sim.beginPrep(); sim.learn('walls'); sim.phase = 'won'; sim.reward = { gold: 0, merit: 0 }; sim.nextNight(); const full = sim.merit; for (const k of ['halftrack', 'panzer', 'walls', 'hq', 'hq']) assert.equal(sim.learn(k), '', k);
+  const put = (picks) => new Sim({ seed: 3, save: JSON.parse(JSON.stringify({ ...sim.save(), picks })) }), back = put({ panzer: 1, ...sim.fresh }); assert.deepEqual(back.tech, sim.tech, 'whatever order they are noted in'); assert.equal(back.merit, sim.merit); assert.deepEqual({ ...back.fresh }, { ...sim.fresh });
+  assert.equal(back.undo('panzer'), ''); for (const k of ['halftrack', 'walls', 'hq', 'hq']) assert.equal(back.undo(k), '', k); assert.equal(back.merit, full, 'not a point lost or won'); assert.equal(back.canUndo('walls'), 'old');
+  const odd = put({ hq: 99, gone: 1 }); assert.ok(odd.merit >= 0); assert.equal(odd.lvl('hq'), TECH.hq.cost.length, 'never more than there is');
+});
+
 test('a campaign kept by an older version may change upgrades worth one night, since it does not know which are the newest', () => {
   const sim = new Sim({ seed: 3 }); sim.night = 10; const s = JSON.parse(JSON.stringify(sim.save())); delete s.eve; Object.assign(s, { merit: 0, tech: { halftrack: 1, panzer: 1, vigor: 2, nerve: 1 } }); const load = (o) => new Sim({ seed: 3, save: { ...s, ...o } });
   const back = load({}), c = (k, l) => TECH[k].cost[l - 1]; assert.equal(back.loose, 5); assert.equal(back.canUndo('halftrack'), 'old', 'the tank is built upon it'); assert.equal(back.undo('vigor'), ''); assert.equal(back.merit, c('vigor', 2)); assert.equal(back.loose, 5 - c('vigor', 2));
