@@ -5,6 +5,6 @@
 - **Không sao chép giọng của diễn viên trong gói.** Giấy phép cho dùng và chỉnh sửa trong game, kể cả game bán, nhưng không nói gì về việc nhái giọng. Sáu giọng mới được máy (Qwen3-TTS, Apache 2.0) nghĩ ra từ lời mô tả, không phải của ai.
 - Giấy phép cấm phát lại gói, nên tệp gốc không nằm trong kho mã. Trong game chỉ có bản đã cắt, nén và gói chung vào `assets/voice/en.bin`.
 - Luật ở mục 32 của `docs/DECISIONS.md` vẫn giữ: câu có "I", "me" thì không dùng ("Cover me!", "Follow me!", "I owe you one"), hoặc cắt bớt chữ đầu ("I need ammo!" thành "Need ammo!"). Mấy câu đùa không hợp không khí cũng bỏ.
-- Bản tiếng Việt, người dẫn chuyện, thượng sĩ Weber và các manh mối không đổi.
-- Thu bằng `tools/voice/shout.py`, nghe lại bằng `hear.py`, gói bằng `army.py`. Mẫu của sáu giọng nằm trong `tools/voice/men/`, nên câu thêm sau này vẫn đúng giọng cũ.
+- Người dẫn chuyện, thượng sĩ Weber và các manh mối không đổi. Lính nói tiếng Việt: xem `giong-linh-tieng-viet.md`.
+- Cách thu câu mới: `tools/voice/README.md`. Mẫu của sáu giọng nằm trong `tools/voice/men/`, nên câu thêm sau này vẫn đúng giọng cũ.
 - *Đã cân nhắc:* giữ giọng cũ và chỉ làm cho gắt hơn. Bỏ, vì đặt cạnh tiếng hét thật thì nghe rõ là hai thứ khác nhau.
