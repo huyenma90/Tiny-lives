@@ -3,7 +3,7 @@ import { rng, clamp, lerp, smooth, angDiff, turnTo, TAU } from './util.js';
 import { buildMap, coast, FLAKS, HQ, X0, X1, Z0, Z1, DEEP, REAR } from './map.js';
 import { Nav, cellOf, inBox } from './nav.js';
 import { LightGrid } from './light.js';
-import { UNITS, STRUCTS, MONSTERS, WEAPONS, SUPPORT, flightOf, SKIES, TECH, START, LAST, STAND, ROOM, PREP, DOOM, nightPlan, DRILL, seats } from './data.js';
+import { UNITS, STRUCTS, MONSTERS, WEAPONS, SUPPORT, flightOf, SKIES, TECH, START, LAST, STAND, ROOM, PREP, DOOM, nightPlan, seats } from './data.js';
 import { stepTeams } from './team.js';
 import { stepCommand, herald } from './command.js';
 import { deploy } from './armour.js';
@@ -54,8 +54,8 @@ const SOLID = new Set(['hq', 'casemate', 'villa', 'rubble', 'flaktower', 'aid', 
 const earn = (n) => (n > 8 ? 3 : 2);
 const lay = (w) => w.map(([type, n, a, b, lane]) => ({ type, n, a, b, lane, out: 0 }));
 export class Sim {
-  constructor({ seed = 1944, map = null, save = null, drill = false } = {}) {
-    this.drill = drill; this.hold = false; /* while he is being taught, the minute of preparation waits */ this.seed = seed; this.map = map || buildMap(seed); this.homes = village(this.map, save?.homes); this.R = rng(seed * 7 + (save?.night || 0) * 131 + 1); this.fate = rng(seed * 13 + (save?.night || 0) * 977 + 5); /* decides who is beyond help, apart from everything else that is left to chance */ this.doom = { ...DOOM }; this.nav = new Nav(this.map); this.light = new LightGrid();
+  constructor({ seed = 1944, map = null, save = null } = {}) {
+    this.hold = false; /* while he is being taught, the minute of preparation waits */ this.seed = seed; this.map = map || buildMap(seed); this.homes = village(this.map, save?.homes); this.R = rng(seed * 7 + (save?.night || 0) * 131 + 1); this.fate = rng(seed * 13 + (save?.night || 0) * 977 + 5); /* decides who is beyond help, apart from everything else that is left to chance */ this.doom = { ...DOOM }; this.nav = new Nav(this.map); this.light = new LightGrid();
     this.t = 0; this.tick = 0; this.phase = 'prep'; this.phaseT = PREP; this.night = 0; this.gold = START.gold; this.merit = START.merit; this.tech = {}; this.fresh = {}; this.loose = 0; this.soldiers = []; this.vehicles = []; this.monsters = []; this.corpses = []; this.structs = []; this.broken = []; this.shells = []; this.events = []; this.flares = []; this.fires = []; this.gas = []; this.queue = []; this.waves = []; this.support = {}; this.wing = []; this.wounded = []; this.bodies = []; this.crews = []; this.squads = []; this.smokes = []; this.strikes = []; this.worms = []; this.alive = []; this.id = 1; this.hero = null; this.input = null; this.stats = this._stats(); this.total = { kills: 0, lost: 0, nights: 0 }; this.mb = new Buckets(4); this.sb = new Buckets(6); this.posts = []; this.lane = [];
     this.hq = this._put('hq', HQ.x, HQ.z, HQ_YAW, 1); if (save) this._load(save); else this._opening(); this._restruct(); unpile(this); this.beginPrep(); if (save?.night && !save.eve) this.loose = Math.max(0, earn(save.night - 1) + 2 - save.merit); /* kept by an older version, which did not note what was chosen that evening */ if (save?.picks) this._again({ ...save.picks });
   }
@@ -198,7 +198,7 @@ export class Sim {
   _charges() { for (const [k, d] of Object.entries(SUPPORT)) { const l = this.lvl(k), u = d.uses + (k === 'flare' ? 4 * this.lvl('bright') : k === 'stuka' ? 0 : (l > 1 ? 1 : 0) + (l > 2 ? 1 : 0) + this.lvl('radio')); if (!d.tech || this.lvl(d.tech)) this.support[k] = { left: u, cd: 0 }; } }
 
   // --- the course of a night --------------------------------------------------------------------------------------
-  plan() { return this.drill ? DRILL : nightPlan(this.night); }
+  plan() { return nightPlan(this.night); }
   sky() { return this.stand || SKIES[this.plan().sky]; }
   /** The weather of the last morning: what the night brought passes over, and a thin mist is left on the sea. */
   _clear() { const a = SKIES[this.plan().sky], b = SKIES.haze, k = smooth(0, 80, this.len - this.phaseT), s = (this.stand ||= {}); for (const n in b) s[n] = lerp(a[n], b[n], k); s.thunder = a.thunder && k < 0.15 ? 1 : 0; }

@@ -1,4 +1,4 @@
-// The sergeant's lessons: each has its words, its voice and an end, and none of it touches the campaign.
+// The sergeant's lessons: each has its words, its voice and an end, and he asks first whether he is needed.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -36,8 +36,26 @@ test('while he teaches the minute waits, and afterwards it is a whole minute', (
   s.hold = true; const t = s.phaseT; s.step(DT); assert.ok(s.phaseT < t, 'the night itself never waits');
 });
 
-test('the practice night is small, and the first night of the campaign is what it was', () => {
-  const n = (p) => p.w.reduce((a, w) => a + w[1], 0), d = new Sim({ drill: true }); assert.ok(n(d.plan()) < 100); assert.equal(d.waves.reduce((a, w) => a + w.n, 0), n(d.plan())); assert.equal(n(new Sim().plan()), n(nightPlan(0))); assert.equal(n(nightPlan(0)), 340);
+/** Just enough of a page for the sergeant to put his question on. */
+const page = () => {
+  class E { constructor(tag) { Object.assign(this, { tag, kids: [], on: {}, style: { cssText: '' }, hidden: false, classList: { add() {}, remove() {}, toggle() {}, contains: () => false } }); } setAttribute(k, v) { this[k] = v; } addEventListener(k, f) { this.on[k] = f; } append(...l) { for (const c of l) { this.kids.push(c); if (c instanceof E) c.up = this; } } remove() { if (this.up) this.up.kids = this.up.kids.filter((c) => c !== this); this.up = null; } focus() {} all() { return [this, ...this.kids.flatMap((c) => (c instanceof E ? c.all() : []))]; } get text() { return this.kids.map((c) => (c instanceof E ? c.text : c)).join(' '); } }
+  Object.assign(globalThis.document, { createElement: (q) => new E(q), body: new E('body') }); globalThis.addEventListener ??= () => {}; globalThis.removeEventListener ??= () => {}; const root = new E('div'), told = [];
+  const g = { mode: 'play', sim: new Sim(), settings: {}, ui: { root, modal: null, btn: (label, fn) => { const b = new E('button'); b.append(label); b.press = fn; return b; } }, sound: { tell: (...a) => told.push(a.slice(1, 3).join()), quiet() {} } }; return { g, root, told, buttons: () => root.all().filter((e) => e.press) };
+};
+
+test('on the first night he asks before he teaches, and the minute waits for the answer', () => {
+  for (const [i, yes] of [[0, true], [1, false]]) for (const esc of yes ? [false] : [false, true]) {
+    const p = page(), { g } = p; let said = null; g.coach = new Coach(g, (v) => { said = v; }); assert.ok(g.sim.hold); assert.ok(g.ui.modal); assert.ok(p.root.text.includes(STORY.ask[0][0])); assert.ok(p.root.text.includes(`${L.length}`)); assert.deepEqual(p.told, ['ask,0']); assert.equal(p.buttons().length, 2); assert.equal(said, null); assert.ok(!g.coach.step, 'no lesson before the answer');
+    if (esc) g.ui.modal.close(); else p.buttons()[i].press(); assert.equal(said, yes); assert.equal(g.ui.modal, null); assert.equal(p.buttons().length, 0); assert.equal(!!g.coach, yes); if (!yes) assert.ok(!g.sim.hold, 'the clock runs at once for whoever needs no teaching'); else { assert.ok(g.sim.hold); assert.equal(g.coach.step.id, 'hq'); const c = g.coach; c.box = 'where the ring is'; c.skip.on.click(); assert.ok(!g.coach && !g.sim.hold, 'he goes when he is told to'); } assert.deepEqual(g.settings, {}, 'the answer is not remembered: the next campaign asks again');
+  }
+});
+
+test('he asks aloud in both languages', () => {
+  assert.equal(STORY.ask.length, 1); for (const lang of ['vi', 'en']) { const b = readFileSync(`${root}assets/voice/story-${lang}.bin`), c = JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4))).ask?.[0]; assert.ok(c && c[2] > 2 && c[2] < 7, lang); }
+});
+
+test('the first night is the same with him and without him, and there is no other night to learn on', () => {
+  const n = (p) => p.w.reduce((a, w) => a + w[1], 0); assert.equal(n(new Sim().plan()), n(nightPlan(0))); assert.equal(n(nightPlan(0)), 340); assert.ok(!KEYS['m.tut']); assert.ok(!/practice\(|sim\.drill|settings\.tut/.test(['main', 'ui', 'coach'].map((f) => readFileSync(`${root}js/${f}.js`, 'utf8')).join()));
 });
 
 test('no class has two methods of the same name: the second would silently replace the first', () => {

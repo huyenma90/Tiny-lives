@@ -157,8 +157,6 @@ export const LAST = NIGHTS.length - 1;
 export const STAND = { len: 120, w: [['drowned', 230, 0, 0.8, 'a'], ['runner', 60, 0, 0.45, 'a'], ['hound', 60, 0.05, 0.7, 'a'], ['ripper', 16, 0.1, 0.6, 'a'], ['mantis', 12, 0.1, 0.6, 'a'], ['howler', 4, 0.2, 0.6, 'a']] };
 /** Many men stand against them now, so every creature takes this much more killing than its card in the table says. */
 export const HARDY = 1.4;
-/** The practice night: a short one, with few enough of them to learn on. */
-export const DRILL = { len: 135, sky: 'clear', new: ['drowned'], hard: 1, w: [['drowned', 34, 0, 0.16, 'c'], ['drowned', 46, 0.24, 0.62, 'a']] };
 /** How much harder creatures are to kill, and how much harder they hit, as the nights go by. */
 const TOUGH = (n) => 1 + n * 0.05 + Math.max(0, n - 2) * 0.2 + Math.max(0, n - 9) * 0.05;
 export function nightPlan(n) {

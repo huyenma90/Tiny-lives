@@ -9,7 +9,7 @@ const WHAT = {
   '@wall': [0.08, 'stone'], '@stake': [0.06, 'wood'], '@ramp': [0.07, 'wood'], '@gate': [0.06, 'steel'], '@barrel': [0.05, 'steel'], crate: [0.05, 'wood'],
 };
 const [s, port] = await serve(), b = await launch(), p = await b.newPage({ viewport: { width: 320, height: 200 } }); p.on('pageerror', (e) => console.log('ERR', e.message));
-await p.addInitScript(() => localStorage.setItem('tiny-lives-settings', JSON.stringify({ quality: 'mid', lang: 'en', tut: 1, volume: 0 })));
+await p.addInitScript(() => localStorage.setItem('tiny-lives-settings', JSON.stringify({ quality: 'mid', lang: 'en', volume: 0 })));
 await p.goto(`http://localhost:${port}/index.html`); await p.waitForFunction('window.ready', null, { timeout: 90000 });
 const out = await p.evaluate(async (WHAT) => {
   game.loop = () => {}; game.newGame(); game.film?.stop?.(); await game.battle.load?.(game.sim); const B = game.battle, R = {}, miss = [];
