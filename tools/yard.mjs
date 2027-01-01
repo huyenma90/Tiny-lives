@@ -1,0 +1,5 @@
+// node tools/yard.mjs <plans,with,commas> <out dir> [day 0..1]   Photographs these houses from outside.
+import { serve, launch } from './shot.mjs';
+const [list, dir, day = 0] = process.argv.slice(2), [s, port] = await serve(), b = await launch(), p = await b.newPage({ viewport: { width: 1600, height: 1000 } }); p.on('pageerror', (e) => console.log('ERR', e.message)); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && console.log(m.text().slice(0, 1800)));
+const V = [[[9, 2.4, 11], [0, 2.4, 0]], [[-8, 1.7, -11], [0, 2.2, 0]], [[1.5, 1.65, -7.5], [-0.2, 1.5, -3]], [[-4, 1.7, 7], [-4, 1.6, 3]], [[20, 16, 24], [0, 2, 0]], [[-40, 30, 30], [0, 2, 0]]];
+await p.goto(`http://localhost:${port}/tools/rooms.html?p=${list}&fine=${process.env.FINE || 2}`); await p.waitForFunction('window.ready', null, { timeout: 60000 }); for (const n of list.split(',')) { const k = await p.evaluate(([n, v, day]) => yard(n, v, { day, ajar: 0.6 }), [n, V, +day]); await p.locator('#o').screenshot({ path: `${dir}/${n}-out${+day ? '-day' : ''}.jpg`, type: 'jpeg', quality: 90 }); console.log(n, k); } await b.close(); s.close();

@@ -112,13 +112,13 @@ export function buildMap(seed = 1944) {
 
   // --- what stands on it ----------------------------------------------------------------------------------
   const put = (k, x, z, yaw = 0, o = {}) => { const s = { k, x, z, y: map.height(x, z) + (o.dy || 0), yaw, s: o.s || 1, ...o }; map.statics.push(s); return s; };
-  const block = (x, z, hw, hd, yaw = 0, h = 6) => map.blocks.push({ x, z, hw, hd, yaw, h });
+  const block = (x, z, hw, hd, yaw = 0, h = 6, o) => map.blocks.push({ x, z, hw, hd, yaw, h, ...o });
   const level = (x, z, r, soft = 3) => { const y = map.height(x, z); for (let j = Math.max(0, Math.floor(z - r - soft - Z0)); j <= Math.min(D - 1, z + r + soft - Z0); j++) for (let i = Math.max(0, Math.floor(x - r - soft - X0)); i <= Math.min(W - 1, x + r + soft - X0); i++) { const d = Math.hypot(X0 + i - x, Z0 + j - z); H[at(i, j)] = lerp(H[at(i, j)], y, 1 - smooth(r, r + soft, d)); } return y; };
   const lamp = (x, z, o = {}) => { map.lamps.push({ x, z, y: map.height(x, z) + 4.7, r: 15, power: 1, ...o }); if (!o.bare) put('lamp', x, z, o.yaw || 0); };
 
   // Village along the road to Vierville, farms towards Colleville, the church of Saint-Laurent behind.
   const homes = [[-181, -38, 1.2], [-106, -52, -1.9], [-150, -76, 2.6], [-98, -104, 0.3], [-197, -118, 1.5], [-104, 36, 2.2], [-158, 84, -0.6], [-96, 112, 1.1], [-205, 100, 0.4]];
-  homes.forEach(([x, z, yaw], i) => { const barn = i % 3 === 1; level(x, z, 9, 4); put(barn ? 'barn' : 'house', x, z, yaw, { s: barn ? 0.95 : 0.9 }); if (barn) block(x, z, 4.1, 7.6, yaw, 6); else { const c = Math.cos(yaw), s = Math.sin(yaw), q = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c]; const [ax, az] = q(4.6, 0.8), [bx, bz] = q(-2.6, -4.6); block(ax, az, 2.6, 6.8, yaw, 7); block(bx, bz, 4.6, 2.8, yaw, 7); } });
+  homes.forEach(([x, z, yaw], i) => { const barn = i % 3 === 1; level(x, z, 9, 4); put(barn ? 'barn' : 'house', x, z, yaw, { s: barn ? 0.95 : 0.9 }); if (barn) block(x, z, 4.1, 7.6, yaw, 6, { site: 1 }); else { const c = Math.cos(yaw), s = Math.sin(yaw), q = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c]; const [ax, az] = q(4.6, 0.8), [bx, bz] = q(-2.6, -4.6); block(ax, az, 2.6, 6.8, yaw, 7, { site: 1 }); block(bx, bz, 4.6, 2.8, yaw, 7, { site: 1 }); } });
   level(-198, -88, 17, 6); put('church', -198, -88, 0.25, { s: 0.8 }); block(-198, -88, 17, 6.5, 0.25, 14);
   { const c = [-198, -88]; for (let i = 0; i < 26; i++) { const x = c[0] - 16 + (i % 9) * 3.4 + R.range(-0.4, 0.4), z = c[1] + 15 + Math.floor(i / 9) * 3.2; put('grave', x, z, R.range(-0.1, 0.1), { s: R.range(0.8, 1.1), tz: R.range(-0.08, 0.08) }); } }
   // Three tall houses in front of the command post stand empty. They are works, not scenery: men fight from their windows (Sim._opening).
@@ -168,6 +168,8 @@ export function buildMap(seed = 1944) {
   for (let i = 0; i < 11; i++) { const z = -140 + i * 27 + R.range(-4, 4), x = -103 + R.range(-6, 6); if (map.blocks.some((b) => Math.hypot(b.x - x, b.z - z) < Math.max(b.hw, b.hd) + 3) || map.roadDist(x, z) < 1) continue; map.posts.push({ x, z, cover: 0.2, high: 0, role: 0, pair: i + 1 }, { x: x + 0.4, z: z - 0.92, cover: 0.2, high: 0, role: 1, pair: i + 1 }); }
   for (const s of map.statics) s.y = map.height(s.x, s.z) + (s.dy || 0);
   for (const l of map.lamps) l.y = map.height(l.x, l.z) + (l.bare ? 0.6 : 4.7);
+  // The houses were only marked out so far, so that trees and hedges keep their places: they stand turned to the road, and as works of their own (js/sim/village.js).
+  map.statics = map.statics.filter((s) => s.k !== 'house' && s.k !== 'barn'); map.blocks = map.blocks.filter((b) => !b.site);
   base.set(H); const whole = H.slice(), paint = L.slice(); map.heal = () => { H.set(whole); base.set(whole); L.set(paint); map.pits.length = 0; for (const l of map.lamps) { l.out = false; } map.version++; };
   return map;
 }
