@@ -576,6 +576,14 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Cờ ở sở chỉ huy được hạ xuống và một tấm khăn trải giường trắng được kéo lên thay. Trên bãi, một người đứng trước hàng, giương cờ trắng. Cờ trắng làm từ khăn trải giường vì một đơn vị bị bỏ rơi không có sẵn cờ trắng. Không ai đứng chắn giữa lá cờ và phía biển.
 - *Đã cân nhắc:* cho lính xé lá cờ cũ. Bỏ, vì hạ xuống trong im lặng thì nặng nề hơn và hợp với những người đã kiệt sức. Cũng cân nhắc buộc vải trắng vào nòng súng. Bỏ, vì súng đã nằm trên cát.
 
+## 103. Đạn của người chơi dừng ở xe và công sự phe mình
+- Trước đây đạn lúc nhập vai chỉ biết nhà, lô cốt và mặt đất, nên bay xuyên xe tăng, pháo và bao cát. Giờ nó dừng ở mọi loại xe và mọi công sự, và không gây hư hại cho đồ phe mình. Chỉ vụ nổ mới làm hỏng đồ phe mình, như trước.
+- Hình dáng lấy từ chính mẫu đang vẽ: `tools/bake/shapes.mjs` đo xem mỗi thứ chiếm những ô nhỏ 5 đến 8 cm nào (nhà chứa máy bay 16 cm) rồi ghi vào `js/sim/shapes.js`. `js/sim/solid.js` hỏi dữ liệu đó. Nhờ vậy đạn vẫn lọt qua giữa các chân tháp canh, qua bánh xe và phía trên bao cát. Đổi mẫu thì chạy lại công cụ đo.
+- Kẽm gai không chặn đạn. Người đứng trong công sự của mình không bắn trúng mép mình đang tì vào.
+- Đạn chạm thép thì tóe lửa, chạm gỗ thì văng mảnh, chạm bao cát thì phụt cát, kèm một tiếng gõ ngắn và trầm.
+- Người chơi cũng không đi xuyên qua xe được nữa. Xe lăn tới chỗ người chơi thì vẫn bước ra được.
+- *Đã cân nhắc:* dùng vài khối hộp cho mỗi thứ. Bỏ, vì hộp chặn cả khoảng trống dưới pháo và giữa các chân tháp, nhìn thấy quái mà bắn không tới. Cũng cân nhắc cho lính tự động chịu luật này. Chưa làm, vì họ sẽ ngừng bắn mỗi khi có xe chạy ngang và độ khó thay đổi.
+
 ## 104. Ống nhòm của sĩ quan: nhìn ra xa, và bị che khuất thật
 - Trước đây ống nhòm hay chúc xuống đất, vì dáng đứng gốc hơi cúi đầu và góc soi lấy theo mặt đất thấp hơn ở chân đồi. Giờ ống nhòm luôn song song với hướng nhìn. Khi chưa có gì để chỉ, sĩ quan đưa ống nhòm dọc đường chân trời, lần lượt qua những hướng thoáng. Hướng nào bị che ngay trước mặt thì bỏ qua.
 - Những thứ che khuất: gò đất, nhà, lô cốt, tường biển, hàng rào cây, cây sồi, màn khói, công sự và xe của ta. Công sự và xe tính theo hình dáng thật (chung với phần đạn bị chặn), nên nhìn qua được trên bao cát và giữa các chân tháp canh, còn xe tăng thì che hẳn người đứng sau.
