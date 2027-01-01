@@ -153,6 +153,11 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 
 ## 29. Mỗi lúc chỉ cầm một thứ
 - Đang cầm một công sự hoặc lượt chi viện, hay đang chọn lính, mà bấm nút khác thì thứ cũ biến mất. Tạm dừng, tua nhanh và bản đồ nhỏ là ngoại lệ, vì người chơi hay dừng lại để đặt công sự.
+- Thứ đang cầm vẫn ở trên tay sau mỗi lần bấm, cho cả công sự lẫn chi viện: thả bom xong thì bấm tiếp chỗ khác là thả tiếp, không phải bấm lại thẻ. Trước đây chi viện bị bỏ chọn sau mỗi lần gọi.
+- Máy bay đang bay, đang nạp bom hoặc pháo sáng chưa sẵn sàng thì thẻ vẫn được chọn, vòng ngắm chuyển sang màu xám và dòng chữ đếm số giây còn lại. Thẻ tự bỏ chọn khi đêm đó không còn lượt, không đủ vàng hoặc mất hết kho máy bay. Chuột phải, Esc, nút Thôi hoặc bấm lại thẻ thì bỏ chọn.
+- Bấm đúp chỉ tính là một lần gọi: hai cú bấm cách nhau dưới 0,4 giây ở cùng một chỗ. Kéo bản đồ hay chụm hai ngón không gọi gì cả.
+- Lính và xe thì bấm thẻ là mua ngay, không phải chỉ chỗ, nên bấm tiếp là mua tiếp.
+- *Đã cân nhắc:* bỏ chọn khi máy bay đi nạp bom rồi để người chơi bấm lại. Bỏ, vì đó đúng là chỗ người chơi thấy phiền: mỗi lượt bom lại phải quay về thẻ.
 
 ## 30. Xoay công trình bằng chuột phải
 - Đang cầm một công trình mà giữ chuột phải và kéo thì công trình đứng yên tại chỗ và quay mặt về phía con trỏ. Thả chuột ra rồi bấm trái là đặt ngay ở đó; đưa chuột đi tiếp thì nó lại theo con trỏ.

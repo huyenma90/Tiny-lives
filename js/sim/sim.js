@@ -157,6 +157,8 @@ export class Sim {
   _release(m) { if (m.post) { if (m.post.by === m.id) m.post.by = 0; m.post = null; } m.at = false; }
   supportLeft(k) { const d = SUPPORT[k]; if (d.tech && !this.lvl(d.tech)) return -1; return (this.support[k]?.left ?? 0); }
   canSupport(k) { const d = SUPPORT[k], s = this.support[k]; if (d.tech && !this.lvl(d.tech)) return 'locked'; if (k === 'stuka') { this._hangars(); return !this.wing.length ? 'hangar' : this.wing.some((p) => p.state === 'ready') ? '' : 'flying'; } if (!s || s.left <= 0) return 'uses'; if (s.cd > 0) return 'wait'; if (this.gold < d.gold) return 'gold'; return ''; }
+  /** Seconds until it can be called once more: 0 is now, null is not again tonight. */
+  supportIn(k) { const why = this.canSupport(k), s = this.support[k]; return !why ? 0 : why === 'flying' ? s.wait : why === 'wait' && this.gold >= SUPPORT[k].gold ? s.cd : null; }
   call(k, x, z) {
     const why = this.canSupport(k); if (why) return why; const d = SUPPORT[k], s = this.support[k]; if (k !== 'stuka') { s.left--; s.cd = d.cd * (1 - 0.35 * this.lvl('radio')); } this.gold -= d.gold; this.emit('support', { k, x, z });
     if (k === 'flare') { const f = { x, z, y: this.map.height(x, z) + 42, t: -1.6, last: d.last * (1 + 0.5 * this.lvl('bright')), r: d.r }; this.flares.push(f); this.emit('flareup', { x, z }); }
