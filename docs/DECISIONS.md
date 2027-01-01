@@ -391,7 +391,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Thứ tự giữa hai đêm: bảng tổng kết buổi sáng, trang giới thiệu quái của đêm tới, trang nâng cấp, rồi 1 phút chuẩn bị. Người chơi biết đêm nay con gì tới rồi mới chọn nâng cấp để đối phó.
 - Trang nâng cấp hiện hình các loại quái đêm nay ở góc trên. Bấm vào hình là xem lại cách đối phó, rồi quay về nâng cấp tiếp.
 - Mua ở đầu đêm vẫn có tác dụng ngay trong đêm đó như trước: lính có đủ lượng máu mới, mìn được gài lại, máy bay sẵn sàng. Độ khó không đổi.
-- Mỗi lần mua là lưu ngay. Tắt trang rồi mở lại thì về đúng trang giới thiệu quái của đêm đó, những gì đã mua vẫn còn.
+- Tắt trang rồi mở lại thì về đúng trang giới thiệu quái của đêm đó. Nâng cấp đã chọn cho đêm đó thì chọn lại từ đầu (mục 115).
 - Đêm đầu chưa có chiến công nên không có trang nâng cấp. Phút chuẩn bị chỉ bắt đầu chạy khi đóng các trang này.
 - Phần hướng dẫn chơi đổi theo: buổi sáng thượng sĩ cho nghỉ, tới trang nâng cấp ông mới chỉ cách dùng chiến công.
 - *Đã cân nhắc:* gộp nâng cấp vào ngay tờ giới thiệu quái. Bỏ, vì hơn 40 mục nâng cấp không đủ chỗ trên điện thoại và che mất phần cách đối phó.
@@ -678,6 +678,14 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Ổ nào phải bắn chếch sang bên quá 55 độ và chúc rất gắt thì thỉnh thoảng vẫn chạm bao cát bên sườn. Đặt ổ quay thẳng về phía quái là hết.
 - *Đã cân nhắc:* hạ thấp cả vành. Bỏ, vì mở rộng thêm chỉ bớt được rất ít phát mà lính trong ổ bị lộ hết người.
 - *Đã cân nhắc:* giới hạn góc chúc như súng phòng không (mục 113). Bỏ, vì ổ súng sẽ không bắn tới phần lớn bãi biển, game khó hơn hẳn.
+
+## 115. Chơi lại một đêm thì chọn lại nâng cấp của đêm đó
+- Trước đây game lưu ngay mỗi lần mua nâng cấp, nên thua rồi chơi lại thì chiến công đã hết và lựa chọn cũ bị khóa. Chơi lại mà không đổi được cách đánh thì không có tác dụng gì.
+- Giờ bản lưu chỉ giữ những gì có từ các đêm trước. Nâng cấp chọn đầu đêm nay chỉ được lưu khi đã thắng đêm đó. Thua, thoát giữa chừng hoặc tải lại trang thì chiến công trở về như đầu đêm.
+- Nâng cấp của các đêm trước vẫn khóa như mục 83. Màn hình thất thủ và trang nâng cấp đều nói rõ luật này.
+- Ván lưu từ bản cũ không ghi nâng cấp nào được chọn ở đêm nào. Ở đêm đang chơi dở của ván đó, người chơi được chọn lại bất kỳ nâng cấp nào, tối đa bằng chiến công kiếm được nhiều nhất trong một đêm (4 hoặc 5), trừ đi số còn lại. Chỉ là chọn lại, tổng chiến công không tăng. Thắng đêm đó xong thì hết.
+- *Đã cân nhắc:* đoán nâng cấp mới nhất theo thứ tự trong bản lưu. Bỏ, vì thứ tự đó không cho biết lần nâng thêm cấp, đoán sai là lấy mất nâng cấp của đêm trước.
+- *Đã cân nhắc:* giữ sẵn lựa chọn cũ và chỉ cho bấm đổi. Bỏ theo ý người chơi: coi như chưa chọn.
 
 ## 116. Bê tông không còn lấm tấm và không còn bị kéo thành sọc
 - Vệt lấm tấm trên tường chắn biển không phải do bóng đổ. Mỗi vật có một độ sáng riêng từ 0 đến 1, được gói chung với mức xây xong trong một con số. Một khúc tường có độ sáng 0,99998, và card đồ họa làm tròn số đó lúc thì thành gần 1, lúc thì thành 0, nên từng điểm ảnh nhảy giữa sáng và tối. Giờ độ sáng được giữ trong khoảng 0,02 đến 0,98 (`props.js`), nên không vật nào gặp lại lỗi này.
