@@ -9,6 +9,20 @@
 | Rain | | `rain.py` | `assets/sound/` |
 | Music under the map of Europe | | `map_music.sh` | `assets/sound/map.mp3` |
 
+## A new wording for Weber
+
+He calls the player "thiếu úy" / "lieutenant", never commander. Change the line in `js/i18n.js` (`STORY.tut`, `STORY.ask`), then record only that line, pick a take and put it in; the other lines stay as they are. Here lines 0 and 15, in Vietnamese. In English the voice is `bm_daniel`. Work in a scratch folder.
+
+```
+python narrate.py vi "Thiện Minh" 5 tut:0,15      # nar/vi/Thiện_Minh/tut-<line>-<take>.wav
+mkdir pick && cp nar/vi/Thiện_Minh/tut-0-0.wav pick/tut-0.wav && cp nar/vi/Thiện_Minh/tut-15-4.wav pick/tut-15.wav
+python -I narrate_pack.py pick pick.bin && python -I narrate_add.py <game>/assets/voice/story-vi.bin pick.bin
+```
+
+Let faster-whisper `large-v3-turbo` listen to the takes: `small` takes "thiếu úy" for other words even where it is said well.
+
+The call at the beginning of every morning report ("Báo cáo thiếu úy!") can be changed by itself: `finds.py vi 8 none` records only the call, and `finds_call.py` puts it into all the reports.
+
 ## A new line for the soldiers
 
 1. Write it into `js/lines.js`, Vietnamese and English. A new wording goes to the end of its line, a new line to the end of `LINES`. Men never say "tôi", "mình", "I" or "me". A line called to men who are working nearby goes into `CALL` in `cast.py`, a whispered one into `LOW`; everything else is yelled.
