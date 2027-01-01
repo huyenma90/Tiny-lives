@@ -24,8 +24,9 @@ import { toss, burst, fly, along, spinOf } from './blown.js';
 import { outfit, poses, weave } from './officer.js';
 import { Homes } from './home.js';
 import { DOOR } from './post.js';
+import { thread } from './worm.js';
 
-const CAPS = { drowned: 1000, husk: 900, crawler: 420, ripper: 220, stalker: 160, bloater: 60, brute: 40, mantis: 130, goonch: 40, worm: 6, leviathan: 3, hound: 420, howler: 60, butcher: 60, matron: 6, ray: 100 };
+export const CAPS = { drowned: 1000, husk: 900, crawler: 420, ripper: 220, stalker: 160, bloater: 60, brute: 40, mantis: 130, goonch: 40, worm: 16, leviathan: 3, hound: 420, howler: 60, butcher: 60, matron: 6, ray: 100 };
 /** Which clips a body uses for each thing it can be doing. */
 const CLIPS = {
   drowned: { move: ['walk', 'run'], attack: ['attack', 'attack2'], die: ['die'] }, husk: { move: ['walk', 'run'], attack: ['attack', 'attack2'], die: ['die', 'die2'] }, stalker: { move: ['run'], attack: ['attack'], die: ['die', 'die2'] }, crawler: { move: ['walk'], attack: ['attack'], die: ['die', 'die2'] }, ripper: { move: ['walk'], attack: ['attack'], die: ['die', 'die2'] },
@@ -198,10 +199,10 @@ export class Battle {
   _wince(m, a, dt) {
     const p = m.pain || 0, w = (m._w = (m._w || 0) + (p - (m._w || 0)) * Math.min(1, dt * (p > (m._w || 0) ? 34 : 13))); if (w < 0.01) return 0; const h = m.def.h, s = w * clamp(1.9 / h, 0.1, 1), b = Math.atan2(m.kx, m.kz) - a, side = (m.hits + m.id) & 1 ? 1 : -1; ow[0] = 0.52 * s * Math.cos(b); ow[1] = s * (0.2 * side - 0.16 * Math.sin(b)); ow[2] = 0.42 * w * clamp(2.6 / h, 0.25, 1); return w;
   }
-  _monsters(sim, dt, k, cp) {
+  _monsters(sim, dt, k, cp) { this.wormN = 0;
     const draw = (m, dead) => {
       const c = this.crowds[m.look]; if (!c) return; if (dead && (m.fling || m.bits || m.slide) && this._blown(m, c, dt, cp, sim.map)) return; const D = m.def, M = c.meta, S = m.scale; let x = lerp(m.px ?? m.x, m.x, k), z = lerp(m.pz ?? m.z, m.z, k), y = lerp(m.py ?? m.y, m.y, k), yaw = m.yaw, tx = 0, tz = 0;
-      if (m.under) return; if (m.k === 'worm') { const up = dead ? Math.max(0, 1 - m.animT / 5) : clamp(m.up / 0.9) * clamp((m.upFor - m.up) / 1.2); if (up <= 0) return; y += -7 * (1 - up) + 0.4; if (!this._vis(x, y + 4, z, 20)) return; rowsAt(M.clips.idle, this.time * (dead ? 0.2 : 1) + m.id, out); const L = m.lash || 0; c.push(this._lod(Math.hypot(x - cp.x, y - cp.y, z - cp.z), 9, 3), x - Math.sin(yaw) * 6 + Math.sin(yaw) * 4 * L, y, z - Math.cos(yaw) * 6 + Math.cos(yaw) * 4 * L, yaw + Math.sin(this.time * 1.3) * 0.25, out[0], out[1], out[2], out[0], 0, 1, m.shade, m.flash * 0.25, 0, 99, -Math.sin(yaw) * -0.34 * (1 - L), -Math.cos(yaw) * -0.34 * (1 - L)); return; }
+      if (m.k === 'worm') { this._worm(m, c, dead, k, x, y, z, cp); return; } if (m.under) return;
       if (dead) y = m.lie = Math.max(sim.map.height(x, z), (m.lie ?? y) - dt * 8); // a crater opened under a dead one takes it down
       const wet = y + D.h < 0.12 && !(m.air > 0); if (wet) return; if (dead) { m.dy = m.dy ?? (m.air || 0); m.dy = Math.max(0, m.dy - dt * 9); y += m.dy; const kn = Math.exp(-m.animT * 5) * 0; void kn; if (m.animT > 34) y -= (m.animT - 34) * 0.05 * D.h; if (y < -1.4 || m.animT > 60) return; } else y += (m.air || 0) + (m.hopY || 0); if (!this._vis(x, y + D.h * 0.5, z, D.h * 1.1 + 2)) return; const d = Math.hypot(x - cp.x, y - cp.y, z - cp.z); let l = this._lod(d, D.h * (D.low ? 2 : 1), 3); if (l < 2 && !D.boss) { if (this.budget[l]-- <= 0) l = 2; }
       const L = CLIPS[m.look]; let name, t; const pace = (n) => { const cl = M.clips[n]; return (lerp(m.pp ?? m.phase, m.phase, k) + m.shade * 3) / (cl.speed * S); };
@@ -220,6 +221,11 @@ export class Battle {
     for (let j = -2; j <= 2; j++) for (let i = -1; i <= 1; i++) { const p = rx + i * hw, q = rz + (j / 2) * hl, y = map.height(x + p * c + q * s, z - p * s + q * c); H.push(y); h += y; a += y * i; b += (y * j) / 2; }
     h /= 15; a = clamp(a / (10 * hw), -1, 1); b = clamp(b / (7.5 * hl), -1, 1); let up = 0, n = 0; for (let j = -2; j <= 2; j++) for (let i = -1; i <= 1; i++) up = Math.max(up, H[n++] - (h + a * i * hw + (b * j * hl) / 2)); // it rests on the bumps, half sunk into them
     return (m.bed = { v: map.version, x, y: h + up * 0.5 - a * rx - b * rz, tx: a * c + b * s, tz: b * c - a * s });
+  }
+  /** The sand worm, threaded on its line. Where it stands and thrashes it writhes; where it crawls its rings do the work. */
+  _worm(m, c, dead, k, x, y, z, cp) {
+    if (!this._vis(x, y + 3, z, 30) || (dead && m.animT > 62)) return; const row = this.wormN++; if (row >= c.line.image.height || !thread(m, this.simRef.map, k, this.time, c.line.image.data, row)) return; c.line.needsUpdate = true;
+    const M = c.meta.clips.idle, writhe = dead ? 0 : m.land || m.under ? 0.1 : 0.3; rowsAt(M, this.time + m.id, out); c.push(this._lod(Math.hypot(x - cp.x, y - cp.y, z - cp.z), 9, 3), x, y, z, m.yaw, M.start, out[0], writhe, M.start, 0, 1, m.shade, m.flash * 0.25, row, 99, dead ? 0 : m.speed > 0.3 ? 0.075 : 0.03, (m.run || 0) + Math.hypot(m.x - (m.hx ?? m.x), m.z - (m.hz ?? m.z)) * k + (m.speed > 0.3 ? 0 : this.time * 0.6));
   }
   /** Someone was killed by an explosion: right on top of it a small creature comes apart, anyone else is thrown. */
   _throw(m, e) {

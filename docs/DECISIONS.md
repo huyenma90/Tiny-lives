@@ -421,6 +421,14 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Ai đang chơi dở thì lần mở lại đầu tiên sẽ thấy ngay những manh mối của các đêm đã qua.
 - Mọi manh mối đều được đọc lên, xem mục 95. Riêng tiến sĩ Vogt nói bằng giọng của chính mình trong cuộn băng.
 
+## 71. Trùng cát chỉ đào được trong cát
+- Trùng cát đi ngầm từ biển lên tới chân dải đá cuội. Từ đó trở vào là đá, cỏ và đất nên nó không đào được: nó vọt lên khỏi cát, qua tường chắn sóng, rồi bò trên mặt đất về phía sở chỉ huy. Lúc đó ai cũng thấy nó và bắn được nó.
+- Công sự đặt trên bãi cát vẫn bị nó trồi lên ngay dưới chân như trước, sau đó nó lại lặn xuống. Đang bò trên đất mà ra tới chỗ cát sâu thì nó cũng lặn xuống.
+- Dưới cát nó đi 6 mét mỗi giây, trên đất nó bò 3,2 mét mỗi giây và quay đầu chậm. Nó dài 26 mét. Đạn của người chơi và vụ nổ trúng khúc nào của thân cũng làm nó đau. Quái khác đi vòng qua thân nó.
+- Thân nó được vẽ theo một đường 27 điểm (`js/view/worm.js`): đầu đi tới đâu thì đuôi theo đúng lối đó, nên nó uốn theo dốc, vắt qua tường và chui ra từ đúng cái lỗ. Trước đây cả con nằm thẳng đơ và lơ lửng trên mặt cát.
+- **Số lượng:** vì phải phơi mình trên đất nên mỗi con yếu đi nhiều. @@
+- *Đã cân nhắc:* giữ số con cũ và tăng máu cho từng con. Bỏ, vì người chơi muốn đông hơn. Cũng đã nghĩ tới việc cho nó đi ngầm theo các lối có cát lên đồi, nhưng bãi này không có lối nào như vậy.
+
 ## 80. Chấm trên bản đồ nhỏ theo loại lính đang chọn
 - Bấm một loại trong bảng quân số thì mọi chấm của loại đó trên bản đồ nhỏ to ra và đổi sang vàng, kể cả xe tăng và xe bán xích. Bấm xuống nền đất, hoặc bấm lại loại đó, thì tắt.
 - *Đã cân nhắc:* mỗi loại một màu riêng, hiện cùng lúc. Bỏ, vì hơn mười màu trên một ô bản đồ nhỏ thì không ai đọc được.

@@ -47,7 +47,7 @@ export function baseHeight(x, z) {
 }
 
 export function buildMap(seed = 1944) {
-  const R = rng(seed), H = new Float32Array(W * D), L = new Uint8Array(W * D * 4), hard = new Uint8Array(W * D), base = new Float32Array(W * D); // base: the ground as it was before anything exploded
+  const R = rng(seed), H = new Float32Array(W * D), shore = new Float32Array(D), L = new Uint8Array(W * D * 4), hard = new Uint8Array(W * D), base = new Float32Array(W * D); // base: the ground as it was before anything exploded
   const at = (i, j) => j * W + i;
   const hqLevel = baseHeight(HQ.x, HQ.z);
   for (let j = 0; j < D; j++) for (let i = 0; i < W; i++) {
@@ -59,6 +59,8 @@ export function buildMap(seed = 1944) {
     H, L, hard, base, W, D, seed, statics: [], lamps: [], trenches: [], posts: [], walls: [], blocks: [], pits: [], version: 0, strip: { ...STRIP, y: hqLevel },
     height(x, z) { const a = clamp(x - X0, 0, W - 1.001), b = clamp(z - Z0, 0, D - 1.001), i = a | 0, j = b | 0, f = a - i, g = b - j, k = j * W + i; return (H[k] * (1 - f) + H[k + 1] * f) * (1 - g) + (H[k + W] * (1 - f) + H[k + W + 1] * f) * g; },
     slope(x, z) { return Math.hypot(this.height(x + 1, z) - this.height(x - 1, z), this.height(x, z + 1) - this.height(x, z - 1)) / 2; },
+    /** Is there deep sand here? From the sea up to the foot of the shingle bank; above that it is stones, turf and earth. */
+    sandy: (x, z) => x > shore[clamp(Math.round(z - Z0), 0, D - 1)],
     inside: (x, z) => x > X0 + 2 && x < X1 - 2 && z > Z0 + 2 && z < Z1 - 2,
     surface(x, z) { if (this.height(x, z) < 0) return 'water'; const i = clamp(Math.round(x - X0), 0, W - 1), j = clamp(Math.round(z - Z0), 0, D - 1), k = (j * W + i) * 4; if (hard[j * W + i]) return 'stone'; const [g, s, r] = [L[k], L[k + 1], L[k + 2]]; return r > 120 ? 'dirt' : g > 120 ? 'dirt' : s > 120 ? 'stone' : 'sand'; },
     /** A dug hole: flat bottom, steep sides, `depth` under the ground that was there. */
@@ -109,6 +111,9 @@ export function buildMap(seed = 1944) {
     const ax = Math.abs(x - STRIP.x), az = Math.abs(z), onS = (1 - smooth(STRIP.hw - 2.2, STRIP.hw + 0.8, ax + (n - 0.5) * 3)) * (1 - smooth(STRIP.len / 2 - 5, STRIP.len / 2 + 1, az + (n - 0.5) * 6)); let pad = 0; for (const q of STRIP.slots) pad = Math.max(pad, 1 - smooth(-1.5, 1.5, Math.max(Math.abs(z - q.z) - 8.4, Math.max(q.x - 8 - x, x - (STRIP.x - 6))) + (n - 0.5) * 3)); // worn earth where wheels go
     const wear = 0.5 + 0.5 * smooth(0.35, 0.6, fbm(x * 0.35, z * 0.05, 3)), r = Math.max(roadW[k], onS * wear, pad * 0.8); m *= 1 - r; sh *= 1 - r; L[k * 4] = g * 255; L[k * 4 + 1] = clamp(sh) * 255; L[k * 4 + 2] = m * 255; L[k * 4 + 3] = r > 0.02 ? (roadK[k] ? 128 + r * 127 : r * 127) : 0;
   }
+
+  // Where the sand ends, seen from the sea: the first two metres in a row that are painted as something else.
+  for (let j = 0; j < D; j++) { const firm = (i) => { const k = at(i, j) * 4; return Math.max(L[k], L[k + 1], L[k + 2]) > 120 || (L[k + 3] & 127) > 60; }; let i = Math.round(coast(Z0 + j) + 30 - X0); while (i > 1 && !(firm(i) && firm(i - 1))) i--; shore[j] = X0 + i; }
 
   // --- what stands on it ----------------------------------------------------------------------------------
   const put = (k, x, z, yaw = 0, o = {}) => { const s = { k, x, z, y: map.height(x, z) + (o.dy || 0), yaw, s: o.s || 1, ...o }; map.statics.push(s); return s; };

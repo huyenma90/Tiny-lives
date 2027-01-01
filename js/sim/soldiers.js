@@ -63,7 +63,7 @@ export function stepSoldier(sim, m, dt) {
 
 function think(sim, m) {
   const a = armNow(sim, m), night = sim.phase !== 'prep'; m.target = pickTarget(sim, m, a); const near = m.near, dry = a.mag <= 0 && a.mags <= 0 && !a.d.shell, low = !a.d.shell && a.mags === 0 && a.mag < a.d.mag * 0.5;
-  if (night) { if (m.target && !m.saw) { m.saw = true; speak(sim, m, 'contact'); } const K = m.target?.def; if (K && m.target.k !== m.sawK) { m.sawK = m.target.k; if (CALL.has(m.target.k)) speak(sim, m, m.target.k); else if (K.armour) speak(sim, m, 'brute'); else if (K.fly) speak(sim, m, 'fly'); } if (!m.target && near < 38 && m.at && !gunHere(m) && sim.lightAt(m.x + 22, m.z) < 0.25) speak(sim, m, 'dark', 0.12); } else m.saw = false;
+  if (night) { if (m.target && !m.saw) { m.saw = true; speak(sim, m, 'contact'); } const K = m.target?.def; if (K && m.target.k !== m.sawK) { m.sawK = m.target.k; if (CALL.has(m.target.k) && !m.target.land) speak(sim, m, m.target.k); else if (K.armour) speak(sim, m, 'brute'); else if (K.fly) speak(sim, m, 'fly'); } if (!m.target && near < 38 && m.at && !gunHere(m) && sim.lightAt(m.x + 22, m.z) < 0.25) speak(sim, m, 'dark', 0.12); } else m.saw = false;
   // Up on the watch tower nobody gets at him before it falls, and down there they wait for him.
   const high = m.stair && shelterOf(m)?.def.perch ? m.stair.s : null; let below = 0; if (high) sim.mb.each(high.x, high.z, 12, (q) => { if (Math.hypot(q.x - high.x, q.z - high.z) < 12) below++; }); if (below && high.flash > 0.2) speak(sim, m, 'legs'); if (below && m.at && !m.order) { m.want = 'fight'; m.job = null; return; }
   // 0. swamped, or his nerve is gone: better to give up the place than the men
