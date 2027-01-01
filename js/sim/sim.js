@@ -27,7 +27,8 @@ import { PLATE, scatter } from './ownfire.js';
 import { shaped } from './solid.js';
 import { TEAMS, fall, tents, stepCrews, reckon, veil } from './medic.js';
 import { band, stepSquads, stunAt } from './officer.js';
-import { carry, enter, heads, wants } from './platoon.js';
+import { enter, heads, wants } from './platoon.js';
+import { carry } from './hatch.js';
 import { part, trust } from './orders.js';
 
 export const DT = 0.05;

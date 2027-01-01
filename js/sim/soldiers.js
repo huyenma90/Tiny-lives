@@ -8,6 +8,7 @@ import { speak, postWords, JOBS } from './speak.js';
 import { stepMedic, tended } from './medic.js';
 import { apart, share, stepOfficer } from './officer.js';
 import { commands, helm, stepChief, takeOver } from './platoon.js';
+import { stepTop, topman, upright } from './hatch.js';
 import { firm, quiet, told } from './orders.js';
 import { aimJet, spray, tank } from './flame.js';
 import { PACE, around, taken } from './space.js';
@@ -30,7 +31,7 @@ import { BESIDE, calm, company, nerves, shake, shun, swamped } from './morale.js
 
 const FIRST = ['Hans', 'Karl', 'Otto', 'Franz', 'Emil', 'Werner', 'Paul', 'Kurt', 'Heinz', 'Josef', 'Georg', 'Walter', 'Fritz', 'Ernst', 'Anton', 'Willi', 'Rolf', 'Bruno', 'Erich', 'Max'], LAST = ['Keller', 'Brandt', 'Vogel', 'Schuster', 'Lang', 'Weber', 'Kraus', 'Berger', 'Huber', 'Seidel', 'Richter', 'Franke', 'Lorenz', 'Winter', 'Sommer', 'Beck', 'Pohl', 'Ritter', 'Haas', 'Jung'];
 /** How far a man knows what is going on, in metres. Beyond that he only has the radio. */
-const SIGHT = 60;
+const SIGHT = 60, UP = [0, 1, 0];
 /** Creatures with a warning of their own. */
 const CALL = new Set(['leviathan', 'worm', 'matron', 'butcher', 'hound', 'howler', 'ray']);
 export const armOf = (sim, w) => { const d = WEAPONS[w]; return { w, d, mag: d.flame ? tank(sim, d) : d.mag, mags: d.mags - 1 + (d.shell || d.flame ? 0 : sim.lvl('mags')) }; };
@@ -97,7 +98,7 @@ function think(sim, m) {
 
 /** How far he can hit something: from high up farther, and from the watch tower farthest. */
 export const reach = (m, d) => d.range * (m.at && m.post ? m.post.s?.def.far || (m.post.high ? 1.12 : 1) : 1);
-function pickTarget(sim, m, a) {
+export function pickTarget(sim, m, a) {
   const G = gunHere(m), at = roomOf(G) ? place(G, G.def.gunAt[0], G.def.gunAt[2]) : null, ex = at ? at[0] : m.x, ez = at ? at[1] : m.z; // the gun in a bunker stands closer to the gap than its gunner
   const d = a.d, R = reach(m, d), ey = m.y + (m.u?.vehicle ? 2.4 : 1.3); let best = null, bs = -1e9, near = 1e9, shut = false; const list = sim.monsters, bx = m.at && m.post && m.post.s ? m.post.yaw : m.k === 'halftrack' && m.speed > 0.5 ? m.yaw : null, tight = m.k === 'halftrack' ? ARC : gunHere(m)?.def.roof ? 1.0 : 2.0, keen = (a.w === 'mg42' ? 2.2 : d.scope || d.sight ? 1.5 : 1) * (m.at && m.post?.s?.def.far ? 1.2 : 1), mark = m.led?.squad?.mark; // machine-gunners also fire at what they only hear
   if (d.shell && !d.direct) { const F = sim.cmd?.focus?.head; // where the command post wants the fire. Mortars look for the thickest crowd, away from their own men
@@ -206,7 +207,7 @@ export function shoot(sim, m, a, T, r, gun, kneel) {
   if (a.d.flame) return spray(sim, m, a, T, r); if (a.d.shell && !(m.mark && m.k === 'mortar') && held(sim, m, T, a.d.blast)) { m.fireT = 0.7; m.target = null; return; }
   const d = a.d, R = sim.R, crew = gun ? 0.45 + 0.55 * (gun.help || 0) : m.k === 'mortar' && !gun ? 0.75 : 1; m.shotT = sim.t; m.animT = d.shell ? m.animT : 0;
   if (d.burst) { m.burst = m.burst > 0 ? m.burst - 1 : d.burst; m.fireT = m.burst === 1 ? d.rest * (0.7 + R() * 0.8) : 1 / d.rate; if (m.burst === 1) m.burst = 0; } else m.fireT = (1 / (d.rate * crew * (d.shell ? 1 + 0.2 * sim.lvl('loaders') : 1))) * (0.85 + R() * 0.35);
-  const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), hy = gun?.def.roof ? m.y + 1.0 : m.anim === 'gunner' ? m.y + 1.06 : kneel ? m.y + 1.0 : m.y + 1.43; sim.stats.shots++;
+  const fx = Math.sin(m.yaw), fz = Math.cos(m.yaw), hy = gun?.def.roof ? m.y + 1.0 : m.anim === 'gunner' ? m.y + 1.06 : kneel ? m.y + 1.0 : m.y + (m.inside && m.k !== 'officer' ? 1.57 : 1.43); sim.stats.shots++;
   if (d.shell) {
     const lead = d.direct ? r / 260 : 2.2 + r / 90, sp = T.speed || 0, fort = m.at && m.post?.s?.def, bias = (d.direct ? 0.5 : (2.4 + r * 0.012) / (fort?.aim || 1)) / sim.sky().aim * (1 + 0.8 * sim.fogAt(T.x, T.z)), x = T.x + Math.sin(T.yaw) * sp * lead + R.range(-bias, bias), z = T.z + Math.cos(T.yaw) * sp * lead + R.range(-bias, bias), blast = d.blast * (1 + 0.2 * sim.lvl('shells')), dmg = d.dmg * (1 + 0.25 * sim.lvl('shells')) * (fort?.punch || 1), len = d.direct ? 3.4 : 0.8, tube = d.direct || !m.post ? null : tubeAt(m.post), tip = d.direct && gun?.def.tip, up = tip ? gun.pitch || 0 : 0, mouth = tube ? about(tube, m.yaw, [MOUTH[0], MOUTH[2]]) : tip ? [gun.x + fx * tip[1] * Math.cos(up), gun.z + fz * tip[1] * Math.cos(up)] : null, my = tube ? m.y + MOUTH[1] : tip ? gun.y + tip[0] + Math.sin(up) * tip[1] : m.y + 1.4;
     if (gun) { gun.recoil = d.direct ? 0.55 : 0; gun.flash = 1; } sim.shells.push({ k: d.direct ? 'ap' : 'mortar', x0: mouth ? mouth[0] : m.x + fx * len, z0: mouth ? mouth[1] : m.z + fz * len, y0: my, x, z, y1: d.direct ? Math.max(sim.map.height(x, z), T.y + (T.air || 0) + T.def.h * 0.4, gun && rimmed(gun) ? Math.min(floorAt(gun, x, z), T.y + (T.air || 0) + T.def.h) : -1e9) : null, t: 0, T: lead, dmg, blast, crater: d.crater, h: d.direct ? 0 : 26 + r * 0.32, by: m, stun: 1, side: 0 }); sim.emit('cannon', { x: mouth ? mouth[0] : m.x + fx * len, y: my, z: mouth ? mouth[1] : m.z + fz * len, yaw: m.yaw, p: up, b: tube || (gun ? [gun.x, gun.z] : null), w: a.w, tx: x, tz: z }); if (!gun) m.flash = Math.max(m.flash, 0.3); if (!d.direct) speak(sim, m, 'mortar'); return;
@@ -217,7 +218,7 @@ export function shoot(sim, m, a, T, r, gun, kneel) {
   const M = gun?.def.muzzle; if (M) { const w = gun.yaw + gun.turret, s = Math.sin(w), c = Math.cos(w), side = a.mag & 1 ? M[2] : -M[2], up = a.mag & 2 ? 0.16 : -0.2, cp = Math.cos(gun.pitch), g = gun.def.gunAt; sim.emit('shot', { x: gun.x + s * M[1] * cp + c * side, y: gun.y + g[1] + M[0] + up + Math.sin(gun.pitch) * M[1], z: gun.z + c * M[1] * cp - s * side, tx, ty, tz, w: a.w, surf, q: hit ? T : null, n: a.mag }); gun.recoil = 0.05; return; }
   const A = gun && a.w === 'mg42' && gun.def.gunAt; if (A) { const [gx, gz] = place(gun, A[0], A[2]), cp = Math.cos(m.pitch) * 0.76; sim.emit('shot', { x: gx + fx * cp, y: gun.y + rise(gun, A[0], A[2]) + A[1] + 1.15 + Math.sin(m.pitch) * 0.76, z: gz + fz * cp, tx, ty, tz, w: a.w, surf, q: hit ? T : null, n: a.mag }); return; } // the flash is at the muzzle of the gun, not at the man
   const lc = Math.cos(m.pitch), ls = Math.sin(m.pitch), waist = hy - m.y < 1.2 ? 0.62 : 1.05, up = hy - m.y - waist, o = 0.95 * lc - up * ls; // he bends at the waist, and the muzzle goes with him
-  sim.emit('shot', { x: m.x + fx * o - fz * 0.05, y: m.y + waist + up * lc + 0.95 * ls, z: m.z + fz * o + fx * 0.05, tx, ty, tz, w: a.w, surf, q: hit ? T : null, n: a.mag });
+  const H = m.inside ? upright(m.ride) : UP; sim.emit('shot', { x: m.x + H[0] * waist + fx * o - fz * 0.05, y: m.y + H[1] * waist + up * lc + 0.95 * ls, z: m.z + H[2] * waist + fz * o + fx * 0.05, tx, ty, tz, w: a.w, surf, q: hit ? T : null, n: a.mag });
 }
 export function refill(sim, m) { m.thrown = 0; if (m.k === 'officer') m.smoke = m.bang = 1; const a = m.arm; a.mag = a.d.flame ? tank(sim, a.d) : a.d.mag; a.mags = fullMags(sim, a); if (m.gunRef && !m.gunRef.dead && m.gunRef.arm) { const g = m.gunRef.arm; g.mag = g.d.mag; g.mags = fullMags(sim, g); } m.gunRef = null; m.depot = null; sim.emit('ammo', { x: m.x, y: m.y, z: m.z }); speak(sim, m, 'ammo'); }
 
@@ -234,9 +235,9 @@ function ride(sim, m, dt) {
   // it burns: out through the hatches, down over the side, and away from it
   if (v.burn > 0 && !m.bail) { if (!m.inside) { leaveCar(sim, m); if (Math.hypot(m.x - v.x, m.z - v.z) < 14) bolt(sim, m, v); return false; } const i = v.crew.indexOf(m); m.y = v.y; m.x = v.x; m.z = v.z; if (FUSE.tank - v.burn < 0.35 + i * 0.5) return true; const side = i % 2 ? 1 : -1, a = shipped(v, [side * 0.45, 1.85, i > 2 ? 1.1 : -0.5]), g = shipped(v, [side * (2.9 + (i % 3) * 0.3), 0, (i - 2) * 0.8]); m.inside = m.up = false; m.bail = { t: 0, a, b: [g[0], sim.map.height(g[0], g[2]), g[2]], yaw: v.yaw + (side * Math.PI) / 2 }; if (!i) speak(sim, m, 'bailout'); }
   if (m.bail) { const B = m.bail; B.t += dt / 0.95; const k = clamp(B.t), up = clamp(k / 0.3), k2 = clamp((k - 0.3) / 0.7); m.near = 99; m.target = null; m.at = false; m.want = 'mount'; m.yaw = B.yaw; m.x = lerp(B.a[0], B.b[0], k2); m.z = lerp(B.a[2], B.b[2], k2); m.y = lerp(B.a[1] - 0.9 * (1 - up), B.b[1], k2 * k2) + Math.sin(k2 * Math.PI) * 0.35; m.anim = k2 > 0 ? 'run' : 'idle'; m.speed = 0; m.phase += dt * 2; if (k >= 1) { m.bail = null; m.y = B.b[1]; v.crew = v.crew.filter((o) => o !== m); m.ride = null; m.up = false; m.climb = 0; m.goal = m.path = null; m.want = 'idle'; bolt(sim, m, v); } return true; }
-  const tail = -4.1, top = 1.75; if (m.inside) { m.near = 99; m.target = null; m.at = false; m.speed = 0; m.want = 'mount'; m.x = v.x; m.z = v.z; m.y = v.y; if (commands(m)) { stepChief(sim, m, v, dt); return true; } m.yaw = v.yaw + v.turret; m.anim = 'idle'; return true; }
+  const tail = -4.1, top = 1.75; if (m.inside) { if (commands(m)) { stepChief(sim, m, v, dt); return true; } if (topman(v) === m) { stepTop(sim, m, v, dt); return true; } m.near = 99; m.target = null; m.at = false; m.speed = 0; m.want = 'mount'; m.x = v.x; m.z = v.z; m.y = v.y; m.yaw = v.yaw + v.turret; m.anim = 'idle'; return true; }
   if (!m.climb && !m.up) { if (Math.hypot(m.x - v.x - s * tail, m.z - v.z - c * tail) > 1.6) return false; m.climb = 0.01; m.goal = null; m.path = null; }
-  m.near = v.near; m.target = null; m.at = false; m.speed = 0; m.want = 'mount'; if (!m.up) { m.climb += dt / 1.5; const k = Math.min(1, m.climb), up = clamp(k * 2.2), over = clamp((k - 0.35) / 0.65); { const p = shipped(v, [0, top, lerp(tail + 0.5, -0.9, over)]); m.x = p[0]; m.z = p[2]; m.y = lerp(sim.map.height(p[0], p[2]), p[1], up); /* from the ground behind it onto the deck, however the tank leans */ } m.yaw = turnTo(m.yaw, v.yaw, dt * 9); m.anim = 'walk'; m.phase += dt * 1.6; if (k >= 1) { m.up = m.inside = true; m.climb = 0; if (m.k === 'officer') takeOver(sim, v, m); if (aboard(v) === CREW) speak(sim, m, 'crewup'); } } return true;
+  m.near = v.near; m.target = null; m.at = false; m.speed = 0; m.want = 'mount'; if (!m.up) { m.climb += dt / 1.5; const k = Math.min(1, m.climb), up = clamp(k * 2.2), over = clamp((k - 0.35) / 0.65); { const p = shipped(v, [0, top, lerp(tail + 0.5, -0.9, over)]); m.x = p[0]; m.z = p[2]; m.y = lerp(sim.map.height(p[0], p[2]), p[1], up); /* from the ground behind it onto the deck, however the tank leans */ } m.yaw = turnTo(m.yaw, v.yaw, dt * 9); m.anim = 'walk'; m.phase += dt * 1.6; if (k >= 1) { m.up = m.inside = true; m.climb = m.hatch = m.stockT = m.reloadT = m.burst = 0; if (m.k === 'officer') takeOver(sim, v, m); if (aboard(v) === CREW) speak(sim, m, 'crewup'); } } return true;
 }
 const nearestTo = (sim, v, k) => { let b = null, bd = 60; for (const m of sim.alive) { const d = Math.hypot(m.x - v.x, m.z - v.z); if (d < bd && !m.inside && !m.hero) { bd = d; b = m; } } if (b) speak(sim, b, k); };
 /** The nearest man with nothing better to do. `seat`: at the wheel or at the gun of a half-track. */
