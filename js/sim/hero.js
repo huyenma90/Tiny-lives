@@ -15,6 +15,7 @@ import { tell } from './orders.js';
 import { spies } from './sight.js';
 import { climbIn, commands, steer, wants } from './platoon.js';
 import { SMOKE } from './medic.js';
+import { body } from './worm.js';
 
 /** Who can be taken over, and how his weapon behaves in the player's hands. per: seconds between rounds, kick: how far one round throws the muzzle,
  *  calm: how fast it comes back, reach: metres, still / walk: how far a round strays, in radians, sight: what is left of that when he aims,
@@ -84,6 +85,7 @@ const eye = (m, I, yaw, pit) => { const c = Math.cos(pit); return [I.ox ?? m.x, 
 function trace(sim, m, [ox, oy, oz, dx, dy, dz], far, lob = false, thin = null) {
   let best = far, T = null, head = false, brick = false, of = null; const h2 = dx * dx + dz * dz || 1e-6;
   for (const q of sim.monsters) { if (q.dead || q.under) continue; const t = ((q.x - ox) * dx + (q.z - oz) * dz) / h2; if (t < 0.3 || t > best) continue; const px = ox + dx * t - q.x, pz = oz + dz * t - q.z, py = oy + dy * t - q.y - (q.air || 0), rr = q.r * (q.def.low ? 1.3 : 0.95) + 0.06; if (px * px + pz * pz < rr * rr && py > -0.05 && py < q.def.h * 1.02) { best = t; T = q; head = py > q.def.h * 0.84; } }
+  for (const q of sim.worms) if (!q.dead) body(q, (x, z) => { const t = ((x - ox) * dx + (z - oz) * dz) / h2; if (t < 0.3 || t > best) return; const px = ox + dx * t - x, pz = oz + dz * t - z, py = oy + dy * t - sim.map.height(x, z); if (px * px + pz * pz < 2.6 && py > -0.05 && py < 3) { best = t; T = q; head = false; } }); // it is as long as a railway carriage
   for (let t = 1; t < best; t += t < 30 ? 0.5 : 1.5) { const y = oy + dy * t; if (y < Math.max(sim.map.height(ox + dx * t, oz + dz * t), y < 0 ? 0 : -9)) { best = t; T = null; break; } }
   const w = sim.wallAt(ox, oy, oz, ox + dx * best, oy + dy * best, oz + dz * best, !lob); if (w < 1) { best *= w; T = null; brick = true; of = 'stone'; } const own = lob ? null : strike(sim, ox, oy, oz, dx, dy, dz, best, Math.max(0, (m.x - ox) * dx + (m.y + 1.5 - oy) * dy + (m.z - oz) * dz), thin, m.ride); if (own) { best = own.d; T = null; brick = true; of = own.of; } return { d: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, T, head, brick, of };
 }

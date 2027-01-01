@@ -6,7 +6,7 @@ import { spawnMonster } from '../js/sim/monsters.js';
 import { reach } from '../js/sim/soldiers.js';
 import { shelterOf, shutTo } from '../js/sim/shelter.js';
 import { UNITS } from '../js/sim/data.js';
-import { doorstep } from '../js/sim/climb.js';
+import { doorstep, stepClimb } from '../js/sim/climb.js';
 
 const field = (k = 'tower') => { const s = new Sim({ seed: 11 }); s.waves = []; s.soldiers.length = 0; s.vehicles.length = 0; s.phase = 'night'; s.phaseT = s.len = 1e5; const t = s._put(k, -90, 10, Math.PI / 2, 1); s._restruct(); s.step(DT); return [s, t]; };
 const run = (s, sec, fn) => { for (let i = 0; i < sec / DT; i++) { s.step(DT); fn?.(); s.events.length = 0; } };
@@ -34,3 +34,7 @@ test('when it falls, it falls over with the men on it, and they lie on the groun
   const [s, t] = field(), L = up(s, t); s.hitStruct(t, 1e6); assert.ok(t.dead); assert.ok(L.every((m) => m.dead || m.down)); s.step(DT); assert.ok(L.every((m) => Math.abs(m.y - s.map.height(m.x, m.z)) < 0.2 && Math.hypot(m.x - t.x, m.z - t.z) < 14)); assert.equal(s.broken.length, 1); assert.ok(s.broken[0].tip != null);
 });
 test('nothing is built on the foot of its stairs', () => { const [s, t] = field(), d = doorstep(t); s.gold = 1e4; assert.ok(s.canPlace('bags', d.x, d.z)); const [x, z] = place(t, -9, 0); assert.ok(!s.canPlace('bags', x, z), s.canPlace('bags', x, z)); });
+test('he may change his mind on the platform, twice if need be', () => {
+  const [s, t] = field('flaktower'), m = s._soldier('rifle', -106, 10), [a, , c] = s.posts.filter((p) => p.s === t); s.order([m], t.x, t.z); run(s, 30); assert.ok(m.at); m.order = null; const to = (p) => { m.post = p; m.at = false; m.goal = p && { x: p.x, z: p.z, r: 0.3, p, up: 1 }; };
+  m.stair = { s: t, u: 1e3, dir: 1, how: 'w', yaw: 0, i: 1 }; to(c); stepClimb(s, m, DT); to(a); stepClimb(s, m, DT); to(null); for (let i = 0; i < 20 / DT && m.stair; i++) stepClimb(s, m, DT); assert.ok(!m.stair, 'he is down again');
+});

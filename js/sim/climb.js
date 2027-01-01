@@ -52,7 +52,7 @@ function across(sim, m, to, dt) { const dx = to[0] - m.x, dz = to[1] - m.z, d = 
 export function stepClimb(sim, m, dt) {
   const C = m.stair, s = C.s; if (s.dead) { m.stair = null; m.plunge = 0; return true; } const W = wayOf(sim, s), up = upThere(m.post) && m.post.s === s, top = W.P.at(-1); if (m.at && up) return false; m.at = false; m.speed = 0; m.moving = false; m.anim = 'idle'; m.room = null; m.pitch *= 0.8;
   if (C.u >= W.len) { // on the platform
-    C.u = W.len; m.y = s.y + WAY[s.k].pts.at(-1)[1]; const D = (C.D = up ? W.deck(m.post) : C.D || []); if (up) { if (C.i == null) C.i = 0; const to = C.i < D.length ? D[C.i] : [m.post.x, m.post.z]; if (across(sim, m, to, dt)) { if (C.i >= D.length) return 'up'; C.i++; } }
+    C.u = W.len; m.y = s.y + WAY[s.k].pts.at(-1)[1]; const D = (C.D = up ? W.deck(m.post) : C.D || []); if (C.i > D.length) C.i = D.length; /* he was on the way to another place up here, a longer one */ if (up) { if (C.i == null) C.i = 0; const to = C.i < D.length ? D[C.i] : [m.post.x, m.post.z]; if (across(sim, m, to, dt)) { if (C.i >= D.length) return 'up'; C.i++; } }
     else { if (C.i == null) C.i = D.length; const to = C.i > 0 ? D[C.i - 1] : [top.x, top.z]; if (across(sim, m, to, dt)) { if (C.i > 0) C.i--; else if (!busy(sim, m, -1)) { C.dir = -1; C.u = W.len - 1e-3; C.i = null; } } }
     if (m.moving) m.anim = 'walk'; return true;
   }

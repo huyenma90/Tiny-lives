@@ -7,6 +7,7 @@ import { MONSTERS, HARDY } from './data.js';
 import { shelterOf, shutTo, inFront, wayRound } from './shelter.js';
 import { speak } from './speak.js';
 import { scare } from './morale.js';
+import { worm, slam, body, LONG } from './worm.js';
 
 export function spawnMonster(sim, k, x, z, hard = 1) {
   const def = MONSTERS[k], R = sim.R, look = def.look[R() < 0.62 ? 0 : def.look.length - 1], hp = def.hp * (def.boss ? 1.15 : HARDY) * R.range(0.85, 1.15) * hard, scale = def.boss ? 1 : R.range(0.9, 1.12);
@@ -42,7 +43,7 @@ function trail(sim, m, T) {
 /** The next corner of that way. */
 function follow(m) { const p = m.trail, r = Math.max(1.3, m.r + 0.8); while (m.ti < p.length - 2 && Math.hypot(p[m.ti] - m.x, p[m.ti + 1] - m.z) < r) m.ti += 2; const x = p[m.ti] - m.x, z = p[m.ti + 1] - m.z, l = Math.hypot(x, z) || 1; E[0] = x / l; E[1] = z / l; }
 export function stepMonsters(sim, dt) {
-  const list = sim.monsters; let k = 0; const heat = new Float32Array(10); crowd.fill(0); for (const m of list) crowd[clamp(Math.floor((m.z + 210) / 6), 0, 69) * 80 + clamp(Math.floor((m.x + 240) / 6), 0, 79)]++;
+  const list = sim.monsters; sim.worms = list.filter((m) => m.land && !m.dead); let k = 0; const heat = new Float32Array(10); crowd.fill(0); for (const m of list) crowd[clamp(Math.floor((m.z + 210) / 6), 0, 69) * 80 + clamp(Math.floor((m.x + 240) / 6), 0, 79)]++;
   for (let i = 0; i < list.length; i++) { const m = list[i]; if (!m.dead) stepOne(sim, m, dt); if (!m.dead) { list[k++] = m; heat[clamp(Math.floor((m.z + 180) / 36), 0, 9)]++; } } list.length = k; const top = Math.max(12, ...heat); sim.heat = heat.map((h, i) => (h + 0.5 * ((heat[i - 1] || 0) + (heat[i + 1] || 0))) / top / 1.6);
   for (const c of sim.corpses) c.animT += dt;
 }
@@ -65,7 +66,7 @@ function stepOne(sim, m, dt) {
   const d = m.def, R = sim.R; m.flash = Math.max(0, m.flash - dt * 6); if (m.pain > 0) m.pain = Math.max(0, m.pain - dt * 3); m.animT += dt; if (m.stun > 0) m.stun -= dt; m.cd -= dt; if (d.regen && m.hp < m.max) m.hp = Math.min(m.max, m.hp + d.regen * dt);
   if (m.burn > 0) { smoulder(sim, m, dt); if (m.dead) return; }
   if (m.numb > 0) { m.numb -= dt; m.speed = 0; m.charge = Math.min(m.charge, 0); if (m.rise < 0) m.anim = 'idle'; m.y = sim.map.height(m.x, m.z); return; } // a stun grenade: it stands there and knows nothing
-  if (d.burrow) return worm(sim, m, dt); if (m.rise >= 0) { m.rise += dt; m.anim = 'rise'; m.speed = 0; if (m.rise > 1.55) { m.rise = -1; m.out = true; } m.y = sim.map.height(m.x, m.z); return; }
+  if (d.burrow && worm(sim, m, dt)) return; if (m.rise >= 0) { m.rise += dt; m.anim = 'rise'; m.speed = 0; if (m.rise > 1.55) { m.rise = -1; m.out = true; } m.y = sim.map.height(m.x, m.z); return; }
   m.thinkT -= dt; if (m.thinkT <= 0) { m.thinkT = 0.35 + R() * 0.3; if (!(m.atk > 0)) { choose(sim, m); if (m.target) trail(sim, m, m.target); else m.trail = null; } if (d.brood && sim.phase === 'night' && (m.broodT -= 0.5) <= 0) { m.broodT = d.brood.cd; if (sim.monsters.length < 1300) for (let i = 0; i < d.brood.n; i++) { const a = R.range(0, TAU), q = spawnMonster(sim, d.brood.k, m.x + Math.sin(a) * (d.r + 1.5), m.z + Math.cos(a) * (d.r + 1.5), m.hard); q.out = true; q.born = 1; } } }
   if (m.target && (m.target.dead || m.target.gone)) { m.target = null; m.atk = 0; }
   // A blow that has begun is finished.
@@ -78,13 +79,15 @@ function stepOne(sim, m, dt) {
   let keen = 1; const g = T ? gap(m, T) : 0; let ux, uz; if (T && (g < 9 || d.fly || m.tk === 'm')) { const l = Math.hypot(T.x - m.x, T.z - m.z) || 1; ux = (T.x - m.x) / l; uz = (T.z - m.z) / l; if (m.trail) { follow(m); ux = E[0]; uz = E[1]; } else if (g > 14 && !d.fly) { way(sim, m); keen = Math.hypot(ux + D[0], uz + D[1]) / 2; const w = 0.25 * (1 + ux * D[0] + uz * D[1]); ux = ux * (1 - w) + D[0] * w; uz = uz * (1 - w) + D[1] * w; const q = Math.hypot(ux, uz) || 1; ux /= q; uz /= q; } } else if (sim.phase === 'lost' && m.x < HQ.x + 34) { const a = (m.sway - Math.PI) * 0.16; ux = -Math.cos(a); uz = Math.sin(a) + (Math.abs(m.z - HQ.z) < 13 && m.x > HQ.x - 9 && !d.crush ? (m.z < HQ.z ? -1.1 : 1.1) : 0); const l = Math.hypot(ux, uz); ux /= l; uz /= l; if (m.x < HQ.x - 56) { m.dead = true; return; } } else { way(sim, m); ux = D[0]; uz = D[1]; if (d.fly) { const l = Math.hypot(HQ.x - m.x, HQ.z - m.z) || 1; ux = (HQ.x - m.x) / l; uz = (HQ.z - m.z) / l; } const w = Math.sin(sim.t * 0.5 + m.sway) * (sim.smoked(m.x, m.z) > 0.4 ? 1.6 : 0.34); const a = ux, b = uz; ux = a - b * w; uz = b + a * w; }
   if (d.hover && T) { const dx = T.x - m.x, dz = T.z - m.z, l = Math.hypot(dx, dz) || 1, k = clamp((l - d.hover) / 9, -1, 1), w = (1 - Math.abs(k) * 0.75) * (m.id & 1 ? 1 : -1); ux = (dx / l) * k - (dz / l) * w; uz = (dz / l) * k + (dx / l) * w; const q = Math.hypot(ux, uz) || 1; ux /= q; uz /= q; } // circles at a distance
   if (round && m.lap <= 6) { wayRound(round, T, m, E); const l = Math.hypot(E[0] - m.x, E[1] - m.z) || 1; if (sim.tick % 10 === m.id % 10 && m.lap > 0.5) speak(sim, T, 'flank'); ux = (E[0] - m.x) / l; uz = (E[1] - m.z) / l; }
-  let sp = d.speed * m.pace * Math.max(0.5, keen); if (T && g < d.reach * 0.7 && !round) sp = 0; if (m.stun > 0) sp *= 0.45; if (sim.smokes.length && sim.smoked(m.x, m.z) > 0.4) sp *= 0.55; if (m.y < -0.4) sp *= 0.85; else { const s = sim.map.slope(m.x, m.z); sp *= 1 - 0.35 * clamp(s); }
+  let sp = (m.land ? d.land : d.speed) * m.pace * Math.max(0.5, keen); if (T && g < d.reach * 0.7 && !round) sp = 0; if (m.stun > 0) sp *= 0.45; if (sim.smokes.length && sim.smoked(m.x, m.z) > 0.4) sp *= 0.55; if (m.y < -0.4) sp *= 0.85; else { const s = sim.map.slope(m.x, m.z); sp *= 1 - 0.35 * clamp(s); }
   if (m.rage > 0) { m.rage -= dt; sp *= 1.3; }
   if (m.slip > 0) { m.slip -= dt; const a = m.side * 1.35, c = Math.cos(a), s = Math.sin(a), x = ux; ux = x * c - uz * s; uz = x * s + uz * c; } // it was held up by a corner and feels its way along
   if (d.charge) { m.charge -= dt; if (m.charge < -7 && T && g > 7 && g < 26) { m.charge = 3; sim.emit('roar', { x: m.x, y: m.y + 3, z: m.z, k: m.k }); } if (m.charge > 0) sp = d.charge; }
   if (d.fly) { const want = T && !d.hover && Math.hypot(T.x - m.x, T.z - m.z) < 11 ? (T.y - m.y) * (T.at ? 1 : 0) + 0.1 : d.fly + (d.hover ? Math.sin(sim.t * 0.9 + m.sway) * 1.3 : 0); m.air += clamp(want - m.air, -dt * 7, dt * 4); if (m.stun > 0) m.air = Math.max(1.5, m.air - dt * 4); }
+  if (m.land) { m.yaw = turnTo(m.yaw, Math.atan2(ux, uz), dt * 0.7); ux = Math.sin(m.yaw); uz = Math.cos(m.yaw); } // so long a body comes round slowly, and only goes where its head points
   // Room for one another
   let px = 0, pz = 0, n = 0; sim.mb.each(m.x, m.z, m.r + 0.9, (o) => { if (o === m || o.dead || o.under || n > 10 || !!o.air !== !!m.air) return; const ex = m.x - o.x, ez = m.z - o.z, rr = (m.r + o.r) * 0.92, q = ex * ex + ez * ez; if (q < rr * rr) { const l = Math.sqrt(q) || 0.01, f = ((rr - l) / rr) * (o.r > m.r * 1.6 ? 1.5 : o.r < m.r * 0.6 ? 0.1 : 0.62); px += (ex / l || Math.sin(m.sway)) * f; pz += (ez / l || Math.cos(m.sway)) * f; n++; } });
+  if (!m.air) for (const w of sim.worms) if (w !== m && Math.hypot(w.x - m.x, w.z - m.z) < LONG + 3) body(w, (x, z) => { const ex = m.x - x, ez = m.z - z, l = Math.hypot(ex, ez) || 0.01, rr = (m.r + w.r) * 0.8; if (l < rr) { const f = (1 - l / rr) * 1.6; px += (ex / l) * f; pz += (ez / l) * f; } });
   if (m.hop > 0) { m.hop -= dt; m.hopY = m.hop > 0 ? Math.sin(Math.PI * (1 - m.hop / HOP)) * 1.3 : 0; }
   let low = false; if (!m.air) { let block = null; const near = sim.nav.near(m.x, m.z); if (near) for (const s of near) { if (s.dead || !s.def.box) continue; const b = { x: s.x, z: s.z, yaw: s.yaw, hw: s.def.box[0], hd: s.def.box[1] }; if (d.leap && s.def.cat === 'def') { if (inBox(b, m.x, m.z, 0.7)) low = true; if (!(m.hop > 0) && m.speed > 2 && inBox(b, m.x + ux * 1.5, m.z + uz * 1.5, 0.25)) { m.hop = HOP; low = true; } continue; } if (s.def.pass) { if (inBox(b, m.x, m.z, 0.25)) { if (d.crush || d.siege) sim.hitStruct(s, 400 * dt * (d.crush || d.siege)); else if (!(s.k === 'wire' && d.underwire)) { sp *= s.def.slow * (s.def.big && m.r > 0.9 ? 0.6 : 1); if (s.def.dps && !d.crush && R() < dt * 0.6) { m.target = s; m.tk = 's'; } } } } else if (s.def.dig && !d.crush && !(sim.t - (s.held ?? -9) < 0.5)) { if (inBox(b, m.x, m.z, 0.1)) sp *= 0.7; } else if (inBox(b, m.x + ux * 0.5, m.z + uz * 0.5, m.r * (s.def.dig ? 0.3 : 0.75))) block = s; }
     if (block) { if (m.target !== block && (!T || g > 1.2) && !(block.def.dig && !d.crush)) { m.target = block; m.tk = 's'; m.thinkT = 1.2; } const c = Math.cos(block.yaw), s = Math.sin(block.yaw), dx = m.x - block.x, dz = m.z - block.z, lx = (dx * c - dz * s) / block.def.box[0], lz = (dx * s + dz * c) / block.def.box[1]; let nx, nz; if (Math.abs(lx) > Math.abs(lz)) { nx = c * Math.sign(lx); nz = -s * Math.sign(lx); } else { nx = s * Math.sign(lz); nz = c * Math.sign(lz); } const into = ux * nx + uz * nz; if (into < 0) { ux -= nx * into; uz -= nz * into; if (block.def.dig && Math.hypot(ux, uz) < 0.4) { const w = m.id & 1 ? 1 : -1; ux += nz * w * 0.8; uz -= nx * w * 0.8; } } if (inBox({ x: block.x, z: block.z, yaw: block.yaw, hw: block.def.box[0], hd: block.def.box[1] }, m.x, m.z, m.r * 0.4)) { px += nx * 0.6; pz += nz * 0.6; } sp *= 0.6; if (block.k === 'hq' && m.cd <= 0) { m.target = block; m.tk = 's'; } } }
@@ -96,7 +99,7 @@ function stepOne(sim, m, dt) {
 }
 
 function strike(sim, m, T) {
-  const d = m.def; let dmg = d.dmg * sim.R.range(0.8, 1.2) * (m.charge > 0 ? 1.7 : 1); m.charge = Math.min(m.charge, 0);
+  const d = m.def; if (d.burrow) { slam(sim, m, T); return; } let dmg = d.dmg * sim.R.range(0.8, 1.2) * (m.charge > 0 ? 1.7 : 1); m.charge = Math.min(m.charge, 0);
   const p = m.tk === 'm' ? shelterOf(T) : null; if (p && shutTo(p, m, T)) { m.target = p; m.tk = 's'; T = p; } else if (p?.def.ward === 'front' && !d.fly && inFront(p, m.x, m.z) && sim.R() < (d.crush ? 0.5 : 0.85)) { sim.emit('claw', { x: p.x + Math.sin(p.yaw) * p.def.box[1], y: p.y + 0.4, z: p.z + Math.cos(p.yaw) * p.def.box[1], tk: 's', big: d.h > 2.5 }); return; } // over their heads
   if (m.tk === 'm') { sim.hitMan(T, dmg, { x: m.x, z: m.z }); if (d.crush) sim.sb.each(m.x + Math.sin(m.yaw) * 2, m.z + Math.cos(m.yaw) * 2, 3.4, (s) => { if (s !== T && !shutTo(shelterOf(s), m, s) && Math.hypot(s.x - T.x, s.z - T.z) < 3) sim.hitMan(s, dmg * 0.6, { x: m.x, z: m.z }); }); } else if (m.tk === 'v') sim.hitVehicle(T, dmg * (d.crush ? 2.2 : 0.4)); else sim.hitStruct(T, dmg * (d.crush || d.siege || 0.8) * m.hard);
   sim.emit('claw', { x: m.x + Math.sin(m.yaw) * (m.r + 0.7), y: m.y + d.h * 0.55, z: m.z + Math.cos(m.yaw) * (m.r + 0.7), tk: m.tk, big: d.h > 2.5 });
@@ -115,14 +118,5 @@ function howl(sim, m) {
   sim.sb.each(m.x, m.z, r, (s) => { const d = Math.hypot(s.x - m.x, s.z - m.z); if (d > r || s.hero || s.fall > 0) return; const k = (1 - 0.5 * (d / r)) * (shelterOf(s)?.def.roof ? 0.35 : 1) * (1 - 0.4 * sim.lvl('nerve')); scare(sim, s, 0.6 * k); s.daze = Math.max(s.daze || 0, 2.8 * k * (1.15 - 0.4 * (s.bond || 0))); if (d < nd) { nd = d; near = s; } });
   if (!sim.lvl('power')) for (const s of sim.structs) if ((s.def.light || s.def.pool) && Math.hypot(s.x - m.x, s.z - m.z) < r + 4) s.out = Math.max(s.out || 0, sim.R.range(5, 8));
   sim.mb.each(m.x, m.z, r * 0.8, (q) => { if (q !== m && !q.def.boss) q.rage = 5; }); if (near) speak(sim, near, 'howl');
-}
-/** The worm travels under the sand, bursts out beneath the works, thrashes, and goes down again. */
-function worm(sim, m, dt) {
-  const R = sim.R, d = m.def; m.thinkT -= dt;
-  if (m.under) {
-    if (!m.target || m.target.dead || m.thinkT <= 0) { m.thinkT = 6; let best = null, bs = -1e9; for (const s of sim.structs) { if (!s.def.box || s.def.pass || s.built < 0.5) continue; const r = Math.hypot(s.x - m.x, s.z - m.z); let men = 0; sim.sb.each(s.x, s.z, 7, () => { men++; }); const v = -r * 0.03 + men * 0.8 + (s.k === 'hq' ? (sim.progress() > 0.7 ? 2 : -3) : 0) + R(); if (v > bs) { bs = v; best = s; } } m.target = best || sim.hq; m.tk = 's'; }
-    const T = m.target, dx = T.x - m.x, dz = T.z - m.z, l = Math.hypot(dx, dz) || 1; m.x += (dx / l) * d.speed * dt; m.z += (dz / l) * d.speed * dt; m.y = sim.map.height(m.x, m.z); m.yaw = Math.atan2(dx, dz); if (sim.tick % 3 === 0) sim.emit('burrow', { x: m.x, y: Math.max(0, m.y), z: m.z }); if (l < (T.k === 'hq' ? 13 : 3)) { m.under = false; m.up = 0; m.upFor = 9 + R() * 3; m.cd = 1.6; sim.blast(m.x, m.y, m.z, 7, d.dmg, { k: 'erupt', foe: 1 }); sim.emit('erupt', { x: m.x, y: m.y, z: m.z }); } return;
-  }
-  m.up += dt; m.anim = 'idle'; if (m.cd <= 0) { m.cd = d.cd; let T = null, bd = d.reach + 4; for (const s of sim.structs) if (s.def.box) { const r = Math.hypot(s.x - m.x, s.z - m.z) - Math.max(...s.def.box); if (r < bd) { bd = r; T = s; m.tk = 's'; } } sim.sb.each(m.x, m.z, d.reach + 2, (s) => { const r = Math.hypot(s.x - m.x, s.z - m.z) - 2; if (r < bd) { bd = r; T = s; m.tk = 'm'; } }); if (T) { m.yaw = Math.atan2(T.x - m.x, T.z - m.z); m.lash = 1; sim.blast(T.x, m.y, T.z, 3.5, d.dmg * 0.55, { k: 'slam', foe: 1 }); } } m.lash = Math.max(0, (m.lash || 0) - dt * 1.1); if (m.up > m.upFor) { m.under = true; m.thinkT = 0; sim.emit('erupt', { x: m.x, y: m.y, z: m.z, down: 1 }); }
 }
 void coast; void angDiff; void reachOf;
