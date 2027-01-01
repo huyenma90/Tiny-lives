@@ -735,3 +735,9 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Chiếc đèn bão đứng ngay trước cửa kho giữa dời sang bên 9 mét, vì máy bay cán qua nó.
 - *Đã cân nhắc:* cho máy bay tự phanh và né khi thấy nhau. Bỏ, vì dễ kẹt chờ nhau, và giờ thả bom không còn biết trước.
 - *Đã cân nhắc:* chỉ một chiếc được bay mỗi lần. Bỏ, vì xây kho thứ hai và thứ ba sẽ không còn ích gì.
+
+## 121. Logo trên thẻ trình duyệt
+- Logo cũ vẽ hai tòa chung cư, còn sót lại từ game trước. Logo mới là một chông thép chữ X của bãi biển Normandie in trên mặt trăng, bên dưới là đôi mắt đỏ dưới mặt nước đen. Màu trời, trăng và mực lấy theo màn hình chính.
+- Hình được chọn theo cỡ 16 điểm ảnh, vì đó là cỡ thật trên thẻ. Chỉ giữ ba thứ còn nhìn ra ở cỡ đó: trăng, chữ X, đôi mắt.
+- File đổi tên từ `assets/icon.svg` thành `assets/logo.svg`, vì trình duyệt giữ logo cũ theo địa chỉ rất lâu. Thêm `assets/logo-180.png` cho lúc lưu game ra màn hình chính điện thoại. Hình này vuông kín mép vì điện thoại tự bo góc.
+- *Đã cân nhắc:* đầu quái nhô lên trước trăng, và xúc tu quấn quanh chông thép. Bỏ, vì đầu quái nhìn giống chó sói và không gợi gì tới bãi biển, còn xúc tu thì thành một vệt đỏ ở cỡ nhỏ. Mũ sắt Đức cũng bỏ, để giữ đúng mục 9.

@@ -8,8 +8,9 @@ export const PI = Math.PI, WEST = -PI / 2, EAST = PI / 2;
 export const SEA = { from: 56, beach: 84, flag: 103.5, meet: 122, yield: 132.5, free: 146, stop: 160 };
 /** What flies over the command post: the colours come down, then a bed sheet goes up, as fast as one man can haul. Nothing before that. */
 export const colours = (t) => (t < SEA.flag ? null : t < SEA.flag + 6.8 ? { white: false, up: Math.max(0, 1 - (t - SEA.flag) / 6.5) } : { white: true, up: Math.min(1, (t - SEA.flag - 6.8) / 10) });
-/** How much farther out the whole fleet still is: at sunrise it is a line of shadows under the sky, and from cut to cut it has come nearer. */
-const FAR = 760, away = (t) => (t < SEA.from ? FAR * Math.min(1, (SEA.from - t) / 84) ** 1.25 : 0);
+/** How much farther out the whole fleet still is: at sunrise it is a line of shadows under the sky, and from cut to cut it has come nearer. Before
+ *  that, while the last men hold on, it comes up out of the mist at CRUISE metres a second, and whoever looks out to sea then can see it. */
+const FAR = 760, CRUISE = 9, away = (t) => (t < SEA.from ? FAR * Math.min(1, (SEA.from - t) / 84) ** 1.25 + Math.max(0, SEA.from - 84 - t) * CRUISE : 0);
 /** Length, and how deep the bow-to-stern middle of each model lies in the water (metres the model is let down). */
 export const KIND = { battleship: { l: 190, w: 33, dip: 7.5 }, cruiser: { l: 187, w: 20, dip: 7 }, escort: { l: 115, w: 13, dip: 4.3, s: 0.615, of: 'cruiser' }, lst: { l: 100, w: 16, dip: 0 }, liberty: { l: 134, w: 18, dip: 0 }, lcvp: { l: 11, w: 4, dip: 1.02 } };
 /** Where a ship is at a moment. The later waves of boats lie off the beach and wait their turn. */
@@ -20,11 +21,14 @@ export function touch(a, b, t, room = 0) { const A = KIND[a.kind], B = KIND[b.ki
 function meets(a, b, room) { const side = (s) => Math.abs(Math.cos(s.yaw)) * s.v * 78 + KIND[s.kind].l / 2; if (Math.abs(a.z - b.z) > side(a) + side(b) + room) return false; for (let t = SEA.from; t <= SEA.stop + 3; t += 4) if (touch(a, b, t, room)) return true; return false; }
 export const FLOOR = 1.22, SILL = [1.4, 4.84], RAMP = 2.46, SPEED = 5.2, DOWN = 1.1; // inside a boat: height of its floor, the hinge of the ramp, the ramp's length, metres a second, seconds the ramp takes
 
+const lying = {};
+/** The ships alone: the same every time, so those seen in the mist are those that come in later. */
+export const planShips = (low = false) => (lying[low] ??= planFleet(null, { low }).ships);
 export function planFleet(sim, { low = false, seed = 606 } = {}) {
   const R = rng(seed), J = (k) => R.range(-k, k), ships = [], k = low ? 0.55 : 1, put = (kind, count, x0, x1, gap, yaw, o = {}) => { for (let i = 0, tries = 0; i < Math.round(count * k) && tries < count * 40; tries++) { const x = lerp(x0, x1, R() ** (o.near || 1)), z = J(150 + x * 0.78); const n = { kind, x, z, yaw: yaw() + J(o.sway ?? 0.1), v: o.v ?? 3.2, w: R() * 6.28, shade: R(), balloon: R() < (o.balloon || 0) ? R.range(75, 120) : 0 }; if (ships.some((s) => meets(s, n, gap))) continue; ships.push(n); i++; } };
   put('battleship', 4, 1050, 1500, 60, () => (R() < 0.5 ? 0 : PI), { v: 2 }); put('cruiser', 9, 620, 1400, 45, () => (R() < 0.5 ? 0 : PI), { v: 2.5 }); put('escort', 26, 490, 1500, 24, () => (R() < 0.4 ? WEST : R() < 0.5 ? 0 : PI), { v: 3.6, sway: 0.4 });
   put('lst', 66, 430, 1700, 20, () => WEST, { v: 3, balloon: 0.62, near: 1.3 }); put('liberty', 48, 760, 2100, 24, () => WEST, { v: 2.4, balloon: 0.45, sway: 0.3 }); for (let g = 0, tries = 0; g < Math.round(26 * k) && tries < 3000; tries++) { const x = lerp(230, 1300, R() ** 1.5), z = J(130 + x * 0.7), m = 4 + Math.floor(R() * 4), line = Array.from({ length: m }, (_, i) => ({ kind: 'lcvp', x: x + i * 19 + J(3), z: z + J(5) + i * 3, yaw: WEST + J(0.05), v: 4.4, stop: 150 + i * 17 + J(3), w: R() * 6.28, shade: R(), balloon: 0 })); if (line.some((b) => ships.some((s) => meets(s, b, s.kind === 'lcvp' ? 2 : 12)))) continue; ships.push(...line); g++; }
-  return { ships, ...planLanding(sim, R, low) };
+  return sim ? { ships, ...planLanding(sim, R, low) } : { ships };
 }
 /** Half the room an obstacle on the beach takes up, towards the sea and along it. */
 export const HALF = { stake: [0.5, 0.35], ramp: [2.6, 1], gate: [1.9, 1.7] };

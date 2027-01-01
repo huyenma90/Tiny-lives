@@ -153,6 +153,8 @@ export const NIGHTS = [
 ];
 /** The campaign is won on the morning after this night, counted from 0. */
 export const LAST = NIGHTS.length - 1;
+/** The morning after that night does not stop them: for so many seconds more they keep coming, in daylight, and the command post has to stand until these are over. */
+export const STAND = { len: 120, w: [['drowned', 230, 0, 0.8, 'a'], ['runner', 60, 0, 0.45, 'a'], ['hound', 60, 0.05, 0.7, 'a'], ['ripper', 16, 0.1, 0.6, 'a'], ['mantis', 12, 0.1, 0.6, 'a'], ['howler', 4, 0.2, 0.6, 'a']] };
 /** Many men stand against them now, so every creature takes this much more killing than its card in the table says. */
 export const HARDY = 1.4;
 /** The practice night: a short one, with few enough of them to learn on. */
@@ -174,6 +176,7 @@ export const SKIES = {
   rain: { rain: 1, fog: 0.0024, low: 0.004, moon: 0.5, cloud: 1, wind: 0.8, sight: 0.82, aim: 0.75, see: 115, bank: 0.9 },
   storm: { rain: 1.35, fog: 0.0026, low: 0.004, moon: 0.45, cloud: 1.05, wind: 1.2, sight: 0.8, aim: 0.68, see: 100, thunder: 1, bank: 0.8 },
   seafog: { rain: 0, fog: 0.0018, low: 0.004, moon: 0.75, cloud: 0.55, wind: 0.12, sight: 0.8, aim: 1, see: 85, bank: 1, ashore: 1 },
+  haze: { rain: 0, fog: 0.0013, low: 0.005, moon: 0.9, cloud: 0.4, wind: 0.25, sight: 0.95, aim: 1, see: 180, bank: 1 }, // what the last morning clears up to (Sim._clear)
 };
 
 /** Improvements bought with merit, on the evening of each night, once it is known what is coming. */
