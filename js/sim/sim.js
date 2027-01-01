@@ -133,7 +133,7 @@ export class Sim {
   seeAt(x, z) { return lerp(this.sky().see, 24, this.fogAt(x, z)); }
 
   // --- what the player does -------------------------------------------------------------------------------------
-  cap() { return ROOM[0] + ROOM[1] * this.lvl('hq'); }
+  cap() { return ROOM[this.lvl('hq')]; }
   men() { let n = this.queue.length; for (const s of this.soldiers) if (!s.dead) n++; return n; }
   canHire(k) { const u = UNITS[k]; if (u.tech && !this.lvl(u.tech)) return 'locked'; if (k === 'medic') { const n = tents(this).length; if (!n) return 'aid'; if (this.soldiers.filter((m) => m.k === k && !m.dead).length + this.queue.filter((q) => q.k === k).length > n * TEAMS * 2 - 2) return 'crews'; } if (this.gold < u.gold) return 'gold'; const free = this.cap() - this.men(); return !seats(k) || seats(k) <= free ? '' : free > 0 ? 'pair' : 'cap'; }
   hire(k) { const why = this.canHire(k); if (why) return why; const u = UNITS[k]; this.gold -= u.gold; const team = u.n > 1 ? this.id++ : 0; for (let i = 0; i < (u.n || 1); i++) this.queue.push({ k, team, role: i }); this.emit('hire', { k }); return ''; }
@@ -177,7 +177,7 @@ export class Sim {
   /** Merit spent this evening can be taken back until night falls, unless something has already been done with it ('used'). What was chosen on earlier nights stays ('old').
    *  `loose`: how much merit may still be taken back from anything at all, in a campaign that does not know what was chosen on which evening. */
   canUndo(k) {
-    if (this.phase !== 'prep' || (!this.fresh[k] && !(this.lvl(k) && TECH[k].cost[this.lvl(k) - 1] <= this.loose))) return 'old'; if (k === 'hq' && this.men() > this.cap() - ROOM[1]) return 'used'; if (this.lvl(k) > 1) return '';
+    if (this.phase !== 'prep' || (!this.fresh[k] && !(this.lvl(k) && TECH[k].cost[this.lvl(k) - 1] <= this.loose))) return 'old'; if (k === 'hq' && this.men() > ROOM[this.lvl(k) - 1]) return 'used'; if (this.lvl(k) > 1) return '';
     const by = (q) => (UNITS[q] || STRUCTS[q]).tech === k; if (this.soldiers.some((m) => !m.dead && by(m.k)) || this.vehicles.some((v) => !v.dead && by(v.k)) || this.queue.some((q) => UNITS[q.k]?.tech === k) || this.structs.some((s) => !s.dead && !s.def.fixed && STRUCTS[s.k].tech === k)) return 'used';
     for (const [q, d] of Object.entries(TECH)) if (d.need === k && this.lvl(q)) { const why = (this.fresh[q] || 0) < this.lvl(q) ? 'old' : this.canUndo(q); if (why) return why; } return '';
   }
@@ -200,7 +200,7 @@ export class Sim {
   /** Share of the night gone by, 0 to 1. */
   progress() { return this.phase === 'night' ? 1 - this.phaseT / this.len : this.phase === 'prep' ? 0 : 1; }
   _spawn(dt) {
-    const p = this.progress(), next = p + dt / this.len; for (const w of this.waves) { if (p < w.a || w.out >= w.n) continue; const due = Math.min(w.n, Math.ceil(w.n * clamp((next - w.a) / (w.b - w.a)))); while (w.out < due) { if (this.monsters.length > 1400) return; w.out++; let z; const R = this.R; const pick = w.lane === 'a' ? ['n', 'c', 's'][Math.floor((w.out / 14 + w.a * 10) % 3)] : w.lane; z = pick === 'n' ? R.range(-150, -40) : pick === 's' ? R.range(40, 150) : R.range(-45, 45); spawnMonster(this, w.type, coast(z) + R.range(124, 142), z, this.plan().hard || 1); if (w.out === 1 && MONSTERS[w.type].boss) this.emit('boss', { k: w.type, z }); } }
+    const p = this.progress(), next = p + dt / this.len; for (const w of this.waves) { if (p < w.a || w.out >= w.n) continue; const due = Math.min(w.n, Math.ceil(w.n * clamp((next - w.a) / (w.b - w.a)))); while (w.out < due) { if (this.monsters.length > 1400) return; w.out++; let z; const R = this.R; const pick = w.lane === 'a' ? ['n', 'c', 's'][Math.floor((w.out / 14 + w.a * 10) % 3)] : w.lane; z = pick === 'n' ? R.range(-150, -40) : pick === 's' ? R.range(40, 150) : R.range(-45, 45); spawnMonster(this, w.type, coast(z) + R.range(124, 142), z, this.plan().hard, this.plan().grit); if (w.out === 1 && MONSTERS[w.type].boss) this.emit('boss', { k: w.type, z }); } }
   }
   step(dt = DT) {
     const over = this.phase === 'won' || this.phase === 'lost'; // the field stays alive behind the last page
