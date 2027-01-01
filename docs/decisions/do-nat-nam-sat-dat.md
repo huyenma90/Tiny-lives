@@ -1,0 +1,11 @@
+# Đống đổ nát nằm sát đất
+- Trước đây mỗi thanh gỗ, tảng đá của công trình bị phá được đặt ở một độ cao ngẫu nhiên (tới 35 cm với gỗ, 80 cm với đá) và nghiêng ngẫu nhiên tới 20 độ, không xét mặt đất hay mảnh khác bên dưới. Vì vậy chúng treo lơ lửng.
+- Giờ từng mảnh được thả xuống lần lượt (`js/view/heap.js`): nó hạ và tự nghiêng cho tới khi có ba điểm đỡ, trọng tâm nằm giữa ba điểm đó. Điểm đỡ là mặt đất hoặc mảnh đã nằm sẵn. Mảnh nào chỉ đứng chênh vênh trên một mũi nhọn thì được thả lại chỗ khác, đá nặng nằm dưới cùng.
+- Cách này dùng cho đống đổ nát của mọi công trình, mảnh văng ra khi nổ, gạch và kèo gỗ của nhà sập, hai biệt thự cháy ngoài bãi, gỗ, ống sắt và biển hiệu của sở chỉ huy đổ. Tháp canh đổ nằm dọc theo mặt đất, chỗ đất cao thì khung bị ép lún.
+- Đạn pháo khoét đất bên dưới thì cả đống tụt xuống hố theo. Xác xe cũng vậy.
+- Hai biệt thự cháy có nền đá nên đạn không khoét được hố bên trong. Nếu khoét được thì tường và kèo sẽ treo trên miệng hố.
+- Phía trong đất liền, mặt đất được vẽ thưa hơn mặt đất dùng để tính, lệch tới 18 cm ở mép hố. Các mảnh nằm theo mặt đất được vẽ (`seen` trong `ground.js`), vì đó là thứ người chơi nhìn thấy.
+- Mỗi mảnh gần máy quay có một vệt tối mờ dưới chân, nên ở mức hình ảnh thấp vẫn thấy rõ nó chạm đất.
+- Hình ảnh không ảnh hưởng tới trận đánh: thời gian sửa, chỗ nấp và đường đi giữ nguyên.
+- `test/heap.test.mjs` đo khe hở dưới từng mảnh của mọi công trình trên đất bằng, trên dốc và trên cát, cả trước và sau khi bị khoét hố.
+- *Đã cân nhắc:* chỉ ép mọi mảnh nằm phẳng trên đất. Bỏ, vì các mảnh xuyên qua nhau và đống đổ nát trông như ván xếp trên sàn.

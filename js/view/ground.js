@@ -49,6 +49,12 @@ const paintFar = (s) => { paint(s); s.fragmentShader = s.fragmentShader.replaceA
           vec2 q = vec2(p.x + 420., p.y); q = vec2(q.x * .9492 + q.y * .3146, -q.x * .3146 + q.y * .9492) / vec2(92., 66.); vec2 id = floor(q), f = abs(fract(q) - .5) * vec2(92., 66.); float crop = h21(id + 3.7), line = max(smoothstep(43.2, 45.4, f.x), smoothstep(30.2, 32.4, f.y)), flat_ = smoothstep(.9, .97, base.y) * smoothstep(-150., -330., p.x - .0 * p.y + max(0., abs(p.y) - 210.) * -4.); gc *= mix(vec3(1.), mix(vec3(.72, .78, .6), vec3(1.42, 1.2, .8), crop) * (.9 + .2 * step(.5, fract(q.x * 14.)) * step(.55, crop)), flat_); gc *= 1. - .55 * line * flat_; }
           col = mix(col, gc, g);`); };
 
+/** The lines across the land on which its picture has points, west to east: fine where people fight, coarser inland and under the sea. */
+const LINES = []; for (let x = X0; x < X1;) { LINES.push(x); x += x < -110 ? 2 : x < 95 ? 1 : 3; } LINES.push(X1);
+const LEFT = new Uint16Array(W); for (let i = 0, k = 0; i < W; i++) { while (k < LINES.length - 2 && LINES[k + 1] <= X0 + i) k++; LEFT[i] = k; }
+/** How high the land is drawn at a place. `map.height` is finer than the picture inland, by up to a hand's breadth on the edge of a crater: enough to see light under a board that lies there. */
+export function seen(map, x, z) { const i = LEFT[Math.max(0, Math.min(W - 1, Math.floor(x - X0)))], a = LINES[i], w = LINES[i + 1] - a, b = Math.floor(z), f = Math.max(0, Math.min(1, (x - a) / w)), g = z - b, h = (p, q) => map.height(p, q); if (f + g < 1) { const o = h(a, b); return o + f * (h(a + w, b) - o) + g * (h(a, b + 1) - o); } const o = h(a + w, b + 1); return o + (1 - f) * (h(a, b + 1) - o) + (1 - g) * (h(a + w, b) - o); }
+
 export class Ground {
   async init(map) {
     this.map = map; this.group = new THREE.Group();
@@ -62,9 +68,7 @@ export class Ground {
     dress(mat, { key: 'ground', uniforms: { ...u, uHas: { value: new THREE.Vector4(has & 1, has & 2, has & 4, has & 8) }, uRoad: { value: has & 16 } }, vertex: (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${HEIGHT}`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);').replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.x, hAt(position.xz) + position.y, position.z);'); },
       fragment: paint }); return mat; };
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, u); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${HEIGHT}`).replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.x, hAt(position.xz) + position.y, position.z);'); };
-    // Fine where people fight, coarser inland and under the sea.
-    const xs = []; for (let x = X0; x < X1;) { xs.push(x); x += x < -110 ? 2 : x < 95 ? 1 : 3; } xs.push(X1);
-    this.tiles = []; const step = 42, cols = [0]; xs.forEach((x, i) => { if (x - xs[cols.at(-1)] >= step && xs.at(-1) - x > step * 0.6) cols.push(i); }); cols.push(xs.length - 1);
+    const xs = LINES; this.tiles = []; const step = 42, cols = [0]; xs.forEach((x, i) => { if (x - xs[cols.at(-1)] >= step && xs.at(-1) - x > step * 0.6) cols.push(i); }); cols.push(xs.length - 1);
     for (let z = Z0; z < Z1; z += step) for (let i = 1; i < cols.length; i++) { const z1 = Math.min(Z1, z + step), part = xs.slice(cols[i - 1], cols[i] + 1), q = { x0: part[0], x1: part.at(-1), z0: z, z1, burnt: false }; q.m = this._strip(part, z, z1, 1, this.kind(31), depth); this.tiles.push(q); this.group.add(q.m); } this._sort();
     // Beyond the board: the same land continuing, coarse and dark.
     const o = survey(), tex = (d, f, t) => { const x = new THREE.DataTexture(d, NX, NZ, f, t); x.minFilter = x.magFilter = THREE.LinearFilter; x.needsUpdate = true; return x; }, none = new THREE.DataTexture(new Uint8Array(4), 1, 1); none.needsUpdate = true;

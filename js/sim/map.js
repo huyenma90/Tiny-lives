@@ -129,7 +129,9 @@ export function buildMap(seed = 1944) {
   // Three tall houses in front of the command post stand empty. They are works, not scenery: men fight from their windows (Sim._opening).
   map.villas = VILLAS; for (const [x, z] of VILLAS) level(x, z, 6.4, 4);
   // Two seaside villas on the promenade, burnt out before the story starts.
-  put('ruin', -31, -28, 1.5708, { s: 1 }); block(-31, -28, 5.4, 4.4, 0, 4); put('ruin', -30, 32, 1.7, { s: 1.05 }); block(-30, 32, 5.7, 4.7, 0.13, 4);
+  // They have stone floors, which no shell digs up: a hole there would leave the fallen walls and rafters hanging over it.
+  const pave = (x, z, hw, hd, yaw = 0) => { const c = Math.cos(yaw), n = Math.sin(yaw); for (let j = Math.floor(z - hw - hd - Z0); j <= z + hw + hd - Z0; j++) for (let i = Math.floor(x - hw - hd - X0); i <= x + hw + hd - X0; i++) { const a = X0 + i - x, b = Z0 + j - z; if (Math.abs(a * c - b * n) < hw + 1 && Math.abs(a * n + b * c) < hd + 1) hard[at(i, j)] = 1; } };
+  put('ruin', -31, -28, 1.5708, { s: 1 }); block(-31, -28, 5.4, 4.4, 0, 4); pave(-31, -28, 5.4, 4.4); put('ruin', -30, 32, 1.7, { s: 1.05 }); block(-30, 32, 5.7, 4.7, 0.13, 4); pave(-30, 32, 5.7, 4.7, 0.13);
 
   // Headquarters and what surrounds it.
   lamp(HQ.x + 15, 12, { yaw: 2.6 }); lamp(HQ.x + 15, -12, { yaw: 0.5 }); lamp(HQ.x - 14, 14, { yaw: 2 }); lamp(HQ.x - 14, -15, { yaw: 1 });
