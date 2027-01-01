@@ -27,6 +27,8 @@ import { spread } from './space.js';
 import { keepClear } from './clear.js';
 import { PLATE, scatter } from './ownfire.js';
 import { shaped } from './solid.js';
+import { glance } from './hermit.js';
+import { slump, sever } from './kraken.js';
 import { TEAMS, fall, tents, stepCrews, reckon, veil } from './medic.js';
 import { band, stepSquads, stunAt } from './officer.js';
 import { enter, heads, wants } from './platoon.js';
@@ -264,11 +266,11 @@ export class Sim {
   }
 
   // --- harm ---------------------------------------------------------------------------------------------------------
-  hurt(m, dmg, { quiet = 0, x = null, z = null, by = null, small = 0 } = {}) {
-    if (m.dead || m.under) return; if (small && m.def.armour) dmg *= 1 - m.def.armour * small; m.hp -= dmg; if (!quiet) m.flash = 1; if (x != null) { m.kx = (m.x - x); m.kz = (m.z - z); if (!quiet) { m.hits = (m.hits || 0) + 1; m.pain = Math.min(1, (m.pain || 0) * 0.6 + 0.5 + (2 * dmg) / m.max); } } /* pain is only shown: it neither slows it nor stops a blow */ if (m.hp <= 0) this.kill(m, by);
+  hurt(m, dmg, { quiet = 0, x = null, z = null, by = null, small = 0, from = null, w = null } = {}) {
+    if (m.dead || m.under) return; if (m.def.shell) dmg *= glance(this, m, { x, z, small, from, w }); if (small && m.def.armour) dmg *= 1 - m.def.armour * small; m.hp -= dmg; if (!quiet) m.flash = 1; if (x != null) { m.kx = (m.x - x); m.kz = (m.z - z); if (!quiet) { m.hits = (m.hits || 0) + 1; m.pain = Math.min(1, (m.pain || 0) * 0.6 + 0.5 + (2 * dmg) / m.max); } } /* pain is only shown: it neither slows it nor stops a blow */ if (m.hp <= 0) this.kill(m, by);
   }
   kill(m, by = null) {
-    if (m.dead) return; m.dead = true; m.anim = 'die'; m.animT = 0; const g = Math.round(m.def.gold * (by?.hero ? 1.5 : 1)); this.gold += g; this.stats.gold += g; this.stats.kills++; this.total.kills++; this.stats.by[m.k] = (this.stats.by[m.k] || 0) + 1; if (by) by.kills = (by.kills || 0) + 1; this.emit('die', { m, x: m.x, y: m.y, z: m.z, k: m.k }); if (by?.hero) this.emit('herohit', { dead: true });
+    if (m.dead) return; m.dead = true; m.anim = 'die'; m.animT = 0; if (m.arms) slump(this, m); else if (m.def.limb) sever(this, m); const g = Math.round(m.def.gold * (by?.hero ? 1.5 : 1)); this.gold += g; this.stats.gold += g; this.stats.kills++; this.total.kills++; this.stats.by[m.k] = (this.stats.by[m.k] || 0) + 1; if (by) by.kills = (by.kills || 0) + 1; this.emit('die', { m, x: m.x, y: m.y, z: m.z, k: m.k }); if (by?.hero) this.emit('herohit', { dead: true });
     if (m.def.burst) { this.blast(m.x, m.y + 0.6, m.z, m.def.blast, m.def.burst, { k: 'gas', hurtsAll: 1 }); this.gas.push({ x: m.x, z: m.z, r: 5, t: 6 }); m.gone = true; } else { this.corpses.push(m); if (this.corpses.length > 420) this.corpses.shift(); }
   }
   hitMan(s, dmg, { x = null, z = null, blast = 0, open = 0 } = {}) { if (s.dead || s.fall > 0 || s.inside) return; const cov = open ? 0 : s.at && s.post ? s.post.cover : s.room ? 0.92 : s.up ? 0.5 : 0; dmg *= 1 - cov * (blast ? 0.75 : 0.35); s.hp -= dmg; s.flash = 1; scare(this, s, dmg / 90); if (s.hp <= 0) { if (s.room && HALL[s.room.k]) putOut(this, s); /* they find him at the door */ s.dead = true; const from = x == null ? s.yaw : Math.atan2(x - s.x, z - s.z), hero = s === this.hero; fall(this, s, from); if (s.k === 'flamer' && s.arm.mag > 15 && this.R() < 0.4) burst(this, s); this.emit('mandown', { s, x: s.x, y: s.y, z: s.z, from, hero, slain: s.slain }); nearest(this, s.x, s.z, s.slain ? 'slain' : 'down', 22, s); shake(this, s, 11, 0.3); } else if (dmg > 6 || s.hp < s.max * 0.5) speak(this, s, 'hurt', 0.6); }
@@ -285,8 +287,8 @@ export class Sim {
   }
   _lose() { this.phase = 'lost'; const n = this.wounded.length; this.stats.lost += n; this.total.lost += n; this.hq.dead = true; this.hq.hp = 0; this.pending = true; this.emit('fall', { x: HQ.x, z: HQ.z }); for (const m of this.soldiers) if (!m.dead && m.at && m.post?.s === this.hq) this.hitMan(m, 9999, { blast: 1 }); }
   /** An explosion hurts everybody: it does not ask whose it was. Only our works are left standing by our own. */
-  blast(x, y, z, r, dmg, { crater = 0, k = 'shell', hurtsAll = 0, by = null, foe = 0, from = null } = {}) {
-    const caught = (m, far) => { if (m.under) return; const d = Math.max(0, far - m.r); if (d < r && !(m.air > r) && !m.dead) { const harm = dmg * (k === 'gas' ? 0.35 : 1) * (1 - 0.7 * (d / r)); this.hurt(m, harm, { x, z, by }); if (m.dead) m.blown = { x, z, r, near: 1 - d / r, over: harm / m.max }; } }; // the picture throws him
+  blast(x, y, z, r, dmg, { crater = 0, k = 'shell', hurtsAll = 0, by = null, foe = 0, from = null, flat = null } = {}) {
+    const caught = (m, far) => { if (m.under) return; const d = Math.max(0, far - m.r); if (d < r && !(m.air > r) && !m.dead) { const harm = dmg * (k === 'gas' ? 0.35 : 1) * (1 - 0.7 * (d / r)); this.hurt(m, harm, { x, z, by, from: flat && from, w: flat }); if (m.dead) m.blown = { x, z, r, near: 1 - d / r, over: harm / m.max }; } }; // the picture throws him
     if (k === 'gas' || !foe) { this.mb.each(x, z, r + 3, (m) => { if (!m.land) caught(m, Math.hypot(m.x - x, m.z - z)); }); for (const m of this.worms) caught(m, off(m, x, z)); }
     const ours = !foe && !hurtsAll, memo = new Map(); for (const s of this.soldiers) { const d = Math.hypot(s.x - x, s.z - z); if (d >= r || s.dead) continue; const w = shelterOf(s); if (ours && w?.def.duck && d > 1.8 && this.R() < w.def.duck) continue; const left = w ? thrownAt(this, w, k, from, memo, s) : 1; if (left) { this.hitMan(s, dmg * left * (1 - 0.75 * (d / r)) * 0.6, { x, z, blast: 1, open: w && roofed(w, s) && k === 'spit' }); if (ours && s !== by) { this.stats.friendly = (this.stats.friendly || 0) + 1; nearest(this, x, z, 'friendly', 16, s); } } }
     if (foe || hurtsAll) for (const s of [...this.structs]) { if (!s.def.box) continue; const d = Math.max(0, Math.hypot(s.x - x, s.z - z) - Math.max(...s.def.box)); if (d < r) this.hitStruct(s, dmg * 1.4 * (1 - 0.6 * (d / r))); } for (const v of this.vehicles) { const d = Math.hypot(v.x - x, v.z - z); if (!v.dead && d < r + (ours ? 1 : 2) && v !== by) this.hitVehicle(v, ours ? dmg * PLATE * (1 - 0.6 * Math.min(1, d / r)) : dmg); }
@@ -294,7 +296,7 @@ export class Sim {
   }
   hitVehicle(v, dmg) { if (v.dead || v.burn > 0) return; v.hp -= dmg; v.flash = 1; if (v.hp < v.max * ABLAZE) ignite(this, v); }
   _shells(dt) {
-    for (let i = this.shells.length - 1; i >= 0; i--) { const s = this.shells[i], was = s.t; s.t += dt; if (was < 0 && s.t >= 0) this.emit('incoming', { k: s.k, x: s.x, z: s.z, T: s.T }); if (s.t < s.T) continue; this.shells.splice(i, 1); if (s.k === 'smoke') { this.smokes.push({ x: s.x, z: s.z, r: 0, age: 0 }); this.emit('smoke', { x: s.x, y: this.map.height(s.x, s.z), z: s.z }); continue; } if (s.k === 'stun') { stunAt(this, s.x, s.z); this.emit('stun', { x: s.x, y: Math.max(0, this.map.height(s.x, s.z)), z: s.z }); continue; } let y = s.y1 ?? this.map.height(s.x, s.z); if (y < 0 && this.map.height(s.x, s.z) < 0) y = 0; this.blast(s.x, y, s.z, s.blast, s.dmg, { crater: s.crater, k: s.k, by: s.by, foe: s.side, from: [s.x0, s.z0] }); if (s.stun) this.stun(s.x, s.z, s.blast * 1.6, 1.2); }
+    for (let i = this.shells.length - 1; i >= 0; i--) { const s = this.shells[i], was = s.t; s.t += dt; if (was < 0 && s.t >= 0) this.emit('incoming', { k: s.k, x: s.x, z: s.z, T: s.T }); if (s.t < s.T) continue; this.shells.splice(i, 1); if (s.k === 'smoke') { this.smokes.push({ x: s.x, z: s.z, r: 0, age: 0 }); this.emit('smoke', { x: s.x, y: this.map.height(s.x, s.z), z: s.z }); continue; } if (s.k === 'stun') { stunAt(this, s.x, s.z); this.emit('stun', { x: s.x, y: Math.max(0, this.map.height(s.x, s.z)), z: s.z }); continue; } let y = s.y1 ?? this.map.height(s.x, s.z); if (y < 0 && this.map.height(s.x, s.z) < 0) y = 0; this.blast(s.x, y, s.z, s.blast, s.dmg, { crater: s.crater, k: s.k, by: s.by, foe: s.side, from: [s.x0, s.z0], flat: s.k === 'ap' ? s.w || 'ap' : null }); if (s.stun) this.stun(s.x, s.z, s.blast * 1.6, 1.2); }
   }
   /** Machine-gun fire and near misses slow the pack down. */
   stun(x, z, r, t) { this.mb.each(x, z, r, (m) => { if (!m.def.boss && !m.def.crush && Math.hypot(m.x - x, m.z - z) < r) m.stun = Math.max(m.stun, t); }); }

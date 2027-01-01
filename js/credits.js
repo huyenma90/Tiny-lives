@@ -77,5 +77,7 @@ export const CREDITS = [
   ["WW2 Village Interiors HD", "Core Systems Asset Factory (csassetfactory.com)", "CSAF licence", "https://csaf.itch.io/ww2-village-interiors-hd"],
   ["Water drops", "CeoxBlackJ", "CC0", "https://opengameart.org/content/water-drops"],
   ["Rain gutter loop", "ogrebane", "CC0", "https://opengameart.org/content/rain-gutter-loop"],
+  ["Natural Earth (coasts, borders and rivers of the map of Europe)", "Natural Earth", "public domain", "https://www.naturalearthdata.com"],
+  ["Terrain Tiles (mountains of the map: ETOPO1, GMTED2010, SRTM and others)", "Mapzen, NOAA, USGS and others", "open data", "https://github.com/tilezen/joerd/blob/master/docs/attribution.md"],
   ["three.js", "three.js authors", "MIT", "https://threejs.org"],
 ];

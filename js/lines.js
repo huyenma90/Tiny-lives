@@ -78,6 +78,8 @@ export const LINES = {
   later: [['Ở đây còn căng, chưa đi sửa được!', 'Too hot here, the repair has to wait!'], ['Chỗ đó đông quá, chờ đã rồi sửa!', 'Too many of them there, the repair has to wait!']],
   stay: [['Không bỏ chỗ này được, chúng sát quá!', "Can't leave this spot! They're too close!"], ['Đi bây giờ là mất luôn chỗ này!', 'Leave now and this spot is lost too!']],
   plug: [['Chặn ở đây, không cho con nào qua!', 'Stop them here! Nothing gets through!']],
+  coat: [['Con áo trắng kìa! Nó đi tìm thương binh!', "White coat! It's after the wounded!"]], prick: [['Nó đang tiêm cho cậu ấy! Bắn nó ra!', "It's sticking a needle in him! Shoot it!"]], turned: [['Cậu ấy đứng dậy kìa! Không phải người nữa rồi!', "He's getting up! That's not him any more!"]],
+  hermit: [['Nó núp sau bồn thép! Vòng sang bên hông mà bắn!', "It's hiding behind steel! Hit it from the side!"]], kraken: [['Bạch tuộc khổng lồ! Nó lao tới đây!', "Giant octopus! It's coming right at us!"]], seized: [['Nó quấn lấy cậu ấy rồi! Bắn đứt xúc tu!', "It's got him! Shoot that arm off!"]], hoist: [['Nó nhấc cả xe lên rồi! Bắn vào xúc tu!', "It's lifting the tank! Shoot the arms!"]],
   slain: [['Mất một người rồi!', 'Lost a man!'], ['Cậu ấy chết rồi, không cứu được nữa!', "He's dead! There's no saving him!"]],
   wrecked: [['Xe nổ tung rồi, hết sửa được!', 'She blew up! No fixing that one!'], ['Nổ cả xe rồi! Tránh xa ra!', 'The whole thing went up! Stay clear!']],
   totrench: [['Rút về chiến hào! Mau lên!', 'Back to the trench! Quick!']], towall: [['Tiểu đội, ra tường chắn biển! Mau!', 'Squad, to the sea wall! Go!']],
