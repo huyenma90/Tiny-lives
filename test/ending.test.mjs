@@ -24,4 +24,8 @@ test('both sides stand face to face on the sand, and hands go up only after the 
   const ours = [...meet.roles.values()]; assert.ok(ours.length >= 12, `${ours.length} of ours`); assert.ok(meet.guests.length >= 18); assert.equal(meet.guns.length, ours.length, 'a weapon on the ground for each of them');
   for (const r of ours) { assert.ok(r.up >= SEA.yield && r.up < SEA.free - 8); assert.ok(Math.abs(r.yaw - Math.PI / 2) < 0.4, 'facing the sea'); for (const g of meet.guests) assert.ok(Math.hypot(g.gx - r.x, g.gz - r.z) > 1.1, 'nobody stands in somebody else'); }
 });
+test('on a beach full of wire the meeting moves to where there is room', () => {
+  const s = new Sim({ map: buildMap(), seed: 21 }); for (let i = 0; i < 30; i++) s._soldier('rifle', -12 - (i % 4) * 4, i * 3 - 45); for (const u of [9, 12, 16]) for (let z = -60; z <= 60; z += 6) s._put('wire', coast(z) + u, z, Math.PI / 2, 1); s._restruct(); const m = planMeeting(s), ours = [...m.roles.values()];
+  assert.ok(ours.length >= 15, `${ours.length} of ours`); assert.ok(m.guests.length >= 22, `${m.guests.length} of theirs`); assert.ok(ours.filter((r) => Math.abs(r.z - m.place.z) < 8 && Math.abs(r.x - m.place.x) < 5).length >= 7, 'in front of the camera'); for (const r of ours) assert.ok(!s.nav.near(r.x, r.z), 'not in the wire');
+});
 test('the film has a spoken line for each thing it shows, in both languages', () => { assert.equal(STORY.win.length, 9); for (const l of STORY.win) assert.ok(l[0].length > 8 && l[1].length > 8); assert.match(STORY.win[8][0], /đầu hàng/); });
