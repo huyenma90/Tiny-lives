@@ -75,6 +75,7 @@ Máy bay từng nằm lệch khoảng 19 độ so với đường bay vì công 
 Ngay phía sau sở chỉ huy có sẵn một đường băng dài 184 mét, đèn bão hai bên và ba chỗ dựng kho. Mở khóa "Kho máy bay" ở màn nâng cấp thì mới xây được kho, tối đa ba cái, mỗi kho một chiếc Stuka.
 - Máy bay thật sự chạy đà, cất cánh, bổ nhào ném bom, quay về hạ cánh rồi vào chỗ nạp bom khoảng nửa phút. Gọi ném bom không tốn vàng, cái giá là tiền kho và thời gian chờ. Nâng cấp lần hai nạp bom nhanh gần gấp đôi.
 - Kho bị phá thì mất máy bay. Không xây gì được trên đường băng.
+- Mỗi lúc chỉ một chiếc dùng đường băng (mục 120).
 - *Đã cân nhắc:* cho máy bay ném bom xuất hiện từ ngoài bản đồ như trước. Bỏ, vì người chơi muốn thấy máy bay của mình cất và hạ cánh.
 
 ## 17. Thời tiết ảnh hưởng tới trận đánh
@@ -719,10 +720,13 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Đo ở đêm 8 với 9 xe tăng trong 4 phút: trước có 232 giây có xe lồng vào nhau, sau không còn giây nào. Ở đêm 11 xe phải đứng chờ nhau lâu nhất 6 giây.
 - *Đã cân nhắc:* cho xe nặng đẩy xe nhẹ. Bỏ, vì Panzer IV nặng 25 tấn, bánh xích bám đất, húc vào nhau thì hỏng chứ không trượt.
 
-## 120. Quái nhìn thẳng hướng nó đi
-- Lỗi "đi ngang như cua" không nằm ở đường đi mà ở mô hình. Kẻ phá công sự được dựng lệch 90 độ, nên nó tiến lên mà mặt quay sang bên. Đo cả 15 mô hình quái có chân hoặc cánh thì thấy thêm ba con: Kẻ trương phình lệch gần 40 độ cả thân lẫn chân, Nhện mẹ lệch 20 độ khi bước, Kẻ xé xác thân thẳng mà chân bước chéo 23 độ.
-- Cả bốn được dựng lại từ mô hình gốc (`tools/bake/models.js`), nên dáng đi, cú đánh và lúc ngã đều theo hướng mới. Bước chân của Kẻ trương phình giờ cũng khớp với quãng đường nó đi.
-- Khi vách đá, tường nhà hay đám đông đẩy quái lệch khỏi đường nó muốn đi, nó quay theo đường nó thật sự đi. Thử cho quái đi sát tường nhà: số lúc trượt ngang giảm từ 31% xuống 11%, phần còn lại là lúc nó đang quay người. Đường đi, tốc độ và sức mạnh không đổi.
-- Hướng quay của quái được nối mượt giữa hai nhịp tính, giống như lính.
-- `test/facing.test.mjs` tìm trục đối xứng của thân và hướng bàn chân của từng loài, nên mô hình mới dựng lệch sẽ bị báo ngay.
-- *Đã cân nhắc:* chỉ xoay hình lúc vẽ. Bỏ, vì bước chân và cú đánh của Kẻ phá công sự được dựng theo hướng cũ, xoay hình xong thì chân lại bước ngang.
+## 120. Máy bay chờ đường băng trống rồi mới đi
+- Trước đây mỗi chiếc bay theo đường tính sẵn mà không biết có chiếc khác. Gọi liền ba chiếc thì hai chiếc chạy đà ngược chiều nhau trên cùng một vạch và đi xuyên qua nhau, 8 lần trong 5 phút.
+- Giờ mỗi chuyến được tính vòng qua những chuyến đang bay (`clearance` trong `flight.js`). Chiếc sau đứng chờ ở cửa kho tới khi đường băng trống. Nếu lúc về có chiếc khác đang dùng đường băng thì nó bay vòng xa hơn rồi mới hạ cánh.
+- Không thể kẹt: khi các chiếc kia về hết thì không còn gì chắn đường, nên lúc nào cũng có một giờ cất cánh hợp lệ.
+- Hai chiếc đang di chuyển luôn cách nhau ít nhất 20 mét dưới đất và 25 mét trên trời, tính giữa thân. Chỗ đỗ lùi vào 3 mét, đuôi nằm dưới mái kho, nên chiếc đang chạy không quệt cánh vào mũi chiếc đang đỗ.
+- Gọi ném bom thì chiếc nào tới được sớm nhất sẽ đi. Phải chờ thì màn hình báo còn mấy giây nữa cất cánh.
+- Gọi liền ba chiếc, bom rơi sau khoảng 16, 23 và 32 giây, trước đây cả ba rơi gần như cùng lúc. Một kho thì không đổi. Ba kho gọi liên tục thì số bom giảm khoảng 10 tới 15%.
+- Chiếc đèn bão đứng ngay trước cửa kho giữa dời sang bên 9 mét, vì máy bay cán qua nó.
+- *Đã cân nhắc:* cho máy bay tự phanh và né khi thấy nhau. Bỏ, vì dễ kẹt chờ nhau, và giờ thả bom không còn biết trước.
+- *Đã cân nhắc:* chỉ một chiếc được bay mỗi lần. Bỏ, vì xây kho thứ hai và thứ ba sẽ không còn ích gì.
