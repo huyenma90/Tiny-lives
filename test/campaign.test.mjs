@@ -18,6 +18,12 @@ test('twenty nights, each fuller than the last few, with something new on most o
   assert.ok(n(LAST) > 2000, `${n(LAST)} on the last night`); for (let i = 5; i < 20; i++) assert.ok(hp(i) > hp(i - 5), `night ${i + 1} is harder than night ${i - 4}`); assert.ok(NIGHTS.filter((q) => q.new.length).length >= 14); assert.ok(Object.keys(TECH).length >= 36);
 });
 
+test('the first three nights are for learning, after that they take more killing, but never hit the works harder for it', () => {
+  for (let i = 0; i < 3; i++) assert.equal(nightPlan(i).grit ?? 1, 1, `night ${i + 1}`); assert.ok(NIGHTS.slice(3).filter((q) => q.grit > 1).length >= 12);
+  const [a, b] = [1, 1.3].map((grit) => { const sim = quiet(); let hp = 0, m; for (let i = 0; i < 400; i++) { m = spawnMonster(sim, 'drowned', 60, 0, 2, grit); hp += m.max; } assert.equal(m.hard, 2, 'what its blows do to a wall'); assert.equal(m.grit, grit, 'and what it brings forth is like itself'); return hp; }); assert.ok(Math.abs(b / a - 1.3) < 0.05, `${b / a}`);
+  const sim = new Sim({ seed: 3 }); sim.night = 7; sim.beginPrep(); sim.startNight(); for (let i = 0; i < 40; i++) sim.step(DT); assert.ok(sim.monsters.length && sim.monsters.every((m) => m.grit === NIGHTS[7].grit), 'those of the night have it');
+});
+
 test('a hound leaps over sandbags to get at a man', () => {
   const sim = quiet(); for (const z of [-5, 0, 5]) sim._put('bags', -36, z, HQ_YAW, 1); sim._restruct(); const m = sim._soldier('rifle', -42, 0); m.hp = m.max = 1e5; m.arm.mag = m.arm.mags = 0; m.order = { x: -42, z: 0, cx: -42, cz: 0 }; beast(sim, 'hound', -22, 0).hp = 1e6; let high = 0; run(sim, 12, () => { for (const q of sim.monsters) high = Math.max(high, q.hopY || 0); }); assert.ok(high > 0.8, 'off the ground'); assert.ok(m.hp < m.max, 'and catches him as he runs');
 });

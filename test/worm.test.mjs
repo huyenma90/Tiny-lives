@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { register } from 'node:module';
 const THREE_AT = new URL('../vendor/three/three.module.js', import.meta.url).href;
 register('data:text/javascript,' + encodeURIComponent(`export const resolve = (s, c, next) => (s === 'three' ? { url: ${JSON.stringify(THREE_AT)}, shortCircuit: true } : next(s, c));`));
-import { Sim, DT } from '../js/sim/sim.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { coast, HQ } from '../js/sim/map.js'; import { NIGHTS } from '../js/sim/data.js'; import { body, off, LONG } from '../js/sim/worm.js';
+import { Sim, DT } from '../js/sim/sim.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { coast, HQ } from '../js/sim/map.js'; import { NIGHTS, MONSTERS } from '../js/sim/data.js'; import { body, off, LONG } from '../js/sim/worm.js';
 const { thread, N } = await import('../js/view/worm.js');
 
 /** An empty night with one worm in the sea that nothing can kill, unless told otherwise. */
@@ -43,4 +43,8 @@ test('its body is drawn along the ground it crawls over, in one piece', () => {
 
 test('there is a number of them on each night that has them, and the picture has room for all', async () => {
   const { CAPS } = await import('../js/view/battle.js'); for (const q of NIGHTS) { const n = q.w.filter((w) => w[0] === 'worm').reduce((a, w) => a + w[1], 0); assert.ok(n <= CAPS.worm, `${n} worms`); }
+});
+
+test('the picture has room for every other kind of creature too, on every night', async () => {
+  const { CAPS } = await import('../js/view/battle.js'); for (const [i, q] of NIGHTS.entries()) { const n = {}; for (const [k, c] of q.w) { const l = MONSTERS[k].look; if (l.length < 2) n[l[0]] = (n[l[0]] || 0) + c; } for (const [l, c] of Object.entries(n)) assert.ok(c <= CAPS[l], `night ${i + 1}: ${c} ${l}, room for ${CAPS[l]}`); }
 });

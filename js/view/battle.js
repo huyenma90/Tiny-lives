@@ -28,7 +28,7 @@ import { Homes } from './home.js';
 import { DOOR } from './post.js';
 import { thread } from './worm.js';
 
-export const CAPS = { drowned: 1000, husk: 900, crawler: 420, ripper: 220, stalker: 160, bloater: 60, brute: 40, mantis: 130, goonch: 40, worm: 16, leviathan: 3, hound: 420, howler: 60, butcher: 60, matron: 6, ray: 100 };
+export const CAPS = { drowned: 1000, husk: 900, crawler: 620, ripper: 400, stalker: 320, bloater: 160, brute: 70, mantis: 460, goonch: 40, worm: 16, leviathan: 3, hound: 1000, howler: 90, butcher: 90, matron: 6, ray: 250 };
 /** Which clips a body uses for each thing it can be doing. */
 const CLIPS = {
   drowned: { move: ['walk', 'run'], attack: ['attack', 'attack2'], die: ['die'] }, husk: { move: ['walk', 'run'], attack: ['attack', 'attack2'], die: ['die', 'die2'] }, stalker: { move: ['run'], attack: ['attack'], die: ['die', 'die2'] }, crawler: { move: ['walk'], attack: ['attack'], die: ['die', 'die2'] }, ripper: { move: ['walk'], attack: ['attack'], die: ['die', 'die2'] },
@@ -44,7 +44,7 @@ const LOOKS = {
 const DRAPED = new Set(['bags', '@wire', '@foxhole', '@trench', '@nest', '@pit', '@bagline', '@gunpit', '@tripod', '@dump', 'teeth']);
 /** Of those, what lies on the open ground with nobody's place dug into it: it follows every bump and crater. */
 const HUGS = new Set(['bags', '@wire', '@bagline', '@gunpit', '@dump', 'teeth', '@rubble']);
-const MEN = 260;
+const MEN = 360;
 const RUIN = [['@hqrwall', 0, 0, 0], ['@hqrtop', 0, 0, 0], ['@hqruin', 0, 0, 0]];
 const SIT = 0.208, WHEEL = 2.75; // how far the plane leans back on its tail wheel, and how far forward its wheels are
 /** How high the middle of a thrown piece lies above the ground, per metre of its size. */
