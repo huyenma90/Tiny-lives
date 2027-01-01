@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>The map of Europe</title><link rel="stylesheet" href="../css/clues.css"><style>body{margin:0;background:#000;overflow:hidden}canvas{width:100vw;height:100vh;display:block}</style>
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js"}}</script><canvas></canvas>
+<script type="module">
+// The film before the prologue without the game and without sound, for looking at single moments of it: to(seconds) runs it from the start. tools/shot.mjs takes the pictures.
+import * as THREE from 'three'; import { Atlas } from '../js/view/atlas.js'; import { MapFilm, SHOTS } from '../js/atlas.js'; import { setLang } from '../js/i18n.js';
+const q = new URLSearchParams(location.search); setLang(q.get('l') || 'vi'); const c = document.querySelector('canvas'), r = new THREE.WebGLRenderer({ canvas: c, preserveDrawingBuffer: true }), stage = { renderer: r, w: innerWidth, h: innerHeight, vw: innerWidth, vh: innerHeight }; r.setSize(innerWidth, innerHeight, false); const a = new Atlas(); await a.load();
+const LEN = (q.get('len') || '').split(',').map(Number), sound = { canTell: (l, f, i) => !!LEN[i], length: (l, f, i) => LEN[i], tell() {}, quiet() {} }; let film; window.at = []; const begin = () => { film = new MapFilm({ ui: { story: () => () => {} }, sound, stage }, a, () => {}); window.now = 0; window.at = [[0, 0]]; film.draw(); }; begin();
+window.to = (t) => { if (t < window.now) begin(); while (window.now < t) { const i = film.i; film.step(1 / 30); window.now += 1 / 30; if (film.i !== i) window.at.push([film.i, +window.now.toFixed(2)]); } const t0 = performance.now(); film.draw(); r.getContext().finish(); return [film.i, +film.t.toFixed(2), Math.round(performance.now() - t0)]; }; window.film = () => film; window.SHOTS = SHOTS; window.ready = true;
+</script>
