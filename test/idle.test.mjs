@@ -6,7 +6,7 @@ import { HQ } from '../js/sim/map.js';
 import { rearward } from '../js/sim/soldiers.js';
 import { spawnMonster } from '../js/sim/monsters.js';
 
-const quiet = (seed = 3) => { const sim = new Sim({ seed }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
+const quiet = (seed = 3) => { const sim = new Sim({ seed }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; sim.doom.man = sim.doom.car = 0; return sim; };
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); each?.(sim); sim.events.length = 0; } };
 const men = (sim, n) => Array.from({ length: n }, (_, i) => sim._soldier('rifle', HQ.x + 16 + (i % 8) * 1.5, -12 + Math.floor(i / 8) * 4));
 const back = (sim) => sim.alive.filter((m) => m.x < HQ.x + 62);

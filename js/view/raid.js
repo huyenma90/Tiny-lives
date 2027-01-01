@@ -25,7 +25,7 @@ export function planRaid(sim, { rows = 6, seed = 44 } = {}) {
   }
   for (const p of bombers) { if (Math.abs(p.z) > 178) continue; const n = 7, a = R.range(128, 146), s = R.range(15.5, 18.5); for (let i = 0; i < n; i++) { const z = p.z + J(9), x = coast(z) + a - i * s + J(4); if (x < coast(z) + 21) continue; const y1 = Math.max(0, map.height(x, z)), T = Math.sqrt((2 * (p.y - 3 - y1)) / FALL); bombs.push({ x, z, y1, y0: p.y - 3, z0: p.z, T, ti: (p.ox - x) / V }); } }
   bombs.sort((a, b) => a.ti - b.ti);
-  const taken = new Map(), key = (x, z) => `${Math.round(x / 3.2)},${Math.round(z / 3.2)}`, nav = sim.nav; for (const s of [...sim.soldiers, ...sim.wounded, ...sim.vehicles]) for (const a of [-1.6, 1.6]) for (const b of [-1.6, 1.6]) taken.set(key(s.x + a, s.z + b), 1);
+  const taken = new Map(), key = (x, z) => `${Math.round(x / 3.2)},${Math.round(z / 3.2)}`, nav = sim.nav; for (const s of [...sim.soldiers, ...sim.wounded, ...sim.bodies, ...sim.vehicles]) for (const a of [-1.6, 1.6]) for (const b of [-1.6, 1.6]) taken.set(key(s.x + a, s.z + b), 1);
   const free = (x, z) => map.height(x, z) > 0.25 && map.slope(x, z) < 0.42 && !nav.solid[cellOf(x, z)] && !nav.near(x, z) && nav.base[cellOf(x, z)] < 3.4;
   const find = (x, z, far) => { for (let i = 0; i < 16; i++) { const k = (i / 15) * far, u = x + J(k), v = z + J(k); if (free(u, v) && !taken.has(key(u, v))) { taken.set(key(u, v), 1); return [u, v]; } } return null; };
   for (let r = 0; r < 4; r++) for (let c = -5; c <= 5; c++) {
