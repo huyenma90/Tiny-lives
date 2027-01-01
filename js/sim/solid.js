@@ -1,0 +1,49 @@
+// What a round strikes on our own side: the works, the guns and the vehicles, in the shape they are drawn in (js/sim/shapes.js).
+// The big walls a man can stand behind, houses and bunkers, are told by Sim.wallAt; this is for everything one can look over, under or through.
+import { SHAPES } from './shapes.js';
+import { place } from './sim.js';
+import { rise } from './lay.js';
+
+/** What each work is put together from: a shape and where it stands in the work. Barbed wire is not here: a round flies through it. */
+const MADE = {
+  bags: [['bags', 0, 0, 0]], hedgehog: [['hedgehog', 0, 0, 0]], teeth: [['teeth', 0, 0, 0]], foxhole: [['@foxhole', 0, 0, 0]], trench: [['@trench', 0, 0, 0]], nest: [['@nest', 0, 0, 0]],
+  mortarpit: [['@pit', 0, 0, 0], ['mortar', 0, 0.04, 0.12]], pak40: [['pak40', 0, 0, 0.3], ['@bagline', 0, 0, 2.6]], flak88: [['@gunpit', 0, 0, 0], ['flak88', 0, 0, 0]], flaktower: [['@flaktower', 0, 0, 0], ['flak38', 0, 3.4, 0.14]],
+  tower: [['tower', 0, 0, 0]], searchlight: [['searchlight', 0, 0, 0.4]], lamp: [['lamp', 0, 0, 0]], dump: [['@dump', 0, 0, 0]], aid: [['@aid', 0, 0, 0]], workshop: [['@workshop', 0, 0, 0]], hangar: [['@hangar', 0, 0, 0]],
+};
+/** Of these, what follows every bump of the ground it lies on, as HUGS in js/view/battle.js. */
+const HUGS = new Set(['bags', '@bagline', '@gunpit', '@dump', 'teeth']);
+/** Is this kind of work told by its shape, and not by a plain box? */
+export const shaped = (k) => !!MADE[k];
+
+const open = new Map();
+function grid(part) {
+  if (!part) return null; const [lo, n, txt] = part, s = atob(txt), g = new Uint8Array(n[0] * n[1] * n[2]); let i = 0, on = 0, run = 0, k = 0;
+  for (let j = 0; j < s.length; j++) { const c = s.charCodeAt(j); run |= (c & 127) << k; if (c > 127) { k += 7; continue; } if (on) g.fill(1, i, i + run); i += run; on ^= 1; run = k = 0; } return { lo, n, g };
+}
+function shape(name) { let q = open.get(name); if (!q) { const s = SHAPES[name], B = grid(s.body), T = grid(s.turn), ends = (P, k, side) => (P ? (side ? P.lo[k] + P.n[k] : P.lo[k]) * s.cell : 0); q = { cell: s.cell, of: s.of, piv: s.piv, B, T, top: Math.max(ends(B, 1, 1), ends(T, 1, 1)), r: Math.max(...[B, T].filter(Boolean).map((P) => Math.hypot(Math.max(-ends(P, 0, 0), ends(P, 0, 1)), Math.max(-ends(P, 2, 0), ends(P, 2, 1))))) + (s.piv ? Math.hypot(...s.piv) : 0) }; open.set(name, q); } return q; }
+const full = (P, c, x, y, z) => { const i = Math.floor(x / c) - P.lo[0], j = Math.floor(y / c) - P.lo[1], k = Math.floor(z / c) - P.lo[2]; return i >= 0 && j >= 0 && k >= 0 && i < P.n[0] && j < P.n[1] && k < P.n[2] && P.g[(j * P.n[2] + k) * P.n[0] + i] === 1; };
+/** Is this point, in the frame of the thing itself, inside it? `turret`: how far what stands on it is turned. */
+function within(S, x, y, z, turret) { if (S.B && full(S.B, S.cell, x, y, z)) return true; if (!S.T) return false; const c = Math.cos(turret), s = Math.sin(turret), a = x - S.piv[0], b = z - S.piv[1]; return full(S.T, S.cell, a * c - b * s, y, a * s + b * c); }
+
+/** From the map into the frame of a thing that is turned by yaw and leans by tx and tz, in that order, as the picture turns it. */
+function frame(yaw, tx = 0, tz = 0) {
+  const a = Math.cos(yaw), b = Math.sin(yaw), c = Math.cos(tx), d = Math.sin(tx), e = Math.cos(tz), f = Math.sin(tz), m = [a * e + b * d * f, c * f, -b * e + a * d * f, -a * f + b * d * e, c * e, b * f + a * d * e, b * c, -d, a * c];
+  return (x, y, z) => [m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z, m[6] * x + m[7] * y + m[8] * z];
+}
+const NEAR = 0.9; // whoever stands in a work of his own does not hit the edge he leans on
+
+/** The first of our own things on a line from (ox, oy, oz) in the direction (dx, dy, dz), of length 1, up to `far` metres: { d, of, by } or null.
+ *  `past`: the first metres do not count, for a line that begins at a camera behind the man who fires. */
+export function strike(sim, ox, oy, oz, dx, dy, dz, far, past = 0) {
+  let hit = null, best = far; const mx = ox + dx * past, mz = oz + dz * past;
+  const test = (name, x, y, z, turn, turret, by, { s = null, lx = 0, lz = 0, tall = 1, from = past } = {}) => {
+    const S = shape(name), ex = x - ox, ey = y + S.top / 2 - oy, ez = z - oz, R = Math.hypot(S.r, S.top / 2) + 0.4, mid = ex * dx + ey * dy + ez * dz, off = ex * ex + ey * ey + ez * ez - mid * mid; if (off > R * R || mid + R < 0 || mid - R > best) return;
+    const half = Math.sqrt(R * R - off), [a, b, c] = turn(ox - x, oy - y, oz - z), [u, v, w] = turn(dx, dy, dz), step = S.cell * 0.5, end = Math.min(best, mid + half), lid = S.top * tall + 0.01; let t = Math.max(from, mid - half, 0);
+    for (; t < end; t += step) { const px = a + u * t, pz = c + w * t; let py = b + v * t; if (s?.lay && HUGS.has(name)) { if (Math.abs(px) > S.r || Math.abs(pz) > S.r) continue; py = oy + dy * t - sim.map.height(ox + dx * t, oz + dz * t); } else if (s?.lay) py -= rise(s, lx + px, lz + pz) - rise(s, lx, lz); if (py < 0 || py > lid || !within(S, px, py, pz, turret)) continue; best = t; hit = { d: t + S.cell * 0.3, of: S.of, by }; return; }
+  };
+  for (const v of sim.vehicles) if (!v.gone && SHAPES[v.k]) test(v.k, v.x, v.y, v.z, frame(v.yaw, v.tx, v.tz), v.turret || 0, v);
+  for (const s of sim.structs) { const L = MADE[s.k]; if (!L || s.dead || !(s.built > 0.1)) continue; const from = past + (s.def.posts && Math.hypot(s.x - mx, s.z - mz) < Math.hypot(...s.def.box) ? NEAR : 0); for (const [n, lx, ly, lz] of L) { const [x, z] = place(s, lx, lz); test(n, x, s.y + ly + rise(s, lx, lz), z, frame(s.yaw), s.turret || 0, s, { s, lx, lz, tall: s.built, from }); } }
+  return hit;
+}
+/** Does a man of half-width r at this place stand in a vehicle? */
+export const inCar = (sim, x, z, r) => sim.vehicles.some((v) => { if (v.gone || !v.u?.box || Math.abs(v.x - x) > 6 || Math.abs(v.z - z) > 6) return false; const c = Math.cos(v.yaw), s = Math.sin(v.yaw), a = x - v.x, b = z - v.z; return Math.abs(a * c - b * s) < v.u.box[0] + r && Math.abs(a * s + b * c) < v.u.box[1] + r; });

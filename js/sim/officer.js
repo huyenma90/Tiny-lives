@@ -11,12 +11,15 @@ import { company, scare } from './morale.js';
 import { brace, part, stepOrders } from './orders.js';
 import { speak } from './speak.js';
 import { stepClimb, upThere } from './climb.js';
+import { NEAR, outlook, shut, spies, vista } from './sight.js';
 import { arrive, goPost, goTo, nearestAmmo, refill, shoot, take, walk } from './soldiers.js';
 
 /** Who can be led. Medics, mortars and the crews of vehicles have their own work. */
 const LED = new Set(['rifle', 'smg', 'mg', 'flamer', 'sniper', 'engineer']);
 /** From how far off he draws his pistol, how far his glasses reach, and how close to the command post a squad may be pushed back. Metres. */
 const PISTOL = 13, GLASS = 125, LAST = 70;
+/** For how long he keeps the squad on a beast that has gone out of his sight, and how much open ground he needs before him to be of use. Seconds, metres. */
+const LINGER = 2, OPEN = 30;
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), mass = (q) => (q.def.hp > 1000 ? 5 : q.def.hp > 400 ? 3 : 1);
 const fit = (m) => LED.has(m.k) && !m.dead && !m.inside && !m.ride && !(m.fall > 0), gunner = (m) => m.post?.crew >= 0 && m.at, lost = (o) => o.dead || o.down || o.gone;
 /** How many creatures are near a place, the large ones counting for more. */
@@ -25,8 +28,9 @@ export function crowd(sim, x, z, r) { let n = 0; sim.mb.each(x, z, r, (q) => { i
 /** x, z: the middle of the squad. ready: he has reached the men he means to lead. line: the stretch of the front he has chosen for them.
  *  mark: what they all fire at. aims: how many of them have picked each creature for themselves.
  *  told: what the player has ordered. stand: until when he has told them to stand himself. firm: nobody gives up his place. salvo: until when they fire with care.
+ *  seen: he has the mark before his glasses now. seenT: when he last had it.
  *  place: where the player has gathered them or sent them. held: that place, or the one he has sent the officer to. */
-const muster = (o) => ({ o, men: [], x: o.x, z: o.z, ready: false, line: null, mark: null, aims: new Map(), keep: 0, backT: 0, calm: 0, waits: 0, told: { move: null, fire: null, q: null }, stand: 0, firm: false, bound: null, salvo: 0, place: null });
+const muster = (o) => ({ o, men: [], x: o.x, z: o.z, ready: false, line: null, mark: null, aims: new Map(), keep: 0, backT: 0, calm: 0, waits: 0, told: { move: null, fire: null, q: null }, stand: 0, firm: false, bound: null, salvo: 0, place: null, seen: false, seenT: -9 });
 /** The men of these officers who go where he goes when the player sends him somewhere. Those who serve a gun stay with it. */
 export const band = (men) => men.flatMap((o) => (o.k === 'officer' && o.squad ? o.squad.men.filter((m) => !m.hero && !gunner(m) && !men.includes(m)) : []));
 /** How much a place is worth less to a man for lying away from his squad. */
@@ -73,11 +77,12 @@ function middle(sim, S) {
 }
 /** Through his glasses he picks the beast that matters most, and the squad fires at it, even where the men themselves see nothing. */
 function point(sim, S) {
-  const { o, told: T } = S, old = S.mark, any = T.fire === 'focus' ? 0.3 : 0; if (T.fire && !any) { S.mark = null; return; } if (T.q) { S.mark = T.q.under ? null : T.q; return; }
-  let best = any && old && !old.dead && !old.under ? old : null, bs = 0; if (sim.phase !== 'prep' && !(o.target || o.goal && o.back > 0)) for (const q of sim.monsters) {
+  const { o, told: T } = S, old = S.mark, any = T.fire === 'focus' ? 0.3 : 0; if (T.fire && !any) { S.mark = null; return; } if (T.q) { S.mark = T.q.under ? null : T.q; S.seen = spies(sim, o.x, o.y + 1.65, o.z, T.q); return; }
+  let best = any && old && !old.dead && !old.under ? old : null, seen = false; const L = []; if (sim.phase !== 'prep' && !(o.target || o.goal && o.back > 0)) for (const q of sim.monsters) {
     if (q.dead || q.under || (q.y < -1.1 && !q.air)) continue; const w = (q.def.hp > 200 ? clamp(q.def.hp / 500, 0.8, 4) : 0) + (q.def.danger || 0) || any; if (!w) continue; const r = far(q, o), d = far(q, S); if (r > GLASS || d > 80 || r > sim.seeAt(q.x, q.z) * 2) continue;
-    const v = w * (1.25 - d / 80) * (q === old ? 1.4 : 1); if (v > bs && sim.sees(o.x, o.y + 1.65, o.z, q.x, q.y + (q.air || 0) + q.def.h * 0.75, q.z, 8)) { bs = v; best = q; }
-  } S.mark = best; if (best && best !== old && S.men.length > 2 && (any || best.def.hp > 1000)) speak(sim, o, best.def.hp > 1000 ? 'focus' : 'thatone');
+    L.push([w * (1.25 - d / 80) * (q === old ? 1.4 : 1), q]);
+  } L.sort((a, b) => b[0] - a[0]); for (const [, q] of L.slice(0, 12)) { const clear = spies(sim, o.x, o.y + 1.65, o.z, q); if (!clear && !(q === old && sim.t - S.seenT < LINGER)) continue; best = q; seen = clear; break; } // for a moment he knows where it is, though something has come between
+  S.seen = seen; if (seen) S.seenT = sim.t; S.mark = best; if (best && best !== old && S.men.length > 2 && (any || best.def.hp > 1000)) speak(sim, o, best.def.hp > 1000 ? 'focus' : 'thatone');
 }
 /** Many of them among the men: they are to stand. Too many: the whole squad gives one bound of ground at once. When it is quiet again it goes back. */
 function bound(sim, S) {
@@ -93,7 +98,7 @@ function scout(sim, o, S) {
 }
 /** Somewhere behind his men from which he can see over them: high if he can, behind something if there is anything. */
 function stand(sim, o, S) {
-  const x = S.x - SQUAD.back, z = S.z, view = (p) => sim.sees(p.x, p.y + 1.65, p.z, S.x + 26, Math.max(0, sim.map.height(S.x + 26, S.z)) + 1, S.z, 7); let best = null, bs = -1e9;
+  const x = S.x - SQUAD.back, z = S.z, view = (p) => shut(sim, p.x, p.y + 1.65, p.z, S.x + 26, Math.max(0, sim.map.height(S.x + 26, S.z)) + 1, S.z) === Infinity && vista(sim, p.x, p.y + 1.65, p.z, Math.PI / 2).far > OPEN; let best = null, bs = -1e9;
   for (const p of sim.posts) { if ((p.by && p.by !== o.id) || p.aid || p.role != null || p.crew >= 0 || p.s?.k === 'hq' || p.s?.def.roof || p.x > S.x - 7) continue; const d = Math.hypot(p.x - x, p.z - z); if (d > 13) continue; const v = p.cover * 0.6 + p.high * 0.5 - d / 8 + (p === o.post ? 0.3 : 0) + (view(p) ? 0.8 : 0); if (v > bs) { bs = v; best = p; } }
   for (const [a, b] of [[0, 0], [0, 5], [0, -5], [-5, 0], [4, 4], [4, -4], [-5, 7], [-5, -7], [-9, 0]]) { const p = { x: x + a, z: z + b }; if (!sim.nav.walkable(cellOf(p.x, p.z)) || sim.map.slope(p.x, p.z) > 0.6) continue; p.y = sim.map.height(p.x, p.z); const v = -Math.hypot(a, b) / 8 + (view(p) ? 0.8 : 0) - 0.1; if (v > bs) { bs = v; best = p; } }
   return best || { x: Math.max(HQ.x + 20, x), z, y: 0 };
@@ -120,10 +125,11 @@ function ponder(sim, o) {
   // more rounds, and new grenades once it is quiet
   const dry = a.mag + a.mags <= 0, want = !(o.smoke > 0 && o.bang > 0) && o.near > 45 && !crowd(sim, S.x, S.z, 40); if (o.want !== 'ammo' && (dry || want) && o.near > 9 && !(sim.t < (o.shopT || 0))) { const p = nearestAmmo(sim, o); if (p && (dry || far(p, o) < 90)) { sim._release(o); o.spot = null; o.want = 'ammo'; o.depot = p; goTo(sim, o, p.x, p.z, p.r); } o.shopT = sim.t + 6; }
   if (o.want === 'ammo') { if (!o.depot || o.depot.s?.dead) o.want = 'fight'; else { if (!o.goal && !o.fetchT) { if (far(o, o.depot) < o.depot.r + 1.5) o.fetchT = 1.7; else goTo(sim, o, o.depot.x, o.depot.z, o.depot.r); } return; } }
-  o.want = 'fight'; if (o.order) { const c = o.order, up = sim.posts.find((p) => upThere(p) && (!p.by || p.by === o.id) && Math.hypot(p.s.x - c.cx, p.s.z - c.cz) < 3); if (up) { o.spot = null; S.ready = true; if (o.post !== up) take(sim, o, up); else if (!o.at) goPost(sim, o); return; } if (Math.hypot(o.x - c.x, o.z - c.z) > 1.1) { if (!o.goal || Math.hypot(o.goal.x - c.x, o.goal.z - c.z) > 0.6) { sim._release(o); goTo(sim, o, c.x, c.z); } } else { o.goal = null; S.ready = true; } o.spot = null; return; }
+  o.want = 'fight'; if (o.moving) o.viewT = o.blind = 0; else if (sim.t > (o.viewT || 0)) { o.viewT = sim.t + 3; o.view = outlook(sim, o.x, o.y + 1.65, o.z); o.blind = o.view.every((v) => v.far < OPEN) ? (o.blind || 0) + 1 : 0; }
+  if (o.order) { const c = o.order, up = sim.posts.find((p) => upThere(p) && (!p.by || p.by === o.id) && Math.hypot(p.s.x - c.cx, p.s.z - c.cz) < 3); if (up) { o.spot = null; S.ready = true; if (o.post !== up) take(sim, o, up); else if (!o.at) goPost(sim, o); return; } if (Math.hypot(o.x - c.x, o.z - c.z) > 1.1) { if (!o.goal || Math.hypot(o.goal.x - c.x, o.goal.z - c.z) > 0.6) { sim._release(o); goTo(sim, o, c.x, c.z); } } else { o.goal = null; S.ready = true; } o.spot = null; return; }
   // his place: behind the men he leads, or where there are some to be led
   if (S.men.length < 3 && !S.told.move && sim.t > (o.lookT || 0)) { o.lookT = sim.t + (S.men.length ? 12 : 5); scout(sim, o, S); } if (far(o, S) < SQUAD.back + 8) S.ready = true;
-  if (!o.spot || (o.post && o.post.by !== o.id) || (sim.t > (o.moveAt || 0) && Math.hypot(o.spot.x - S.x + SQUAD.back, o.spot.z - S.z) > 15)) { o.moveAt = sim.t + 5; const p = stand(sim, o, S); if (p !== o.spot) { sim._release(o); o.goal = null; o.spot = p; if (p.key) { o.post = p; p.by = o.id; } } }
+  if (!o.spot || (o.post && o.post.by !== o.id) || (o.blind > 1 && sim.t > (o.moveAt || 0)) || (sim.t > (o.moveAt || 0) && Math.hypot(o.spot.x - S.x + SQUAD.back, o.spot.z - S.z) > 15)) { o.moveAt = sim.t + 5; o.blind = 0; const p = stand(sim, o, S); if (p !== o.spot) { sim._release(o); o.goal = null; o.spot = p; if (p.key) { o.post = p; p.by = o.id; } } }
   if (o.at || o.goal || far(o, o.spot) < 0.8) return; if (o.post) { goPost(sim, o); if (!o.post) o.spot = null; } else goTo(sim, o, o.spot.x, o.spot.z, 0.5);
 }
 
@@ -142,6 +148,9 @@ function watch(sim, o, a, dt) {
     if (o.fireT <= 0 && Math.abs(angDiff(o.yaw, w)) < 0.15) { shoot(sim, o, a, T, r, null, false); o.animT = 0; } return;
   }
   if (o.signT > 0) { o.anim = 'signal'; o.pitch *= 0.8; o.yaw = turnTo(o.yaw, o.squad ? Math.atan2(o.squad.x - o.x, o.squad.z - o.z) : o.yaw, dt * 6); return; } // his arm goes up with the order
-  if (a.mag < a.d.mag * 0.5 && a.mags > 0 && !(o.reloadT > 0)) o.reloadT = a.d.reload; const q = o.squad?.mark, turn = (sim.t * 0.06 + o.shade) % 1, sweep = Math.PI / 2 + Math.sin(sim.t * 0.23 + o.shade * 9) * 0.75; o.yaw = turnTo(o.yaw, q ? Math.atan2(q.x - o.x, q.z - o.z) : sweep, dt * (q ? 2.4 : 1.1));
-  const d = q ? far(q, o) : 60, y = q ? q.y + (q.air || 0) + q.def.h * 0.6 : Math.max(0, sim.map.height(o.x + 60, o.z)); o.pitch += (clamp(Math.atan2(y - o.y - 1.6, d), -0.5, 0.6) - o.pitch) * Math.min(1, dt * 3); o.anim = !q && turn > (sim.phase === 'prep' ? 0.6 : 0.86) ? 'idle' : 'glass';
+  if (a.mag < a.d.mag * 0.5 && a.mags > 0 && !(o.reloadT > 0)) o.reloadT = a.d.reload; 
+  // the glasses go to the beast he has picked, as long as he can see it; otherwise from one open stretch of the front to the next, along the skyline and never into the ground at his feet
+  const q = o.squad?.mark, e = o.y + 1.65, on = q && o.squad.seen ? q : null, turn = (sim.t * 0.06 + o.shade) % 1, L = o.view || [], open = L.filter((v) => v.far >= OPEN), n = Math.floor(sim.t / 4.5 + o.shade * 9), v = open.length ? open[(n * 5 + (n >> 2)) % open.length] : null;
+  const w = on ? Math.atan2(q.x - o.x, q.z - o.z) : v ? v.yaw : Math.PI / 2, up = on ? Math.atan2(q.y + (q.air || 0) + q.def.h * 0.6 - e, far(q, o)) : v ? v.pitch : 0; o.yaw = turnTo(o.yaw, w, dt * (on ? 2.4 : 1.1)); o.pitch += (clamp(up, -0.5, 0.6) - o.pitch) * Math.min(1, dt * 3);
+  o.anim = on ? (far(q, o) < NEAR ? 'idle' : 'glass') : !v || turn > (sim.phase === 'prep' ? 0.6 : 0.86) ? 'idle' : 'glass';
 }

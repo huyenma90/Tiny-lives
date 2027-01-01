@@ -39,7 +39,7 @@ export class Overlay {
   leads(k, o) {
     const g = this.g, X = this.x, Q = o.squad; if (!Q) return; const c = g.stage.camera, zoom = Math.tan((29 * Math.PI) / 180) / Math.tan((c.fov * Math.PI) / 360), mark = (q, col, w) => { const x = lerp(q.px ?? q.x, q.x, k), z = lerp(q.pz ?? q.z, q.z, k), p = g.screen(x, q.y + (q.air || 0) + q.def.h * 0.55, z); if (!p) return; const d = Math.hypot(x - c.position.x, z - c.position.z), r = Math.max(13, (Math.max(q.def.h * 0.75, q.r * 1.5) / d) * innerHeight * 0.9 * zoom), e = r * 0.45; X.strokeStyle = col; X.lineWidth = w; X.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { X.moveTo(p[0] + a * r, p[1] + b * (r - e)); X.lineTo(p[0] + a * r, p[1] + b * r); X.lineTo(p[0] + a * (r - e), p[1] + b * r); } X.stroke(); };
     X.fillStyle = 'rgba(150,205,240,.9)'; for (const m of Q.men) { const p = !m.inside && g.screen(lerp(m.px ?? m.x, m.x, k), m.y + 2.15, lerp(m.pz ?? m.z, m.z, k)); if (!p) continue; X.beginPath(); X.moveTo(p[0] - 5, p[1] - 7); X.lineTo(p[0] + 5, p[1] - 7); X.lineTo(p[0], p[1]); X.fill(); }
-    if (Q.mark && !Q.mark.dead && !Q.mark.under && Q.mark !== o.eyed) mark(Q.mark, '#f0503a', 2.2); if (o.eyed && !o.eyed.dead) mark(o.eyed, Q.mark === o.eyed ? '#f0503a' : '#ffd84a', 3);
+    if (Q.mark && Q.seen && !Q.mark.dead && !Q.mark.under && Q.mark !== o.eyed) mark(Q.mark, '#f0503a', 2.2); if (o.eyed && !o.eyed.dead) mark(o.eyed, Q.mark === o.eyed ? '#f0503a' : '#ffd84a', 3);
   }
   /** The place the sergeant is talking about: a golden ring that breathes, and an arrow coming down on it. */
   here(a, D) {
