@@ -7,7 +7,7 @@ export const sharp = { aniso: 4 };
 const ROOT = new URL('../../assets/', import.meta.url).href, loader = new THREE.TextureLoader(), store = new Map();
 const once = (k, f) => { if (!store.has(k)) store.set(k, f().catch((e) => { store.delete(k); throw e; })); return store.get(k); };
 export const texture = (path, { srgb = true, repeat = false, flip = false } = {}) => once(path, async () => { const t = await loader.loadAsync(ROOT + path); t.flipY = flip; if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = sharp.aniso; return t; });
-const NORMALS = new Set(['bloater', 'brute', 'coat', 'drowned', 'hermit', 'husk', 'leviathan', 'mantis', 'ripper', 'soldier', 'stalker', 'worm', 'ringstand', 'tobruk', 'teeth', 'bunker', 'house', 'barn', 'tower']);
+const NORMALS = new Set(['bloater', 'brute', 'coat', 'drowned', 'hermit', 'husk', 'kraken', 'krakenarm', 'leviathan', 'mantis', 'ripper', 'soldier', 'stalker', 'worm', 'ringstand', 'tobruk', 'teeth', 'bunker', 'house', 'barn', 'tower']);
 export const model = (id) => once(`m:${id}`, async () => {
   const [buf, map, normalMap] = await Promise.all([fetch(`${ROOT}models/${id}.bin`).then((r) => { if (!r.ok) throw new Error(`${id}: ${r.status}`); return r.arrayBuffer(); }), texture(`models/${id}.webp`), NORMALS.has(id) ? texture(`models/${id}-n.webp`, { srgb: false }) : null]);
   return { meta: unpack(buf), map, normalMap };

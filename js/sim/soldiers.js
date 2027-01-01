@@ -28,6 +28,7 @@ import { stepHero } from './hero.js';
 import { place } from './sim.js';
 import { rise } from './lay.js';
 import { SHELL, before, covers } from './hermit.js';
+import { carried, hoisted } from './kraken.js';
 import { FUSE, beside, bolt, burn, isCar, mend, pick } from './mend.js';
 import { DRIVE, FAST, GUN, enlist, fillCrew, leaveTruck, manned, seated, shipped, stepCrew, stepRider, tailOf } from './truck.js';
 import { BESIDE, calm, company, nerves, shake, shun, swamped } from './morale.js';
@@ -36,7 +37,7 @@ const FIRST = ['Hans', 'Karl', 'Otto', 'Franz', 'Emil', 'Werner', 'Paul', 'Kurt'
 /** How far a man knows what is going on, in metres. Beyond that he only has the radio. */
 const SIGHT = 60, REAR = 62, UP = [0, 1, 0];
 /** Creatures with a warning of their own. */
-const CALL = new Set(['leviathan', 'worm', 'matron', 'butcher', 'hound', 'howler', 'ray', 'coat', 'hermit']);
+const CALL = new Set(['leviathan', 'worm', 'matron', 'butcher', 'hound', 'howler', 'ray', 'coat', 'hermit', 'kraken']);
 export const armOf = (sim, w) => { const d = WEAPONS[w]; return { w, d, mag: d.flame ? tank(sim, d) : d.mag, mags: d.mags - 1 + (d.shell || d.flame ? 0 : sim.lvl('mags')) }; };
 export const fullMags = (sim, a) => a.d.mags - 1 + (a.more || 0) + (a.d.shell || a.d.flame ? 0 : sim.lvl('mags'));
 
@@ -50,7 +51,7 @@ const gunHere = (m) => (m.at && m.post && m.post.crew === 0 && m.post.s?.def.gun
 export function armNow(sim, m) { const s = gunHere(m); if (!s) return m.arm; if (!s.arm) s.arm = armOf(sim, s.def.gun); return s.arm; }
 
 export function stepSoldier(sim, m, dt) {
-  m.flash = Math.max(0, m.flash - dt * 4); calm(sim, m, dt); m.animT += dt; m.fireT -= dt; m.moving = false;
+  m.flash = Math.max(0, m.flash - dt * 4); calm(sim, m, dt); m.animT += dt; m.fireT -= dt; m.moving = false; if (m.seized && carried(sim, m)) return;
   if (m.fall > 0) { m.fall -= dt * lerp(13, 5.2, clamp(((m.drop ?? 99) - m.fall - 5) / 5)); m.anim = 'hang'; if (m.fall <= 0) { m.fall = 0; sim.emit('land', { x: m.x, y: m.y, z: m.z }); speak(sim, m, 'land'); } return; }
   if (m.plunge != null && plunge(sim, m, dt)) return;
   if (m.hero) return stepHero(sim, m, dt);
@@ -131,7 +132,7 @@ function jobSpot(sim, s, m) { const r = s.def.box ? Math.max(...s.def.box) + 0.9
 /** Some works are not for everybody: a mortar, a stretcher and a fuel tank stay off the watch tower. */
 export const barred = (m, p) => p.shut || !!p.s?.def.bar?.includes(m.k);
 /** The platform is gone from under his feet. */
-function plunge(sim, m, dt) { m.plunge += 9.8 * dt; m.y -= m.plunge * dt; m.anim = 'cower'; m.speed = 0; m.moving = false; const g = sim.map.height(m.x, m.z); if (m.y > g) return true; m.y = g; m.plunge = null; return false; }
+function plunge(sim, m, dt) { m.plunge += 9.8 * dt; m.y -= m.plunge * dt; m.anim = 'cower'; m.speed = 0; m.moving = false; const g = sim.map.height(m.x, m.z); if (m.y > g) return true; m.y = g; m.plunge = null; if (m.bruise) { m.bruise = 0; sim.hitMan(m, 34, { open: 1 }); } return false; }
 /** Scores every free post: how much of the monsters' road it covers, cover, height, distance, light, who is already there. */
 function choosePost(sim, m) {
   let foes = 0; sim.mb.each(HQ.x, HQ.z, 80, () => { foes++; }); sim.home = foes; let guards = 0; for (const o of sim.alive) if (o !== m && o.post && rearward(o.post)) guards++; sim.rear = foes < 3 && guards >= Math.min(6, Math.floor(sim.alive.length / (sim.fliers ? 8 : 16))); // a few men watch the command post and the sandbags round it, sooner more of them when something comes that flies over the line; the rest go to the front
@@ -268,7 +269,7 @@ function settleCar(sim, v, dt) {
 /** Sends a vehicle somewhere: to the nearest place where there is room for it, and never through a gap it does not fit. `rev`: tail first. */
 export function drive(sim, v, x, z, rev = false) { v.rev = rev; if (!rev) v.way = null; const [tx, tz] = berthFor(sim, x, z, v); sim.nav.cars = others(sim, v); v.path = sim.nav.path(v.x, v.z, tx, tz, undefined, true); sim.nav.cars = null; v.pi = 0; v.aside = null; }
 export function stepVehicle(sim, v, dt) {
-  v.flash = Math.max(0, v.flash - dt * 4); v.recoil = Math.max(0, v.recoil - dt * 1.6); if (v.dead) { v.deadT += dt; settleCar(sim, v, dt); return; } /* it stays there burnt out until somebody mends it or the night is over, and sinks into the holes that shells dig under it */ const x0 = v.x, z0 = v.z, w0 = v.yaw; if (v.burn > 0) { v.hold = true; v.speed *= 1 - Math.min(1, dt * 2.6); v.x += Math.sin(v.yaw) * v.speed * dt; v.z += Math.cos(v.yaw) * v.speed * dt; meet(sim, v, x0, z0, w0, dt); settleCar(sim, v, dt); if (v.k === 'halftrack') stepCrew(sim, v, dt); burn(sim, v, dt); return; } if (v.wake && !(v.stayT > sim.t)) v.wake = v.empty = false; v.thinkT -= dt; v.fireT -= dt; v.mg -= dt;
+  v.flash = Math.max(0, v.flash - dt * 4); v.recoil = Math.max(0, v.recoil - dt * 1.6); if (v.dead) { v.deadT += dt; settleCar(sim, v, dt); return; } /* it stays there burnt out until somebody mends it or the night is over, and sinks into the holes that shells dig under it */ const x0 = v.x, z0 = v.z, w0 = v.yaw; if ((v.coils || v.lifted > 0) && hoisted(sim, v, dt)) { if (v.burn > 0) burn(sim, v, dt); return; } if (v.burn > 0) { v.hold = true; v.speed *= 1 - Math.min(1, dt * 2.6); v.x += Math.sin(v.yaw) * v.speed * dt; v.z += Math.cos(v.yaw) * v.speed * dt; meet(sim, v, x0, z0, w0, dt); settleCar(sim, v, dt); if (v.k === 'halftrack') stepCrew(sim, v, dt); burn(sim, v, dt); return; } if (v.wake && !(v.stayT > sim.t)) v.wake = v.empty = false; v.thinkT -= dt; v.fireT -= dt; v.mg -= dt;
   if (!v.laid && inTheWay(sim, v)) [v.x, v.z] = sim.nav.roomy(v.x, v.z); if (v.k === 'halftrack') stepCrew(sim, v, dt);
   if (v.u.tank) { v.crew = (v.crew || []).filter((m) => { const ok = !m.dead && m.ride === v && (!m.hero || m.inside); if (ok && m.k === 'officer' && !m.inside && Math.hypot(m.x - v.x, m.z - v.z) < 16) v.stayT = sim.t + 0.5; /* it waits for the officer who is getting in */ if (!ok && m.ride === v) m.ride = null; return ok; }); v.hold = aboard(v) < CREW; if (v.hold && sim.phase === 'night' && !v.empty) { v.lack = (v.lack || 0) + dt; if (v.lack > 12 && v.crew.length < CREW) { v.lack = -20; sim.emit('nocrew', { x: v.x, z: v.z, n: v.crew.length, of: CREW }); nearestTo(sim, v, 'nocrew'); } } else v.lack = 0; }
   if (v.thinkT <= 0) { v.thinkT = 0.5; v.y0 = v.y; goOn(sim, v); const own = v.crew?.[0]?.hero; /* the player drives it */ if (!v.path && !v.hold && !own && inTheWay(sim, v)) { drive(sim, v, v.x, v.z); if (v.home && v.path) v.home = v.path.slice(-2); } /* a work has been marked out where it stands: it makes room */ if (v.k === 'halftrack') fillCrew(sim, v, (seat) => findCrew(sim, v, seat)); else if (v.crew.length < CREW && !v.empty) { const m = findCrew(sim, v); if (m) callCrew(sim, v, m); } v.target = pickTarget(sim, v, v.arm); if (!v.u.tank && !v.home && !v.order && !v.run && !v.duty) { v.home = station(sim, v); drive(sim, v, ...v.home); } if (v.aid && (v.aid.over || v.order)) { v.aid = null; if (!v.order && v.home) drive(sim, v, ...v.home); } if (v.aid && v.aidNew) { v.aidNew = false; const h = v.aid, dx = HQ.x - h.x, dz = HQ.z - h.z, l = Math.hypot(dx, dz) || 1; drive(sim, v, h.x + (dx / l) * 7, h.z + (dz / l) * 7); } if (v.order && v.order !== v.did) { v.did = v.order; v.home = [v.order.x, v.order.z]; v.hunts = false; drive(sim, v, ...v.home); } if (v.u.tank && loose(v)) ponder(sim, v);

@@ -4,6 +4,10 @@ import * as THREE from 'three';
 import { dress } from './shade.js';
 import { PARTS } from './parts.js';
 import { N as LINE } from './worm.js';
+import { N as ARM, STEP } from './kraken.js';
+
+/** Bodies that are threaded on a line: how many points it has, how far apart they are in the model, and how high above the ground its middle was made. */
+const LINES = { worm: { n: LINE, step: 1, axis: 1.6 }, krakenarm: { n: ARM, step: STEP, axis: 0, free: true } };
 
 const TYPES = { Uint16Array, Int8Array, Uint8Array, Uint32Array };
 export function unpack(buf) {
@@ -78,13 +82,21 @@ float qTurn(vec3 p, float pv) {
   return iD.x * smoothstep(pv - 0.18, pv + 0.14, p.y);
 }
 #ifdef THREAD
-/** A body threaded on a line (worm.js): iD.x is its row in uLine, iD.z how strongly it works its rings, iD.w how far it has crawled. */
+/** Which way the back of a freely turning arm looks at one point of its line: the fourth number there holds a direction, packed (kraken.js). */
+vec3 qBack(float w) { vec2 o = vec2(floor(w / 2048.), mod(w, 2048.)) / 1023.5 - 1.; vec3 v = vec3(o.x, 1. - abs(o.x) - abs(o.y), o.y); if (v.y < 0.) v.xz = (1. - abs(v.zx)) * vec2(v.x < 0. ? -1. : 1., v.z < 0. ? -1. : 1.); return normalize(v); }
+/** A body threaded on a line (worm.js, kraken.js): iD.x is its row in uLine, iD.z how strongly it works its rings, iD.w how far it has crawled. */
 vec3 qThread(vec3 p, float w) {
-  float s = float(THREAD - 1) * .5 - qAt, f = clamp(s, 0., float(THREAD - 1) - .001), u = fract(f); int i = int(f), y = int(iD.x + .5), e = THREAD - 1;
+  float s = float(THREAD - 1) * .5 - qAt / THREAD_STEP, f = clamp(s, 0., float(THREAD - 1) - .001), u = fract(f); int i = int(f), y = int(iD.x + .5), e = THREAD - 1;
   vec4 a = texelFetch(uLine, ivec2(max(i - 1, 0), y), 0), b = texelFetch(uLine, ivec2(i, y), 0), c = texelFetch(uLine, ivec2(min(i + 1, e), y), 0), d = texelFetch(uLine, ivec2(min(i + 2, e), y), 0);
-  vec3 at = mix(b.xyz, c.xyz, u), on = normalize(mix(normalize(a.xyz - c.xyz), normalize(b.xyz - d.xyz), u)), side = normalize(mix(vec3(cos(b.w), 0., -sin(b.w)), vec3(cos(c.w), 0., -sin(c.w)), u)); side = normalize(side - on * dot(side, on)); vec3 top = cross(on, side);
+  vec3 at = mix(b.xyz, c.xyz, u), on = normalize(mix(normalize(a.xyz - c.xyz), normalize(b.xyz - d.xyz), u));
+  #ifdef THREAD_FREE
+    vec3 side = normalize(cross(mix(qBack(b.w), qBack(c.w), u), on));
+  #else
+    vec3 side = normalize(mix(vec3(cos(b.w), 0., -sin(b.w)), vec3(cos(c.w), 0., -sin(c.w)), u));
+  #endif
+  side = normalize(side - on * dot(side, on)); vec3 top = cross(on, side);
   if (w < .5) return side * p.x + top * p.y + on * p.z;
-  float ring = sin(s * 1.15 - iD.w * 1.6) * iD.z; return at + (side * p.x + top * (p.y - 1.6)) * (1. + ring) + on * (f - s + ring * 1.4);
+  float ring = sin(s * 1.15 - iD.w * 1.6) * iD.z; return at + (side * p.x + top * (p.y - THREAD_AXIS)) * (1. + ring) + on * (f - s + ring * 1.4) * THREAD_STEP;
 }
 #endif
 vec3 qPlace(vec3 p, float w) {
@@ -165,16 +177,16 @@ export class Crowd {
   constructor(meta, { map, normalMap = null, bones = null, rigidTo = -1, bend = meta.bend || null, capacity = 256, shadow = true, params = {}, emissive = null }) {
     this.meta = meta; this.group = new THREE.Group(); this.lods = [];
     const rigid = rigidTo >= 0, uniforms = { uBones: { value: bones || boneTexture(meta) }, uLo: { value: new THREE.Vector3(...meta.bbox[0]) }, uSpan: { value: new THREE.Vector3(...meta.bbox[1]).sub(new THREE.Vector3(...meta.bbox[0])) }, uRigid: { value: rigidTo }, uHead: { value: meta.head ?? -9 }, uLeg: { value: (meta.height || 1.8) * 0.5 } };
-    this.bones = uniforms.uBones.value; const P = this.parts = !rigid && PARTS[meta.name] || null; if (P) { uniforms.uJoint = { value: P.joints.map((j) => new THREE.Vector4(...j)) }; uniforms.uUp = { value: P.up }; } const line = !rigid && meta.name === 'worm'; if (line) { this.line = new THREE.DataTexture(new Float32Array(LINE * capacity * 4), LINE, capacity, THREE.RGBAFormat, THREE.FloatType); this.line.needsUpdate = true; uniforms.uLine = { value: this.line }; } if (bend) uniforms.uWaist = { value: new THREE.Vector4(...bend.waist) }; const defs = { ...(rigid && { RIGID: '' }), ...(bend && { BEND: '' }), ...(P && { PARTS: P.up.length }), ...(line && { THREAD: LINE }) };
+    this.bones = uniforms.uBones.value; const P = this.parts = !rigid && PARTS[meta.name] || null; if (P) { uniforms.uJoint = { value: P.joints.map((j) => new THREE.Vector4(...j)) }; uniforms.uUp = { value: P.up }; } const line = (!rigid && LINES[meta.name]) || null; if (line) { this.line = new THREE.DataTexture(new Float32Array(line.n * capacity * 4), line.n, capacity, THREE.RGBAFormat, THREE.FloatType); this.line.needsUpdate = true; uniforms.uLine = { value: this.line }; } if (bend) uniforms.uWaist = { value: new THREE.Vector4(...bend.waist) }; const defs = { ...(rigid && { RIGID: '' }), ...(bend && { BEND: '' }), ...(P && { PARTS: P.up.length }), ...(line && { THREAD: line.n, THREAD_STEP: line.step.toFixed(4), THREAD_AXIS: line.axis.toFixed(2), ...(line.free && { THREAD_FREE: '' }) }) };
     const mat = new THREE.MeshStandardMaterial({ map, normalMap, side: rigid ? THREE.DoubleSide : THREE.FrontSide, ...params }); mat.defines = { ...mat.defines, ...defs };
-    dress(mat, { uniforms, key: `crowd${rigid ? 'r' : ''}${bend ? 'b' : ''}${emissive ? `e${emissive.length}` : ''}${P ? 'p' + P.up.length : ''}${line ? 'l' : ''}`, vertex: patchVertex, fragment: (s) => {
+    dress(mat, { uniforms, key: `crowd${rigid ? 'r' : ''}${bend ? 'b' : ''}${emissive ? `e${emissive.length}` : ''}${P ? 'p' + P.up.length : ''}${line ? `l${line.n}` : ''}`, vertex: patchVertex, fragment: (s) => {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMat; varying vec4 vI; varying vec3 vRaw; float whs(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float wnz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(whs(i), whs(i + vec2(1., 0.)), f.x), mix(whs(i + vec2(0., 1.)), whs(i + vec2(1.)), f.x), f.y); }')
         .replace('#include <map_fragment>', '#include <map_fragment>\n if (vI.z > .001) discard; float qS = fract(vI.x), qW = floor(vI.x) / 7., qB = 0.; if (qW > .05) { vec3 wr = vRaw + qS * 11.; float wn = (wnz(wr.xy * vec2(6., 3.)) + wnz(wr.zy * vec2(6., 3.) + 5.)) * .3 + (wnz(wr.xy * vec2(21., 8.)) + wnz(wr.zy * vec2(21., 8.) + 3.)) * .13 + wnz(wr.xy * 60. + wr.z * 40.) * .14; qB = smoothstep(.665 - .19 * qW, .79 - .19 * qW, wn) * .92; /* it has run down from where it was hit */ } diffuseColor.rgb *= mix(vec3(1.), vec3(0.74 + 0.5 * fract(qS * 7.13), 0.76 + 0.46 * fract(qS * 7.13) + 0.04 * fract(qS * 3.7), 0.72 + 0.5 * fract(qS * 7.13) + 0.06 * fract(qS * 5.1)), vMat.z); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .006, .007), smoothstep(.02, .3, vI.w)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.18, .008, .006), qB);')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(vMat.x, vMat.x * 0.55, uWet), .35, max(qB * .8, smoothstep(.02, .3, vI.w)));').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;')
         .replace('#include <opaque_fragment>', `${emissive || ''} outgoingLight += vec3(1.0, 0.72, 0.5) * vI.y * diffuseColor.rgb; outgoingLight += (min(uSkyC * 1.1, vec3(.06, .085, .12)) + min(dynAt(vW.xz), vec3(1.)) * .12) * pow(max(0., 1. - abs(dot(normal, normalize(vViewPosition)))), 2.5) * ${rigid ? '.25' : '.8'}; \n#include <opaque_fragment>`);
     } });
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); depth.defines = { ...depth.defines, ...defs };
-    depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); patchDepth(s); }; depth.customProgramCacheKey = () => `cd${rigid ? 'r' : ''}${bend ? 'b' : ''}${P ? 'p' + P.up.length : ''}${line ? 'l' : ''}`;
+    depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); patchDepth(s); }; depth.customProgramCacheKey = () => `cd${rigid ? 'r' : ''}${bend ? 'b' : ''}${P ? 'p' + P.up.length : ''}${line ? `l${line.n}` : ''}`;
     this.material = mat;
     for (const l of meta.lods) {
       const g = new THREE.InstancedBufferGeometry(); g.setIndex(new THREE.BufferAttribute(l.idx, 1));
