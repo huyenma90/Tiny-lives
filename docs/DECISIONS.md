@@ -592,3 +592,14 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Nhập vai sĩ quan cũng vậy: khung ngắm không hiện trên con đang bị che, và khung đỏ của con cả đội đang bắn cũng tắt khi bạn không nhìn thấy nó.
 - Đứng ở chỗ không thấy gì xa quá 30 mét thì sĩ quan hạ ống nhòm và tìm chỗ khác. Con đang chỉ mà gần hơn 18 mét thì anh ta nhìn bằng mắt thường.
 - Đo ở đêm 3 với 2 sĩ quan, mỗi bên 8 trận: trước thắng 7, mất trung bình 30 người; sau thắng 6, mất trung bình 27 người. Chênh lệch này nằm trong mức may rủi.
+
+## 105. Không còn khựng khi nhập vai, không còn lớp hình đè nhau, camera không rung
+- Lúc nhập vai, game mới dịch hiệu ứng và đưa 117 MB hình lên card trong đúng một khung hình, rồi cứ 14 đến 20 khung lại thêm khoảng 34 MB cho những căn nhà gần đó. Giờ mọi thứ được đưa lên card sau thanh tải của buổi tối: hình cỡ gốc được tải trong lúc còn ở màn hình chính, và `Stage.warm()` vẽ thử mọi vật một lần, kể cả vật đang khuất. Đo lại cả trận tập: không còn lần dịch hay nạp nào trong lúc chơi. Thay cho cách lấy dần ở mục 101.
+- Mặt đất là thứ tốn công vẽ nhất vì mỗi điểm ảnh đọc đủ mọi loại nền. Giờ bản đồ chia thành ô khoảng 42 mét, ô nào có loại nền gì thì chỉ đọc loại đó. Vẽ bằng phần mềm, cả khung hình nhanh hơn từ 26% đến 46% tùy chỗ đứng. Ảnh trước và sau giống nhau tới mức sai lệch lớn nhất là 4 trên 255 ở gần.
+- Máy không kịp thì game vẽ vào một góc nhỏ hơn của khung hình rồi phóng lên và làm nét lại (`js/view/pace.js`), không cấp phát lại bộ nhớ nên không khựng. Nó chỉ giảm khi card đồ họa là thứ chậm, và trả lại độ nét khi có thể.
+- Chrome trên Windows không nghe lời game xin card mạnh. Cài đặt giờ ghi tên card đang vẽ, và nếu là chip tích hợp thì chỉ cách chuyển. Trên chip đó khử răng cưa còn 2 lần, bóng đổ còn 2048, khung hình cao nhất khoảng 1440 điểm và chỉ 10 bề mặt trong nhà hay gặp nhất ở cỡ gốc.
+- Lớp hình đè nhau ở cửa sổ: phần lót của phòng và của tường ngoài nằm đúng cùng một chỗ. Giờ lót ngoài nhô ra nửa phân, và mỗi bề mặt có thứ tự (`order` trong `cottage.js`) để hai mặt trùng nhau luôn chọn cùng một mặt.
+- Dây đeo sau lưng lính từng là hai dải phẳng cắt vào áo, mỗi khung hình lòi ra một khúc khác. `tools/bake/straps.mjs` dò lại dây trên chính mặt áo, gắn mỗi điểm vào đúng chỗ vải bên dưới, và hai dây gặp nhau ở một khoen giữa lưng như đồ thật.
+- Camera không rung vì nổ và súng nữa. Nhịp bước, giật súng và mép tường từng chỉ đổi 20 lần mỗi giây theo bước của trận đánh, giờ đổi đều theo từng khung hình. Bóng đổ dịch theo từng chấm của chính nó nên viền bóng không bò.
+- Nhập vai lúc đang tạm dừng thì đồng hồ chạy ngay.
+- *Đã cân nhắc:* nén hình trên card để nhẹ bộ nhớ hơn. Bỏ, vì người chơi muốn máy tính giữ nguyên chất lượng, và cả bộ chỉ chiếm khoảng 1,3 GB.
