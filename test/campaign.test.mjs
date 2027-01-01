@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { Sim, DT } from '../js/sim/sim.js';
 import { spawnMonster } from '../js/sim/monsters.js';
-import { NIGHTS, LAST, TECH, MONSTERS, nightPlan } from '../js/sim/data.js';
+import { NIGHTS, LAST, STAND, TECH, MONSTERS, nightPlan } from '../js/sim/data.js';
 import { nerves, scare, swamped } from '../js/sim/morale.js';
 
 const HQ_YAW = Math.PI / 2;
@@ -58,12 +58,29 @@ test('a man alone with something coming panics; the fall of a friend shakes thos
   const S = quiet(), men = [0, 2, 4].map((z) => S._soldier('rifle', -40, z)), far = S._soldier('rifle', -40, 60); S.step(DT); S.hitMan(men[1], 1e6); assert.ok(men[0].fear > 0.08 && men[2].fear > 0.08); assert.equal(far.fear, 0);
 });
 
-test('daylight on the last night is victory at once, and the wounded are reached in time', () => {
-  for (const night of [LAST, 4]) {
-    const sim = quiet(); sim.night = night; sim.len = 100; sim.phaseT = 0.01; const m = sim._soldier('rifle', -20, 0); sim.hitMan(m, 1e6); const lying = sim.wounded.length, saved = sim.stats.saved; for (let i = 0; i < 5; i++) beast(sim, 'drowned', 60, i * 3).hp = 1e6; for (let i = 0; i < 4; i++) sim.step(DT);
-    assert.equal(lying, 1); assert.equal(sim.phase, night === LAST ? 'won' : 'dawn', `night ${night + 1}`); if (night !== LAST) continue;
-    assert.equal(sim.stats.saved, saved + 1); assert.ok(sim.monsters.length, 'the last wave is still there for the bombers'); const hp = sim.hq.hp; sim.hitStruct(sim.hq, 500); assert.equal(sim.hq.hp, hp, 'nothing can take the victory back'); sim.nextNight(); assert.equal(sim.relief, false, 'the nights after it are ordinary again'); assert.equal(sim.phase, 'prep');
-  }
+/** A sim one tick before daybreak of a night, with a few creatures that nothing can kill. */
+const before = (night) => { const sim = quiet(); sim.night = night; sim.len = 100; sim.phaseT = 0.01; for (let i = 0; i < 5; i++) beast(sim, 'drowned', 60, i * 3).hp = 1e6; return sim; };
+
+test('at daybreak of the last night they do not stop: two more minutes, then the victory', () => {
+  const sim = before(LAST), m = sim._soldier('rifle', -20, 0); sim.hitMan(m, 1e6); m.bleed = 1e6; assert.equal(sim.wounded.length, 1); const saved = sim.stats.saved, said = [], told = []; const look = () => { for (const e of sim.events) { if (e.t === 'stand') told.push('stand'); if (e.t === 'radio') said.push([e.k, sim.stand ? Math.round(sim.len - sim.phaseT) : -1]); } sim.events.length = 0; };
+  for (let i = 0; i < 4; i++) { sim.step(DT); look(); } assert.equal(sim.phase, 'night', 'the fight goes on'); assert.deepEqual(told, ['stand']); assert.equal(STAND.len, 120); let most = 0; for (const q of sim.monsters) q.hp = 1e6;
+  for (let i = 0; i < 119 / DT; i++) { sim.step(DT); look(); for (const q of sim.monsters) { q.x = Math.max(q.x, 40); most = Math.max(most, sim.monsters.length); } if (i === Math.round(30 / DT)) assert.ok(sim.monsters.length > 40, `more of them come: ${sim.monsters.length}`); }
+  assert.equal(sim.phase, 'night', 'not a second early'); assert.ok(sim.light.ambient > 0.99, 'broad daylight'); assert.ok(most > 200, `${most}`); assert.deepEqual(said.filter((e) => e[0] === 'stand' || e[0] === 'half').map(([k, at]) => [k, Math.round(at / 10) * 10]), [['stand', 0], ['half', 60]], 'the command post says it once and counts once');
+  const sky = sim.sky(); assert.equal(sky.rain, 0, 'the rain has gone'); assert.ok(sim.bank.x > 104, 'and what mist is left lies on the sea');
+  for (let i = 0; i < 2 / DT; i++) sim.step(DT); assert.equal(sim.phase, 'won'); assert.equal(sim.stats.saved, saved + 1, 'the wounded are reached in time'); assert.ok(sim.monsters.length, 'the last of them are still there for the bombers'); const hp = sim.hq.hp; sim.hitStruct(sim.hq, 500); assert.equal(sim.hq.hp, hp, 'nothing can take the victory back');
+  sim.nextNight(); assert.equal(sim.relief, false, 'the nights after it are ordinary again'); assert.equal(sim.stand, null); assert.equal(sim.phase, 'prep');
+});
+
+test('whoever loses the command post in those two minutes has lost', () => {
+  const sim = before(LAST); run(sim, 40); assert.equal(sim.phase, 'night'); sim.hitStruct(sim.hq, 1e6); run(sim, 1); assert.equal(sim.phase, 'lost');
+});
+
+test('on every other night daybreak is the end of it, and the wounded still have to be fetched', () => {
+  const sim = before(4), m = sim._soldier('rifle', -20, 0); sim.hitMan(m, 1e6); for (let i = 0; i < 4; i++) sim.step(DT); assert.equal(sim.phase, 'dawn'); assert.ok(!sim.stand); const n = sim.monsters.length; run(sim, 5); assert.ok(sim.monsters.length <= n, 'no more of them');
+});
+
+test('those who come after daybreak are known by then: nothing new, no giant', () => {
+  const met = new Set(NIGHTS.flatMap((q) => q.new)); for (const [k, n, a, b] of STAND.w) { assert.ok(met.has(k), k); assert.ok(!MONSTERS[k].boss, k); assert.ok(n > 0 && a < b && b <= 0.8, `${k}: the last of them has time to arrive`); }
 });
 
 test('an upgrade bought in the evening, with the creatures of the night known, counts for that night', () => {
