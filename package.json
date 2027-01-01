@@ -1,1 +1,1 @@
-{"name":"tiny-lives","private":true,"type":"module","scripts":{"test":"node --test","start":"node tools/serve.js","balance":"node tools/play.mjs 20 1"}}
+{"name":"not-the-allies","private":true,"type":"module","scripts":{"test":"node --test","start":"node tools/serve.js","balance":"node tools/play.mjs 20 1"}}

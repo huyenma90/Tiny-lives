@@ -3,7 +3,7 @@ const T = {
   // the commander's file (dossier.js)
   'f.title': ['Hồ sơ', 'The file'], 'f.have': ['Đã có {n} trên {m} manh mối', '{n} of {m} finds'], 'f.count': ['Manh mối {n} trên {m}', 'Find {n} of {m}'], 'f.dawn': ['Sáng sau đêm {n}', 'The morning after night {n}'], 'f.next': ['Tiếp tục', 'Continue'], 'f.open': ['Mở hồ sơ', 'Open the file'], 'f.back': ['Quay lại hồ sơ', 'Back to the file'], 'f.close': ['Đóng hồ sơ', 'Close the file'],
   'f.none': ['Chưa tìm thấy', 'Not found yet'], 'f.new': ['Mới', 'New'], 'f.dunno': ['Chưa biết.', 'Not known yet.'], 'f.hear': ['Nghe đọc', 'Listen'], 'f.hush': ['Dừng đọc', 'Stop'],
-  title: ['Những sinh mạng bé nhỏ', 'Tiny Lives'], sub: ['Normandie, tháng 6 năm 1944', 'Normandy, June 1944'],
+  title: ['Không Phải Đồng Minh', 'Not the Allies'], sub: ['Normandie, tháng 6 năm 1944', 'Normandy, June 1944'],
   // --- the first night, lesson by lesson (coach.js). A line ending in .t is what a phone says instead
   'm.tut': ['Hướng dẫn chơi', 'Tutorial'], 'drill': ['Đêm tập', 'Practice night'], 'drill.over': ['Đánh khá lắm', 'Well fought'],
   'drill.d': ['Buổi tập đã xong. Từ giờ trở đi là thật.', 'Practice is over. From here on it is real.'], 'drill.fell': ['Sở chỉ huy đã sập, nhưng đây mới chỉ là buổi tập.', 'The command post fell, but this was only practice.'], 'drill.again': ['Tập lại', 'Practise again'],
@@ -102,7 +102,7 @@ export const STORY = {
 export const NAMES = [['Đêm đầu tiên', 'The first night'], ['Trong sương', 'In the fog'], ['Mưa trên bãi', 'Rain on the beach'], ['Thứ nấp trong bóng tối', 'What hides in the dark'], ['Bầy săn', 'The pack'], ['Mặt đất rung', 'The ground shakes'], ['Từ trên cao', 'From above'], ['Tiếng gào trong sương', 'A scream in the fog'], ['Những vết thương tự lành', 'Wounds that close'], ['Leviathan', 'Leviathan'], ['Mưa axit', 'Acid rain'], ['Dưới lớp cát', 'Beneath the sand'], ['Kẻ đập bê tông', 'The concrete breakers'], ['Màn sương ăn mòn', 'Corroding mist'], ['Tổ nhện', 'The nest'], ['Bầu trời đen', 'Black sky'], ['Bầy chó trong sương', 'Hounds in the fog'], ['Vây hãm', 'Siege'], ['Tất cả bọn chúng', 'All of them'], ['Đêm cuối cùng', 'The last night']];
 
 let L = 0; const subs = new Set();
-export const setLang = (l) => { L = l === 'en' ? 1 : 0; document.documentElement.lang = lang(); for (const f of subs) f(); };
+export const setLang = (l) => { L = l === 'en' ? 1 : 0; document.documentElement.lang = lang(); document.title = t('title'); for (const f of subs) f(); };
 export const lang = () => (L ? 'en' : 'vi');
 export const onLang = (f) => subs.add(f);
 export const pick = (p) => p[L];

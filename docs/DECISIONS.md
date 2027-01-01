@@ -537,3 +537,9 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Hai cảnh quay mới bay cùng máy bay: một cảnh cạnh He 111 để thấy rõ thập tự, một cảnh cạnh Ju 52 lúc lính nhảy ra từ cửa sau cánh. Người vừa nhảy còn giữ tốc độ của máy bay trong nửa giây đầu.
 - Cốt truyện phải đổi theo, vì trước đó quân Đồng minh tới cứu và Berlin là bên phản bội. Bây giờ Đồng Minh giải được điện của Berlin và chuyển nó cho viên tướng lính dù Đức, và ông ta bay tới trái lệnh Berlin. Nút thắt của truyện giữ nguyên. Đổi hai câu trong phim cuối, một đoạn của manh mối đêm 18, và hai chữ ở trang cuối.
 - *Đã cân nhắc:* giữ câu "chúng tôi chờ họ tới để giết mình" và để người chơi tự hiểu. Bỏ, vì thấy thập tự đen trên cánh mà nghe câu đó thì vô lý. Cũng cân nhắc Ju 88 làm máy bay ném bom. Bỏ, vì mẫu tìm được có chữ vạn, còn He 111 với mũi kính tròn thì dễ nhận ra hơn.
+
+## 98. Tên game: Không Phải Đồng Minh · Not the Allies
+- Tên cũ là "Những sinh mạng bé nhỏ" (Tiny Lives). Tên mới nói thẳng vào cú bất ngờ của phần mở đầu: cả đơn vị chờ quân Đồng Minh đổ bộ, nhưng thứ lên bờ không phải là họ.
+- Tên đổi ở màn hình chính, thẻ trình duyệt (theo ngôn ngữ đang chọn) và trang giới thiệu. Lời đọc, phim và manh mối chưa từng nhắc tên game nên không phải thu lại.
+- Địa chỉ trang chơi đổi từ `/Tiny-lives/` sang `/not-the-allies/`. Trình duyệt giữ tiến trình theo tên miền `huyenma90.github.io`, không theo phần sau dấu gạch chéo, nên chiến dịch đang chơi dở vẫn còn.
+- Tên các ô lưu trong trình duyệt (`tiny-lives-normandy`, `tiny-lives-settings`, `tiny-lives-file`) giữ nguyên. Đổi chúng thì mọi người mất chiến dịch.

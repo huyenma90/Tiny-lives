@@ -1,10 +1,10 @@
-# Những sinh mạng bé nhỏ · Tiny Lives
+# Không Phải Đồng Minh · Not the Allies
 
 Normandie, tháng 6 năm 1944. Một đơn vị Đức bị cắt liên lạc chờ quân Đồng minh đổ bộ, nhưng thứ bước lên từ biển không phải là người. Mỗi đêm bạn có một phút chuẩn bị, rồi phải giữ sở chỉ huy cho tới khi trời sáng. Chiến dịch dài 20 đêm. Giữ được tới sáng đêm 20 thì hàng trăm máy bay ném bom và lính dù tới cứu.
 
 *Normandy, June 1944. A German unit cut off from its command waits for the Allied landing, but what walks out of the sea is not human. Each night you get one minute to prepare, then hold the command post until daylight. The campaign lasts twenty nights; hold until the last morning and hundreds of bombers and paratroopers come to the rescue. In Vietnamese and English.*
 
-**Chơi / Play:** https://huyenma90.github.io/Tiny-lives/
+**Chơi / Play:** https://huyenma90.github.io/not-the-allies/
 
 ## Cách chơi
 
