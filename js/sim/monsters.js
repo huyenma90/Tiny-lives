@@ -1,6 +1,6 @@
 // What comes out of the sea. They follow one shared flow towards the command post and turn on whatever lives or stands in reach.
 import { smoulder } from './flame.js';
-import { clamp, angDiff, turnTo, TAU } from './util.js';
+import { clamp, angDiff, smooth, turnTo, TAU } from './util.js';
 import { HQ, coast, X1 } from './map.js';
 import { inBox, cellOf } from './nav.js';
 import { MONSTERS, HARDY } from './data.js';
@@ -62,6 +62,12 @@ function choose(sim, m) {
 const reachOf = (m, t) => m.def.reach + (m.tk === 's' ? Math.max(0, Math.min(...(t.def.box || [0.3]))) + 0.15 : m.tk === 'v' ? 1.8 : 0.3);
 const gap = (m, t) => { if (m.tk !== 's' || !t.def.box) return Math.hypot(t.x - m.x, t.z - m.z) - (m.tk === 'v' ? 1.8 : 0.3) - m.r * 0.6; const c = Math.cos(t.yaw), s = Math.sin(t.yaw), dx = m.x - t.x, dz = m.z - t.z, a = Math.max(0, Math.abs(dx * c - dz * s) - t.def.box[0]), b = Math.max(0, Math.abs(dx * s + dz * c) - t.def.box[1]); return Math.hypot(a, b) - m.r * 0.8; };
 
+/** Which way it faces: where it means to go, and where a cliff, a wall or the crowd takes it elsewhere, the way it really goes. Otherwise it would slide along sideways like a crab. */
+function heading(m, ux, uz, vx, vz, dt) {
+  const k = Math.min(1, dt * 5), want = Math.atan2(ux, uz); m.gx = (m.gx ?? vx) + (vx - (m.gx ?? vx)) * k; m.gz = (m.gz ?? vz) + (vz - (m.gz ?? vz)) * k; if (m.air || m.land || Math.hypot(m.gx, m.gz) < 0.3) return want; // held fast, it faces what holds it
+  const off = angDiff(want, Math.atan2(m.gx, m.gz)); return want + off * smooth(0.25, 0.7, Math.abs(off));
+}
+
 function stepOne(sim, m, dt) {
   const d = m.def, R = sim.R; m.flash = Math.max(0, m.flash - dt * 6); if (m.pain > 0) m.pain = Math.max(0, m.pain - dt * 3); m.animT += dt; if (m.stun > 0) m.stun -= dt; m.cd -= dt; if (d.regen && m.hp < m.max) m.hp = Math.min(m.max, m.hp + d.regen * dt);
   if (m.burn > 0) { smoulder(sim, m, dt); if (m.dead) return; }
@@ -92,7 +98,7 @@ function stepOne(sim, m, dt) {
   let low = false; if (!m.air) { let block = null; const near = sim.nav.near(m.x, m.z); if (near) for (const s of near) { if (s.dead || !s.def.box) continue; const b = { x: s.x, z: s.z, yaw: s.yaw, hw: s.def.box[0], hd: s.def.box[1] }; if (d.leap && s.def.cat === 'def') { if (inBox(b, m.x, m.z, 0.7)) low = true; if (!(m.hop > 0) && m.speed > 2 && inBox(b, m.x + ux * 1.5, m.z + uz * 1.5, 0.25)) { m.hop = HOP; low = true; } continue; } if (s.def.pass) { if (inBox(b, m.x, m.z, 0.25)) { if (d.crush || d.siege) sim.hitStruct(s, 400 * dt * (d.crush || d.siege)); else if (!(s.k === 'wire' && d.underwire)) { sp *= s.def.slow * (s.def.big && m.r > 0.9 ? 0.6 : 1); if (s.def.dps && !d.crush && R() < dt * 0.6) { m.target = s; m.tk = 's'; } } } } else if (s.def.dig && !d.crush && !(sim.t - (s.held ?? -9) < 0.5)) { if (inBox(b, m.x, m.z, 0.1)) sp *= 0.7; } else if (inBox(b, m.x + ux * 0.5, m.z + uz * 0.5, m.r * (s.def.dig ? 0.3 : 0.75))) block = s; }
     if (block) { if (m.target !== block && (!T || g > 1.2) && !(block.def.dig && !d.crush)) { m.target = block; m.tk = 's'; m.thinkT = 1.2; } const c = Math.cos(block.yaw), s = Math.sin(block.yaw), dx = m.x - block.x, dz = m.z - block.z, lx = (dx * c - dz * s) / block.def.box[0], lz = (dx * s + dz * c) / block.def.box[1]; let nx, nz; if (Math.abs(lx) > Math.abs(lz)) { nx = c * Math.sign(lx); nz = -s * Math.sign(lx); } else { nx = s * Math.sign(lz); nz = c * Math.sign(lz); } const into = ux * nx + uz * nz; if (into < 0) { ux -= nx * into; uz -= nz * into; if (block.def.dig && Math.hypot(ux, uz) < 0.4) { const w = m.id & 1 ? 1 : -1; ux += nz * w * 0.8; uz -= nx * w * 0.8; } } if (inBox({ x: block.x, z: block.z, yaw: block.yaw, hw: block.def.box[0], hd: block.def.box[1] }, m.x, m.z, m.r * 0.4)) { px += nx * 0.6; pz += nz * 0.6; } sp *= 0.6; if (block.k === 'hq' && m.cd <= 0) { m.target = block; m.tk = 's'; } } }
   m.speed += (sp - m.speed) * Math.min(1, dt * 5); let nx = m.x + ux * m.speed * dt + clamp(px, -1, 1) * dt * 3.4, nz = m.z + uz * m.speed * dt + clamp(pz, -1, 1) * dt * 3.4; if (!m.air) { const W = sim.nav.steep; if (!d.crush && !low && !(m.hop > 0) && W[cellOf(nx, nz)]) { if (!W[cellOf(nx, m.z)]) nz = m.z; else if (!W[cellOf(m.x, nz)]) nx = m.x; else if (!W[cellOf(m.x, m.z)]) { nx = m.x; nz = m.z; } m.walled = true; } else m.walled = false; const w = m.walled; keepOut(sim, m, nx, nz); nx = P[0]; nz = P[1]; m.walled ||= w; }
-  const moved = Math.hypot(nx - m.x, nz - m.z) / dt; m.x = nx; m.z = nz; if (m.walled && moved < m.speed * 0.35 && m.speed > 0.3 && !(m.slip > 0) && !(T && g < d.reach)) { m.jam = (m.jam || 0) + dt; if (m.jam > 0.7) { m.jam = 0; m.slip = 1.1; m.side = -(m.side || (m.id & 1 ? 1 : -1)); } } else if (m.jam > 0) m.jam -= dt * 0.5; const h = sim.map.height(nx, nz); m.y = d.crush && d.boss ? m.y + (h - m.y) * Math.min(1, dt * 3) : h; m.phase += Math.min(moved, m.speed + 1) * dt; if (m.speed > 0.2) m.yaw = turnTo(m.yaw, Math.atan2(ux, uz), dt * (d.boss ? 1 : 5)); else if (T) m.yaw = turnTo(m.yaw, Math.atan2(T.x - m.x, T.z - m.z), dt * 5);
+  const moved = Math.hypot(nx - m.x, nz - m.z) / dt, head = heading(m, ux, uz, (nx - m.x) / dt, (nz - m.z) / dt, dt); m.x = nx; m.z = nz; if (m.walled && moved < m.speed * 0.35 && m.speed > 0.3 && !(m.slip > 0) && !(T && g < d.reach)) { m.jam = (m.jam || 0) + dt; if (m.jam > 0.7) { m.jam = 0; m.slip = 1.1; m.side = -(m.side || (m.id & 1 ? 1 : -1)); } } else if (m.jam > 0) m.jam -= dt * 0.5; const h = sim.map.height(nx, nz); m.y = d.crush && d.boss ? m.y + (h - m.y) * Math.min(1, dt * 3) : h; m.phase += Math.min(moved, m.speed + 1) * dt; if (m.speed > 0.2) m.yaw = turnTo(m.yaw, head, dt * (d.boss ? 1 : 5)); else if (T) m.yaw = turnTo(m.yaw, Math.atan2(T.x - m.x, T.z - m.z), dt * 5);
   m.anim = m.air > 0.8 ? 'fly' : m.speed > 0.25 ? 'move' : 'idle'; m.wet = h < 0.3 ? 1 : Math.max(0, m.wet - dt * 0.03);
   if (!m.out && h > -0.75) { m.out = true; if (m.look === 'drowned' && m.k === 'drowned' && R() < 0.42) { m.rise = 0; m.animT = 0; } sim.emit('emerge', { x: m.x, z: m.z, r: m.r, k: m.k }); }
   if (d.crush && sim.tick % 11 === m.id % 11 && moved > 0.6) sim.emit('stomp', { x: m.x, y: h, z: m.z, r: m.r });
@@ -119,4 +125,4 @@ function howl(sim, m) {
   if (!sim.lvl('power')) for (const s of sim.structs) if ((s.def.light || s.def.pool) && Math.hypot(s.x - m.x, s.z - m.z) < r + 4) s.out = Math.max(s.out || 0, sim.R.range(5, 8));
   sim.mb.each(m.x, m.z, r * 0.8, (q) => { if (q !== m && !q.def.boss) q.rage = 5; }); if (near) speak(sim, near, 'howl');
 }
-void coast; void angDiff; void reachOf;
+void coast; void reachOf;
