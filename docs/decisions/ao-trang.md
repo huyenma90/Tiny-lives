@@ -1,0 +1,13 @@
+# Áo trắng, con đi tìm thương binh
+- Áo trắng xuất hiện từ đêm 14, khi trạm cứu thương và cứu thương đã thành thói quen. Nó yếu (190 máu). Nó chạy tới lính đang nằm chờ cứu, quỳ xuống sau gáy và tiêm.
+- Mũi kim vào sau 1,1 giây, thương binh đứng dậy sau gần 3,5 giây. Trong lúc đó bụng nó phát sáng và lính hô lên, nên người chơi có thời gian nhìn thấy và bắn. Giết nó giữa chừng thì thương binh vẫn còn sống và được cứu như thường.
+- Tiêm xong thì người lính được tính là đã mất, và một Kẻ chết đuối đứng dậy ngay tại chỗ.
+- Thứ tự nó chọn mục tiêu, theo ý Chip: thương binh nằm ngoài trong vòng 90 m, rồi trạm cứu thương đang có người nằm trong vòng 45 m (nó phá trạm để tới chỗ họ), rồi lính gần nhất trong vòng 60 m. Nó không nhắm vào công sự, xe hay sở chỉ huy, và bỏ qua lính nấp kín trong lô cốt. Công sự nào chắn đường thì nó vẫn phá như các con khác.
+- Nó không tiêm được người đang được khiêng hoặc đang nằm trong trạm còn đứng vững. Vì vậy cách chống nó là thêm cứu thương và để vài người gác cạnh trạm.
+- Bụng nó chỉ đủ tiêm cho hai người, sau đó nó chỉ còn là một con quái yếu. Lúc đầu không có giới hạn: đo ở đêm 18, sáu con biến 25 thương binh thành quái ngay trong tuyến, và số lính mất tăng từ 71 lên 114.
+- Chưa có ai bị thương và lính còn ở xa hơn 24 m thì nó đi chậm lại phía sau bầy, để không chết trước khi có việc mà làm. Khói che được thương binh khỏi mắt nó.
+- Nó không nằm trong bản đồ tháng 2 ở đầu mối "hàng thùng thép", vì nó là một trong những người đã tiêm cho lũ quái, không phải thứ được nuôi trong thùng.
+- Số lượng giữ thấp, 4 đến 8 con mỗi đêm. Đo đêm 14 ba trận: số lính mất trước là 10, 25 và 0, sau là 26, 14 và 1, trận nào cũng thắng.
+- Hình, da và chuyển động được nặn bằng mã, không lấy từ mô hình của ai. Mã nằm ở `tools/bake/beasts/`, chạy `python tools/bake/beasts/coat.py bake` để làm lại.
+- Câu hô mới có đủ tiếng Việt và tiếng Anh: thấy nó, thấy nó đang tiêm, thấy đồng đội đứng dậy.
+- *Đã cân nhắc:* cho thương binh biến thành một loài riêng mặc quân phục. Bỏ, vì ở góc nhìn từ trên cao không phân biệt được với lính thật và người chơi sẽ tưởng lính mình bị lỗi.
