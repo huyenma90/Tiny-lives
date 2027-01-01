@@ -36,6 +36,8 @@ export const LINES = {
   sniper: [['Lên chỗ cao, ngắm mấy con to trước!', 'Getting up high! Big ones first!']], snipe: [['Hạ được nó rồi!', 'Got it! It went down!'], ['Một phát, một con!', 'One shot, one down!']], nade: [['Ném lựu đạn!', 'Grenade out!'], ['Lựu đạn đây, cúi xuống!', 'Grenade! Heads down!']],
   flak: [['Ra dựng tháp phòng không!', 'Building the flak tower!']], howl: [['Nó đang gào! Bịt tai lại!', "It's screaming! Cover your ears!"], ['Nhức đầu quá! Không nghe gì nữa!', "Can't hear! Can't hear a thing!"]],
   hound: [['Chó biển! Chúng nhảy qua rào!', "Sea hounds! They're jumping the wire!"]], howler: [['Kẻ gào thét kìa! Bắn nó trước!', 'A howler! Shoot that one first!']], butcher: [['Nó tới phá công sự! Chặn nó lại!', "It's going for the bunkers! Stop it!"]], matron: [['Nhện mẹ! Nó đang đẻ ra cả bầy!', "The brood mother! She's spawning more of them!"]], ray: [['Cá bay! Chúng phun axit từ trên trời!', "Flying ones! They're spitting acid from the sky!"]],
+  coat: [['Con áo trắng kìa! Nó đi tìm thương binh!', "White coat! It's after the wounded!"]], prick: [['Nó đang tiêm cho cậu ấy! Bắn nó ra!', "It's sticking a needle in him! Shoot it!"]], turned: [['Cậu ấy đứng dậy kìa! Không phải người nữa rồi!', "He's getting up! That's not him any more!"]],
+  hermit: [['Nó núp sau bồn thép! Vòng sang bên hông mà bắn!', "It's hiding behind steel! Hit it from the side!"]],
   planes: [['Máy bay! Máy bay kìa!', 'Planes! Look, planes!']], saved: [['Họ tới cứu chúng ta!', "They've come to save us!"]],
   tofront: [['Ở đây đủ người gác rồi, lên tuyến trước!', 'Enough men on guard here. Up to the line!'], ['Đứng không ở đây làm gì, ra phía trước!', 'No use standing around here. Moving up!']],
   medup: [['Mang cáng lên phía trước, đợi sẵn ở đó!', 'Bring the stretcher up! Wait right behind the line!'], ['Lên gần hơn đi, có người ngã là tới ngay!', "Let's get closer. When a man falls, we're there!"]],
@@ -125,8 +127,7 @@ export const RADIO = {
   fixcar: [['Công binh! Có xe hỏng ngoài kia, ra sửa gấp!', 'Engineers! We have a vehicle down out there, get it running!']],
   fixsoon: [['Đội cáng cuối cùng sắp về! Công binh, sửa nốt cho kịp!', 'The last stretcher is nearly home! Engineers, finish those repairs!']],
   dawn: [['Trời sáng rồi! Tiến ra quét sạch bãi biển!', "It's daylight! Move out and clear the beach!"]],
-  stand: [['Toàn tuyến nghe đây! Trời sáng rồi mà chúng vẫn không dừng! Cầm cự thêm hai phút nữa!', "All positions! It's daylight and they are not stopping! Hold out two more minutes!"]],
-  half: [['Còn một phút nữa! Cố lên, đừng để chúng tới sở chỉ huy!', 'One more minute! Keep them away from the command post!']],
+  stand: [['Toàn tuyến nghe đây! Trời sáng rồi mà chúng vẫn không dừng! Tất cả giữ vững vị trí!', "All positions! It's daylight and they are not stopping! Everyone, hold your ground!"]],
 };
 /** Who speaks: 5 is the officer at the command post, 0 to 2 are the operators of the wings, 3 the men waiting at the command post. */
 export const VOICE = { call: (w) => w, no: (w) => w, yes: (w, from) => ({ left: 0, centre: 1, right: 2 })[from] ?? 3 };

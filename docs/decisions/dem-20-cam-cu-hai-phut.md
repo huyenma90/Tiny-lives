@@ -1,6 +1,6 @@
 # Đêm 20: trời sáng rồi chúng vẫn không dừng
-- Các đêm khác, trời sáng là quái thôi lên. Riêng đêm 20, tới sáng sở chỉ huy báo qua bộ đàm là chúng không dừng, và phải giữ thêm đúng 2 phút. Hết 2 phút mới là thắng và vào phim kết. Sở chỉ huy thất thủ trong 2 phút này thì vẫn thua. Luật này thay cho mục 27 trong `DECISIONS.md`, nơi trời sáng đêm 20 là thắng ngay.
-- Đồng hồ đếm ngược lại từ 2:00, và sở chỉ huy báo thêm một lần khi còn một phút. Hai câu có giọng đọc tiếng Việt và tiếng Anh, cùng người nói với các câu bộ đàm khác.
+- Các đêm khác, trời sáng là quái thôi lên. Riêng đêm 20, tới sáng sở chỉ huy báo qua bộ đàm là chúng không dừng. Trận kéo dài thêm đúng 2 phút, hết 2 phút mới là thắng và vào phim kết. Sở chỉ huy thất thủ trong 2 phút này thì vẫn thua. Luật này thay cho mục 27 trong `DECISIONS.md`, nơi trời sáng đêm 20 là thắng ngay.
+- Người chơi không được biết phải giữ bao lâu. Sở chỉ huy chỉ báo là chúng không dừng và lệnh giữ vững vị trí. Đồng hồ và thanh thời gian biến mất, chỗ đó chỉ còn chữ "Trời sáng". Câu báo có giọng đọc tiếng Việt và tiếng Anh, cùng người nói với các câu bộ đàm khác.
 - Trong 2 phút đó mưa bão tan, trời sáng dần, và bóng tàu Đồng Minh hiện lên ở chân trời sau sương. Không có chữ hay tiếng nào nhắc tới tàu: ai để ý thì thấy. Tàu là đúng những chiếc trong phim kết, ở đúng chỗ phim bắt đầu, nên không có chiếc nào tự nhiên hiện ra.
 - Quái lên sau khi trời sáng nằm riêng ở `STAND` trong `data.js`: khoảng 380 con nhỏ, phần lớn là xác trôi, không có loài mới và không có con khổng lồ. Con cuối cùng lên trước khi hết giờ 24 giây để còn kịp vào tới bờ.
 - Dòng đêm 20 trong `NIGHTS` nhẹ hơn hẳn trước. Trước đây sáng là thắng, nên lúc đó còn 1.400 con trên bãi cũng không sao. Giờ phải sống thêm 2 phút với chính những con đó, và khi phòng tuyến đã vỡ thì sở chỉ huy sập trong khoảng 20 giây.
@@ -10,3 +10,4 @@
 - *Đã cân nhắc:* cho hai con khổng lồ lên sớm hơn để quân ta kịp hạ chúng trong đêm. Bỏ, vì chúng tới sở chỉ huy sớm hơn và cả bốn lượt chơi thử đều thua trước hoặc ngay lúc trời sáng.
 - *Đã cân nhắc:* cho sở chỉ huy tung thêm khoảng 120 quân dự trữ lúc trời sáng. Bỏ, vì lính mới ra không kịp tới phòng tuyến và kết quả không đổi.
 - *Đã cân nhắc:* để sở chỉ huy báo tin thấy tàu. Bỏ, vì người chơi tự nhận ra thì hay hơn, và phim kết mới là lúc nói ra điều đó.
+- *Đã cân nhắc:* đồng hồ đếm ngược từ 2:00 và một câu báo khi còn một phút. Bản đầu làm như vậy. Bỏ, vì biết trước giờ kết thúc thì không còn cảm giác tuyệt vọng, và quân cứu viện tới không còn bất ngờ.
