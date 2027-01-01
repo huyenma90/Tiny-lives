@@ -3,6 +3,7 @@
 import { turnTo } from './util.js';
 import { firm } from './space.js';
 import { ABOARD, worldOf } from './truck.js';
+import { berths, roomBetween } from './traffic.js';
 import { place } from './sim.js';
 
 /** Half a man's width, and how far from the hull he walks when he goes round it. */
@@ -37,15 +38,15 @@ export function giveWay(sim, m, dt) {
   m.speed += (m.u.speed - m.speed) * Math.min(1, dt * 9); const k = Math.min(1, (m.speed * dt) / d); m.x += dx * k; m.z += dz * k; m.yaw = turnTo(m.yaw, Math.atan2(dx, dz), dt * 10); m.y = sim.map.height(m.x, m.z); m.moving = true; m.at = false; m.anim = m.speed > 2.4 ? 'run' : 'walk'; m.phase += m.speed * dt; return true;
 }
 
-/** Those ahead of a vehicle step aside, and it goes no faster than they let it. Returns how fast it may go on. */
+/** Those ahead of a vehicle, or behind it when it is backing, step aside, and it goes no faster than they let it. Returns how fast it may go on. */
 export function shoo(sim, v, dt) {
-  const [w, l] = v.u.box, speed = Math.max(0, v.speed), far = l + 1.4 + speed * 0.9; let k = 1, wait = false;
+  const [w, l] = v.u.box, D = v.rev ? -1 : 1, speed = Math.max(0, v.speed * D), far = l + 1.4 + speed * 0.9, on = (x, z) => rel(v, x, z).map((q) => q * D), at = (a, b) => worldOf(v, a * D, b * D); /* seen in the direction it goes */ let k = 1, wait = false;
   sim.sb.each(v.x, v.z, far + 1, (o) => {
-    if (!afoot(o) || Math.abs(o.y - v.y) > 2.4) return; const [a, b] = rel(v, o.x, o.z), lead = b - l; if (lead < -0.4 || b > far || Math.abs(a) > w + PAD + 0.25) return;
+    if (!afoot(o) || Math.abs(o.y - v.y) > 2.4) return; const [a, b] = on(o.x, o.z), lead = b - l; if (lead < -0.4 || b > far || Math.abs(a) > w + PAD + 0.25) return;
     if (Math.abs(a) < w + PAD) { k = Math.min(k, lead < 0.9 ? 0 : lead < 2.4 ? 0.3 : 0.65); if (lead < 0.9) wait = true; } if (o.hero || o.nurse || o.give || (o.k === 'medic' && o.crew && !LIGHT.has(o.crew.st))) return;
-    let best = null, bd = 1e9; for (const s of [1, -1]) { const p = worldOf(v, s * (w + 0.95), b + 0.3), d = Math.abs(s * (w + 0.95) - a) + (firm(sim, ...p) ? 0 : 20); if (d < bd) { bd = d; best = p; } } if (bd > 15) best = worldOf(v, a * 0.6, b + 4.5); /* walls on both sides: he goes on ahead of it */ o.give = { x: best[0], z: best[1], t: 2.2 };
+    let best = null, bd = 1e9; for (const s of [1, -1]) { const p = at(s * (w + 0.95), b + 0.3), d = Math.abs(s * (w + 0.95) - a) + (firm(sim, ...p) ? 0 : 20); if (d < bd) { bd = d; best = p; } } if (bd > 15) best = at(a * 0.6, b + 4.5); /* walls on both sides: he goes on ahead of it */ o.give = { x: best[0], z: best[1], t: 2.2 };
   });
-  v.steer = 0; for (const c of sim.wounded) { if (c.bed || c.litter?.on || Math.abs(c.x - v.x) + Math.abs(c.z - v.z) > 14) continue; const [a, b] = rel(v, c.x, c.z); if (b < 0 || b > l + 5 || Math.abs(a) > w + 0.5) continue; v.steer = a > 0 ? -0.6 : 0.6; k = Math.min(k, 0.5); } // one of ours lies there: round him
+  v.steer = 0; for (const c of sim.wounded) { if (c.bed || c.litter?.on || Math.abs(c.x - v.x) + Math.abs(c.z - v.z) > 14) continue; const [a, b] = on(c.x, c.z); if (b < 0 || b > l + 5 || Math.abs(a) > w + 0.5) continue; v.steer = a > 0 ? -0.6 : 0.6; k = Math.min(k, 0.5); } // one of ours lies there: round him
   v.waitT = wait ? (v.waitT || 0) + dt : Math.max(0, (v.waitT || 0) - dt * 2); return wait && v.waitT > PATIENCE ? 0.25 : k;
 }
 
@@ -56,14 +57,14 @@ export function keepClear(sim, dt) {
     if (v.gone) continue; const w = v.u.box[0] + PAD, h = v.u.box[1] + PAD, idle = Math.abs(v.speed) < 0.3 && !(v.path && !v.hold);
     if (mark && idle) for (const p of sim.posts) if (!(p.h > 0.5) && p.s?.def.dig == null && Math.abs(p.x - v.x) < 5 && Math.abs(p.z - v.z) < 5 && within(rel(v, p.x, p.z), w, h)) { p.shut = true; const m = p.by && sim.alive.find((o) => o.id === p.by); if (m) { sim._release(m); m.goal = m.path = null; m.thinkT = 0; } } // nobody can stand there as long as it does
     sim.sb.each(v.x, v.z, h + 1, (m) => {
-      if (!afoot(m) || Math.abs(m.y - v.y) > 2.4) return; const A = rel(v, m.x, m.z); if (!within(A, w, h)) return; let best = null, bd = 1e9; for (const [d, a, b] of [[w - A[0], w, A[1]], [w + A[0], -w, A[1]], [h - A[1], A[0], h], [h + A[1], A[0], -h]]) { const c = d + (b === h && v.speed > 0.5 ? 3 : 0) + (d > 0.2 && !firm(sim, ...worldOf(v, a * 1.06, b * 1.03)) ? 7 : 0); if (c < bd) { bd = c; best = [d, a, b]; } }
+      if (!afoot(m) || Math.abs(m.y - v.y) > 2.4) return; const A = rel(v, m.x, m.z); if (!within(A, w, h)) return; let best = null, bd = 1e9; for (const [d, a, b] of [[w - A[0], w, A[1]], [w + A[0], -w, A[1]], [h - A[1], A[0], h], [h + A[1], A[0], -h]]) { const c = d + (b === h * Math.sign(v.speed) && Math.abs(v.speed) > 0.5 ? 3 : 0) + (d > 0.2 && !firm(sim, ...worldOf(v, a * 1.06, b * 1.03)) ? 7 : 0); if (c < bd) { bd = c; best = [d, a, b]; } }
       const k = Math.min(1, (dt * (3.2 + Math.abs(v.speed) * 1.3)) / Math.max(best[0], 1e-3)), p = worldOf(v, A[0] + (best[1] - A[0]) * k, A[1] + (best[2] - A[1]) * k); m.x = p[0]; m.z = p[1]; if (m.at) { m.at = false; m.thinkT = Math.max(m.thinkT, 0.4); }
     });
   }
 }
 
-/** The nearest place to a point where a vehicle covers nobody's post, no door of an aid station and no team that waits beside one. */
-export function berthFor(sim, x, z) {
-  const near = [], r = 3.9; const put = (a, b) => { if (Math.hypot(a - x, b - z) < 20) near.push([a, b]); }; for (const p of sim.posts) if (!(p.h > 0.5)) put(p.x, p.z); for (const s of sim.structs) if (s.def.care && !s.dead) { put(...place(s, 0, 6.5)); put(...place(s, 3.4, 4)); put(...place(s, -3.4, 4)); } for (const t of sim.crews) if (t.berth) for (const q of t.berth.at) put(...q);
-  const ok = (q) => near.every((p) => Math.hypot(p[0] - q[0], p[1] - q[1]) > r), c = sim.nav.roomy(x, z); if (ok(c)) return c; for (let d = 2; d <= 14; d += 2) for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, q = sim.nav.roomy(x + Math.sin(a) * d, z + Math.cos(a) * d); if (Math.hypot(q[0] - x, q[1] - z) < d + 3 && ok(q)) return q; } return c;
+/** The nearest place to a point where a vehicle covers nobody's post, no door of an aid station and no team that waits beside one, and where no other vehicle stands or is about to. */
+export function berthFor(sim, x, z, v = null) {
+  const near = [], r = 3.9, cars = v ? berths(sim, v) : []; const put = (a, b) => { if (Math.hypot(a - x, b - z) < 20) near.push([a, b]); }; for (const p of sim.posts) if (!(p.h > 0.5)) put(p.x, p.z); for (const s of sim.structs) if (s.def.care && !s.dead) { put(...place(s, 0, 6.5)); put(...place(s, 3.4, 4)); put(...place(s, -3.4, 4)); } for (const t of sim.crews) if (t.berth) for (const q of t.berth.at) put(...q);
+  const ok = (q) => near.every((p) => Math.hypot(p[0] - q[0], p[1] - q[1]) > r) && roomBetween(cars, q), c = sim.nav.roomy(x, z); if (ok(c)) return c; for (let d = 2; d <= 22; d += 2) for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, q = sim.nav.roomy(x + Math.sin(a) * d, z + Math.cos(a) * d); if (Math.hypot(q[0] - x, q[1] - z) < d + 3 && ok(q)) return q; } return c;
 }

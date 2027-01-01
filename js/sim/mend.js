@@ -51,7 +51,7 @@ const crowd = (sim, x, z, r) => { let n = 0; sim.mb.each(x, z, r, (q) => { if (!
 export function worth(sim, m, q) {
   const w = (m.u.build || 1) * (1 + 0.3 * sim.lvl('tools')), d = Math.max(0, Math.hypot(q.x - m.x, q.z - m.z) - 3), hands = Math.max(0, (q.builders || 0) - (m.job === q ? 1 : 0)), full = isCar(q) || (q.def?.build || 0) > 12 ? 4 : 2; if (hands >= full) return -1; let v, T;
   if (down(q)) { if (isCar(q) && q.deadT < COOL - d / WALK) return -1; T = (labour(q) * (1 - (q.fix || 0))) / w / (1 + hands); if (sim.phase === 'night' && d / WALK + T > sim.phaseT + MORNING) return -1; /* it would hardly be done in time */ v = price(q) + (q.fix || 0) * 2; }
-  else if (isCar(q)) { const lack = 1 - q.hp / q.max; if (q.burn > 0 || lack < (m.job === q ? 0.02 : 0.25) || q.speed > 1.5 || q.run) return -1; T = (lack * q.max) / (w * 16); v = price(q) * lack * 1.2; }
+  else if (isCar(q)) { const lack = 1 - q.hp / q.max; if (q.burn > 0 || lack < (m.job === q ? 0.02 : 0.25) || Math.abs(q.speed) > 1.5 || q.run) return -1; T = (lack * q.max) / (w * 16); v = price(q) * lack * 1.2; }
   else if (q.built < 1) { T = ((1 - q.built) * q.def.build) / w; v = 2.6; } else { if (q.def.fixed || q.hp > q.max * (m.job === q ? 0.995 : 0.92)) return -1; T = ((1 - q.hp / q.max) * q.max) / (w * 14); v = price(q) * (1 - q.hp / q.max) * 1.3; }
   return v / (1 + (d / WALK + T * 0.5) / 26) - hands * 0.3 + (m.job === q ? 0.5 : 0);
 }
