@@ -9,6 +9,8 @@ import { clamp } from './sim/util.js';
 
 /** Where the first works go: on the edge of the bluff, before the men who are already there. */
 const PLOTS = { bags: [-76, 10], nest: [-76, -18], searchlight: [-78, -34] };
+/** Where he stands when he meets the new lieutenant: in the light of the lamp before the command post. And which of his sentences (STORY.ask) is for a no. */
+const MEET = { x: HQ.x + 14, z: 8, yaw: Math.PI / 2 }, BYE = 3;
 const HIRES = 4, SHOTS = 5, TAB = { men: 1, works: 2, help: 3 };
 
 /** Buying something from a card: first its tab, then the card, then the place. Tells the step what to say and where to point. */
@@ -54,12 +56,21 @@ export class Coach {
     this.ringEl = h('div', { class: 'spot', hidden: true }); this.name = h('b'); this.num = h('span', { class: 'num' }); this.skip = h('button', { class: 'skip', onclick: () => this.off() }); this.q = h('p', { class: 'q' }); this.how = h('p', { class: 'how' }); this.go = h('button', { class: 'go', onclick: () => this.next() }); this.bar = h('i');
     this.el = h('aside', { class: 'coach', hidden: true, 'aria-live': 'polite' }, h('div', { class: 'top' }, this.name, this.num, this.skip), this.q, this.how, h('div', { class: 'foot' }, h('div', { class: 'way' }, this.bar), this.go)); this.key = (e) => { if (e.code === 'Enter' && !this.el.hidden && this.step?.read && !this.g.ui.modal && e.target.tagName !== 'BUTTON') this.next(); }; addEventListener('keydown', this.key); game.sim.hold = true; this.ask();
   }
-  /** Is he needed at all? Nothing else can be pressed until he has his answer. Esc is a no. */
+  /** The player is a young lieutenant who has just been posted here, and the sergeant meets him before the command post: a welcome first, then whether he should
+   *  show him round. Nothing else can be pressed until he has his answer. Esc is a no. */
   ask() {
-    const u = this.g.ui, say = (yes) => { this._asked(); if (yes) this.next(); else this.off(); this.then?.(yes); }, yes = u.btn(t('ask.yes'), () => say(true), true);
-    const m = this.sheet = u.modal = h('div', { class: 'full modal ask' }, h('div', { class: 'box', role: 'dialog', 'aria-label': t('tut.who') }, h('b', {}, t('tut.who')), h('h2', {}, pick(STORY.ask[0])), h('p', {}, t('ask.d', { n: LESSONS.length })), h('div', { class: 'acts' }, yes, u.btn(t('ask.no'), () => say(false))))); m.close = () => say(false); u.root.append(m); setTimeout(() => yes.focus()); /* once the press that opened the field is over: the interface lets go of whatever was pressed */ this.g.sound.tell(lang(), 'ask', 0, 0.4);
+    const g = this.g, u = g.ui, say = (yes) => { this._met(); if (yes) this.next(); else { this.off(); g.sound.tell(lang(), 'ask', BYE, 0.1); u.say(`${t('tut.who')}: ${pick(STORY.ask[BYE])}`, '', 0); } this.then?.(yes); }, yes = u.btn(t('ask.yes'), () => say(true), true);
+    this.words = STORY.ask.slice(0, BYE).map((l, i) => h(i < BYE - 1 ? 'p' : 'h2', { class: 'say' }, pick(l))); this.line = -1; this.rest = 0.5; this.metT = 0; u.hud.el.hidden = true; g.battle.guest = { k: 'rifle', shade: 0.35, flash: 0, ...MEET };
+    const m = this.sheet = u.modal = h('div', { class: 'full modal ask' }, h('div', { class: 'box', role: 'dialog', 'aria-label': t('tut.who') }, h('b', {}, t('tut.who')), this.words, h('div', { class: 'acts' }, yes, u.btn(t('ask.no'), () => say(false))), h('small', {}, t('ask.d', { n: LESSONS.length })))); m.close = () => say(false); u.root.append(m); setTimeout(() => yes.focus()); /* once the press that opened the field is over: the interface lets go of whatever was pressed */ this._meet(0);
   }
-  _asked() { if (!this.sheet) return; this.sheet.remove(); this.sheet = null; this.g.ui.modal = null; }
+  /** While he waits for the answer: he says one sentence after the other, and the camera stands before him like the man he is talking to. */
+  _meet(dt) {
+    const g = this.g, r = g.rig, wide = innerWidth > innerHeight; this.metT += dt; this.rest -= dt; if (this.rest <= 0 && this.line < BYE - 1) { const i = ++this.line, l = pick(STORY.ask[i]); this.words[i].classList.add('on'); g.sound.tell(lang(), 'ask', i, 0.1); this.rest = (g.sound.canTell(lang(), 'ask', i) ? g.sound.length(lang(), 'ask', i) : l.length / 17) + 0.5; }
+    const d = (wide ? 3 : 3.5) + 0.5 * Math.exp(-this.metT / 5), c = MEET.yaw + Math.PI + 0.12, half = d * 0.364, side = wide ? half * (innerWidth / innerHeight) * 0.5 : 0; /* he stands on the left of a wide screen and in the upper half of a tall one, the words take the rest */
+    r.free = true; r.tilt = 0.03; r.yaw = r.tyaw = c; r.dist = r.tdist = d; r.x = r.tx = MEET.x - Math.cos(c) * side; r.z = r.tz = MEET.z + Math.sin(c) * side; r.lift = g.sim.map.height(MEET.x, MEET.z) + (wide ? 1.38 : 1.92 - half * 0.86);
+  }
+  /** He has his answer, and the player sees the whole field again. */
+  _met() { if (!this.sheet) return; const g = this.g, r = g.rig; this.sheet.remove(); this.sheet = null; g.ui.modal = null; g.battle.guest = null; if (g.ui.hud) g.ui.hud.el.hidden = false; r.free = false; r.tilt = null; r.lift = 0; g.lookAt(-70, 0, 120, true); }
   get phase() { const g = this.g; return g.mode === 'play' ? g.sim.phase : g.ui.page?.classList.contains('armoury') ? 'shop' : g.mode; }
   page() { const p = this.g.ui.page; return this.g.mode !== 'play' && p?.classList.contains('after') ? p : null; }
   /** The camera glides to what the lesson is about, and looks out to sea again, however he had turned it. */
@@ -77,11 +88,11 @@ export class Coach {
   /** The minute runs again. On the evening before the next night it waits for the player, not for the sergeant. */
   free() { if (this.g.mode === 'play') this.g.sim.hold = false; }
   /** The end of it: by itself, or because he would rather find out alone. */
-  off() { this._asked(); this.free(); removeEventListener('keydown', this.key); this.el.remove(); this.ringEl.remove(); this.g.ui.root.classList.remove('coached'); this.at = null; if (this.g.coach === this) this.g.coach = null; if (this.said === this.i) this.g.sound.quiet(); }
+  off() { this._met(); this.free(); removeEventListener('keydown', this.key); this.el.remove(); this.ringEl.remove(); this.g.ui.root.classList.remove('coached'); this.at = null; if (this.g.coach === this) this.g.coach = null; if (this.said === this.i) this.g.sound.quiet(); }
 
   /** Every frame: is the lesson done, what does the card say, and where is the ring. */
   frame(dt) {
-    const g = this.g, P = ORDER.indexOf(this.phase); if (P < 0) return this.hide(); while (this.step && ORDER.indexOf(this.step.phase) < P) this.next(); const s = this.step; if (!s) return;
+    if (this.sheet) return this._meet(dt); const g = this.g, P = ORDER.indexOf(this.phase); if (P < 0) return this.hide(); while (this.step && ORDER.indexOf(this.step.phase) < P) this.next(); const s = this.step; if (!s) return;
     if (ORDER.indexOf(s.phase) > P || (!this.live && s.when && !s.when(this))) return this.hide(); if (this.ok > 0) { this.ok -= dt; if (this.ok <= 0) { this.next(); return this.frame(0); } return this.place(this.shown0 || {}); }
     if (!this.live) { this.live = true; this.t = 0; this.count = 0; s.start?.(this); } this.t += g.paused && g.mode === 'play' ? 0 : dt; this.count = s.get ? s.get(this) : 0;
     if (this.said !== this.i) { this.said = this.i; g.sound.tell(lang(), 'tut', s.line ?? this.i, 0.25); }

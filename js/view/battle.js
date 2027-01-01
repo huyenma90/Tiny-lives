@@ -87,7 +87,7 @@ export class Battle {
   constructor(stage, ground, lights, scenery) { this.laid = new WeakMap(); this.odo = new WeakMap(); // how each mine lies, how far each vehicle has rolled
    
     Object.assign(this, { stage, ground, lights, scenery }); this.group = new THREE.Group(); this.fx = new FX(); this.rain = new Rain(); this.beams = new Beams(ground.u); this.contacts = new Contacts(); this.group.add(this.contacts.mesh, this.beams.mesh, this.fx.mesh, this.rain.mesh); stage.scene.add(this.group); this.crowds = {}; this.props = {}; this.frustum = new THREE.Frustum(); this.m4 = new THREE.Matrix4();
-    this.landed = new WeakSet(); this.flash = []; this.bits = []; this.falling = []; this.planes = []; this.sky = { ...SKIES.clear }; this.day = 0; this.wet = 0; this.bolt = 0; this.boltT = 8; this.ghost = null; this.sound = null; this.hide = null; this.bare = null;
+    this.landed = new WeakSet(); this.flash = []; this.bits = []; this.falling = []; this.planes = []; this.sky = { ...SKIES.clear }; this.day = 0; this.wet = 0; this.bolt = 0; this.boltT = 8; this.ghost = null; this.sound = null; this.hide = null; this.bare = null; this.guest = null;
   }
   /** Fetches what this night will need, reporting progress 0 to 1. */
   async prepare(sim, onStep = () => {}) {
@@ -325,6 +325,7 @@ export class Battle {
       if (m.k === 'mortar') { if (m.at && m.post && this._mortar(sim, m, x, y, z, yaw, k, dt, cp)) continue; if (name === 'crew' || name === 'loader') name = 'kneel'; arm = m.role === 0 ? 'gewehr' : arm; } if (name === 'build') arm = 'hammer'; else if (name === 'fetch' || name === 'drive' || ((m.k === 'medic' || m.k === 'officer') && name !== 'paim' && name !== 'pfire' && name !== 'pwalk')) arm = null;
       this._man(m, x, y, z, yaw, held(M, name, arm, m === this.bare), t, dt, cp, { pitch: aim ? m.pitch : 0, arm, headless: m === this.bare, lean });
     }
+    const w = this.guest; if (w) this._man(w, w.x, sim.map.height(w.x, w.z), w.z, w.yaw, 'stand', this.time * 0.9, dt, cp); /* someone who takes no part in the battle: the sergeant when he meets the player (coach.js) */
     this._stretchers(sim, k); for (const c of sim.wounded) this._down(sim, c, dt, k, cp, false); for (const c of sim.bodies) this._down(sim, c, dt, k, cp, true);
   }
   /** A mortar and the men at it. Everything hangs on the tube: where it points, they kneel round it, and the bomb is in the loader's
