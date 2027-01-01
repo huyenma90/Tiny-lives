@@ -17,10 +17,11 @@ export class Fleet {
     const [cruiser, battleship, boat, gewehr, mp40, kar98, kit] = await Promise.all([model('cruiser'), model('battleship'), model('lcvp'), model('gewehr'), model('mp40'), model('kar98'), texture('ground/kit.webp')]), P = (name, a, capacity, o = {}) => { const p = new Prop(a.meta, { map: a.map, normalMap: a.normalMap, capacity, ...o }); B.props[name] = p; B.group.add(p.group); }, made = (s) => ({ meta: build(s), map: kit });
     P('sea:cruiser', cruiser, 60, { shadow: false, emissive: plates(7, 15.6, 72) }); P('sea:battleship', battleship, 8, { shadow: false, emissive: plates(7.5, 14, 70) }); P('sea:lcvp', boat, 260); P('sea:lst', made('lst'), 90, { shadow: false, emissive: plates(0, 6.4) }); P('sea:liberty', made('liberty'), 64, { shadow: false, emissive: plates(0, 7) }); P('sea:balloon', made('balloon'), 90, { shadow: false }); P('sea:wake', made('wake'), 420, WAKE); B.props['sea:wake'].group.traverse((o) => { o.renderOrder = 3; }); /* over the sea, which is drawn second */ for (const [k, a] of Object.entries({ gewehr, mp40, kar98 })) P(`lay:${k}`, a, 24);
   }
-  /** Brings both sides together: from now on our men stand where planMeeting puts them. */
-  meet() { if (this.roles.size) return; Object.assign(this, planMeeting(this.sim)); for (const m of [...this.men, ...this.raid.men]) if (m.gx > coast(m.gz) - 3 && m.gx < coast(m.gz) + 25 && Math.abs(m.gz) < 21) m.gone = true; } // whoever stood here before makes room
-  /** What one of our own men does in the meeting, or nothing if he is not in it. */
-  role(m) { const r = this.roles.get(m); if (!r) return null; const t = this.raid.t, name = t < r.up ? 'stand' : t < SEA.free ? 'yield' : r.rest; return { x: r.x, z: r.z, y: this.sim.map.height(r.x, r.z), yaw: r.yaw, name }; }
+  /** Brings both sides together: from now on our men stand where planMeeting puts them, and whoever or whatever was there before makes room. */
+  meet() { if (this.place) return; Object.assign(this, planMeeting(this.sim)); for (const m of [...this.men, ...this.raid.men]) if (this._here(m.gx, m.gz)) m.gone = true; this.sim.corpses = this.sim.corpses.filter((c) => !this._here(c.x, c.z)); }
+  _here(x, z) { const p = this.place; return Math.abs(z - p.z) < 21 && x - p.x > -13 && x - p.x < 17; }
+  /** What one of our own men does in the meeting. Nothing if he is not in it, 'away' if he would stand in its way. */
+  role(m) { const r = this.roles.get(m); if (!r) return this.place && !m.ride && this._here(m.x, m.z) ? 'away' : null; const t = this.raid.t, name = t < r.up ? 'stand' : t < SEA.free ? 'yield' : r.rest; return { x: r.x, z: r.z, y: this.sim.map.height(r.x, r.z), yaw: r.yaw, name }; }
   /** Where a ship is, for a camera that sails along. */
   ship(t, kind = 'cruiser') { const s = (this.pick ??= this.ships.filter((s) => s.kind === kind).sort((a, b) => a.x + Math.abs(a.z) * 0.7 - b.x - Math.abs(b.z) * 0.7)[0]), [x, z] = this._at(s, t); return { x, y: 0, z, yaw: s.yaw }; }
   /** The first boat to touch the sand near the middle: where its ramp comes down. */
