@@ -29,6 +29,7 @@ import { U } from './view/shade.js';
 
 /** What everyone should know, wherever they are looking. */
 
+/* The names the game saves under are from before it was called Not the Allies. They stay, or everyone would lose their campaign. */
 const SAVE = 'tiny-lives-normandy', SET = 'tiny-lives-settings', read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private browsing: play on without saving */ } };
 const Q = { low: [0.3, 0.8], mid: [0.6, 1], high: [1, 1.75] };
 const touch = matchMedia('(pointer: coarse)').matches; if (touch) document.body.classList.add('touch');
