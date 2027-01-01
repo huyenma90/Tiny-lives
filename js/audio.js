@@ -95,11 +95,13 @@ export class Sound {
     if (!this.ctx) return; const t = this.ctx.currentTime, v = this.ctx.createGain(); v.gain.value = 0.12; v.connect(this.out);
     if (k === 'no') this._tone(v, t, { f0: 150, f1: 110, a: 0.7, dur: 0.12 }); else if (k === 'buy') { v.gain.value = 0.17; this._tone(v, t, { f0: 150, f1: 62, a: 1, dur: 0.12 }); for (const [w, f, a] of [[0.045, 1480, 0.34], [0.115, 1975, 0.4]]) this._tone(v, t + w, { type: 'triangle', f0: f, f1: f * 0.985, a, dur: 0.16 }); } /* a thump and two coins */ else if (k === 'place' || k === 'buy' || k === 'learn') { this._tone(v, t, { f0: 140, f1: 60, a: 1, dur: 0.12 }); this._burst(v, t, { f0: 1200, f1: 300, a: 0.4, dur: 0.1 }); } else if (k === 'click' || k === 'order') this._burst(v, t, { type: 'bandpass', f0: 2000, f1: 1100, q: 2, a: 0.6, dur: 0.045 });
   }
+  /** The player's round on something of ours: a short dull knock, lower on sandbags than on steel. Nothing rings on. */
+  _struck(v, cam) { const K = { steel: [620, 300, 0.5, 0.09], wood: [330, 150, 0.5, 0.07], stone: [420, 190, 0.35, 0.06], bags: [150, 70, 0.5, 0.08] }[v.surf], p = K && this._at(v.tx, v.tz, cam, 'struck', 0.05, 60); if (!p) return; const g = this._voice({ ...p, dull: Math.min(3200, p.dull) }), T = this.ctx.currentTime + 0.05 + p.late; g.gain.value = 0.55 * p.g; this._tone(g, T, { type: 'triangle', f0: K[0], f1: K[1], a: K[2], dur: K[3] }); this._burst(g, T, { type: 'bandpass', f0: K[0] * 2.4, f1: K[0], q: 1.5, a: 0.6, dur: 0.03 }); }
   /** Only weapons and what they do to things make a sound here. Creatures are silent: you hear the men who see them. */
   event(v, cam) {
     if (!this.ctx || this.ctx.state !== 'running') return; let p; const T = this.ctx.currentTime, at = (kind, gap, reach) => (p = this._at(v.x, v.z, cam, kind, gap, reach)), near = { g: 1, pan: 0.05, dull: 12000, late: 0 };
     switch (v.t) {
-      case 'shot': if (v.hero) this.shot(v.w, near); else if (at(v.w, v.w === 'mg42' ? 0.055 : v.w === 'flak38' ? 0.07 : 0.075, v.w === 'flak38' || v.w === 'kar98' ? 85 : 46)) this.shot(v.w, p); break;
+      case 'shot': if (v.hero) { this.shot(v.w, near); this._struck(v, cam); } else if (at(v.w, v.w === 'mg42' ? 0.055 : v.w === 'flak38' ? 0.07 : 0.075, v.w === 'flak38' || v.w === 'kar98' ? 85 : 46)) this.shot(v.w, p); break;
       case 'flame': if (at('flame', 0.16, 48)) { const t = this.ctx.currentTime + p.late, g = this._voice({ ...p, dull: Math.min(1500, p.dull) }); g.gain.value = p.g * 0.75; this._burst(g, t, { buf: this.brown, f0: 700, f1: 240, a: 0.9, dur: 0.5, att: 0.12 }); this._burst(g, t + 0.05, { buf: this.brown, type: 'bandpass', f0: 420, f1: 180, q: 0.6, a: 0.7, dur: 0.45, att: 0.1 }); } break; // a deep roar, nothing that hisses
       case 'fireball': if (at('blast', 0.07, 90)) this.boom(2, p); break;
       case 'cannon': if (at('cannon', 0.08, 110)) this.boom(v.w === 'mortar' ? 2.6 : 5, p); break;

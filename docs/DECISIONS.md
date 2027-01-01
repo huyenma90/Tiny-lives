@@ -576,6 +576,23 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Cờ ở sở chỉ huy được hạ xuống và một tấm khăn trải giường trắng được kéo lên thay. Trên bãi, một người đứng trước hàng, giương cờ trắng. Cờ trắng làm từ khăn trải giường vì một đơn vị bị bỏ rơi không có sẵn cờ trắng. Không ai đứng chắn giữa lá cờ và phía biển.
 - *Đã cân nhắc:* cho lính xé lá cờ cũ. Bỏ, vì hạ xuống trong im lặng thì nặng nề hơn và hợp với những người đã kiệt sức. Cũng cân nhắc buộc vải trắng vào nòng súng. Bỏ, vì súng đã nằm trên cát.
 
+## 103. Đạn của người chơi dừng ở xe và công sự phe mình
+- Trước đây đạn lúc nhập vai chỉ biết nhà, lô cốt và mặt đất, nên bay xuyên xe tăng, pháo và bao cát. Giờ nó dừng ở mọi loại xe và mọi công sự, và không gây hư hại cho đồ phe mình. Chỉ vụ nổ mới làm hỏng đồ phe mình, như trước.
+- Hình dáng lấy từ chính mẫu đang vẽ: `tools/bake/shapes.mjs` đo xem mỗi thứ chiếm những ô nhỏ 5 đến 8 cm nào (nhà chứa máy bay 16 cm) rồi ghi vào `js/sim/shapes.js`. `js/sim/solid.js` hỏi dữ liệu đó. Nhờ vậy đạn vẫn lọt qua giữa các chân tháp canh, qua bánh xe và phía trên bao cát. Đổi mẫu thì chạy lại công cụ đo.
+- Kẽm gai không chặn đạn. Người đứng trong công sự của mình không bắn trúng mép mình đang tì vào.
+- Đạn chạm thép thì tóe lửa, chạm gỗ thì văng mảnh, chạm bao cát thì phụt cát, kèm một tiếng gõ ngắn và trầm.
+- Người chơi cũng không đi xuyên qua xe được nữa. Xe lăn tới chỗ người chơi thì vẫn bước ra được.
+- *Đã cân nhắc:* dùng vài khối hộp cho mỗi thứ. Bỏ, vì hộp chặn cả khoảng trống dưới pháo và giữa các chân tháp, nhìn thấy quái mà bắn không tới. Cũng cân nhắc cho lính tự động chịu luật này. Chưa làm, vì họ sẽ ngừng bắn mỗi khi có xe chạy ngang và độ khó thay đổi.
+
+## 104. Ống nhòm của sĩ quan: nhìn ra xa, và bị che khuất thật
+- Trước đây ống nhòm hay chúc xuống đất, vì dáng đứng gốc hơi cúi đầu và góc soi lấy theo mặt đất thấp hơn ở chân đồi. Giờ ống nhòm luôn song song với hướng nhìn. Khi chưa có gì để chỉ, sĩ quan đưa ống nhòm dọc đường chân trời, lần lượt qua những hướng thoáng. Hướng nào bị che ngay trước mặt thì bỏ qua.
+- Những thứ che khuất: gò đất, nhà, lô cốt, tường biển, hàng rào cây, cây sồi, màn khói, công sự và xe của ta. Công sự và xe tính theo hình dáng thật (chung với phần đạn bị chặn), nên nhìn qua được trên bao cát và giữa các chân tháp canh, còn xe tăng thì che hẳn người đứng sau.
+- Một con quái được tính là thấy khi lộ ra đầu, thân, hoặc một bên vai.
+- Sĩ quan không chỉ được con mà anh ta không thấy. Con đang bị chỉ mà khuất đi thì anh ta còn nhớ chỗ nó 2 giây, sau đó chuyển sang con khác. Lệnh "Bắn tập trung" do bạn chọn từ trên xuống thì vẫn giữ.
+- Nhập vai sĩ quan cũng vậy: khung ngắm không hiện trên con đang bị che, và khung đỏ của con cả đội đang bắn cũng tắt khi bạn không nhìn thấy nó.
+- Đứng ở chỗ không thấy gì xa quá 30 mét thì sĩ quan hạ ống nhòm và tìm chỗ khác. Con đang chỉ mà gần hơn 18 mét thì anh ta nhìn bằng mắt thường.
+- Đo ở đêm 3 với 2 sĩ quan, mỗi bên 8 trận: trước thắng 7, mất trung bình 30 người; sau thắng 6, mất trung bình 27 người. Chênh lệch này nằm trong mức may rủi.
+
 ## 105. Không còn khựng khi nhập vai, không còn lớp hình đè nhau, camera không rung
 - Lúc nhập vai, game mới dịch hiệu ứng và đưa 117 MB hình lên card trong đúng một khung hình, rồi cứ 14 đến 20 khung lại thêm khoảng 34 MB cho những căn nhà gần đó. Giờ mọi thứ được đưa lên card sau thanh tải của buổi tối: hình cỡ gốc được tải trong lúc còn ở màn hình chính, và `Stage.warm()` vẽ thử mọi vật một lần, kể cả vật đang khuất. Đo lại cả trận tập: không còn lần dịch hay nạp nào trong lúc chơi. Thay cho cách lấy dần ở mục 101.
 - Mặt đất là thứ tốn công vẽ nhất vì mỗi điểm ảnh đọc đủ mọi loại nền. Giờ bản đồ chia thành ô khoảng 42 mét, ô nào có loại nền gì thì chỉ đọc loại đó. Vẽ bằng phần mềm, cả khung hình nhanh hơn từ 26% đến 46% tùy chỗ đứng. Ảnh trước và sau giống nhau tới mức sai lệch lớn nhất là 4 trên 255 ở gần.
