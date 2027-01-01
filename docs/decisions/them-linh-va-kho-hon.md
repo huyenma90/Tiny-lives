@@ -8,6 +8,6 @@
 - Chỗ chứa hình của từng loại quái (`CAPS` trong `battle.js`) được nới theo, để không con nào bị vô hình khi cả đợt còn sống.
 - Đo bằng một người chơi máy giỏi, cùng số vàng và chiến công cho mỗi đêm, mỗi đêm một trận. Số lính mất trước và sau: đêm 11 từ 22 lên 47, đêm 12 từ 47 lên 84, đêm 16 từ 42 lên 83, đêm 17 từ 78 lên 107, đêm 19 từ 82 lên 127. Đêm 13 (55 và 48) và đêm 15 (4 và 2) nặng ngang trước, vì giờ có nhiều lính hơn. Đêm nào cũng thắng, kể cả đêm 18 mà bản cũ thua, vì giờ có 183 lính thay vì 138.
 - 240 lính thay vì 160, cùng 1.350 quái: thời gian vẽ hình không đổi, số tam giác thêm 4%, phần tính toán mỗi nhịp từ khoảng 10 lên 12,5 mili giây.
-- Còn lại một chỗ chưa giải quyết: ai mất nhiều lính và chỉ còn dưới 10 xe tăng ở đêm 14 thì dễ kẹt ở đêm 14 đến 17. Trả các đêm đó về đúng mức cũ vẫn kẹt, nên đây không phải chuyện con số từng đêm. Muốn gỡ thì cần một cách giúp người chơi gượng dậy, ví dụ thêm vàng khi chơi lại một đêm đã thua.
+- Ai mất nhiều lính và chỉ còn dưới 10 xe tăng ở đêm 14 thì dễ kẹt ở đêm 14 đến 17. Trả các đêm đó về đúng mức cũ vẫn kẹt, nên đây không phải chuyện con số từng đêm. Chỗ này gỡ bằng ba thẻ sau khi thua, xem `ba-the-sau-khi-thua.md`.
 - *Đã cân nhắc:* tăng mạnh ngay từ đêm 5. Đã thử nhiều mức. Một đêm mất nhiều lính làm đêm sau thiếu quân, rồi thua và không gượng lại được, nên đêm 5 đến 9 chỉ tăng nhẹ.
 - *Đã cân nhắc:* tăng số quái nhiều hơn máu. Bỏ, vì game chỉ cho 1.400 con cùng lúc và các đêm cuối đã chạm mức đó.
