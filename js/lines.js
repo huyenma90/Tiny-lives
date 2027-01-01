@@ -34,6 +34,8 @@ export const LINES = {
   flak: [['Ra dựng tháp phòng không!', 'Building the flak tower!']], howl: [['Nó đang gào! Bịt tai lại!', "It's screaming! Cover your ears!"], ['Nhức đầu quá! Không nghe gì nữa!', "Can't hear! Can't hear a thing!"]],
   hound: [['Chó biển! Chúng nhảy qua rào!', "Sea hounds! They're jumping the wire!"]], howler: [['Kẻ gào thét kìa! Bắn nó trước!', 'A howler! Shoot that one first!']], butcher: [['Nó tới phá công sự! Chặn nó lại!', "It's going for the bunkers! Stop it!"]], matron: [['Nhện mẹ! Nó đang đẻ ra cả bầy!', "The brood mother! She's spawning more of them!"]], ray: [['Cá bay! Chúng phun axit từ trên trời!', "Flying ones! They're spitting acid from the sky!"]],
   planes: [['Máy bay! Máy bay kìa!', 'Planes! Look, planes!']], saved: [['Họ tới cứu chúng ta!', "They've come to save us!"]],
+  tofront: [['Ở đây đủ người gác rồi, lên tuyến trước!', 'Enough men on guard here. Up to the line!'], ['Đứng không ở đây làm gì, ra phía trước!', 'No use standing around here. Moving up!']],
+  medup: [['Mang cáng lên phía trước, đợi sẵn ở đó!', 'Bring the stretcher up! Wait right behind the line!'], ['Lên gần hơn đi, có người ngã là tới ngay!', "Let's get closer. When a man falls, we're there!"]],
   medgo: [['Có người ngã! Mang cáng ra mau!', 'Man down! Bring the stretcher!'], ['Cố cầm cự, tới ngay đây!', 'Hold on! Coming!']],
   medno: [['Đông quá, chưa vào được!', "Too many of them! Can't get in yet!"], ['Khoan đã, giờ vào đó là chết cả ba!', 'Wait. Going in now would kill all three of us!']],
   smoke: [['Ném bom khói!', 'Smoke out!'], ['Có khói rồi, chạy đi!', 'Smoke is up, run!']],

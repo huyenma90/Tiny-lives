@@ -47,7 +47,7 @@ test('hired men leave the command post and find their own work', () => {
 });
 
 test('a man without ammunition runs to the nearest supply and comes back loaded', () => {
-  const sim = new Sim({ seed: 3 }); sim.gold = 900; run(sim, 40); const m = sim.soldiers.find((s) => s.k === 'rifle'); m.arm.mag = 0; m.arm.mags = 0; m.thinkT = 0; sim.startNight(); sim.waves = []; let went = false; run(sim, 90, () => { went ||= m.want === 'ammo' || m.fetchT > 0; }); assert.ok(went); assert.equal(m.arm.mags + (m.arm.mag > 0 ? 1 : 0), 3);
+  const sim = new Sim({ seed: 3 }); sim.gold = 900; run(sim, 40); const m = sim.soldiers.find((s) => s.k === 'rifle' && !(s.post?.crew >= 0)); /* not one who fires a gun of the works */ m.arm.mag = 0; m.arm.mags = 0; m.thinkT = 0; sim.startNight(); sim.waves = []; let went = false; run(sim, 90, () => { went ||= m.want === 'ammo' || m.fetchT > 0; }); assert.ok(went); assert.equal(m.arm.mags + (m.arm.mag > 0 ? 1 : 0), 3);
 });
 
 test('a machine gun staggers what is near its target', () => {
