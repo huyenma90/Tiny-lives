@@ -661,3 +661,12 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Thay cho hạn "trời sáng" ở mục 90. Công binh sửa tiếp suốt buổi sáng. Khi đội cáng cuối cùng về tới trạm thì buổi sáng kết thúc, món nào chưa xong thì mất hẳn. Đêm không có đội cáng nào phải chờ thì hạn là lúc dọn xong quái.
 - Đồng hồ trên màn hình ghi còn bao nhiêu món chưa sửa, sở chỉ huy giục qua bộ đàm, và trang tổng kết ghi số món bị mất.
 - *Đã cân nhắc:* giữ hạn "trời sáng" cho đêm không có cáng. Bỏ, vì cùng một việc mà hai hạn khác nhau thì người chơi không đoán được.
+
+## 113. Súng phòng không không bắn xuyên đế của chính nó
+- Mỗi khẩu chỉ chúc nòng được tới khi đường đạn lướt trên mép bao cát. Góc đó đo từ hình dáng thật của công sự ở từng hướng, và nghiêng theo dốc. Áp dụng cho tháp phòng không và pháo 88 (`js/sim/bear.js`).
+- Súng trên tháp phòng không được đặt lên một bệ bê tông cao 36 cm. Trước đó trục súng chỉ cao hơn mép bao cát nửa mét nên gần như không chúc xuống được. Giờ nòng chúc được 10 đến 14 độ, gần với mức 10 độ của khẩu bốn nòng thật.
+- Quái lọt vào vùng khuất, khoảng 17 mét quanh chân tháp trên đất bằng, thì xạ thủ bỏ qua và bắn con khác. Hai người còn lại trong tổ lấy súng trường bắn chúng.
+- Tháp đặt sát mép đồi không với tới sườn dốc ngay bên dưới. Muốn giữ mặt đất thì đặt lùi vào trong.
+- Đo ở 4 đêm: trước có 28 đến 41 trên 100 phát của tháp đi xuyên bao cát, sau không còn phát nào. Số quái bị diệt không đổi.
+- *Đã cân nhắc:* áp dụng cả cho ổ súng máy và pháo chống tăng. Chưa làm, vì khẩu nào đặt lùi vài mét sau mép đồi sẽ không bắn xuống phần lớn bãi biển được nữa, tức là game khó hơn hẳn. Ổ súng máy đặt ở chỗ đó vì vậy vẫn còn phát đi xuyên bao cát phía trước.
+- *Đã cân nhắc:* chỉ sửa hình, cho đạn bắt đầu ngoài bao cát. Bỏ, vì nòng vẫn chĩa thẳng vào bao cát, nhìn gần vẫn thấy vô lý.

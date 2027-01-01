@@ -138,6 +138,7 @@ export const BUILDS = {
     for (const y of [0.85, 1.7, 2.5]) for (const s of [-1, 1]) { k.box(5.9, 0.035, 0.05, 'concrete', { at: [0, y, s * (2.99 - y * 0.055)], col: 0.5 }); k.box(0.05, 0.035, 5.9, 'concrete', { at: [s * (2.99 - y * 0.055), y, 0], col: 0.5 }); }
     for (const s of [-1, 1]) k.box(0.95, 0.24, 0.3, 'concrete', { at: [s * 1.55, 1.95, 2.85], col: 0.14 }); k.box(1.15, 1.95, 0.25, 'steel', { at: [1.3, 0.95, -2.93], col: [0.5, 0.54, 0.44] }); k.box(1.5, 0.22, 0.5, 'concrete', { at: [1.3, 2.05, -2.95], col: c });
     for (const x of [-1.75, -1.2]) k.beam([x, 0, -3.35], [x, H + 0.95, -2.95], 0.06, 'steel', { round: 1, col: 0.8 }); for (let i = 0; i < 11; i++) k.beam([-1.75, 0.3 + i * 0.33, -3.32 + i * 0.03], [-1.2, 0.3 + i * 0.33, -3.32 + i * 0.03], 0.035, 'steel', { round: 1, col: 0.9 });
+    k.cyl(1.16, 1.2, 0.36, 'concrete', { at: [0, H + 0.18, 0.12], seg: 8, col: [0.98, 0.97, 0.93] }); // the bed that lifts the barrels over the bags
     k.bags([[-1.0, -2.68], [2.68, -2.68], [2.68, 2.68], [-2.68, 2.68], [-2.68, -2.68], [-2.0, -2.68]], 4, { y: H, thin: 1 }); for (let i = 0; i < 3; i++) k.box(0.62, 0.24, 0.34, 'wood', { at: [2.15, H + 0.12 + (i % 2) * 0.25, -1.3 - Math.floor(i / 2) * 0.45], rot: [0, 0.12 * i, 0], col: 0.75 }); for (let i = 0; i < 3; i++) k.box(0.3, 0.42, 0.42, 'steel', { at: [-2.2, H + 0.21, 0.9 - i * 0.5], rot: [0, 0.1 * i, 0], col: [0.55, 0.58, 0.46] });
   },
   /** The stick grenade. */
