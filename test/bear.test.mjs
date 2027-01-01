@@ -36,3 +36,12 @@ test('a flak tower still covers the ground from some twenty metres on, and the w
 test('anti-tank guns and nests behind the edge of the bluff can still fire down at the beach', () => {
   for (const k of ['pak40', 'nest']) { const sim = quiet(), s = crewed(sim, k, -98, 14, 1), q = beast(sim, -30, 14, 'brute'); assert.ok(bears(s, q), k); }
 });
+
+test('a machine-gun nest on the edge of the bluff fires down at the beach over its low front, not through it', () => {
+  let n = 0, bad = 0; for (const [x, z] of [[-88, 14], [-94, 40], [-98, 14]]) {
+    const sim = new Sim({ seed: 3 }); sim.waves = []; sim.soldiers.length = 0; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.lightAt = () => 1; for (const s of sim.structs) if (s.def.gun) s.dead = true;
+    const s = sim._put('nest', x, z, Math.PI / 2, 1); sim._restruct(); const p = sim.posts.find((q) => q.s === s && q.crew === 0), m = sim._soldier('mg', p.x, p.z); m.post = p; p.by = m.id; m.x = p.x; m.z = p.z; m.y = p.y; m.at = true;
+    for (const [r, a] of [[12, 0.6], [32, 0], [45, 0], [60, -0.9]]) { for (const q of sim.monsters) q.dead = true; const q = spawnMonster(sim, 'drowned', x + Math.cos(a) * r, z + Math.sin(a) * r); q.rise = -1; q.out = true; q.hp = q.max = 1e7; q.def = { ...q.def, speed: 0.001, dmg: 0 }; for (let i = 0; i < 2 / DT; i++) { sim.step(DT); for (const e of sim.events) if (e.t === 'shot' && e.w === 'mg42') { n++; if (through(sim, s, [e.x, e.y, e.z], [e.tx, e.ty, e.tz])) bad++; } sim.events.length = 0; } }
+  }
+  assert.ok(n > 60, `it fires (${n})`); assert.equal(bad, 0, `${bad} of ${n} rounds go through its own bags`);
+});
