@@ -7,7 +7,7 @@ import { UNITS, seats, head } from '../js/sim/data.js';
 
 const run = (s, t) => { for (let i = 0; i < t / DT; i++) s.step(DT); };
 /** A quiet night with one mortar team in place. */
-const field = () => { const s = new Sim({ seed: 3 }); s.gold = 9e4; s.merit = 20; s.learn('mortar'); assert.equal(s.hire('mortar'), ''); run(s, 45); s.startNight(); s.waves = []; s.phaseT = s.len = 1e4; return s; };
+const field = () => { const s = new Sim({ seed: 3 }); s.gold = 9e4; s.merit = 20; s.learn('mortar'); assert.equal(s.hire('mortar'), ''); run(s, 45); s.startNight(); s.waves = []; s.phaseT = s.len = 1e4; s.doom.man = s.doom.car = 0; return s; };
 const pair = (s) => s.soldiers.filter((m) => m.k === 'mortar' && !m.dead).sort((a, b) => a.role - b.role), rifles = (s) => s.soldiers.filter((m) => m.k === 'rifle' && !m.dead).length;
 const drop = (s, m) => s.hitMan(m, 9999);
 

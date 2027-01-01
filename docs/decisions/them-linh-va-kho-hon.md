@@ -1,12 +1,13 @@
 # Sở chỉ huy nuôi được nhiều lính hơn, và quái khó hơn từ đêm 4
 - Quân số tối đa theo cấp sở chỉ huy giờ là 64, 112, 168 và 240. Trước là 64, 96, 128 và 160. Mỗi cấp thêm nhiều chỗ hơn cấp trước (48, 56, 72), nên cấp cuối đắt nhất cũng đáng mua nhất. Số nằm ở `ROOM` trong `data.js`.
 - Thẻ nâng cấp ghi rõ từ bao nhiêu lên bao nhiêu, ví dụ "Quân số tối đa tăng từ 112 lên 168".
-- Ba đêm đầu giữ nguyên để người mới học chơi. Đêm 4 đến 10 quái đông hơn khoảng 5% và lì đòn hơn tới 8%. Đêm 11 đến 20 đông hơn 8% đến 18% và lì đòn hơn 10% đến 35%. Số ghi riêng cho từng đêm trong `NIGHTS`, `grit` là phần lì đòn.
-- Tăng mạnh từ đêm 11 vì đó là chỗ dễ nhất: người chơi giỏi đã có nhiều xe tăng và qua đêm mà gần như không mất ai.
-- Đêm 18 giữ nguyên, vì vốn đã khó nhất: trùng cát, quái trâu và kẻ phá công sự cùng lúc. Đêm 10 chỉ đông hơn, không lì đòn hơn, vì Leviathan đã đủ nặng.
+- Ba đêm đầu giữ nguyên để người mới học chơi. Đêm 4 đến 10 quái đông hơn khoảng 5% và lì đòn hơn tới 8%. Đêm 11 đến 20 đông hơn 3% đến 12% và lì đòn hơn 3% đến 12%, trừ đêm 14 và 18. Số ghi riêng cho từng đêm trong `NIGHTS`, `grit` là phần lì đòn.
+- Bản đầu (PR 68) tăng mạnh từ đêm 11: đông hơn tới 18%, lì đòn hơn tới 35%. Đã hạ xuống ngay sau đó. Đo từng đêm riêng lẻ thì vẫn thắng, nhưng chơi liền nhiều đêm thì người chơi máy thua đêm 13 và 14, và đêm 20 thắng một thua một với cùng một đội quân mạnh.
+- Đêm 18 giữ nguyên, vì vốn đã khó nhất: trùng cát, quái trâu và kẻ phá công sự cùng lúc. Đêm 10 chỉ đông hơn, không lì đòn hơn, vì Leviathan đã đủ nặng. Đêm 14 cũng giữ nguyên, vì đội quân ít xe tăng hay vỡ ở đó rồi không gượng lại được.
 - `grit` chỉ thêm máu, không thêm sức đập công trình. Sức đập vốn đã gấp 5 lần ở cuối game: đo ở đêm 18, sáu kẻ phá công sự đập sập sở chỉ huy còn đầy máu trong chưa tới nửa phút, dù hơn 150 lính vẫn còn sống. Thêm nữa thì người chơi thua mà không hiểu vì sao.
 - Chỗ chứa hình của từng loại quái (`CAPS` trong `battle.js`) được nới theo, để không con nào bị vô hình khi cả đợt còn sống.
-- Đo bằng một người chơi máy giỏi, cùng số vàng và chiến công cho mỗi đêm, mỗi đêm một trận. Số lính mất trước và sau: đêm 11 từ 22 lên 69, đêm 13 từ 55 lên 120, đêm 15 từ 4 lên 65, đêm 17 từ 78 lên 148, đêm 19 từ 82 lên 162. Đêm nào cũng thắng, kể cả đêm 18 mà bản cũ thua, vì giờ có 183 lính thay vì 138.
+- Đo bằng một người chơi máy giỏi, cùng số vàng và chiến công cho mỗi đêm, mỗi đêm một trận. Số lính mất trước và sau: đêm 11 từ 22 lên 47, đêm 12 từ 47 lên 84, đêm 16 từ 42 lên 83, đêm 17 từ 78 lên 107, đêm 19 từ 82 lên 127. Đêm 13 (55 và 48) và đêm 15 (4 và 2) nặng ngang trước, vì giờ có nhiều lính hơn. Đêm nào cũng thắng, kể cả đêm 18 mà bản cũ thua, vì giờ có 183 lính thay vì 138.
 - 240 lính thay vì 160, cùng 1.350 quái: thời gian vẽ hình không đổi, số tam giác thêm 4%, phần tính toán mỗi nhịp từ khoảng 10 lên 12,5 mili giây.
+- Còn lại một chỗ chưa giải quyết: ai mất nhiều lính và chỉ còn dưới 10 xe tăng ở đêm 14 thì dễ kẹt ở đêm 14 đến 17. Trả các đêm đó về đúng mức cũ vẫn kẹt, nên đây không phải chuyện con số từng đêm. Muốn gỡ thì cần một cách giúp người chơi gượng dậy, ví dụ thêm vàng khi chơi lại một đêm đã thua.
 - *Đã cân nhắc:* tăng mạnh ngay từ đêm 5. Đã thử nhiều mức. Một đêm mất nhiều lính làm đêm sau thiếu quân, rồi thua và không gượng lại được, nên đêm 5 đến 9 chỉ tăng nhẹ.
 - *Đã cân nhắc:* tăng số quái nhiều hơn máu. Bỏ, vì game chỉ cho 1.400 con cùng lúc và các đêm cuối đã chạm mức đó.

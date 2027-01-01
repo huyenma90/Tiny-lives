@@ -1,0 +1,14 @@
+# 1 trong 10 lính ngã là chết ngay, 1 trong 10 xe bị hạ là nổ tung
+- Mỗi lần một người lính hết máu, có 10% khả năng chết ngay tại chỗ. Đội cáng không chạy tới, và sáng hôm sau cũng không tính là cứu được. Chín trường hợp còn lại vẫn ngã xuống và chờ cáng như trước.
+- Mỗi lần một xe cơ giới bị hạ (bán xích, Panzer IV, Tiger), có 10% khả năng nổ tung. Công binh không tới sửa. Tung xúc xắc lúc xe nổ chứ không phải lúc xe bắt lửa, nên tổ lái vẫn có 5,5 đến 7,5 giây để thoát ra như trước.
+- Công trình không bị luật này: đổ rồi vẫn dựng lại được.
+- Vụ nổ to hơn để nhìn và nghe, nhưng **không làm đau người đứng gần hơn trước**. Xe nào bị hạ cũng đã gây sát thương trong 6,5 mét từ trước, và mức đó giữ nguyên.
+- Người chơi nhận ra bằng dấu hiệu: thánh giá trên nền đen cho người đã chết (chữ thập đỏ trên nền trắng là còn cứu được), cờ lê gạch đỏ cho xe mất hẳn (cờ lê thường là sửa được). Hai dấu này đứng yên và mờ bớt sau vài giây, để những ca còn cứu được nổi hơn. Xe tăng nổ tung thì tháp pháo bay lên rồi rơi xuống nằm lệch trên thân xe, cháy lâu và khói dày hơn.
+- Có dòng tin riêng, câu hô riêng của lính đứng gần ("Mất một người rồi!", "Xe nổ tung rồi, hết sửa được!") và số riêng ở trang kết quả. Câu "Mất một người rồi!" trước đây dùng cho cả người còn thở, nay chỉ dùng cho người đã chết.
+- Số nằm ở `DOOM` trong `data.js`. Xúc xắc này dùng dãy ngẫu nhiên riêng (`sim.fate`), nên không làm đổi những thứ may rủi khác của trận. Bài kiểm tra nào cần chắc chắn thì đặt `sim.doom.man` và `sim.doom.car` bằng 0 hoặc 1.
+- Đo có luật và không có luật, cùng bản lưu và cùng hạt giống, trên bản đã có PR 71 (hạ độ khó đêm 11 đến 20). **Không thấy game khó lên rõ rệt.** Người chơi máy giỏi chơi từ đầu, 3 ván, thua ở đêm 8 đến 10: có luật thắng 25 trên 28 đêm, không có luật 24 trên 27. Đêm 19 và 20, 3 ván: có hay không có luật đều thắng 2 trên 5 đêm, và số lính mất gần như bằng nhau (1.361 và 1.370).
+- Trong các ván có luật đó, 246 trên 2.420 người ngã chết ngay (10%), và 5 trên 68 xe bị hạ nổ tung (7%).
+- Lý do ít khác: người chơi máy chỉ cứu được khoảng 1 trong 10 người ngã ở nửa đầu, và ở đêm 19, 20 thì không cứu được ai. Người đã chết ngay thì đằng nào cũng không được cứu. Người chơi cứu giỏi và sửa xe giỏi sẽ thấy rõ hơn: mất thêm khoảng một phần mười số người và số xe mà họ đáng lẽ cứu được.
+- Người chơi máy đơn giản của `tools/play.mjs`, 6 ván 6 đêm đầu, cũng cho kết quả ngang nhau: 1.101 lính mất khi có luật, 1.163 khi không.
+- *Đã cân nhắc:* tung xúc xắc cho cả công trình. Bỏ, vì yêu cầu chỉ nói xe cơ giới.
+- *Đã cân nhắc:* cho vụ nổ làm đau người đứng gần nhiều hơn. Chưa làm, vì một chiếc xe hỏng giữa đội hình sẽ giết cả nhóm mà người chơi không kịp tránh.
