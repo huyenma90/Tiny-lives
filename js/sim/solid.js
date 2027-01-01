@@ -33,15 +33,15 @@ function frame(yaw, tx = 0, tz = 0) {
 const NEAR = 0.9; // whoever stands in a work of his own does not hit the edge he leans on
 
 /** The first of our own things on a line from (ox, oy, oz) in the direction (dx, dy, dz), of length 1, up to `far` metres: { d, of, by } or null.
- *  `past`: the first metres do not count, for a line that begins at a camera behind the man who fires. */
-export function strike(sim, ox, oy, oz, dx, dy, dz, far, past = 0) {
+ *  `past`: the first metres do not count, for a line that begins at a camera behind the man who fires. `own`: nor does the tank he stands in. */
+export function strike(sim, ox, oy, oz, dx, dy, dz, far, past = 0, own = null) {
   let hit = null, best = far; const mx = ox + dx * past, mz = oz + dz * past;
   const test = (name, x, y, z, turn, turret, by, { s = null, lx = 0, lz = 0, tall = 1, from = past } = {}) => {
     const S = shape(name), ex = x - ox, ey = y + S.top / 2 - oy, ez = z - oz, R = Math.hypot(S.r, S.top / 2) + 0.4, mid = ex * dx + ey * dy + ez * dz, off = ex * ex + ey * ey + ez * ez - mid * mid; if (off > R * R || mid + R < 0 || mid - R > best) return;
     const half = Math.sqrt(R * R - off), [a, b, c] = turn(ox - x, oy - y, oz - z), [u, v, w] = turn(dx, dy, dz), step = S.cell * 0.5, end = Math.min(best, mid + half), lid = S.top * tall + 0.01; let t = Math.max(from, mid - half, 0);
     for (; t < end; t += step) { const px = a + u * t, pz = c + w * t; let py = b + v * t; if (s?.lay && HUGS.has(name)) { if (Math.abs(px) > S.r || Math.abs(pz) > S.r) continue; py = oy + dy * t - sim.map.height(ox + dx * t, oz + dz * t); } else if (s?.lay) py -= rise(s, lx + px, lz + pz) - rise(s, lx, lz); if (py < 0 || py > lid || !within(S, px, py, pz, turret)) continue; best = t; hit = { d: t + S.cell * 0.3, of: S.of, by }; return; }
   };
-  for (const v of sim.vehicles) if (!v.gone && SHAPES[v.k]) test(v.k, v.x, v.y, v.z, frame(v.yaw, v.tx, v.tz), v.turret || 0, v);
+  for (const v of sim.vehicles) if (!v.gone && v !== own && SHAPES[v.k]) test(v.k, v.x, v.y, v.z, frame(v.yaw, v.tx, v.tz), v.turret || 0, v);
   for (const s of sim.structs) { const L = MADE[s.k]; if (!L || s.dead || !(s.built > 0.1)) continue; const from = past + (s.def.posts && Math.hypot(s.x - mx, s.z - mz) < Math.hypot(...s.def.box) ? NEAR : 0); for (const [n, lx, ly, lz] of L) { const [x, z] = place(s, lx, lz); test(n, x, s.y + ly + rise(s, lx, lz), z, frame(s.yaw), s.turret || 0, s, { s, lx, lz, tall: s.built, from }); } }
   return hit;
 }

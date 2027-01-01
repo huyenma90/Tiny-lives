@@ -7,6 +7,7 @@ import { HQ, coast } from './map.js';
 import { cellOf } from './nav.js';
 import { WAIT } from './data.js';
 import { crowd } from './officer.js';
+import { commands, strength } from './platoon.js';
 import { speak } from './speak.js';
 
 export const ORDERS = ['rally', 'hold', 'back', 'up', 'focus', 'free', 'wait'];
@@ -35,17 +36,17 @@ export function bay(sim, S, dir) {
 }
 
 /** Why he cannot give this order: nobody to give it to, or nowhere to go. '' if he can. */
-export function cannot(sim, o, k) { const S = o.squad; return o.dead || !S?.men.length ? 'men' : (k === 'back' || k === 'up') && !bay(sim, S, k === 'up' ? 1 : -1) ? k : ''; }
+export function cannot(sim, o, k) { const S = o.squad; return o.dead || !strength(S) ? 'men' : (k === 'back' || k === 'up') && !bay(sim, S, k === 'up' ? 1 : -1) ? k : ''; }
 
 /** The player's word through his officers. q: the creature meant by `focus`. The same order again takes it back, but `back` and `up` are one bound more. Returns why not, or ''. */
 export function tell(sim, men, k, q = null) {
   const L = men.filter((o) => o.k === 'officer' && !o.dead); let why = 'men', on = null;
   for (const o of L) {
-    const no = cannot(sim, o, k); if (no) { why = no; continue; } why = ''; const S = o.squad, T = S.told;
+    const no = cannot(sim, o, k); if (no) { why = no; continue; } why = ''; const S = o.squad, T = S.told; if (!(k === 'focus' || k === 'free' || k === 'wait')) for (const v of S.cars || []) if (v.order && !v.order.led) v.order = null; // his tanks as well
     if (k === 'back' || k === 'up') { const p = bay(sim, S, k === 'up' ? 1 : -1); T.move = null; settle(S); S.bound = { k, t: sim.t + 7 }; if (k === 'back') S.veil = sim.t + 5; S.place = { ...p, k: 'line' }; spots(sim, S); }
     else if (k === 'rally') { on ??= T.move !== 'rally'; T.move = on ? 'rally' : null; settle(S); if (!on) { part(S); continue; } S.place = { x: o.x, z: o.z, k: 'ring', on: o.hero }; spots(sim, S); }
     else if (k === 'hold') { on ??= T.move !== 'hold'; T.move = on ? 'hold' : null; settle(S); if (!on) { part(S); continue; } S.firm = true; if (S.place) S.place.on = false; else root(S); }
-    else { on ??= !(T.fire === k && (!q || T.q === q)); T.q = on && k === 'focus' ? q : null; T.fire = on ? k : null; if (!on) continue; const was = S.mark; if (k === 'focus' && q) S.mark = q; else if (k !== 'focus') S.mark = null; for (const m of S.men) { m.thinkT = Math.min(m.thinkT, 0.1 + sim.R() * 0.3); if (!S.mark && m.target === was) m.target = null; } }
+    else { on ??= !(T.fire === k && (!q || T.q === q)); T.q = on && k === 'focus' ? q : null; T.fire = on ? k : null; if (!on) continue; const was = S.mark; if (k === 'focus' && q) S.mark = q; else if (k !== 'focus') S.mark = null; for (const m of [...S.men, ...(S.cars || [])]) { m.thinkT = Math.min(m.thinkT, 0.1 + sim.R() * 0.3); if (!S.mark && m.target === was) m.target = null; } }
     shout(sim, o, WORDS[k]); S.ackT = sim.t + 1.2; sim.emit('told', { k, id: o.id, x: o.x, z: o.z });
   }
   return why;
@@ -61,10 +62,10 @@ function shout(sim, o, k) { if (o.said) delete o.said[k]; if (sim.said) delete s
 /** Everybody to one place, in a ring round it or in a line towards the sea: each has his own spot, or takes cover if there is some within a few steps. Who joins them later comes too. */
 function spots(sim, S) {
   const { o, place: R } = S, M = S.men.filter((m) => !m.hero), n = Math.max(5, M.length); M.forEach((m, i) => {
-    if (m.order?.led && m.order.cx === R.x && m.order.cz === R.z) return; const a = (i / n) * 6.283 + 0.4, r = 2.6 + (i % 2), dx = R.k === 'ring' ? Math.sin(a) * r : (i % 2) * -1.6, dz = R.k === 'ring' ? Math.cos(a) * r : (i - (M.length - 1) / 2) * 1.7, ok = sim.nav.walkable(cellOf(R.x + dx, R.z + dz));
+    if (m.order?.led && m.order.cx === R.x && m.order.cz === R.z) return; const a = (i / n) * 6.283 + 0.4, r = (commands(o) ? 5.4 : 2.6) + (i % 2), dx = R.k === 'ring' ? Math.sin(a) * r : (i % 2) * -1.6, dz = R.k === 'ring' ? Math.cos(a) * r : (i - (M.length - 1) / 2) * 1.7, ok = sim.nav.walkable(cellOf(R.x + dx, R.z + dz));
     m.aid = m.call = m.job = null; m.back = 0; sim._release(m); m.goal = null; m.path = null; m.thinkT = 0; m.order = { x: R.x + (ok ? dx : 0), z: R.z + (ok ? dz : 0), cx: R.x, cz: R.z, led: true };
   });
-  if (R.k === 'ring' && !o.hero) { if (!o.order?.led) { sim._release(o); o.spot = null; o.goal = null; o.order = { x: R.x, z: R.z, cx: R.x, cz: R.z, led: true }; } } else if (o.order) { o.order = null; o.spot = null; o.goal = null; }
+  if (R.k === 'ring' && !o.hero && !o.ride) { if (!o.order?.led) { sim._release(o); o.spot = null; o.goal = null; o.order = { x: R.x, z: R.z, cx: R.x, cz: R.z, led: true }; } } else if (o.order) { o.order = null; o.spot = null; o.goal = null; }
   S.held = R; S.x = R.x; S.z = R.z; S.line = null; S.gone = false;
 }
 /** Nobody moves from where he is now: those who were on their way stop there, or take the nearest cover. */
@@ -77,7 +78,7 @@ export function stepOrders(sim, S) {
   const { o, told: T } = S; if (sim.phase === 'dawn' && bidden(S)) trust(o); S.firm = T.move === 'hold' || sim.t < S.stand; if (S.bound && sim.t > S.bound.t) S.bound = null; if (T.q && !alive(T.q)) T.q = null;
   const R = S.place; if (R) { if (R.on && !o.hero) { part(S); T.move = null; } else { if (T.move === 'rally' && o.hero) { R.on = true; if (far(R, o) > 5) { R.x = o.x; R.z = o.z; } } spots(sim, S); } }
   if (S.ackT && sim.t > S.ackT) { S.ackT = 0; const m = S.men.filter((q) => !q.hero).sort((a, b) => far(a, o) - far(b, o))[0]; if (m) { if (m.said) delete m.said.order; speak(sim, m, 'order'); } }
-  if (T.fire === 'wait' && sim.phase === 'night') { let near = 0; sim.mb.each(S.x, S.z, WAIT.r, (q) => { if (!q.dead && !q.under && far(q, S) < WAIT.r) near++; }); if (near > 2 || S.men.some((m) => m.near < WAIT.self || m.at && m.near < WAIT.r * 0.7)) { T.fire = null; S.salvo = sim.t + WAIT.last; shout(sim, o, 'volley'); for (const m of S.men) m.fireT = Math.min(m.fireT, sim.R() * 0.25); } }
+  if (T.fire === 'wait' && sim.phase === 'night') { let near = 0; sim.mb.each(S.x, S.z, WAIT.r, (q) => { if (!q.dead && !q.under && far(q, S) < WAIT.r) near++; }); if (near > 2 || S.cars?.some((v) => v.near < WAIT.self) || S.men.some((m) => m.near < WAIT.self || m.at && m.near < WAIT.r * 0.7)) { T.fire = null; S.salvo = sim.t + WAIT.last; shout(sim, o, 'volley'); for (const m of [...S.men, ...(S.cars || [])]) m.fireT = Math.min(m.fireT, sim.R() * 0.25); } }
 }
 /** Hard pressed, but not so hard that they must go, or with nowhere left to go: he tells them to stand. press: how many are among them, as a part of what is too many. */
 export function brace(sim, S, press, can) { if (S.told.move || sim.t < S.stand + 5 || S.men.length < 3 || !(press > (can ? 0.35 : 0.25))) return; S.stand = sim.t + 8; S.firm = true; speak(sim, S.o, 'stand'); S.o.signT = 1.3; S.o.animT = 0; }

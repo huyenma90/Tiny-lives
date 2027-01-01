@@ -64,6 +64,8 @@ const ARMS = ['gewehr', 'mp40', 'mg42', 'kar98', 'm712', 'flamer', 'hammer'];
 const EYE = { aim: 'aim.eye', fire: 'aim.eye', kneel: 'kneel.eye', kfire: 'kneel.eye', awalk: 'awalk.eye' };
 const held = (M, name, arm, own) => (own && arm === 'flamer' && EYE[name] ? EYE[name] : arm && M.clips[`${name}.${arm}`] ? `${name}.${arm}` : name);
 const AIMED = new Set(['aim', 'fire', 'kneel', 'kfire', 'paim', 'pfire', 'awalk', 'fwalk', 'flame', 'bolt', 'kbolt', 'glass', 'pwalk']), WALKS = new Set(['walk', 'run', 'bearwalk', 'bearrun', 'stroll', 'dash', 'awalk', 'fwalk', 'pwalk']);
+/** What he does with the pistol in his hand. */
+const PISTOL = new Set(['paim', 'pfire']);
 const BARE = { idle: 'stand', walk: 'stroll', run: 'dash' };
 /** Where the commander's feet are in the turret: height, and metres behind the ring he turns with. */
 const hatch = new THREE.Vector3();
@@ -287,8 +289,9 @@ export class Battle {
       if (R() < dt * 5) fx.add(v.x + dx * v.len * 0.8, v.ty + 0.8, v.z + dz * v.len * 0.8, dx * 2, 2.4, dz * 2, { s: 0.7, g: 1.1, life: 2.6, c: [0.12, 0.11, 0.11], a: 0.42, lit: 1, drag: 0.4 }); if ((v.lit = (v.lit || 0) - dt) <= 0) { v.lit = 0.1; this.light(v.x + dx * v.len * 0.35, v.z + dz * v.len * 0.35, 17, [2, 0.95, 0.32], 0.4, 0.16); this.light(v.x + dx * v.len * 0.85, v.z + dz * v.len * 0.85, 22, [2, 0.9, 0.3], 0.55, 0.2); }
       if ((v.left -= dt) <= 0) this.jets.delete(id); }
   }
-  /** The commander stands in the hatch of his turret until something gets too close. He leans as the tank leans. */
-  _commander(m, k, dt, cp) { const v = m.ride; if (!v || v.crew?.[0] !== m) return; m.hatch = clamp((m.hatch || 0) + (v.near < 13 || v.hold ? -dt : dt) * 1.6); if (m.hatch < 0.02) return; const x = lerp(v.px ?? v.x, v.x, k), z = lerp(v.pz ?? v.z, v.z, k), y = lerp(v.py ?? v.y, v.y, k), w = v.yaw + v.turret, G = v.u.tank, [l, up, o] = G.hatch, sn = Math.sin(v.turret), cs = Math.cos(v.turret); q.setFromEuler(e.set(v.tx || 0, v.yaw, v.tz || 0, 'YXZ')); const a = hatch.set(l * cs + o * sn, up - 0.95 * (1 - m.hatch), G.ring + o * cs - l * sn).applyQuaternion(q); this._man(m, x + a.x, y + a.y, z + a.z, w, 'idle', this.time * 0.7 + m.shade * 5, dt, cp, { lean: this._lean(q) }); }
+  /** The commander stands in the hatch of his turret until something gets too close. He leans as the tank leans. An officer looks through his glasses, calls his orders and draws his pistol up there. */
+  _commander(m, k, dt, cp) { const v = m.ride; if (!v || v.crew?.[0] !== m) return; const boss = m.k === 'officer'; m.hatch = m.hero ? 1 : clamp((m.hatch || 0) + (v.near < 13 || v.hold ? -dt : dt) * 1.6); if (m.hatch < 0.02) return; const x = lerp(v.px ?? v.x, v.x, k), z = lerp(v.pz ?? v.z, v.z, k), y = lerp(v.py ?? v.y, v.y, k), w = v.yaw + v.turret, G = v.u.tank, [l, up, o] = G.hatch, sn = Math.sin(v.turret), cs = Math.cos(v.turret); q.setFromEuler(e.set(v.tx || 0, v.yaw, v.tz || 0, 'YXZ')); const a = hatch.set(l * cs + o * sn, up - 0.95 * (1 - m.hatch), G.ring + o * cs - l * sn).applyQuaternion(q), lean = m === this.bare ? [0, 0] : this._lean(q); if (!boss) return this._man(m, x + a.x, y + a.y, z + a.z, w, 'idle', this.time * 0.7 + m.shade * 5, dt, cp, { lean });
+    const name = BARE[m.anim] || m.anim, M = this.men.meta, c = M.clips[name] || M.clips.idle, gun = PISTOL.has(name), t = name === 'pfire' ? this.simRef.t - (m.shotT || 0) + k * 0.05 : c.loop ? this.time * (0.85 + m.shade * 0.3) + m.shade * 7 : m.animT, arm = gun ? m.arm.d.model : null, yaw = m.hero ? m.yaw : (m.pyaw ?? m.yaw) + angDiff(m.pyaw ?? m.yaw, m.yaw) * k; this._man(m, x + a.x, y + a.y, z + a.z, yaw, held(M, name, arm, m === this.bare), t, dt, cp, { pitch: AIMED.has(name) ? m.pitch : 0, arm, headless: m === this.bare, lean }); }
   /** Which way, and how far, a man leans who stands on something that is turned like this. */
   _lean(q) { up.set(0, 1, 0).applyQuaternion(q); return [-up.x / up.y, -up.z / up.y]; }
   /** Each team's stretcher: between the two of them on the move, on the ground while they lift, wait or shoot. */
