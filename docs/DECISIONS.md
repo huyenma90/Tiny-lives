@@ -603,3 +603,10 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Camera không rung vì nổ và súng nữa. Nhịp bước, giật súng và mép tường từng chỉ đổi 20 lần mỗi giây theo bước của trận đánh, giờ đổi đều theo từng khung hình. Bóng đổ dịch theo từng chấm của chính nó nên viền bóng không bò.
 - Nhập vai lúc đang tạm dừng thì đồng hồ chạy ngay.
 - *Đã cân nhắc:* nén hình trên card để nhẹ bộ nhớ hơn. Bỏ, vì người chơi muốn máy tính giữ nguyên chất lượng, và cả bộ chỉ chiếm khoảng 1,3 GB.
+
+## 106. Xe cơ giới: bánh lăn thật, nòng thẳng, người trên xe nghiêng theo xe
+- Bánh xe và xích quay đúng theo quãng đường xe đi, tính riêng cho từng bên. Lùi thì quay ngược, dừng thì đứng yên, vào cua thì bên ngoài quay nhanh hơn, xoay tại chỗ thì hai bên quay ngược nhau. `tools/bake/moving.mjs` tự tìm bánh, xích và từng mắt xích trong mẫu rồi ghi vào file. Đổi mẫu xe thì chạy lại công cụ này.
+- Nòng pháo Panzer IV từng bị gãy khúc vì chỉ đoạn ngoài nâng hạ, còn ống bọc gốc nòng thì đứng yên. Giờ tấm chắn, ống bọc và nòng cùng xoay quanh một trục. Khi giật thì chỉ nòng lùi lại. Tiger cũng vậy.
+- Góc nâng của nòng tính theo thân xe đang nghiêng, nên xe đậu trên dốc vẫn chĩa đúng vào con nó bắn. Nòng nâng hạ từ từ và chỉ bắn khi đã vào đúng góc. Lửa đầu nòng và đạn súng máy cũng xuất phát đúng chỗ khi xe nghiêng.
+- Người đứng trên xe nghiêng cả người theo xe: trưởng xe tăng, lính và xạ thủ trên xe bán xích.
+- Xe vẫn lăn qua được hố cá nhân và hào, nhưng không đậu đè lên. Đào một cái hố ngay chỗ xe đang đậu thì xe tự nhường chỗ.

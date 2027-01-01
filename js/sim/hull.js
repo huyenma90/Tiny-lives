@@ -28,9 +28,15 @@ export function keepOut(sim, v, dt) {
   return hit;
 }
 
-/** Whether a vehicle stands in a work, or where one has been marked out. */
+/** How far the bags and the thrown-up earth of a work lie outside its box. */
+const BANK = 0.4;
+/** Whether a vehicle stands on a work, or where one has been marked out. It may roll over a trench with men in it, but it does not stop on top of them. */
 export function inTheWay(sim, v) {
-  const [w, l] = v.u.box, sn = Math.sin(v.yaw), cs = Math.cos(v.yaw); for (const s of sim.structs) { if (s.dead || !s.def.box || over(s)) continue; const ex = v.x - s.x, ez = v.z - s.z; if (Math.hypot(ex, ez) > l + Math.hypot(...s.def.box)) continue; const c = Math.cos(s.yaw), q = Math.sin(s.yaw); for (const a of [-l, -l / 2, 0, l / 2, l]) for (const b of [-w, w]) { const dx = ex + sn * a + cs * b, dz = ez + cs * a - sn * b; if (Math.abs(dx * c - dz * q) < s.def.box[0] && Math.abs(dx * q + dz * c) < s.def.box[1]) return true; } } return false;
+  const [w, l] = v.u.box, sn = Math.sin(v.yaw), cs = Math.cos(v.yaw); for (const s of sim.structs) {
+    if (s.dead || !s.def.box || s.k === 'wire') continue; const H = s.def.box[0] + BANK, K = s.def.box[1] + BANK, ex = v.x - s.x, ez = v.z - s.z; if (Math.hypot(ex, ez) > Math.hypot(w, l) + Math.hypot(H, K)) continue;
+    const c = Math.cos(s.yaw), q = Math.sin(s.yaw), C = Math.abs(c * cs + q * sn), S = Math.abs(sn * c - cs * q); // two boxes are apart when one of their four sides keeps them apart
+    if (Math.abs(ex * cs - ez * sn) < w + H * C + K * S && Math.abs(ex * sn + ez * cs) < l + H * S + K * C && Math.abs(ex * c - ez * q) < H + w * C + l * S && Math.abs(ex * q + ez * c) < K + w * S + l * C) return true;
+  } return false;
 }
 
 /** One step of a driver who meets an obstacle: he slides along it, and when that does not help he backs off and looks for another way.

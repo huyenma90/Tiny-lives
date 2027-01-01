@@ -36,8 +36,8 @@ export class Nav {
   }
   /** What a vehicle has to keep clear of: 1 = its sides would scrape there on the way past, 2 = it cannot stand there without its nose or tail in a wall, 4 = a tight squeeze it would rather go round. */
   _room(list) {
-    const f = this.fat = new Uint8Array(N), put = (b, m) => { this._stamp(b, m + 1.6, (c) => { f[c] |= 6; }); this._stamp(b, m, (c) => { f[c] |= 1; }); }; for (const b of this.map.blocks) put(b, 1.9); for (const w of this.map.walls) put({ x: w.x, z: w.z, yaw: w.yaw, hw: 0.35, hd: 2 }, 1.5); this.bulk = bulks(this.map, list);
-    for (const s of list) { const d = s.def; if (!s.dead && d.box && s.k !== 'wire') put({ x: s.x, z: s.z, yaw: s.yaw, hw: d.box[0], hd: d.box[1] }, 1.7); }
+    const f = this.fat = new Uint8Array(N), put = (b, m, e = 1.6) => { this._stamp(b, m + e, (c) => { f[c] |= 6; }); this._stamp(b, m, (c) => { f[c] |= 1; }); }; for (const b of this.map.blocks) put(b, 1.9); for (const w of this.map.walls) put({ x: w.x, z: w.z, yaw: w.yaw, hw: 0.35, hd: 2 }, 1.5); this.bulk = bulks(this.map, list);
+    for (const s of list) { const d = s.def; if (!s.dead && d.box && s.k !== 'wire') put({ x: s.x, z: s.z, yaw: s.yaw, hw: d.box[0], hd: d.box[1] }, 1.7, 2.3); }
   }
   /** The nearest place to a point where a vehicle can stand whichever way it is turned. */
   roomy(x, z) {

@@ -48,6 +48,10 @@ void addRow(float row, float w) {
   #endif
 }
 // iA: x y z yaw | iB: row, next row, between, previous clip's row | iC: weight of previous, scale, shade, flash | iD: pitch, pitch pivot, tilt x, tilt z. A standing body only bends its legs to the slope; with a pivot of 99 all of it lies along the ground
+// A pivot of 120: he is on board of something that leans, and leans over with it from head to foot. Otherwise he can do all he can do standing.
+#define LEANS (iD.y > 110. && iD.y < 149.)
+#define BENDS (iD.y < 50. || LEANS)
+vec3 qLean(vec3 p) { vec3 n = normalize(vec3(-iD.z, 1., -iD.w)), k = vec3(n.z, 0., -n.x); return p * n.y + cross(k, p) + k * dot(k, p) / (1. + n.y); }
 // A pivot of 150 and more: the body is in the air. iD.x, z, w is a turn (axis times angle): of the whole of it about its hips (150), or of piece n alone (200 + n) about the middle given in iB.yzw.
 vec3 qSpin(vec3 p) { vec3 r = vec3(iD.x, iD.z, iD.w); float a = length(r); if (a < 1e-4) return p; r /= a; return mix(r * dot(r, p), p, cos(a)) + cross(r, p) * sin(a); }
 vec3 qJoint(vec4 j) { vec4 p = vec4(j.yzw, 1.); int x = int(j.x + .5) * 3, y = int(iB.x + .5); return vec3(dot(texelFetch(uBones, ivec2(x, y), 0), p), dot(texelFetch(uBones, ivec2(x + 1, y), 0), p), dot(texelFetch(uBones, ivec2(x + 2, y), 0), p)); }
@@ -58,14 +62,14 @@ float qBelt(float row) { return dot(texelFetch(uBones, ivec2(int(uWaist.x + .5) 
 /** The height above which a body bends back from a hit. 98: a beast on all fours, it bends above its legs. */
 float qPivot() {
   #ifdef BEND
-    if (iD.y < 50.) return qWaist;
+    if (BENDS) return qWaist;
   #endif
   return iD.y > 97. && iD.y < 98.5 ? uLeg : iD.y;
 }
 /** How far this corner turns with the body. A soldier's own corners say so themselves (aMat.w): by height alone a rifle would be bent flat. */
 float qTurn(vec3 p, float pv) {
   #ifdef BEND
-    if (iD.y < 50.) return iD.x * aMat.w;
+    if (BENDS) return iD.x * aMat.w;
   #endif
   return iD.x * smoothstep(pv - 0.18, pv + 0.14, p.y);
 }
@@ -77,6 +81,7 @@ vec3 qPlace(vec3 p, float w) {
   float pv = qPivot(), a = qTurn(p, pv), c = cos(a), s = sin(a); vec3 q = p; if (w > .5) q.y -= pv;
   q = vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c); if (w > .5) q.y += pv;
   q *= mix(1., iC.y, w); float cy = cos(iA.w), sy = sin(iA.w); q = vec3(q.x * cy + q.z * sy, q.y, -q.x * sy + q.z * cy);
+  if (LEANS) { q = qLean(q); if (w > .5) q += iA.xyz; return q; }
   if (w > .5) { q.y += (q.x * iD.z + q.z * iD.w) * (iD.y > 50. ? 1. : 1. - smoothstep(uLeg * .1, uLeg, p.y)); q += iA.xyz; } return q;
 }
 #ifdef PARTS
@@ -98,7 +103,7 @@ function patchVertex(s) {
       #endif
       
       #ifdef BEND
-        if (iD.x != 0. && iD.y < 50.) qWaist = (qBelt(iB.x) * (1. - iB.z) + qBelt(iB.y) * iB.z) * (1. - mixPrev) + (mixPrev > 0. ? qBelt(iB.w) * mixPrev : 0.);
+        if (iD.x != 0. && BENDS) qWaist = (qBelt(iB.x) * (1. - iB.z) + qBelt(iB.y) * iB.z) * (1. - mixPrev) + (mixPrev > 0. ? qBelt(iB.w) * mixPrev : 0.);
       #endif
       float aP = qTurn(posed, qPivot()); vec3 objectNormal = normalize(vec3(dot(qR0.xyz, normal), dot(qR1.xyz, normal), dot(qR2.xyz, normal)));
       #ifdef PARTS
@@ -107,7 +112,7 @@ function patchVertex(s) {
         {
       #endif
       objectNormal = vec3(objectNormal.x, objectNormal.y * cos(aP) - objectNormal.z * sin(aP), objectNormal.y * sin(aP) + objectNormal.z * cos(aP));
-      objectNormal = vec3(objectNormal.x * cos(iA.w) + objectNormal.z * sin(iA.w), objectNormal.y, -objectNormal.x * sin(iA.w) + objectNormal.z * cos(iA.w)); }`)
+      objectNormal = vec3(objectNormal.x * cos(iA.w) + objectNormal.z * sin(iA.w), objectNormal.y, -objectNormal.x * sin(iA.w) + objectNormal.z * cos(iA.w)); if (LEANS) objectNormal = qLean(objectNormal); }`)
     .replace('#include <begin_vertex>', `vec3 transformed = qPlace(posed, 1.); vMat = aMat; vI = vec4(iC.z + .002, iC.w < -1.5 ? -2. - iC.w : max(0., iC.w), 0., torn); vRaw = position.xyz * uSpan * 2.2 / max(uSpan.x, max(uSpan.y, uSpan.z)); /* models are made in different units */
       #ifndef RIGID
       if (iC.w < -.5 && iC.w > -1.5 && dot(vec4(equal(ivec4(aSI + .5), ivec4(int(uHead)))), aSW) > .1) vI.z = 1.;
@@ -121,7 +126,7 @@ function patchDepth(s) {
         qPiece(posed);
       #endif
       #ifdef BEND
-        if (iD.x != 0. && iD.y < 50.) qWaist = qBelt(iB.x);
+        if (iD.x != 0. && BENDS) qWaist = qBelt(iB.x);
       #endif
       vec3 transformed = qPlace(posed, 1.); vMat = aMat; vI = vec4(0.);`);
 }

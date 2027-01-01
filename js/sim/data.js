@@ -28,7 +28,7 @@ export const UNITS = {
   medic: { gold: 70, hp: 120, w: 'm712', n: 2, speed: 5, tech: 'aid' },
   halftrack: { gold: 420, hp: 1500, vehicle: 'halftrack', w: 'mg42', speed: 5.2, tech: 'halftrack', box: [1.3, 3.1] },
   // tank: where its turret turns (metres before the middle of the hull), how far the muzzle is from there and from the trunnions, how high it lies, how fast the turret goes round, the commander's hatch in the turret (to the left, up, before the ring), and where the machine gun beside the gun fires (before the ring, up)
-  panzer: { gold: 780, hp: 4200, vehicle: 'panzer', w: 'tank', speed: 4.2, tech: 'panzer', box: [1.6, 3.4], tank: { ring: -0.55, tube: 4.15, arm: 2.45, high: 2.12, turn: 1.3, hatch: [0, 1.62, -0.53], coax: [2, 2.02] } },
+  panzer: { gold: 780, hp: 4200, vehicle: 'panzer', w: 'tank', speed: 4.2, tech: 'panzer', box: [1.6, 3.4], tank: { ring: -0.55, tube: 4.15, arm: 3.22, high: 2.12, turn: 1.3, hatch: [0, 1.62, -0.53], coax: [2, 2.02] } },
   tiger: { gold: 1450, hp: 7600, vehicle: 'tiger', w: 'kwk36', speed: 3.4, tech: 'tiger', box: [1.8, 3.3], tank: { ring: 0.15, tube: 5.65, arm: 4.62, high: 2.28, turn: 0.8, hatch: [0.47, 1.8, -0.62], coax: [1.75, 2.3] } },
 };
 
