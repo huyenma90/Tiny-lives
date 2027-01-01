@@ -21,7 +21,7 @@ import { HALL, lineFrom } from './homes.js';
 import { village, villaPlan, stepHalls, collapse, putOut } from './village.js';
 import { doorstep } from './climb.js';
 import { settle, rise, LEVEL } from './lay.js';
-import { sortie, poseAt, standOf } from './flight.js';
+import { clearance, poseAt, standOf } from './flight.js';
 import { singe, burst, flameLight } from './flame.js';
 import { spread } from './space.js';
 import { keepClear } from './clear.js';
@@ -164,7 +164,7 @@ export class Sim {
     if (k === 'flare') { const f = { x, z, y: this.map.height(x, z) + 42, t: -1.6, last: d.last * (1 + 0.5 * this.lvl('bright')), r: d.r }; this.flares.push(f); this.emit('flareup', { x, z }); }
     if (k === 'barrage') scatter(this, x, z, d.r + d.blast * 0.8, 4.4 + 0.42 * (d.shells + 4 * (this.lvl('barrage') - 1)));
     if (k === 'barrage') for (let i = 0; i < d.shells + 4 * (this.lvl('barrage') - 1); i++) { const a = this.R.range(0, TAU), r = Math.sqrt(this.R()) * d.r; this.shells.push({ k: 'arty', x0: X0, z0: z, y0: 90, x: x + Math.cos(a) * r, z: z + Math.sin(a) * r, t: -1.8 - i * 0.42, T: 1.3, dmg: d.dmg, blast: d.blast, crater: 3, side: 0, h: 60 }); }
-    if (k === 'stuka') { const p = this.wing.find((q) => q.state === 'ready'); Object.assign(p, { state: 'fly', t: 0, plan: sortie(this.map, p.slot, x, z), tx: x, tz: z, did: {} }); this._ready(); this.emit('scramble', { x: p.slot.x, z: p.slot.z, id: p.id }); nearest(this, this.map.strip.x, p.slot.z, 'scramble', 400); }
+    if (k === 'stuka') { const up = this.wing.filter((q) => q.state === 'fly'); let p = null, plan = null; for (const q of this.wing) if (q.state === 'ready') { const c = clearance(this.map, q.slot, x, z, up); if (!plan || c.wait + c.marks.drop < plan.wait + plan.marks.drop) { p = q; plan = c; } } Object.assign(p, { state: 'fly', t: -plan.wait, plan, tx: x, tz: z, did: {} }); this.sent = p; this._ready(); } // the one that can be there first
     if (k === 'para') { const top = this.map.height(x, z) + d.alt; this.emit('ju52', { x, z, y: top }); for (let i = 0; i < d.men; i++) { const t = d.lead + i * d.gap; this.queue.push({ k: i % 4 === 3 ? 'smg' : 'rifle', drop: [x + this.R.range(-0.5, 0.5), clamp(z + flightOf(t) - 6, Z0 + 6, Z1 - 6), top - 1.6], wait: t }); } } // one after another through the door as the plane passes over
     return '';
   }
@@ -238,8 +238,9 @@ export class Sim {
   _ready() { const u = this.support.stuka || (this.support.stuka = { left: 0, cd: 0 }); let wait = 1e9; u.left = 0; for (const p of this.wing) { if (p.state === 'ready') u.left++; else wait = Math.min(wait, p.state === 'arm' ? p.armT : p.plan.end - p.t + this.rearm()); } u.cd = u.left || wait > 1e8 ? 0 : clamp(wait / (55 + this.rearm())); u.wait = u.left || wait > 1e8 ? 0 : wait; }
   _air(dt) {
     if (this.tick % 10 === 3) this._hangars(); if (!this.wing.length) { if (this.support.stuka) this.support.stuka.left = this.support.stuka.cd = 0; return; }
-    for (let i = this.wing.length - 1; i >= 0; i--) { const p = this.wing[i], gone = p.s.dead; if (p.state !== 'fly') { if (gone) { const g = standOf(this.map, p.slot); this.wing.splice(i, 1); this.blast(g.x, this.map.height(g.x, g.z) + 1, g.z, 7, 240, { k: 'shell' }); this.fires.push({ x: g.x, z: g.z, t: 30 }); this.emit('wreck', { k: 'plane', x: g.x, y: this.map.height(g.x, g.z), z: g.z, yaw: 0 }); continue; } if (p.state === 'arm' && (p.armT -= dt) <= 0) { p.state = 'ready'; this.emit('armed', { x: p.slot.x, z: p.slot.z }); } continue; }
+    for (let i = this.wing.length - 1; i >= 0; i--) { const p = this.wing[i], gone = p.s.dead; if (p.state !== 'fly' || (gone && p.t < 0)) { if (gone) { const g = standOf(this.map, p.slot); this.wing.splice(i, 1); this.blast(g.x, this.map.height(g.x, g.z) + 1, g.z, 7, 240, { k: 'shell' }); this.fires.push({ x: g.x, z: g.z, t: 30 }); this.emit('wreck', { k: 'plane', x: g.x, y: this.map.height(g.x, g.z), z: g.z, yaw: 0 }); continue; } if (p.state === 'arm' && (p.armT -= dt) <= 0) { p.state = 'ready'; this.emit('armed', { x: p.slot.x, z: p.slot.z }); } continue; }
       const F = p.plan, M = F.marks, was = p.t; p.t += dt; const hit = (t) => was < t && p.t >= t;
+      if (was <= 0 && p.t > 0) { this.emit('scramble', { x: p.slot.x, z: p.slot.z, id: p.id }); nearest(this, this.map.strip.x, p.slot.z, 'scramble', 400); }
       if (hit(M.drop - 5.2)) this.emit('stuka', { x: p.tx, z: p.tz }); if (hit(M.drop - 3.4)) scatter(this, p.tx, p.tz, SUPPORT.stuka.blast + 4, 5); if (hit(M.drop - 1.2)) nearest(this, p.tx, p.tz, 'bombrun', 60);
       if (hit(M.drop)) { const o = poseAt(F, M.drop), d = SUPPORT.stuka; let bx = p.tx, bz = p.tz, bn = -1; for (let q = 0; q < 26; q++) { const a = q ? this.R.range(0, TAU) : 0, r = q ? Math.sqrt(this.R()) * d.seek : 0, x = p.tx + Math.cos(a) * r, z = p.tz + Math.sin(a) * r; let n = 0; this.mb.each(x, z, 8, (m) => { if (!m.dead && !m.under && Math.hypot(m.x - x, m.z - z) < 8) n += 1 + m.def.hp / 800; }); n -= r * 0.02; if (n > bn && !this.soldiers.some((s) => !s.dead && Math.hypot(s.x - x, s.z - z) < d.blast + 2 && Math.hypot(s.x - x, s.z - z) < Math.hypot(s.x - p.tx, s.z - p.tz))) { bn = n; bx = x; bz = z; } } // the pilot aims for the thickest of it
         this.shells.push({ k: 'bomb', x0: o.x, z0: o.z, y0: o.y - 1, x: bx, z: bz, t: 0, T: 0.85, dmg: d.dmg * (this.lvl('stuka') > 2 ? 1.4 : 1), blast: d.blast * (this.lvl('stuka') > 2 ? 1.25 : 1), crater: 5, side: 0, h: 0 }); p.did.drop = 1; }
