@@ -7,7 +7,7 @@ import { rise } from './lay.js';
 /** What each work is put together from: a shape and where it stands in the work. Barbed wire is not here: a round flies through it. */
 const MADE = {
   bags: [['bags', 0, 0, 0]], hedgehog: [['hedgehog', 0, 0, 0]], teeth: [['teeth', 0, 0, 0]], foxhole: [['@foxhole', 0, 0, 0]], trench: [['@trench', 0, 0, 0]], nest: [['@nest', 0, 0, 0]],
-  mortarpit: [['@pit', 0, 0, 0], ['mortar', 0, 0.04, 0.12]], pak40: [['pak40', 0, 0, 0.3], ['@bagline', 0, 0, 2.6]], flak88: [['@gunpit', 0, 0, 0], ['flak88', 0, 0, 0]], flaktower: [['@flaktower', 0, 0, 0], ['flak38', 0, 3.4, 0.14]],
+  mortarpit: [['@pit', 0, 0, 0], ['mortar', 0, 0.04, 0.12]], pak40: [['pak40', 0, 0, 0.3], ['@bagline', 0, 0, 2.6]], flak88: [['@gunpit', 0, 0, 0], ['flak88', 0, 0, 0]], flaktower: [['@flaktower', 0, 0, 0], ['flak38', 0, 3.76, 0.14]],
   tower: [['tower', 0, 0, 0]], searchlight: [['searchlight', 0, 0, 0.4]], lamp: [['lamp', 0, 0, 0]], dump: [['@dump', 0, 0, 0]], aid: [['@aid', 0, 0, 0]], workshop: [['@workshop', 0, 0, 0]], hangar: [['@hangar', 0, 0, 0]],
 };
 /** What stands on the map from the start: the sea wall, the obstacles on the beach, stores. */
@@ -55,3 +55,15 @@ export function strike(sim, ox, oy, oz, dx, dy, dz, far, past = 0, thin = null, 
 }
 /** Does a man of half-width r at this place stand in a vehicle? */
 export const inCar = (sim, x, z, r) => sim.vehicles.some((v) => { if (v.gone || !v.u?.box || Math.abs(v.x - x) > 6 || Math.abs(v.z - z) > 6) return false; const c = Math.cos(v.yaw), s = Math.sin(v.yaw), a = x - v.x, b = z - v.z; return Math.abs(a * c - b * s) < v.u.box[0] + r && Math.abs(a * s + b * c) < v.u.box[1] + r; });
+
+/** The fixed parts of a gun's work, without the gun: what its barrel has to look over. */
+const edge = (k) => MADE[k].filter(([n]) => !SHAPES[n].turn && n !== 'mortar');
+/** Does the straight line from a to b go through the bags or the concrete of this work itself? */
+export function through(sim, s, a, b) {
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1, far = Math.min(l, 9), turn = frame(s.yaw); for (const [n, lx, ly, lz] of edge(s.k)) { const S = shape(n), [x, z] = place(s, lx, lz), y = s.y + ly + rise(s, lx, lz), p = turn(a[0] - x, a[1] - y, a[2] - z), d = turn(b[0] - a[0], b[1] - a[1], b[2] - a[2]); for (let t = 0; t < far; t += S.cell * 0.5) { const k = t / l, px = p[0] + d[0] * k, pz = p[2] + d[2] * k, py = HUGS.has(n) ? a[1] + (b[1] - a[1]) * k - sim.map.height(a[0] + (b[0] - a[0]) * k, a[2] + (b[2] - a[2]) * k) : p[1] + d[1] * k - (rise(s, lx + px, lz + pz) - rise(s, lx, lz)); if (S.B && full(S.B, S.cell, px, py, pz)) return true; } } return false;
+}
+/** How high the rim of a work stands all round: for each of `n` directions, counted from straight ahead to the left, the steepest line up from a pivot
+ *  at height `up`, `on` metres in front of the middle, that touches it. What lies nearer than `from` metres is under the gun and does not count. */
+export function rim(k, up, on, n, from) {
+  const L = new Float32Array(n).fill(-9); for (const [name, lx, ly, lz] of edge(k)) { const S = shape(name), P = S.B, c = S.cell; if (!P) continue; for (let q = 0; q < P.n[2]; q++) for (let i = 0; i < P.n[0]; i++) { let j = P.n[1] - 1; while (j >= 0 && !P.g[(j * P.n[2] + q) * P.n[0] + i]) j--; if (j < 0) continue; const x = (P.lo[0] + i + 0.5) * c + lx, z = (P.lo[2] + q + 0.5) * c + lz - on, r = Math.hypot(x, z); if (r < from) continue; const w = Math.atan2(x, z), half = Math.atan2(c * 0.75, r), t = ((P.lo[1] + j + 1) * c + ly - up) / r; for (let e = Math.floor(((w - half) / (2 * Math.PI)) * n); e <= Math.floor(((w + half) / (2 * Math.PI)) * n); e++) { const g = ((e % n) + n) % n; if (t > L[g]) L[g] = t; } } } return L;
+}
