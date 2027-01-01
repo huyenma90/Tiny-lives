@@ -4,6 +4,7 @@ import { ROOM } from '../sim/room.js';
 import { villa, villadoor, rubble } from './house.js';
 import { cast, hqleafl, hqleafr, hqfit, hqglow, hq2fit, hqruin, radar } from './post.js';
 import { fold } from './fold.js';
+import { board, Pile } from './heap.js';
 import { lst, liberty, balloon, wake, radial } from './ships.js';
 
 const CELL = { concrete: [0, 0, 0.92, 0], wood: [1, 0, 0.9, 0], steel: [0, 1, 0.6, 0.55], burlap: [1, 1, 0.97, 0],
@@ -12,6 +13,11 @@ const CELL = { concrete: [0, 0, 0.92, 0], wood: [1, 0, 0.9, 0], steel: [0, 1, 0.
 /** Which of the two textures a thing is painted with. */
 export const SKIN = (name) => (name.startsWith('villa') || name === 'rubble' ? 'ground/house.webp' : 'ground/kit.webp');
 const clamp01 = (x) => Math.max(0, Math.min(1, x)), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1);
+
+/** The shape of a broken stone. */
+export const shard = (w, h, d, seed) => { const g = new THREE.IcosahedronGeometry(1, 1), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), q = Math.max(Math.abs(x + z * 0.24), Math.abs(y) * 1.05, Math.abs(z - x * 0.3), Math.abs(x * 0.7 + y * 0.45 + z * 0.62), Math.abs(x * 0.6 - z * 0.75) * 1.04), f = (0.86 + 0.2 * Math.sin(x * 5.1 + seed) * Math.sin(z * 4.3 + seed * 2.1) + 0.1 * Math.sin(y * 6 + x * 3 + seed)) / q; P.setXYZ(i, x * f * w / 2, y * f * h / 2, z * f * d / 2); } return g; };
+/** What works break into: two sizes of stone (width, height, depth, shape) and a board (length, thickness, width). heap.js lays them down by these measures. */
+export const BITS = { debris: [0.27, 0.13, 0.2, 3], chunk: [0.56, 0.3, 0.44, 8], plank: [0.9, 0.06, 0.14] };
 
 export class Kit {
   constructor() { this.h = []; this.p = []; this.n = []; this.u = []; this.m = []; this.c = []; this.i = []; }
@@ -34,6 +40,8 @@ export class Kit {
   _point(a, b, cx, cy, s, t, rough, metal, tint, part, col, hub) { this.p.push(a.x, a.y, a.z); this.n.push(b.x, b.y, b.z); this.u.push((cx + 0.01 + 0.98 * s) / 2, (cy + 0.01 + 0.98 * t) / 2); this.m.push(rough * 255, metal * 255, tint * 255, part); this.c.push(...col); this.h.push(hub ? hub[0] : a.x, hub ? hub[1] : a.z, hub ? 1 : 0); }
   /** A box; large faces are split so mirrored texture repeats stay clean. */
   box(w, h, d, cell, o = {}) { const q = 1 / (o.rep || 0.35), seg = (x) => Math.max(1, Math.min(8, Math.ceil(x / q))); return this.add(new THREE.BoxGeometry(w, h, d, seg(w), seg(h), seg(d)), cell, o); }
+  /** A box let down at (x, z), its length along x and turned by `yaw`, on what lies in the pile already. `most`: how steep and `high`: how far up it may lie; otherwise it is left out and the answer is false. `sink`: how deep it presses in. */
+  drop(pile, w, h, d, cell, x, z, yaw, { most = 9, high = 99, sink = 0.01, ...o } = {}) { const T = board(w, h, d, Math.max(0.12, w / 20)), p = pile.fit(T, x, z, Q.setFromEuler(E.set(0, yaw, 0, 'YXZ'))); if (!p.hold || p.lean > most || p.y > high) return false; p.y -= sink; pile.add(T, p); E.setFromQuaternion(p.q, 'YXZ'); this.box(w, h, d, cell, { hub: w < 1.2 ? [p.x, p.z] : null, ...o, at: [p.x, p.y, p.z], rot: [E.x, E.y, E.z] }); return true; }
   /** A box whose top is narrower than its base. */
   taper(w, h, d, k, cell, o = {}) { const g = new THREE.BoxGeometry(w, h, d, 2, 2, 2), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const t = (P.getY(i) / h + 0.5), f = 1 - (1 - k) * t; P.setX(i, P.getX(i) * f); P.setZ(i, P.getZ(i) * f); } g.computeVertexNormals(); return this.add(g, cell, o); }
   /** A solid between two outlines of four [x, z] corners, the lower one at height(s) y0 and the upper one at y1. */
@@ -44,7 +52,7 @@ export class Kit {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I); g.computeVertexNormals(); return this.add(g, cell, o);
   }
   /** A piece of something that was broken: flat where it was cast, rough where it tore. */
-  stone(w, h, d, seed, cell, o = {}) { const g = new THREE.IcosahedronGeometry(1, 1), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), q = Math.max(Math.abs(x + z * 0.24), Math.abs(y) * 1.05, Math.abs(z - x * 0.3), Math.abs(x * 0.7 + y * 0.45 + z * 0.62), Math.abs(x * 0.6 - z * 0.75) * 1.04), f = (0.86 + 0.2 * Math.sin(x * 5.1 + seed) * Math.sin(z * 4.3 + seed * 2.1) + 0.1 * Math.sin(y * 6 + x * 3 + seed)) / q; P.setXYZ(i, x * f * w / 2, y * f * h / 2, z * f * d / 2); } g.computeVertexNormals(); return this.add(g, cell, { rep: 0.8, ...o }); }
+  stone(w, h, d, seed, cell, o = {}) { const g = shard(w, h, d, seed); g.computeVertexNormals(); return this.add(g, cell, { rep: 0.8, ...o }); }
   cyl(r0, r1, h, cell, o = {}) { return this.add(new THREE.CylinderGeometry(r1, r0, h, o.seg || 8, 1, o.open || false), cell, o); }
   /** From a to b, a beam of the given width. */
   beam(a, b, w, cell, o = {}) { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A), L = d.length(), g = o.round ? new THREE.CylinderGeometry(w / 2, w / 2, L, o.seg || 6) : new THREE.BoxGeometry(w, L, o.w2 || w), q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); if (o.spin) q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), o.spin)); g.applyMatrix4(new THREE.Matrix4().compose(A.add(B).multiplyScalar(0.5), q, S1)); return this.add(g, cell, { ...o, at: [0, 0, 0], rot: [0, 0, 0] }); }
@@ -105,18 +113,19 @@ export const BUILDS = {
   /** A stone house after the bombardment: walls laid stone by stone, one gable still up, the roof fallen in. */
   ruin(k) {
     const W = 8.4, D = 10.4, H = 0.3, T = 0.44, rnd = (() => { let q = 77; return () => (q = (q * 16807) % 2147483647) / 2147483647; })(), tone = () => { const v = 0.78 + rnd() * 0.34, w = rnd() * 0.1; return [(1.12 + w) * v, (1.0 + w * 0.4) * v, 0.82 * v]; };
+    const pile = new Pile(() => 0), stands = (w, h, d, [x, y, z], yaw = 0) => pile.add(board(w, h, d, 9), { x, y, z, q: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw) });
     // `top` is the height of what is left at t along the wall; `holes` are windows and doors [from, to, sill, head]
     const wall = (x, z, len, yaw, top, holes = []) => { const c = Math.cos(yaw), n = Math.sin(yaw), at = (t, y, o = 0) => [x + t * c + o * n, y, z - t * n + o * c];
-      for (let r = 0, y = 0; r < 26; r++, y += H) for (let t = -len / 2 - (r % 2 ? 0.28 : 0); t < len / 2 - 0.06;) { const a = Math.max(-len / 2, t), b = Math.min(len / 2, t + 0.42 + rnd() * 0.36); t = b; let [u, v] = [a, b]; for (const [f, g, lo, hi] of holes) if (y + H > lo + 0.05 && y < hi - 0.05) { if (u >= f - 0.01 && v <= g + 0.01) u = v; else if (u < f && v > f) v = f; else if (u < g && v > g) u = g; } const m = (u + v) / 2; if (v - u < 0.06 || y + H * 0.6 > top(m) + (rnd() - 0.5) * 0.3) continue; k.box(v - u - 0.012, H - 0.012, T + rnd() * 0.05, 'concrete', { at: at(m, y + H / 2, (rnd() - 0.5) * 0.03), rot: [0, yaw, 0], col: tone(), rep: 0.3 }); }
-      for (const [f, g, lo, hi] of holes) { if (top((f + g) / 2) > hi + 0.2) k.box(g - f + 0.5, 0.2, T + 0.09, 'wood', { at: at((f + g) / 2, hi + 0.06), rot: [0, yaw, 0], col: 0.42 }); if (lo > 0.4 && top((f + g) / 2) > lo) k.box(g - f + 0.24, 0.1, T + 0.16, 'concrete', { at: at((f + g) / 2, lo + 0.03), rot: [0, yaw, 0], col: [1.15, 1.08, 0.94] }); } };
+      for (let r = 0, y = 0; r < 26; r++, y += H) for (let t = -len / 2 - (r % 2 ? 0.28 : 0); t < len / 2 - 0.06;) { const a = Math.max(-len / 2, t), b = Math.min(len / 2, t + 0.42 + rnd() * 0.36); t = b; let [u, v] = [a, b]; for (const [f, g, lo, hi] of holes) if (y + H > lo + 0.05 && y < hi - 0.05) { if (u >= f - 0.01 && v <= g + 0.01) u = v; else if (u < f && v > f) v = f; else if (u < g && v > g) u = g; } const m = (u + v) / 2; if (v - u < 0.06 || y + H * 0.6 > top(m) + (rnd() - 0.5) * 0.3) continue; stands(v - u, H, T, at(m, y + H / 2), yaw); k.box(v - u - 0.012, H - 0.012, T + rnd() * 0.05, 'concrete', { hub: [at(m, 0)[0], at(m, 0)[2]], at: at(m, y + H / 2, (rnd() - 0.5) * 0.03), rot: [0, yaw, 0], col: tone(), rep: 0.3 }); }
+      for (const [f, g, lo, hi] of holes) { const hub = [at((f + g) / 2, 0)[0], at((f + g) / 2, 0)[2]]; if (top((f + g) / 2) > hi + 0.2) k.box(g - f + 0.5, 0.2, T + 0.09, 'wood', { hub, at: at((f + g) / 2, hi + 0.06), rot: [0, yaw, 0], col: 0.42 }); if (lo > 0.4 && top((f + g) / 2) > lo) k.box(g - f + 0.24, 0.1, T + 0.16, 'concrete', { hub, at: at((f + g) / 2, lo + 0.03), rot: [0, yaw, 0], col: [1.15, 1.08, 0.94] }); } };
     const bite = (t, c, w, d) => d * Math.max(0, 1 - Math.abs(t - c) / w);
     wall(0, D / 2, W + T, 0, (t) => 3.3 + Math.max(0, 1 - Math.abs(t) / (W / 2)) * 2.9 - bite(t, 3.6, 2.6, 3.4), [[-2.6, -1.6, 0.9, 2.3], [-0.55, 0.55, 0, 2.2], [-0.4, 0.4, 3.3, 4.3]]);
     wall(0, -D / 2, W + T, 0, (t) => 2.7 - bite(t, -1.8, 3.2, 2.2) + bite(t, 2.8, 1.5, 2.4), [[0.4, 1.4, 0.9, 2.3]]);
     wall(W / 2, 0, D - T, PI / 2, (t) => 3.3 - bite(t, 0.8, 2.6, 2.7) - bite(t, 4.6, 1.6, 1.8), [[-3.4, -2.4, 0.9, 2.3]]);
     wall(-W / 2, 0, D - T, PI / 2, (t) => 2.9 - bite(t, -2.6, 3.4, 2.6) - bite(t, 3.9, 1.8, 0.9), [[1, 2.1, 0, 2.2]]);
-    for (let r = 0; r < 21; r++) { const o = r % 2; for (const s of [-1, 1]) k.box(o ? 0.5 : 0.98, H - 0.012, o ? 0.86 : 0.42, 'concrete', { at: [2.8 + (o ? s * 0.24 : 0), H / 2 + r * H, -D / 2 + 0.62 + (o ? 0 : s * 0.22)], col: tone(), rep: 0.3 }); } k.box(1.16, 0.14, 1.04, 'concrete', { at: [2.8, 21 * H + 0.05, -D / 2 + 0.62], col: [1.05, 0.98, 0.86] }); // the chimney
-    for (const [cx, cz, n, w] of [[3.3, 0.8, 34, 1.5], [-1.8, -4.3, 30, 1.7], [-3.4, -2.6, 28, 1.5], [3.1, 4.2, 26, 1.4], [0, 0, 26, 3.4]]) for (let i = 0; i < n; i++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * w, q = 0.16 + rnd() * 0.3; k.box(q * 1.5, q * 0.8, q, 'concrete', { at: [cx + Math.cos(a) * r, 0.04 + (1 - r / w) * 0.5 * rnd(), cz + Math.sin(a) * r], rot: [rnd() * 0.9 - 0.45, rnd() * 6, rnd() * 0.9 - 0.45], col: tone(), rep: 0.3 }); }
-    for (const [a, b, w] of [[[-3.9, 2.8, 2.2], [1.9, 0.1, 0.6], 0.2], [[3.9, 3.1, -2.6], [-1.2, 0.15, -1.6], 0.2], [[-3.9, 2.8, 3.4], [2.6, 0.2, 3.2], 0.18], [[-1.6, 0.1, -3.6], [1.4, 1.5, 1.4], 0.17], [[0.6, 0.12, -3.2], [3.4, 0.5, 1.6], 0.17], [[-2.8, 0.1, -1.4], [-0.4, 0.3, 3.3], 0.15]]) k.beam(a, b, w, 'wood', { col: 0.3 });
+    for (let r = 0; r < 21; r++) { const o = r % 2; stands(0.98, H, 0.86, [2.8, H / 2 + r * H, -D / 2 + 0.62]); for (const s of [-1, 1]) k.box(o ? 0.5 : 0.98, H - 0.012, o ? 0.86 : 0.42, 'concrete', { hub: [2.8, -D / 2 + 0.62], at: [2.8 + (o ? s * 0.24 : 0), H / 2 + r * H, -D / 2 + 0.62 + (o ? 0 : s * 0.22)], col: tone(), rep: 0.3 }); } k.box(1.16, 0.14, 1.04, 'concrete', { hub: [2.8, -D / 2 + 0.62], at: [2.8, 21 * H + 0.05, -D / 2 + 0.62], col: [1.05, 0.98, 0.86] }); // the chimney
+    for (const [cx, cz, n, w] of [[3.3, 0.8, 34, 1.5], [-1.8, -4.3, 30, 1.7], [-3.4, -2.6, 28, 1.5], [3.1, 4.2, 26, 1.4], [0, 0, 26, 3.4]]) for (let i = 0; i < n; i++) { const q = 0.16 + rnd() * 0.3; for (let t = 0; t < 12; t++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * w; if (k.drop(pile, q * 1.5, q * 0.8, q, 'concrete', cx + Math.cos(a) * r, cz + Math.sin(a) * r, rnd() * 6, { col: tone(), rep: 0.3, sink: 0.03, high: 0.7 /* beside the walls, not on them */ })) break; } }
+    for (const [x, z, yaw, l, w] of [[1.6, 2.1, 0.08, 6.2, 0.2], [1.75, 3.5, -0.1, 5.8, 0.18], [-1.6, -2.7, 0.14, 5.9, 0.2], [0.3, -0.6, 1.1, 3.6, 0.17], [1.9, -1.1, 0.5, 3.2, 0.17], [-1.5, 1.1, 2.1, 3.4, 0.15]]) for (let t = 0; t < 14 && !k.drop(pile, l, w, w, 'wood', x + (t && rnd() - 0.5), z + (t && rnd() - 0.5), yaw + (t && rnd() * 0.3 - 0.15), { most: 0.8, col: 0.3 }); t++); // what is left of the roof: three long rafters lean on the walls that still stand, the short ones lie across the stones
   },
   // --- the player's works ---
   bags(k) { k.bags(arc(5.2, -0.36, 0.36, 10, 0, -4.9), 6); },
@@ -181,7 +190,7 @@ export const BUILDS = {
   irondoor(k) { const R = ROOM.casemate, D = R.door, w = D.x1 - D.x0 - 0.04, h = D.head - R.floor - 0.05, c = [0.5, 0.55, 0.45]; k.box(w, h, 0.05, 'steel', { at: [-w / 2, h / 2, 0], col: c }); for (const y of [0.3, h - 0.3]) k.box(w * 0.86, 0.09, 0.075, 'steel', { at: [-w * 0.46, y, 0], col: 0.55 }); for (const s of [-1, 1]) k.beam([-w + 0.12, h * 0.42, s * 0.06], [-w + 0.12, h * 0.58, s * 0.06], 0.035, 'steel', { round: 1, col: 1.2 }); k.box(0.24, 0.05, 0.07, 'steel', { at: [-w / 2, h * 0.8, 0], col: 0.12 }); },
   // What is left of the command post: broken walls, the roof lying inside them, the mast across the yard.
   // Radar on its cabin: the big dish the coast was known for.
-  debris(k) { k.stone(0.27, 0.13, 0.2, 3, 'concrete'); }, chunk(k) { k.stone(0.56, 0.3, 0.44, 8, 'concrete'); }, plank(k) { k.box(0.9, 0.06, 0.14, 'wood'); },
+  debris(k) { k.stone(...BITS.debris, 'concrete'); }, chunk(k) { k.stone(...BITS.chunk, 'concrete'); }, plank(k) { k.box(...BITS.plank, 'wood'); },
   shell(k) { k.cyl(0.05, 0.05, 0.26, 'steel', { col: [0.5, 0.52, 0.42] }); k.cyl(0.05, 0.005, 0.14, 'steel', { at: [0, 0.2, 0], col: [0.5, 0.52, 0.42] }); },
   /** A mortar bomb standing on its fins, and the open box they are taken from. */
   round(k, x = 0, y = 0, z = 0) { const c = [0.95, 1.0, 0.74], o = { col: c, seg: 9, flat: false }; k.cyl(0.02, 0.04, 0.07, 'steel', { at: [x, y - 0.045, z], ...o }); k.cyl(0.04, 0.04, 0.06, 'steel', { at: [x, y + 0.02, z], ...o }); k.cyl(0.04, 0.018, 0.08, 'steel', { at: [x, y + 0.09, z], ...o }); k.cyl(0.018, 0.008, 0.03, 'steel', { at: [x, y + 0.145, z], col: [1.6, 1.5, 1.2], seg: 7 }); k.cyl(0.013, 0.013, 0.1, 'steel', { at: [x, y - 0.12, z], col: 0.8, seg: 6 }); for (const a of [0, PI / 3, -PI / 3]) k.box(0.078, 0.05, 0.004, 'steel', { at: [x, y - 0.145, z], rot: [0, a, 0], col: 0.85 }); },

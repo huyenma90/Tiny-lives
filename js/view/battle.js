@@ -3,7 +3,9 @@ import { colours } from './landing.js';
 import * as THREE from 'three';
 import { Crowd, rowsAt } from './crowd.js';
 import { Prop } from './props.js';
-import { build, SKIN, COAT } from './kit.js';
+import { build, shard, BITS, SKIN, COAT } from './kit.js';
+import { board, stone, broad, Pile } from './heap.js';
+import { seen } from './ground.js';
 import { screws, WHIRL } from './airscrew.js';
 import { model, texture } from './assets.js';
 import { ROUND, TOPPLE, lean } from '../sim/climb.js';
@@ -41,14 +43,17 @@ const LOOKS = {
 /** What bends to the ground under it, vertex by vertex. */
 const DRAPED = new Set(['bags', '@wire', '@foxhole', '@trench', '@nest', '@pit', '@bagline', '@gunpit', '@tripod', '@dump', 'teeth']);
 /** Of those, what lies on the open ground with nobody's place dug into it: it follows every bump and crater. */
-const HUGS = new Set(['bags', '@wire', '@bagline', '@gunpit', '@dump', 'teeth']);
+const HUGS = new Set(['bags', '@wire', '@bagline', '@gunpit', '@dump', 'teeth', '@rubble']);
 const MEN = 260;
 const RUIN = [['@hqrwall', 0, 0, 0], ['@hqrtop', 0, 0, 0], ['@hqruin', 0, 0, 0]];
 const SIT = 0.208, WHEEL = 2.75; // how far the plane leans back on its tail wheel, and how far forward its wheels are
 /** How high the middle of a thrown piece lies above the ground, per metre of its size. */
 const LOW = { '@plank': 0.03, '@debris': 0.045, '@chunk': 0.1 };
-/** A piece that has stopped rolls onto its broad side and lies with the ground. */
-const flat = (b, map) => { const up = new THREE.Vector3(0, 1, 0).applyQuaternion(b.q), h = map.height(b.x, b.z), n = new THREE.Vector3(h - map.height(b.x + 1, b.z), 1, h - map.height(b.x, b.z + 1)).normalize(); if (b.k !== '@plank') n.x += (b.shade - 0.5) * 0.3; if (up.y < 0) n.negate(); return new THREE.Quaternion().setFromUnitVectors(up, n.normalize()).multiply(b.q); };
+/** The shapes of what works break into, and how deep each presses into the ground, per metre of its size. */
+const PIECE = { '@plank': board(...BITS.plank), '@debris': stone(shard(...BITS.debris).attributes.position.array), '@chunk': stone(shard(...BITS.chunk).attributes.position.array) }, SINK = { '@plank': 0.008, '@debris': 0.035, '@chunk': 0.1 };
+/** Has the ground moved under something that lies at these places [x, z, height]? */
+const moved = (L, map) => L.some((g) => Math.abs(seen(map, g[0], g[1]) - g[2]) > 0.02);
+const feet = (L, map) => L.map(([x, z]) => [x, z, seen(map, x, z)]);
 /** Where fire breaks out of a battered command post, the first places first: its slits, the open floor, the lower roof. */
 const BLAZE = [[-0.6, 2.4, 7.3], [-3.2, 5.6, 4.0], [5.6, 4.1, -1.2], [-4.6, 2.4, 7.2], [1.2, 6.5, -1.5], [-6.6, 6.5, 1.0], [4.8, 4.1, 3.4]];
 const TALL = { villa: 13, rubble: 4, hangar: 8, hq: 13, tower: 12, casemate: 4, workshop: 4, flaktower: 6 };
@@ -141,7 +146,7 @@ export class Battle {
       }
     }
   }
-  bit(k, x, y, z, vx, vy, vz, s = 1, life = 60) { if (this.bits.length > 420) this.bits.shift(); this.bits.push({ k, x, y, z, vx, vy, vz, s, t: 0, life, q: new THREE.Quaternion().random(), ax: new THREE.Vector3().randomDirection(), w: 3 + Math.random() * 8, rest: false, shade: Math.random() }); }
+  bit(k, x, y, z, vx, vy, vz, s = 1, life = 60) { if (this.bits.length > 420) this.bits.shift(); this.bits.push({ k, x, y, z, vx, vy, vz, s, t: 0, life, q: new THREE.Quaternion().random(), ax: new THREE.Vector3().randomDirection(), w: 3 + Math.random() * 8, rest: null, shade: Math.random() }); }
   _wreck(v) { const R = Math.random, house = v.k === 'villa', stone = house || ['casemate', 'teeth'].includes(v.k), w = house ? 9 : 3, n = house ? 90 : v.k === 'casemate' ? 34 : v.vehicle ? 8 : 14; for (let i = 0; i < n; i++) this.bit(house && R() < 0.3 ? '@plank' : stone ? (R() < 0.5 ? '@chunk' : '@debris') : R() < 0.6 ? '@plank' : '@debris', v.x + (R() - 0.5) * w, v.y + 0.4 + R() * (house ? 8 : 1.6), v.z + (R() - 0.5) * w, (R() - 0.5) * 7, 2 + R() * 5, (R() - 0.5) * 7, 0.6 + R() * 1.2, 40); this.fx.dust(v.x, v.y + 0.4, v.z, 18, [0.62, 0.56, 0.46], 2.6); if (house) for (let i = 0; i < 9; i++) this.fx.dust(v.x + (R() - 0.5) * 9, v.y + 0.5 + R() * 5, v.z + (R() - 0.5) * 9, 16, [0.68, 0.64, 0.56], 3.4); if (v.vehicle || v.k === 'dump' || v.k === 'plane') { this.fx.blast(v.x, v.y + 0.6, v.z, 6, 'mud', 'shell'); this.light(v.x, v.z, 40, [1.8, 0.95, 0.4], 3, 0.5); } }
   /** Towers on their way to the ground. The legs give on one side, it leans over that way, breaks up where it lands, and the dust hides the rest. */
   _topple(dt) {
@@ -153,20 +158,40 @@ export class Battle {
     }
   }
   /** What is left of works that have been torn down. The heap gets smaller as the engineers put it together again, and the work grows out of it. */
-  _ruins(sim, cp) {
-    const seen = (this.heaps ||= new Map()); if (seen.size > sim.broken.length + 20) { const ids = new Set(sim.broken.map((r) => r.id)); for (const id of seen.keys()) if (!ids.has(id)) seen.delete(id); }
+  _ruins(sim, cp, dt = 0) {
+    const all = (this.heaps ||= new Map()); if (all.size > sim.broken.length + 20) { const ids = new Set(sim.broken.map((r) => r.id)); for (const id of all.keys()) if (!ids.has(id)) all.delete(id); }
     for (const r of sim.broken) {
-      const long = r.tip != null; if ((long && sim.t - r.t < TOPPLE) || !this._vis(r.x, r.y + 1, r.z, long ? 14 : 6)) continue; let H = seen.get(r.id); if (!H) seen.set(r.id, (H = this._heap(sim.map, r))); const near = Math.hypot(r.x - cp.x, r.y - cp.y, r.z - cp.z) < 60 ? 0 : 1, left = 1 - r.fix;
+      const long = r.tip != null; if ((long && sim.t - r.t < TOPPLE) || !this._vis(r.x, r.y + 1, r.z, long ? 14 : 6)) continue; let H = all.get(r.id); if (H?.of !== r) all.set(r.id, (H = this._heap(sim.map, r))); /* a new game counts from one again */ else if (H.v !== sim.map.version) { H.v = sim.map.version; if (moved(H.on, sim.map)) { const was = H; all.set(r.id, (H = this._heap(sim.map, r))); H.L.forEach((p, i) => { p.up = was.L[i].y + was.L[i].up - p.y; }); } } /* a shell has dug the ground away under it: it comes down after it */ const near = Math.hypot(r.x - cp.x, r.y - cp.y, r.z - cp.z) < 60 ? 0 : 1, left = 1 - r.fix;
       if (H.tower && left > 0.02) { const T = H.tower; this.props.tower?.push(near, T.x, T.y, T.z, 1, T.q.x, T.q.y, T.q.z, T.q.w, 0, 0, 0, left, T.shade, 0, 0.55); }
-      for (const p of H.L) if (p.at < left) this.props[p.k]?.push(near, p.x, p.y, p.z, p.s, p.q.x, p.q.y, p.q.z, p.q.w, 0, 0, 0, 1, p.shade, 0, p.soot);
+      for (const p of H.L) if (p.at < left) { if (p.up) p.up = Math.abs(p.up) < 0.005 ? 0 : p.up * Math.exp(-dt * 11); this.props[p.k]?.push(near, p.x, p.y + p.up, p.z, p.s, p.q.x, p.q.y, p.q.z, p.q.w, 0, 0, 0, 1, p.shade, 0, p.soot); if (!near) this._under(p); }
       if (r.fix > 0.02) this._struct({ ...r, built: r.fix, hp: 1, max: 1, turret: 0, pitch: 0, recoil: 0, flash: 0 }, cp);
     }
   }
+  /** The dark line where a piece meets the ground. What lies on others, clear of the ground, has none. */
+  _under(p) { const g = p.g; if (g && g.k > 0) this.contacts.add(p.x, g.y, p.z, g.yaw, g.w, g.l, g.k, g.sx, g.sz); }
+  /** Lays one piece down in a pile. Returns what is needed to draw it. */
+  _lay(pile, k, x, z, q0, s) {
+    const T = PIECE[k], p = pile.fit(T, x, z, q0, s), e = 0.3, h = (a, b) => pile.ground(a, b), y = h(x, z), plank = k === '@plank', [w, , d] = BITS[k.slice(1)]; p.y -= SINK[k] * s; p.s = s; p.k = k; p.up = 0; v3.set(1, 0, 0).applyQuaternion(p.q); p.clear = p.y - y - LOW[k] * s;
+    p.g = { y, yaw: Math.atan2(-v3.z, v3.x), w: w * s * (plank ? 0.62 : 0.72), l: d * s * (plank ? 1.25 : 0.72), k: 0.62 * clamp(1 - p.clear / 0.3), sx: (h(x + e, z) - h(x - e, z)) / (2 * e), sz: (h(x, z + e) - h(x, z - e)) / (2 * e) }; return p;
+  }
+  /** What a work leaves behind. The pieces are laid down one after another, so that each lies on the ground or on those before it; the last ones are the first to be taken away again. */
   _heap(map, r) {
-    const R = rng(r.id * 97 + 5), [hw, hd] = r.def.box, L = [], stone = r.k === 'casemate' || r.k === 'teeth' || r.k === 'flaktower', earth = r.def.dig || r.k === 'bags' || r.k === 'nest' || r.k === 'mortarpit', E = (x, z) => map.height(x, z), n = clamp(Math.round(hw * hd * (stone ? 3 : 2.4)) + 5, 7, 40); let tower = null;
-    if (r.tip != null) { const sx = Math.sin(r.tip), sz = Math.cos(r.tip), a = [r.x + sx * 1.7, r.z + sz * 1.7], b = [r.x + sx * 11.4, r.z + sz * 11.4], y0 = E(...a), y1 = E(...b), D = new THREE.Vector3(b[0] - a[0], y1 - y0, b[1] - a[1]).normalize(), Q = new THREE.Quaternion().setFromUnitVectors(UP, D).multiply(new THREE.Quaternion().setFromAxisAngle(UP, r.yaw + 0.12)), N = new THREE.Vector3(sx, 0, sz).addScaledVector(D, -(D.x * sx + D.z * sz)).normalize().multiplyScalar(-1); if (N.y < 0) N.multiplyScalar(-1); tower = { x: a[0] + N.x * 1.05, y: y0 + N.y * 1.05, z: a[1] + N.z * 1.05, q: Q, shade: R() }; }
-    for (let i = 0; i < n; i++) { let x, z; if (tower) { const h = R() * 11, w = (R() - 0.5) * 5.4; x = r.x + Math.sin(r.tip) * (1 + h) + Math.cos(r.tip) * w; z = r.z + Math.cos(r.tip) * (1 + h) - Math.sin(r.tip) * w; } else { const a = (R() * 2 - 1) * (hw + 0.5), b = (R() * 2 - 1) * (hd + 0.5); [x, z] = place(r, a, b); } const mid = tower ? 0 : Math.max(0, 1 - Math.hypot(x - r.x, z - r.z) / Math.max(hw, hd)), s = (stone ? 0.9 : 0.7) + R() * (stone ? 1.9 : 0.9), k = stone ? (R() < 0.75 ? '@chunk' : '@debris') : earth ? (R() < 0.5 ? '@debris' : '@plank') : R() < 0.7 ? '@plank' : '@debris'; L.push({ k, x, y: E(x, z) + 0.06 * s + mid * (stone ? 0.8 : 0.35) * R(), z, s, q: k === '@plank' ? new THREE.Quaternion().setFromEuler(new THREE.Euler((R() - 0.5) * 0.7, R() * 6.28, (R() - 0.5) * 0.7, 'YXZ')) : new THREE.Quaternion(R() - 0.5, R() - 0.5, R() - 0.5, R() - 0.5).normalize(), shade: R(), soot: 0.25 + R() * 0.3, at: (i + 1) / n - 0.02 }); }
-    return { L, tower };
+    const R = rng(r.id * 97 + 5), [hw, hd] = r.def.box, L = [], stone = r.k === 'casemate' || r.k === 'teeth' || r.k === 'flaktower', earth = r.def.dig || r.k === 'bags' || r.k === 'nest' || r.k === 'mortarpit', pile = new Pile((x, z) => seen(map, x, z)), n = clamp(Math.round(hw * hd * (stone ? 3 : 2.4)) + 5, 7, 40); let tower = null;
+    if (r.tip != null) { // the tower lies along the ground on one of its sides. Its frame gave way where the ground is higher, so that neither end hangs in the air
+      const sx = Math.sin(r.tip), sz = Math.cos(r.tip), x = r.x + sx * 7, z = r.z + sz * 7, H = []; for (let u = -5.5; u < 6; u++) H.push([u, [-1.2, 0, 1.2].reduce((m, w) => m + seen(map, x + sx * u + sz * w, z + sz * u - sx * w) / 3, 0)]);
+      const up = H.reduce((m, [u, h]) => m + u * h, 0) / H.reduce((m, [u]) => m + u * u, 0), y = H.reduce((m, [, h]) => m + h, 0) / H.length, gap = Math.max(0, ...H.map(([u, h]) => y + up * u - h)), l = Math.hypot(1, up), Q = new THREE.Quaternion().setFromUnitVectors(UP, v3.set(sx / l, up / l, sz / l)).multiply(q2.setFromAxisAngle(UP, r.yaw + 0.12)), N = 1.05 / l, o = -5.5 / l;
+      tower = { x: x + sx * (o - N * up), y: y + o * up + N - clamp(gap - 0.2, 0, 0.7), z: z + sz * (o - N * up), q: Q, shade: R() };
+    }
+    const size = Array.from({ length: n }, () => { const s = (stone ? 0.9 : 0.7) + R() * (stone ? 1.9 : 0.9), k = stone ? (R() < 0.75 ? '@chunk' : '@debris') : earth ? (R() < 0.5 ? '@debris' : '@plank') : R() < 0.7 ? '@plank' : '@debris'; return [k, s]; }); if (stone) size.sort((a, b) => b[1] * PIECE[b[0]].r - a[1] * PIECE[a[0]].r); // the heavy ones lie at the bottom
+    size.forEach(([k, s], i) => {
+      const plank = k === '@plank', mid = i % 5 > 1; let p = null, bad = 1e9;
+      for (let t = 0; t < 6 && bad > 0; t++) { // what would stand on end or totter on a point slides off and comes to lie somewhere else
+        let x, z; if (tower) { const h = R() * 11, w = (R() - 0.5) * 5.4; x = r.x + Math.sin(r.tip) * (1 + h) + Math.cos(r.tip) * w; z = r.z + Math.cos(r.tip) * (1 + h) - Math.sin(r.tip) * w; } else { const a = mid ? (R() + R() - 1) * hw : (R() * 2 - 1) * (hw + 0.5), b = mid ? (R() + R() - 1) * hd : (R() * 2 - 1) * (hd + 0.5); [x, z] = place(r, a, b); }
+        const q0 = plank ? new THREE.Quaternion().setFromAxisAngle(UP, R() * TAU) : new THREE.Quaternion(R() - 0.5, R() - 0.5, R() - 0.5, R() - 0.5).normalize(), o = this._lay(pile, k, x, z, q0, s), no = Math.max(0, o.clear - (stone ? 0.55 : 0.25)) + (o.hold ? 0 : 1) + (plank ? Math.max(0, o.lean - 0.5) : Math.max(0, 0.04 - o.hold / (PIECE[k].r * s))) * 3; if (no < bad) { bad = no; p = o; }
+      }
+      pile.add(PIECE[k], p, s); L.push(Object.assign(p, { shade: R(), soot: 0.25 + R() * 0.3, at: (i + 1) / n - 0.02 }));
+    });
+    return { of: r, L, tower, v: map.version, on: feet([...L.map((p) => [p.x, p.z]), ...(tower ? [2, 5, 8, 11].map((h) => [r.x + Math.sin(r.tip) * h, r.z + Math.cos(r.tip) * h]) : [])], map) };
   }
   /** Cars on fire, and those that are burnt out. */
   _burning(sim, dt) {
@@ -339,7 +364,7 @@ export class Battle {
     for (const s of sim.structs) { if (s.mines) { const p = this.props['@mine']; if (Math.hypot(s.x - cp.x, s.z - cp.z) + cp.y < 110) for (const m of s.mines) if (m.live && s.built > 0.3) { let o = this.laid.get(m); if (o?.v !== sim.map.version) this.laid.set(m, (o = { v: sim.map.version, l: flatOn(sim.map, m.x, m.z, 0.17) })); const [y, a, b, c, d] = o.l; p?.push(0, m.x, y - 0.025, m.z, 1, a, b, c, d); } continue; } /* half dug in, along the slope */ this._struct(s, cp, { burnt: s.k === 'hq' ? clamp((0.7 - s.hp / s.max) * 1.2, 0, 0.8) : 0 });
       if (s.dead && s.k === 'hq') { for (let i = 0; i < 3; i++) if (Math.random() < dt * 40) { const [x, z] = place(s, [-5, 1, 5.5][i] + Math.random() * 2, [-3, 2.5, -2][i] + Math.random() * 2); this.fx.fire(x, s.y + 1.4 + Math.random() * 1.5, z, 1.9); } } else if (s.k === 'hq' && s.hp < s.max * 0.5) { const n = Math.ceil(BLAZE.length * clamp(1.3 - (s.hp / s.max) * 2, 0.3, 1)); for (let i = 0; i < n; i++) if (Math.random() < dt * 34) { const [a, h, b] = BLAZE[i], [x, z] = place(s, a + Math.random() * 1.2 - 0.6, b + Math.random() * 0.5 - 0.25); this.fx.fire(x, s.y + h + Math.random() * 0.4, z, 1 + 0.5 * (1 - s.hp / s.max)); } } if (s.def.light && s.built >= 1 && s.def.gun == null) { const T = s.aim, dl = s.def.light; const top = s.y + dl.y, d = T ? Math.hypot(T.x - s.x, T.z - s.z) : dl.len * 0.62, ty = T ? Math.max(0, T.y) + 1 : Math.max(0, sim.map.height(s.x + Math.sin(s.beam) * d, s.z + Math.cos(s.beam) * d)), want = Math.atan2(ty - top, d); s.tip = lerp(s.tip ?? want, want, Math.min(1, dt * 2)); } }
     if (this.ghost) this._struct({ ...this.ghost, built: 1, turret: 0, pitch: 0, recoil: 0, flash: 0, hp: 1, max: 1, id: 1 }, cp, { ghost: this.ghost.ok ? 0.5 : 0.12 });
-    this._topple(dt); this._ruins(sim, cp); this._jets(dt); this._burning(sim, dt);
+    this._topple(dt); this._ruins(sim, cp, dt); this._jets(dt); this._burning(sim, dt);
     for (const f of sim.fires) if (f.hot) { if (Math.random() < dt * 24) this.fx.fire(f.x + (Math.random() - 0.5) * 1.8, sim.map.height(f.x, f.z) + 0.25, f.z + (Math.random() - 0.5) * 1.8, 0.75); } else if (Math.random() < dt * 45) this.fx.fire(f.x + (Math.random() - 0.5) * 2, sim.map.height(f.x, f.z) + 1, f.z + (Math.random() - 0.5) * 2, 1.4); for (const g of sim.gas) if (Math.random() < dt * 8) this.fx.add(g.x + (Math.random() - 0.5) * g.r, sim.map.height(g.x, g.z) + 0.6, g.z + (Math.random() - 0.5) * g.r, 0, 0.3, 0, { s: 1, g: 0.7, life: 2.4, c: [0.42, 0.62, 0.16], a: 0.3, lit: 1 });
   }
   /** How far the left and the right side of a vehicle have rolled so far: by where it really goes, so they turn back when it is backing and stand when it stands, and the outer side turns faster in a bend. */
@@ -365,7 +390,15 @@ export class Battle {
     }
   }
   _pieces(sim, dt) {
-    const dq = new THREE.Quaternion(); for (let i = this.bits.length - 1; i >= 0; i--) { const b = this.bits[i]; b.t += dt; if (b.t > b.life) { this.bits.splice(i, 1); continue; } if (!b.rest) { b.vy -= 14 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; dq.setFromAxisAngle(b.ax, b.w * dt); b.q.premultiply(dq); const h = sim.map.height(b.x, b.z) + LOW[b.k] * b.s; if (b.y < h) { b.y = h; if (Math.abs(b.vy) < 1.6) { b.rest = true; b.lay = flat(b, sim.map); } b.vy *= -0.32; b.vx *= 0.55; b.vz *= 0.55; b.w *= 0.5; } } else if (b.lay) { b.q.slerp(b.lay, Math.min(1, dt * 7)); if (b.q.angleTo(b.lay) < 0.01) b.lay = null; } this.props[b.k]?.push(0, b.x, b.y - Math.max(0, b.t - b.life + 3) * 0.3, b.z, b.s, b.q.x, b.q.y, b.q.z, b.q.w, 0, 0, 0, 1, b.shade); }
+    const map = sim.map, dq = new THREE.Quaternion(), pile = this.open?.map === map ? this.open.pile : (this.open = { map, pile: new Pile((x, z) => seen(map, x, z)) }).pile, near = this.stage?.camera?.position; for (let i = this.bits.length - 1; i >= 0; i--) {
+      const b = this.bits[i]; b.t += dt; if (b.t > b.life) { this.bits.splice(i, 1); continue; }
+      if (b.rest && b.v !== map.version) { b.v = map.version; if (moved(b.on, map)) { b.rest = null; b.vx = b.vy = b.vz = b.w = 0; } } // the ground has gone from under it
+      if (!b.rest) {
+        b.vy -= 14 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; dq.setFromAxisAngle(b.ax, b.w * dt); b.q.premultiply(dq); const h = seen(map, b.x, b.z) + LOW[b.k] * b.s;
+        if (b.y < h) { b.y = h; if (Math.abs(b.vy) < 1.6) { b.rest = this._lay(pile, b.k, b.x, b.z, b.k === '@plank' ? broad(b.q) : b.q, b.s); b.still = false; b.v = map.version; v3.set(b.s * 0.4, 0, 0).applyQuaternion(b.rest.q); b.on = feet([[b.x, b.z], [b.x + v3.x, b.z + v3.z], [b.x - v3.x, b.z - v3.z]], map); } b.vy *= -0.32; b.vx *= 0.55; b.vz *= 0.55; b.w *= 0.5; }
+      } else if (!b.still) { const f = Math.min(1, dt * 9); b.q.slerp(b.rest.q, f); b.y += (b.rest.y - b.y) * f; if (b.q.angleTo(b.rest.q) < 0.01 && Math.abs(b.y - b.rest.y) < 0.004) { b.still = true; b.q.copy(b.rest.q); b.y = b.rest.y; } }
+      const going = Math.max(0, b.t - b.life + 3); this.props[b.k]?.push(0, b.x, b.y - going * 0.3, b.z, b.s, b.q.x, b.q.y, b.q.z, b.q.w, 0, 0, 0, 1, b.shade); if (b.rest && !going && near && Math.hypot(b.x - near.x, b.y - near.y, b.z - near.z) < 60) this._under(b.rest);
+    }
   }
   _shells(sim, dt, k) {
     for (const s of sim.smokes) if (s.age < 12.5) for (let n = dt * 26 + Math.random(); n >= 1; n--) this._smoke(s.x, 0, s.z, Math.max(1, s.r * 0.82));
