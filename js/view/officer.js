@@ -71,10 +71,10 @@ const POLE = { 1: { p: [0.0296, 0.0974, -0.0111], f: [0.0906, -0.9729, 0.2128], 
 const basis = (d, h) => { const y = d.clone().normalize(), x = h.clone().addScaledVector(y, -h.dot(y)).normalize(); return new M4().makeBasis(x, y, V(0, 0, 0).crossVectors(x, y)); };
 /** The turn that takes direction d0 and side h0 to d1 and h1, about a joint that lies at j0 in the bound model and at j1 now. */
 const carry = (d0, h0, d1, h1, j0, j1) => { const m = basis(d1, h1).multiply(basis(d0, h0).transpose()); m.scale(V(S, S, S)); return m.setPosition(j1.clone().sub(j0.clone().applyMatrix4(m))); };
-/** Adds three clips to the soldier. `glass`: he stands as in `stand`, both hands at the glasses before his eyes, the fingers those of a man who carries a stretcher.
- *  `signal`: his right arm goes up, comes down once and points ahead. `pwalk`: the legs of `stroll` under the arms of `paim`. */
+/** Adds four clips to the soldier. `glass`: he stands as in `stand`, both hands at the glasses before his eyes, the fingers those of a man who carries a stretcher.
+ *  `signal`: his right arm goes up, comes down once and points ahead. `pwalk`: the legs of `stroll` under the arms of `paim`. `face`: as in `stand`, but he looks straight at whoever is before him. */
 export function poses(meta) {
-  if (meta.clips.glass) return; const W = meta.bones * 12, C = meta.clips.stand, n = C.frames, A = meta.anim, start = A.length / W, SN = 26, T = meta.clips.stroll, out = new Uint16Array(A.length + (n + SN + T.frames) * W), H = THREE.DataUtils; out.set(A);
+  if (meta.clips.glass) return; const W = meta.bones * 12, C = meta.clips.stand, n = C.frames, A = meta.anim, start = A.length / W, SN = 26, T = meta.clips.stroll, out = new Uint16Array(A.length + (n * 2 + SN + T.frames) * W), H = THREE.DataUtils; out.set(A);
   const read = (row, b) => { const o = row * W + b * 12, v = Array.from({ length: 12 }, (_, i) => H.fromHalfFloat(A[o + i])); return new M4().set(...v, 0, 0, 0, 1); }, write = (row, b, m) => { const e = m.elements, o = row * W + b * 12; for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) out[o + r * 4 + c] = H.toHalfFloat(e[c * 4 + r]); };
   /** Lays one arm so that its wrist is at a place, the fingers point along f and the palm faces pn. src: the row the shoulder is taken from, grip: the one the fingers are. */
   const lay = (row, src, s, wrist, f, pn, hang, grip) => {
@@ -101,5 +101,6 @@ export function poses(meta) {
   for (let i = 0; i < SN; i++) { const row = start + n + i, src = C.start + (i % n), t = i / (SN - 1), k = Math.max(1, KEY.findIndex((q) => q[0] >= t)), a = KEY[k - 1], b = KEY[k], w = (t - a[0]) / (b[0] - a[0]), e = w * w * (3 - 2 * w), mix = (c) => a[c].clone().lerp(b[c], e); copy(row, src); lay(row, src, -1, mix(1), mix(2).normalize(), mix(3).normalize(), mix(4), C.start); }
   const P = meta.clips.paim.start, [wb, ...wp] = meta.bend.waist, belt = (row) => V(...wp).applyMatrix4(read(row, wb)), at0 = belt(P);
   for (let i = 0; i < T.frames; i++) { const row = start + n + SN + i, src = T.start + i, d = belt(src).sub(at0), go = new M4().makeTranslation(d.x, d.y, d.z); copy(row, src); for (let b = 0; b < meta.bones; b++) if (meta.bend.of[b] > 0) write(row, b, go.clone().multiply(read(P, b))); }
-  meta.anim = out; meta.clips.glass = { start, frames: n, fps: C.fps, loop: true, speed: 0 }; meta.clips.signal = { start: start + n, frames: SN, fps: SN / 1.3, loop: false, speed: 0 }; meta.clips.pwalk = { ...T, start: start + n + SN };
+  const last = start + n + SN + T.frames; for (let i = 0; i < n; i++) { copy(last + i, C.start + i); level(last + i, C.start + i); }
+  meta.anim = out; meta.clips.face = { ...C, start: last }; meta.clips.glass = { start, frames: n, fps: C.fps, loop: true, speed: 0 }; meta.clips.signal = { start: start + n, frames: SN, fps: SN / 1.3, loop: false, speed: 0 }; meta.clips.pwalk = { ...T, start: start + n + SN };
 }

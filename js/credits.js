@@ -2,6 +2,8 @@
 export const CREDITS = [
   ["WW2 Soviet Uniform", "tnnv", "CC BY 4.0", "https://sketchfab.com/3d-models/f85a4ed8c33a43eca1a7caa45f7acf99"],
   ["Stahlhelm M40 Tropical", "Armored Wave", "CC BY 4.0", "https://sketchfab.com/3d-models/cf1917b2774c4fdfbd5787c6e387486e"],
+  ["Free Old Man Head", "dayinji", "CC BY 4.0", "https://sketchfab.com/3d-models/d56a7cdda5e9452b847a8139d939b4d3"],
+  ["WW2 Officer", "stardast132", "CC BY 4.0", "https://sketchfab.com/3d-models/7bc3cfcfbe6e497abd969d0b4c73ea07"],
   ["Mauser M712", "Viper Art", "CC BY 4.0", "https://sketchfab.com/3d-models/eda23b0953d34b02b10d1fda43d16824"],
   ["Hammer", "denzZ3D", "CC BY 4.0", "https://sketchfab.com/3d-models/b1682f7b087c474ab811e4cc88426aec"],
   ["Kar98k", "ARIA", "CC BY 4.0", "https://sketchfab.com/3d-models/c383b7ac23854314989773776e6c76ff"],
