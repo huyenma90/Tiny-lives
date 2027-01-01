@@ -60,13 +60,14 @@ export class Coach {
    *  show him round. Nothing else can be pressed until he has his answer. Esc is a no. */
   ask() {
     const g = this.g, u = g.ui, say = (yes) => { this._met(); if (yes) this.next(); else { this.off(); g.sound.tell(lang(), 'ask', BYE, 0.1); u.say(`${t('tut.who')}: ${pick(STORY.ask[BYE])}`, '', 0); } this.then?.(yes); }, yes = u.btn(t('ask.yes'), () => say(true), true);
-    this.words = STORY.ask.slice(0, BYE).map((l, i) => h(i < BYE - 1 ? 'p' : 'h2', { class: 'say' }, pick(l))); this.line = -1; this.rest = 0.5; this.metT = 0; u.hud.el.hidden = true; g.battle.guest = { k: 'rifle', shade: 0.35, flash: 0, ...MEET };
+    this.words = STORY.ask.slice(0, BYE).map((l, i) => h(i < BYE - 1 ? 'p' : 'h2', { class: 'say' }, pick(l))); this.line = -1; this.rest = 0.5; this.metT = 0; u.hud.el.hidden = true; g.battle.guest = { k: 'weber', shade: 0, flash: 0, ...MEET };
     const m = this.sheet = u.modal = h('div', { class: 'full modal ask' }, h('div', { class: 'box', role: 'dialog', 'aria-label': t('tut.who') }, h('b', {}, t('tut.who')), this.words, h('div', { class: 'acts' }, yes, u.btn(t('ask.no'), () => say(false))), h('small', {}, t('ask.d', { n: LESSONS.length })))); m.close = () => say(false); u.root.append(m); setTimeout(() => yes.focus()); /* once the press that opened the field is over: the interface lets go of whatever was pressed */ this._meet(0);
   }
   /** While he waits for the answer: he says one sentence after the other, and the camera stands before him like the man he is talking to. */
   _meet(dt) {
     const g = this.g, r = g.rig, wide = innerWidth > innerHeight; this.metT += dt; this.rest -= dt; if (this.rest <= 0 && this.line < BYE - 1) { const i = ++this.line, l = pick(STORY.ask[i]); this.words[i].classList.add('on'); g.sound.tell(lang(), 'ask', i, 0.1); this.rest = (g.sound.canTell(lang(), 'ask', i) ? g.sound.length(lang(), 'ask', i) : l.length / 17) + 0.5; }
     const d = (wide ? 3 : 3.5) + 0.5 * Math.exp(-this.metT / 5), c = MEET.yaw + Math.PI + 0.12, half = d * 0.364, side = wide ? half * (innerWidth / innerHeight) * 0.5 : 0; /* he stands on the left of a wide screen and in the upper half of a tall one, the words take the rest */
+    g.battle.guest.yaw = Math.atan2(-Math.cos(c) * side - Math.sin(c) * d, Math.sin(c) * side - Math.cos(c) * d); /* he looks at whom he talks to */
     r.free = true; r.tilt = 0.03; r.yaw = r.tyaw = c; r.dist = r.tdist = d; r.x = r.tx = MEET.x - Math.cos(c) * side; r.z = r.tz = MEET.z + Math.sin(c) * side; r.lift = g.sim.map.height(MEET.x, MEET.z) + (wide ? 1.38 : 1.92 - half * 0.86);
   }
   /** He has his answer, and the player sees the whole field again. */
