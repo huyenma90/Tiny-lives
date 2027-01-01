@@ -15,7 +15,7 @@ for p in range(1, n):
     kids.append(kid)
 torch.set_num_threads(max(1, os.cpu_count() // n)); t0 = time.time()
 for i, j in enumerate(todo[part::n]):
-    f, said = man(j[0], j[1], 'vi'); torch.manual_seed(seed * 100003 + zlib.crc32(name(j).encode()) % 99991); w = tts.generate(text=j[3], prompt_wav_path=f, prompt_text=said, reference_wav_path=f, cfg_value=3.0, inference_timesteps=10, max_len=40) # 6 steps are a second. At 2.0 the tones were less clear
+    f, said = man(j[0], j[1], 'vi'); torch.manual_seed(seed * 100003 + zlib.crc32(name(j).encode()) % 99991); w = tts.generate(text=j[3], prompt_wav_path=f, prompt_text=said, reference_wav_path=f, cfg_value=3.0, inference_timesteps=10, max_len=60) # 6 steps are a second. At 2.0 the tones were less clear
     sf.write(f'{raw}/{name(j)}.wav', w, SR)
     if not part and i % 10 == 0: print('\n>>', (i + 1) * n, round(time.time() - t0), 's', flush=True)
 for kid in kids: os.waitpid(kid, 0)

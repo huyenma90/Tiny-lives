@@ -29,9 +29,9 @@ if few: REC = {k: l for k, l in REC.items() if k in {j[1] for j in jobs}}
 names = sorted({c for l in REC.values() for c in l}); men = {}
 for c in names: a, b = CUT.get(c, (0, 9)); men[c] = trim(read(f'{pack}/{c}.wav')[int(a * SR):int(b * SR)])
 with ThreadPoolExecutor(4) as ex: made = dict(zip(files, ex.map(lambda f: trim(read(f'{raw}/{f}.wav')), files)))
-PACK = np.array(@P@) # colour() of the shouts in the pack (03, 07, 08, 19, 22 to 25, 31 to 33, 42 to 45, 47)
+PACK = np.array([-14.5, -10.0, -8.1, -9.6, -14.6, -12.4, -7.6, -7.0, -9.8, -14.9, -12.9, -12.8, -12.6, -12.1, -13.4, -15.7, -15.7, -15.4, -15.8, -18.1, -25.5, -28.7, -27.0, -23.4, -20.9, -21.2, -23.3, -26.1]) # colour() of the shouts in the pack (03, 07, 08, 19, 22 to 25, 31 to 33, 42 to 45, 47)
 # a handful of lines is no measure: those take what the whole set gave
-if few: d = np.array({'en': @E@, 'vi': @V@}[lang])
+if few: d = np.array({'en': [4.8, 5.4, 5.1, 3.6, 1.5, 0.7, 1.1, 1.3, 0.6, -0.8, -1.7, -2.7, -3.1, -3.3, -3.6, -4.2, -4.7, -4.7, -4.1, -2.7, -1.4, 0.8, 1.9, 2.9, 3.5, 3.7, 3.4, 2.8], 'vi': [7.0, 7.0, 7.0, 5.3, 3.2, 2.6, 2.5, 2.1, 1.3, -0.1, -1.1, -2.4, -3.1, -3.2, -3.0, -3.4, -4.6, -5.1, -4.5, -2.5, 0.4, 4.7, 7.0, 7.0, 7.0, 7.0, 7.0, 7.0]}[lang])
 else: d = PACK - colour([x for f, x in made.items() if f.split('-')[1] != 'watch']); d = np.clip(np.convolve(np.pad(d, 2, 'edge'), [.1, .2, .4, .2, .1], 'valid'), -7, 7); print('colour', d.round(1).tolist())
 clips = {c: level(tint(x, 0 * d)) for c, x in men.items()} | {f: level(tint(x, d), 0.1 if '-watch-' in f else 0.135) for f, x in made.items()}
 with ThreadPoolExecutor(4) as ex: data = dict(zip(clips, ex.map(mp3, clips.values())))
