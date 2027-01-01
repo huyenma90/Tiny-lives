@@ -75,9 +75,23 @@ def pack(path, head, *bufs):
         f.write(np.array([len(j)], np.uint32).tobytes() + j)
         for b in bufs: f.write(b.tobytes() + b'\0' * (-b.nbytes % 4))
     print(path, os.path.getsize(path) // 1000, 'kB')
+def bail(V, G, r=0.0026):
+    """The wire handle of the lantern came as eight upright blocks, a staircase from close by. Every block becomes a rod along the bow it stood for; corners keep their order, which the baked light counts on."""
+    own = list(range(len(V))); find = lambda i: i if own[i] == i else find(own[i]); at = {}
+    for i, q in enumerate(np.round(V[:, :3] * 2000).astype(int).tolist()): own[find(i)] = find(at.setdefault(tuple(q), i))
+    for _, ix in G:
+        for a, b, c in ix.reshape(-1, 3).tolist(): own[find(a)] = find(b); own[find(b)] = find(c)
+    who = np.array([find(i) for i in range(len(V))]); V = V.copy()
+    for k in np.unique(who):
+        q = who == k; lo, hi = V[q, :3].min(0), V[q, :3].max(0)
+        if lo[1] < 0.29: continue
+        mid, half = (lo + hi)[:2] / 2, (hi - lo)[:2] / 2; d = (half - 0.003) * [1, -1 if mid[0] > 0 else 1]; n = np.hypot(*d); tall = half[1] > half[0]; d = d / n * (-1 if tall and d[1] < 0 else 1); p = np.array([d[1], -d[0]] if tall else [-d[1], d[0]])
+        u = (V[q, :2] - mid) / half; N = V[q, 3:5].copy(); l, w = (1, 0) if tall else (0, 1); V[q, :2] = mid + u[:, l:l + 1] * (n + r * 0.3) * d + u[:, w:w + 1] * r * p; V[q, 2] = np.sign(V[q, 2]) * r; V[q, 3:5] = N[:, l:l + 1] * d + N[:, w:w + 1] * p
+    return V
 def kit(path, L):
     P, N, T, I, H, v, t = [], [], [], [], {}, 0, 0
     for n, (V, G) in L.items():
+        if n == 'lantern': V = bail(V, G)
         s = float(np.abs(V[:, :3]).max()) / 32000; g = []
         for m, i in G: g.append([m, t, len(i)]); I.append(i.astype(np.uint32)); t += len(i)
         H[n] = {'v': [v, len(V)], 's': s, 'g': g}; P.append(np.round(V[:, :3] / s).astype(np.int16)); N.append(i8(V[:, 3:6])); T.append(np.round(V[:, 6:8] * 4096).clip(-32767, 32767).astype(np.int16)); v += len(V)
