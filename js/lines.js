@@ -20,12 +20,10 @@ export const LINES = {
   contact: [['Chúng tới rồi!', 'Here they come!'], ['Ngoài biển kìa! Chúng đang lên bờ!', "In the water! They're coming ashore!"], ['Thấy quái rồi! Bắn!', 'There they are! Open fire!']],
   brute: [['Con khổng lồ kìa! Gọi pháo mau!', 'Big one! Get the guns on it!']], fly: [['Trên trời! Chúng bay tới!', "Above us! They're flying!"]], worm: [['Dưới cát! Nó ở ngay dưới chân!', "Under the sand! It's right beneath us!"]], leviathan: [['Trời ơi, nhìn nó kìa!', 'Good God, look at that thing!']],
   flank: [['Chúng vòng ra sau lưng!', "They're coming round behind us!"], ['Coi chừng phía sau!', 'Watch your back!']], slit: [['Nó bắn lọt qua khe rồi!', "It's coming through the slit!"]], mount: [['Lên giữ súng trên xe!', 'Taking the gun on the half-track!']],
-  dark: [['Tối quá, không thấy gì cả!', "Too dark! Can't see a thing!"], ['Rọi đèn vào đây!', 'Get a light over here!']],
+  dark: [['Tối quá, không thấy gì cả!', "Too dark! Can't see a thing!"], ['Rọi đèn vào đây!', 'Get a light over here!'], ['Bắn pháo sáng! Soi bãi biển lên!', 'Flares up! Light the beach!']],
   hurt: [['Bị thương rồi!', 'Wounded! Wounded here!'], ['Cứu với! Cứu với!', 'Help! Over here!'], ['Nó cắn rồi! Gỡ nó ra!', 'Get it off! Get it off!']],
   down: [['Có người ngã rồi!', 'Man down!'], ['Có người trúng đòn, còn thở!', "He's hit! Still breathing!"]],
-  slain: [['Mất một người rồi!', 'Lost a man!'], ['Cậu ấy chết rồi, không cứu được nữa!', "He's dead! There's no saving him!"]],
-  wrecked: [['Xe nổ tung rồi, hết sửa được!', 'She blew up! No fixing that one!'], ['Nổ cả xe rồi! Tránh xa ra!', 'The whole thing went up! Stay clear!']],
-  melee: [['Đánh giáp lá cà!', 'Use your bayonets!'], ['Cút ngay! Cút ngay!', 'Get back! Get back!']], mortar: [['Súng cối, bắn!', 'Mortar, fire!']],
+  melee: [['Đánh giáp lá cà!', 'Use your bayonets!'], ['Cút ngay! Cút ngay!', 'Get back! Get back!'], ['Lắp lưỡi lê!', 'Fix bayonets!']], mortar: [['Súng cối, bắn!', 'Mortar, fire!']],
   hq: [['Chúng tới sở chỉ huy rồi! Về giữ mau!', "They're at the command post! Get back there!"]],
   ready: [['Có mặt!', 'Reporting!'], ['Lính mới đây, giữ chỗ nào?', 'Fresh man here! Where to?']], land: [['Lính dù tới đây!', 'Paratroopers coming in!']],
   dawn: [['Trời sáng rồi! Chúng ta còn sống!', "It's dawn! We're alive!"], ['Sáng rồi! Sáng rồi!', 'Daylight! Daylight!']],
@@ -33,11 +31,9 @@ export const LINES = {
   fogin: [['Sương mù từ biển tràn vào!', 'Fog coming in off the sea!'], ['Sương dày quá, không thấy bãi biển nữa!', "Thick fog! Can't see the beach!"]], blind: [['Không thấy gì, cứ bắn theo tiếng động!', "Can't see them! Fire at the noise!"], ['Đèn rọi vào cũng không thấy!', "Even the searchlight can't get through!"]], rain: [['Mưa thế này khó ngắm quá!', "Can't aim in this rain!"]],
   hangar: [['Ra dựng kho máy bay!', 'Building the hangar!']], scramble: [['Máy bay cất cánh rồi!', "There goes our plane!"]], bombrun: [['Bom tới! Nằm xuống!', 'Bomb coming in! Get down!']],
   alone: [['Còn có một mình! Có ai ở đây không?', 'All alone here! Is anybody there?'], ['Một mình không giữ nổi chỗ này!', "Can't hold this place alone!"]], steady: [['Đứng sát vào nhau! Đừng sợ!', "Stay close together! Don't be afraid!"], ['Bình tĩnh! Giữ vững vị trí!', 'Steady! Hold the line!']], awe: [['To quá! Lùi ra xa!', "It's too big! Get back!"], ['Đừng đứng gần nó! Giữ khoảng cách!', "Don't stand near it! Keep your distance!"]], shaken: [['Chạy hết rồi, không trụ nổi nữa!', "They're all running! Can't hold!"]],
-  sniper: [['Lên chỗ cao, ngắm mấy con to trước!', 'Getting up high! Big ones first!']], snipe: [['Hạ được nó rồi!', 'Got it! It went down!'], ['Một phát, một con!', 'One shot, one down!']], nade: [['Ném lựu đạn!', 'Grenade out!'], ['Lựu đạn đây, cúi xuống!', 'Grenade! Heads down!']],
+  sniper: [['Lên chỗ cao, ngắm mấy con to trước!', 'Getting up high! Big ones first!']], snipe: [['Hạ được nó rồi!', 'Got it! It went down!'], ['Một phát, một con!', 'One shot, one down!']], nade: [['Ném lựu đạn!', 'Grenade out!'], ['Lựu đạn! Cúi xuống!', 'Grenade! Heads down!']],
   flak: [['Ra dựng tháp phòng không!', 'Building the flak tower!']], howl: [['Nó đang gào! Bịt tai lại!', "It's screaming! Cover your ears!"], ['Nhức đầu quá! Không nghe gì nữa!', "Can't hear! Can't hear a thing!"]],
   hound: [['Chó biển! Chúng nhảy qua rào!', "Sea hounds! They're jumping the wire!"]], howler: [['Kẻ gào thét kìa! Bắn nó trước!', 'A howler! Shoot that one first!']], butcher: [['Nó tới phá công sự! Chặn nó lại!', "It's going for the bunkers! Stop it!"]], matron: [['Nhện mẹ! Nó đang đẻ ra cả bầy!', "The brood mother! She's spawning more of them!"]], ray: [['Cá bay! Chúng phun axit từ trên trời!', "Flying ones! They're spitting acid from the sky!"]],
-  coat: [['Con áo trắng kìa! Nó đi tìm thương binh!', "White coat! It's after the wounded!"]], prick: [['Nó đang tiêm cho cậu ấy! Bắn nó ra!', "It's sticking a needle in him! Shoot it!"]], turned: [['Cậu ấy đứng dậy kìa! Không phải người nữa rồi!', "He's getting up! That's not him any more!"]],
-  hermit: [['Nó núp sau bồn thép! Vòng sang bên hông mà bắn!', "It's hiding behind steel! Hit it from the side!"]], kraken: [['Bạch tuộc khổng lồ! Nó lao tới đây!', "Giant octopus! It's coming right at us!"]], seized: [['Nó quấn lấy cậu ấy rồi! Bắn đứt xúc tu!', "It's got him! Shoot that arm off!"]], hoist: [['Nó nhấc cả xe lên rồi! Bắn vào xúc tu!', "It's lifting the tank! Shoot the arms!"]],
   planes: [['Máy bay! Máy bay kìa!', 'Planes! Look, planes!']], saved: [['Họ tới cứu chúng ta!', "They've come to save us!"]],
   tofront: [['Ở đây đủ người gác rồi, lên tuyến trước!', 'Enough men on guard here. Up to the line!'], ['Đứng không ở đây làm gì, ra phía trước!', 'No use standing around here. Moving up!']],
   medup: [['Mang cáng lên phía trước, đợi sẵn ở đó!', 'Bring the stretcher up! Wait right behind the line!'], ['Lên gần hơn đi, có người ngã là tới ngay!', "Let's get closer. When a man falls, we're there!"]],
@@ -47,8 +43,8 @@ export const LINES = {
   gather: [['Tiểu đội, tập hợp ở đây!', 'Squad, form up here!'], ['Lại đây! Thành một tiểu đội!', 'Over here! We fight as one squad!']], formup: [['Rõ, vào đội hình!', 'Yes, sir! Forming up!'], ['Có mặt, đủ người!', 'All here, sir!']],
   focus: [['Nhắm con to kia, cùng bắn!', 'That big one! All together, fire!'], ['Dồn hỏa lực vào nó!', 'Everything on that one!']], stun: [['Bom choáng! Nhắm mắt lại!', 'Stun grenade! Shut your eyes!']],
   fallback: [['Cả tiểu đội, lùi một chặng!', 'Squad, fall back one bound!'], ['Lùi có hàng lối! Không được chạy!', 'Back in good order! No running!']], forward: [['Tiểu đội, trở lại tuyến trước!', 'Squad, back up to the line!']], lead: [['Tiểu đội, ra tuyến trước!', 'Squad, move up to the front!'], ['Đi cùng nhau, giữ khoảng cách!', 'Move together! Keep your spacing!']],
-  stand: [['Giữ vị trí! Không ai được lùi!', 'Hold your ground! Nobody falls back!'], ['Đứng vững tại chỗ! Giữ chặt phòng tuyến!', 'Stand fast! Hold the line!']], onward: [['Tiểu đội, tiến lên!', 'Squad, advance!'], ['Theo sát nhau, tiến lên!', 'Stay together! Forward!']], thatone: [['Cả tiểu đội, bắn con đó!', 'Squad, fire on that one!'], ['Tất cả nhắm vào nó!', 'Everybody aim at it!']],
-  atwill: [['Bắn tự do!', 'Fire at will!'], ['Tự chọn mục tiêu mà bắn!', 'Pick your own targets!']], hush: [['Chưa được bắn! Chờ chúng tới gần!', 'Hold your fire! Let them come close!'], ['Bình tĩnh, chờ lệnh!', 'Steady! Wait for the word!']], volley: [['Bắn!', 'Fire!'], ['Tới rồi, bắn!', 'Now! Fire!']],
+  stand: [['Giữ vị trí! Không ai được lùi!', 'Hold your ground! Nobody falls back!'], ['Đứng vững tại chỗ! Giữ chặt phòng tuyến!', 'Stand fast! Hold the line!'], ['Giữ vững phòng tuyến! Không ai được lùi!', 'Not one of them gets past this line!']], onward: [['Tiểu đội, tiến lên!', 'Squad, advance!'], ['Theo sát nhau, tiến lên!', 'Stay together! Forward!'], ['Tất cả, xung phong!', 'Everyone, charge!']], thatone: [['Cả tiểu đội, bắn con đó!', 'Squad, fire on that one!'], ['Tất cả nhắm vào nó!', 'Everybody aim at it!']],
+  atwill: [['Bắn tự do!', 'Fire at will!'], ['Tự chọn mục tiêu mà bắn!', 'Pick your own targets!']], hush: [['Chưa được bắn! Chờ chúng tới gần!', 'Hold your fire! Let them come close!'], ['Bình tĩnh, chờ lệnh!', 'Steady! Wait for the word!'], ['Chưa được bắn! Chờ lệnh!', 'Not yet! Wait for the order!']], volley: [['Bắn!', 'Fire!'], ['Tới rồi, bắn!', 'Now! Fire!'], ['Khai hỏa! Bắn!', 'Open fire! Let them have it!']],
   leaderless: [['Mất sĩ quan rồi! Tự giữ vị trí!', 'The officer is down! Hold your ground!'], ['Sĩ quan ngã rồi! Đừng tản ra!', "We've lost the officer! Don't scatter!"]],
   lift: [['Một, hai, nâng!', 'One, two, lift!'], ['Giữ chặt cáng, đi thôi!', 'Hold it steady, go!']],
   help: [['Quân y! Ở đây!', 'Medic! Over here!'], ['Còn sống! Còn sống đây!', 'Still alive! Over here!']],
@@ -82,6 +78,11 @@ export const LINES = {
   later: [['Ở đây còn căng, chưa đi sửa được!', 'Too hot here, the repair has to wait!'], ['Chỗ đó đông quá, chờ đã rồi sửa!', 'Too many of them there, the repair has to wait!']],
   stay: [['Không bỏ chỗ này được, chúng sát quá!', "Can't leave this spot! They're too close!"], ['Đi bây giờ là mất luôn chỗ này!', 'Leave now and this spot is lost too!']],
   plug: [['Chặn ở đây, không cho con nào qua!', 'Stop them here! Nothing gets through!']],
+  coat: [['Con áo trắng kìa! Nó đi tìm thương binh!', "White coat! It's after the wounded!"]], prick: [['Nó đang tiêm cho cậu ấy! Bắn nó ra!', "It's sticking a needle in him! Shoot it!"]], turned: [['Cậu ấy đứng dậy kìa! Không phải người nữa rồi!', "He's getting up! That's not him any more!"]],
+  hermit: [['Nó núp sau bồn thép! Vòng sang bên hông mà bắn!', "It's hiding behind steel! Hit it from the side!"]], kraken: [['Bạch tuộc khổng lồ! Nó lao tới đây!', "Giant octopus! It's coming right at us!"]], seized: [['Nó quấn lấy cậu ấy rồi! Bắn đứt xúc tu!', "It's got him! Shoot that arm off!"]], hoist: [['Nó nhấc cả xe lên rồi! Bắn vào xúc tu!', "It's lifting the tank! Shoot the arms!"]],
+  slain: [['Mất một người rồi!', 'Lost a man!'], ['Cậu ấy chết rồi, không cứu được nữa!', "He's dead! There's no saving him!"]],
+  wrecked: [['Xe nổ tung rồi, hết sửa được!', 'She blew up! No fixing that one!'], ['Nổ cả xe rồi! Tránh xa ra!', 'The whole thing went up! Stay clear!']],
+  totrench: [['Rút về chiến hào! Mau lên!', 'Back to the trench! Quick!']], towall: [['Tiểu đội, ra tường chắn biển! Mau!', 'Squad, to the sea wall! Go!']],
 };
 
 /** What the recorded soldiers of the Army Voice Pack shout, in English only: { line: { clip of the pack: the words } }. Where there are three or more of them they have the line to themselves; where there are fewer, the English wordings above are heard as well. tools/voice/army.py cuts the clips. */
@@ -102,14 +103,16 @@ export const RECORDED = {
   stand: { '45_Defence01': 'Defense!', '45_Defence04': 'Stop them!' }, onward: { '42_Attack01': 'Attack!', '43_Forward02': 'Go! Go! Go!' }, thatone: { '42_Attack03': 'Destroy!' }, atwill: { '42_Attack02': 'Give them hell!' },
   board: { '22_AlmostLose03': 'Hurry up!' }, litter: { '22_AlmostLose03': 'Hurry up!' }, depart: { '43_Forward01': "Let's go!", '43_Forward02': 'Go! Go! Go!' },
 };
-/** Every wording of a line in one language. The recorded ones come last, so the numbers of the others are the same in both languages. */
-export const wordings = (k, lang) => (lang === 'vi' ? LINES[k].map((p) => p[0]) : [...LINES[k].map((p) => p[1]), ...Object.values(RECORDED[k] || {})]);
+/** The recorded wordings of a line are numbered from here on, so that a new wording above does not change their numbers. */
+export const TAPE = 100;
+/** The words of one wording, by its number in assets/voice/<lang>.bin. */
+export const wording = (k, i, lang) => (i >= TAPE ? Object.values(RECORDED[k])[i - TAPE] : LINES[k][i][lang === 'vi' ? 0 : 1]);
 const bare = (s) => s.toLowerCase().replace(/[^a-z ]/g, '');
 /** Which English wordings of a line a machine voice has to read, because no recorded soldier says it. */
 export const unsaid = (k) => { const R = Object.values(RECORDED[k] || {}).map(bare); return LINES[k].map((_, i) => i).filter((i) => R.length < 3 && !R.some((r) => r.includes(bare(LINES[k][i][1])))); };
 /** What is said over the radio, which everyone hears. Where there are three lines they are for the left, the centre and the right. */
 export const RADIO = {
-  start: [['Sở chỉ huy gọi các cánh! Giữ vững vị trí, có gì báo ngay!', 'Command to all wings! Hold your ground and report what you see!']],
+  start: [['Sở chỉ huy gọi các cánh! Giữ vững vị trí, có gì báo ngay!', 'Command to all wings! Hold your ground and report what you see!'], ['Tất cả vào vị trí! Súng máy, quét sát mép nước!', 'All men to your posts! Machine guns! Rake the waterline!']],
   call: [['Cánh trái gọi sở chỉ huy! Chúng tràn qua rồi!', 'Left wing to command! They have broken through!'], ['Ở giữa gọi sở chỉ huy! Chúng tràn qua rồi!', 'Centre to command! They have broken through!'], ['Cánh phải gọi sở chỉ huy! Chúng tràn qua rồi!', 'Right wing to command! They have broken through!']],
   lost: [['Mất liên lạc với cánh trái! Cho quân tới đó ngay!', 'We have lost contact with the left! Get men over there!'], ['Mất liên lạc với tuyến giữa! Cho quân tới đó ngay!', 'We have lost contact with the centre! Get men over there!'], ['Mất liên lạc với cánh phải! Cho quân tới đó ngay!', 'We have lost contact with the right! Get men over there!']],
   send: [['Cánh trái bị thủng! Ai rời được vị trí thì sang lấp ngay!', 'The left is broken! Anyone who can leave his post, close that gap!'], ['Tuyến giữa bị thủng! Ai rời được vị trí thì tới lấp ngay!', 'The centre is broken! Anyone who can leave his post, close that gap!'], ['Cánh phải bị thủng! Ai rời được vị trí thì sang lấp ngay!', 'The right is broken! Anyone who can leave his post, close that gap!']],

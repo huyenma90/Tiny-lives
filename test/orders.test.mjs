@@ -7,6 +7,7 @@ import { HQ, coast } from '../js/sim/map.js';
 import { WAIT } from '../js/sim/data.js';
 import { cannot, now, tell } from '../js/sim/orders.js';
 import { take } from '../js/sim/soldiers.js';
+import { toward } from '../js/sim/speak.js';
 
 const quiet = (seed = 3) => { const sim = new Sim({ seed }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); if (each?.(sim)) return i * DT; sim.events.length = 0; } return s; };
@@ -68,4 +69,8 @@ test('rally: all of them come to where he stands, stay there, and hold that plac
 
 test('rally when the player is the officer: they keep up with him, and go back when he is himself again', () => {
   const { sim, o, S } = squad(); sim._release(o); Object.assign(o, { hero: true, goal: null, path: null, order: null }); sim.hero = o; sim.input = { tap: {} }; assert.equal(tell(sim, [o], 'rally'), ''); run(sim, 9); const off = () => Math.max(...S.men.map((m) => Math.hypot(m.x - o.x, m.z - o.z))); assert.ok(off() < 9, `${off().toFixed(0)} m`); o.x += 24; o.z += 6; run(sim, 9); assert.ok(off() < 9, `after he has moved: ${off().toFixed(0)} m`); o.hero = false; sim.hero = null; run(sim, 1.2); assert.equal(S.told.move, null); assert.ok([o, ...S.men].every((m) => !m.order));
+});
+
+test('he calls a place by its name: the trench when they fall back to one, the sea wall when they are sent there', () => {
+  const sim = quiet(), w = sim.map.walls[5], [x, z] = sim.map.trenches[0][2]; assert.equal(toward(sim, 'lead', w.x, w.z), 'towall'); assert.equal(toward(sim, 'onward', w.x - 30, w.z), 'onward'); assert.equal(toward(sim, 'fallback', x, z), 'totrench'); assert.equal(toward(sim, 'fallback', w.x, w.z), 'fallback'); assert.equal(toward(sim, 'stand', w.x, w.z), 'stand');
 });

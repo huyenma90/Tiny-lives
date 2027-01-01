@@ -9,7 +9,7 @@ import { SQUAD, STUN } from './data.js';
 import { SMOKE } from './medic.js';
 import { company, scare } from './morale.js';
 import { brace, part, stepOrders } from './orders.js';
-import { speak } from './speak.js';
+import { speak, toward } from './speak.js';
 import { stepClimb, upThere } from './climb.js';
 import { NEAR, outlook, shut, spies, vista } from './sight.js';
 import { disband, stepPlatoon, strength, volunteer } from './platoon.js';
@@ -61,7 +61,7 @@ export function stepSquads(sim) {
 /** Those of them he can move about: not at a gun, not under a roof, not sent somewhere by anybody else. */
 const loose = (S) => S.men.filter((m) => !m.order && !m.aid && !m.hero && !gunner(m) && !m.post?.s?.def.roof);
 /** Moves the whole squad to another place. For a while nobody is left behind because he is still on the way. */
-export function lead(sim, S, x, z, word, keep) { S.x = x; S.z = z; S.keep = sim.t + keep; for (const m of loose(S)) { if (word === 'fallback') { sim._release(m); m.back = 5; m.fled = true; } m.reT = 0; } if (word) speak(sim, S.o, word); }
+export function lead(sim, S, x, z, word, keep) { S.x = x; S.z = z; S.keep = sim.t + keep; for (const m of loose(S)) { if (word === 'fallback') { sim._release(m); m.back = 5; m.fled = true; } m.reT = 0; } if (word) speak(sim, S.o, toward(sim, word, x, z)); }
 /** The best stretch of the front for so many men: cover for all of them, a view of the way the creatures come, and few others there already. */
 function stretch(sim, S) {
   const mine = new Set(S.men.map((m) => m.id)), w = (p) => p.val * 0.6 + p.cover * 1.2 + p.high * 0.3 + (p.s ? 0.4 : 0) + clamp((p.x - HQ.x) / 120) * 1.2 - clamp((p.x - HQ.x - 170) / 40, 0, 1.5), L = sim.posts.filter((p) => p.crew < 0 && p.role == null && !p.aid && (!p.by || mine.has(p.by)) && p.s?.k !== 'hq' && !rearward(p) && !p.s?.def.roof).map((p) => [p, w(p)]); let best = null, bs = -1e9;

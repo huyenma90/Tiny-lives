@@ -8,7 +8,7 @@ import { cellOf } from './nav.js';
 import { WAIT } from './data.js';
 import { crowd } from './officer.js';
 import { commands, strength } from './platoon.js';
-import { speak } from './speak.js';
+import { speak, toward } from './speak.js';
 
 export const ORDERS = ['rally', 'hold', 'back', 'up', 'focus', 'free', 'wait'];
 /** One bound, and how close to the command post and to the water a squad can be sent. Metres. */
@@ -47,7 +47,7 @@ export function tell(sim, men, k, q = null) {
     else if (k === 'rally') { on ??= T.move !== 'rally'; T.move = on ? 'rally' : null; settle(S); if (!on) { part(S); continue; } S.place = { x: o.x, z: o.z, k: 'ring', on: o.hero }; spots(sim, S); }
     else if (k === 'hold') { on ??= T.move !== 'hold'; T.move = on ? 'hold' : null; settle(S); if (!on) { part(S); continue; } S.firm = true; if (S.place) S.place.on = false; else root(S); }
     else { on ??= !(T.fire === k && (!q || T.q === q)); T.q = on && k === 'focus' ? q : null; T.fire = on ? k : null; if (!on) continue; const was = S.mark; if (k === 'focus' && q) S.mark = q; else if (k !== 'focus') S.mark = null; for (const m of [...S.men, ...(S.cars || [])]) { m.thinkT = Math.min(m.thinkT, 0.1 + sim.R() * 0.3); if (!S.mark && m.target === was) m.target = null; } }
-    shout(sim, o, WORDS[k]); S.ackT = sim.t + 1.2; sim.emit('told', { k, id: o.id, x: o.x, z: o.z });
+    shout(sim, o, k === 'back' || k === 'up' ? toward(sim, WORDS[k], S.place.x, S.place.z) : WORDS[k]); S.ackT = sim.t + 1.2; sim.emit('told', { k, id: o.id, x: o.x, z: o.z });
   }
   return why;
 }

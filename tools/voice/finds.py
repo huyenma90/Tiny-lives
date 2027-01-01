@@ -1,5 +1,5 @@
 # python finds.py vi|en [takes] [find]   Reads the finds of the commander's file (js/clues.js) aloud. Takes go to finds/<lang>/.
-# Run it in a scratch folder outside the game, with the same installs as speak.py. Afterwards: python -I finds_pack.py finds/<lang>/pick <game>/assets/voice/finds <lang>
+# Run it in a scratch folder outside the game, with the same installs as narrate.py. Afterwards: python -I finds_pack.py finds/<lang>/pick <game>/assets/voice/finds <lang>
 # File names: <find>-<part>-<take>.wav, and report-0-<take>.wav, the call with which every report begins. Parts: t = what it is and where it was found, h = the heading, 0, 1, 2… = the lines, f = the foot, n = what the commander writes beside it.
 import sys, json, subprocess, os, re, soundfile as sf, numpy as np
 L = sys.argv[1]; takes = int(sys.argv[2]) if len(sys.argv) > 2 else 3; only = sys.argv[3].split(',') if len(sys.argv) > 3 else None; x = 0 if L == 'vi' else 1

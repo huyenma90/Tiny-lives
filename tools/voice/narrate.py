@@ -1,7 +1,8 @@
 # python narrate.py vi|en <voice,voice...> [takes] [film]   Reads the story of the films (STORY in js/i18n.js) aloud; takes go to nar/<lang>/<voice>/.
 # The films are read by one man (Đức Trí, bm_lewis), the map of Europe ('map') by the same man, by itself; the tutorial ('tut') by the sergeant (Thiện Minh, bm_daniel): record it by itself and add it with narrate_add.py.
 # Dr Vogt on his tape (js/clues.js, `voice`) is recorded the same way, by itself, and packed by finds_pack.py. The rest of the commander's file is read by another man: finds.py
-# Same installs as speak.py. Afterwards: python -I narrate_pack.py nar/<lang>/<voice> <game>/assets/voice/story-<lang>.bin
+# pip install vieneu (VieNeu-TTS v3 Turbo) and, for English, kokoro-onnx, with Kokoro-82M's onnx/model.onnx and voices/ in kk/.
+# Afterwards: python -I narrate_pack.py nar/<lang>/<voice> <game>/assets/voice/story-<lang>.bin
 import sys, json, subprocess, os, soundfile as sf, numpy as np
 L = sys.argv[1]; voices = sys.argv[2].split(','); takes = int(sys.argv[3]) if len(sys.argv) > 3 else 3
 S = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "globalThis.document={documentElement:{}}; const {STORY} = await import('" + os.path.abspath(os.path.join(os.path.dirname(__file__), '../../js/i18n.js')) + "'); const { CLUES } = await import('" + os.path.abspath(os.path.join(os.path.dirname(__file__), '../../js/clues.js')) + "'); const own = CLUES.filter((c) => c.voice).map((c) => [c.id, c.lines]); console.log(JSON.stringify({ all: { ...STORY, ...Object.fromEntries(own) }, own: ['tut', ...own.map((c) => c[0])] }))"])); OWN = ['map', *S['own']]; S = S['all']
