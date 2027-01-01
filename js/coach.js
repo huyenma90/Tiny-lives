@@ -1,6 +1,6 @@
-// The first night with a sergeant beside you. One lesson at a time: he says why, the card says how, a golden ring shows where, and the
-// lesson is over when it has been done, not when it has been read. While he teaches, the minute of preparation waits.
-import { t, lang, STORY } from './i18n.js';
+// The first night of a campaign, with a sergeant beside you if you want him: he asks first. One lesson at a time: he says why, the card says how,
+// a golden ring shows where, and the lesson is over when it has been done, not when it has been read. While he asks and teaches, the minute of preparation waits.
+import { t, lang, pick, STORY } from './i18n.js';
 import { h } from './ui.js';
 import { UNITS, STRUCTS, SUPPORT } from './sim/data.js';
 import { HQ } from './sim/map.js';
@@ -37,10 +37,10 @@ const LESSONS = [
   { id: 'flare', phase: 'night', when: (c) => c.ashore().length > 7, start(c) { const m = c.herd(); c.view(m.x - 12, m.z, 110); c.fired = c.g.sim.flares.length; }, now: buy('help', 'flare', (c) => ({ say: 'flare', at: { ...c.herd(), r: SUPPORT.flare.r * 0.3 } })), done: (c) => c.g.sim.flares.length > c.fired, broke: (c) => c.g.sim.gold < SUPPORT.flare.gold, end: (c) => c.g._cancel() },
   { id: 'hero', phase: 'night', when: (c) => c.ashore().length > 3, start(c) { c.g.drop(); const m = c.shooter(); c.who = m; if (m) c.view(m.x + 4, m.z, 38); }, now(c) { const m = c.who && !c.who.dead && !c.who.inside ? c.who : c.who = c.shooter(), one = c.g.sel.men.find(canPlay); return one ? { say: 'become', ring: c.g.ui.hud.sel.querySelector('.hot') } : { say: 'hero', at: m ? { x: m.x, z: m.z, r: 1.4, y: m.y } : null }; }, done: (c) => !!c.g.sim.hero },
   { id: 'shoot', phase: 'night', start(c) { c.n = 0; c.mag = c.g.sim.hero?.arm.mag ?? 0; }, get(c) { const m = c.g.sim.hero; if (m) { if (m.arm.mag < c.mag) c.n += c.mag - m.arm.mag; c.mag = m.arm.mag; } return c.n; }, now: (c) => ({ say: 'shoot', o: { a: Math.min(SHOTS, Math.floor(c.count)), n: SHOTS } }), done: (c) => c.count >= SHOTS || !c.g.sim.hero },
-  { id: 'leave', phase: 'night', start() {}, now: (c) => ({ say: 'leave', ring: c.small ? c.g.ui.he?.el.querySelector('.exit') : null }), done: (c) => !c.g.sim.hero },
-  { id: 'hold', phase: 'night', read: 16, start(c) { c.learned(); }, now: (c) => ({ say: 'hold', ring: c.g.ui.hud.gold.parentElement }) },
+  { id: 'leave', phase: 'night', now: (c) => ({ say: 'leave', ring: c.small ? c.g.ui.he?.el.querySelector('.exit') : null }), done: (c) => !c.g.sim.hero },
+  { id: 'hold', phase: 'night', read: 16, now: (c) => ({ say: 'hold', ring: c.g.ui.hud.gold.parentElement }) },
   { id: 'dawn', phase: 'dawn', read: 16, start: (c) => { if (!c.g.sim.hero) c.view(-40, 0, 150); }, now: () => ({ say: 'dawn' }) },
-  { id: 'rest', phase: 'won', line: 21, read: 1, when: (c) => !!c.page(), start: (c) => c.learned(), now: (c) => ({ say: 'rest', ring: c.page()?.querySelector('footer .hot') }) },
+  { id: 'rest', phase: 'won', line: 21, read: 1, when: (c) => !!c.page(), now: (c) => ({ say: 'rest', ring: c.page()?.querySelector('footer .hot') }) },
   { id: 'up', phase: 'shop', line: 20, when: (c) => !!c.page(), start(c) { c.had = c.g.sim.merit; }, now: (c) => ({ say: 'up', ring: c.page()?.querySelector('.up:not(.no):not(.max)') }), done: (c) => c.g.sim.merit < c.had, broke: (c) => !c.page()?.querySelector('.up:not(.no):not(.max)') },
 ];
 /** 'won' is the report of the morning after, 'shop' the upgrades on the next evening. On the page about the monsters in between he says nothing. */
@@ -48,11 +48,18 @@ const ORDER = ['prep', 'night', 'dawn', 'won', 'shop'];
 
 export class Coach {
   static LESSONS = LESSONS;
-  constructor(game) {
-    this.g = game; this.i = -1; this.small = document.body.classList.contains('touch'); this.wait = 0; this.at = null; this.said = -1;
-    this.ringEl = h('div', { class: 'spot', hidden: true }); this.name = h('b'); this.num = h('span', { class: 'num' }); this.skip = h('button', { class: 'skip', onclick: () => this.stop() }); this.q = h('p', { class: 'q' }); this.how = h('p', { class: 'how' }); this.go = h('button', { class: 'go', onclick: () => this.next() }); this.bar = h('i');
-    this.el = h('aside', { class: 'coach', hidden: true, 'aria-live': 'polite' }, h('div', { class: 'top' }, this.name, this.num, this.skip), this.q, this.how, h('div', { class: 'foot' }, h('div', { class: 'way' }, this.bar), this.go)); this.key = (e) => { if (e.code === 'Enter' && !this.el.hidden && this.step?.read && !this.g.ui.modal && e.target.tagName !== 'BUTTON') this.next(); }; addEventListener('keydown', this.key); game.sim.hold = true; this.next();
+  /** `then` is told the answer: whether he teaches tonight. */
+  constructor(game, then) {
+    this.g = game; this.then = then; this.i = -1; this.small = document.body.classList.contains('touch'); this.wait = 0; this.at = null; this.said = -1;
+    this.ringEl = h('div', { class: 'spot', hidden: true }); this.name = h('b'); this.num = h('span', { class: 'num' }); this.skip = h('button', { class: 'skip', onclick: () => this.off() }); this.q = h('p', { class: 'q' }); this.how = h('p', { class: 'how' }); this.go = h('button', { class: 'go', onclick: () => this.next() }); this.bar = h('i');
+    this.el = h('aside', { class: 'coach', hidden: true, 'aria-live': 'polite' }, h('div', { class: 'top' }, this.name, this.num, this.skip), this.q, this.how, h('div', { class: 'foot' }, h('div', { class: 'way' }, this.bar), this.go)); this.key = (e) => { if (e.code === 'Enter' && !this.el.hidden && this.step?.read && !this.g.ui.modal && e.target.tagName !== 'BUTTON') this.next(); }; addEventListener('keydown', this.key); game.sim.hold = true; this.ask();
   }
+  /** Is he needed at all? Nothing else can be pressed until he has his answer. Esc is a no. */
+  ask() {
+    const u = this.g.ui, say = (yes) => { this._asked(); if (yes) this.next(); else this.off(); this.then?.(yes); }, yes = u.btn(t('ask.yes'), () => say(true), true);
+    const m = this.sheet = u.modal = h('div', { class: 'full modal ask' }, h('div', { class: 'box', role: 'dialog', 'aria-label': t('tut.who') }, h('b', {}, t('tut.who')), h('h2', {}, pick(STORY.ask[0])), h('p', {}, t('ask.d', { n: LESSONS.length })), h('div', { class: 'acts' }, yes, u.btn(t('ask.no'), () => say(false))))); m.close = () => say(false); u.root.append(m); setTimeout(() => yes.focus()); /* once the press that opened the field is over: the interface lets go of whatever was pressed */ this.g.sound.tell(lang(), 'ask', 0, 0.4);
+  }
+  _asked() { if (!this.sheet) return; this.sheet.remove(); this.sheet = null; this.g.ui.modal = null; }
   get phase() { const g = this.g; return g.mode === 'play' ? g.sim.phase : g.ui.page?.classList.contains('armoury') ? 'shop' : g.mode; }
   page() { const p = this.g.ui.page; return this.g.mode !== 'play' && p?.classList.contains('after') ? p : null; }
   /** The camera glides to what the lesson is about, and looks out to sea again, however he had turned it. */
@@ -66,20 +73,17 @@ export class Coach {
   ashore() { return this.g.sim.monsters.filter((m) => !m.dead && m.y > 0.1 && !m.under); }
   /** The middle of the crowd round the creature that has come furthest. */
   herd() { const L = this.ashore(); if (!L.length) return this.lastHerd || { x: -5, z: 0 }; const f = L.reduce((a, b) => (b.x < a.x ? b : a)), N = L.filter((m) => Math.hypot(m.x - f.x, m.z - f.z) < 26), q = { x: 0, z: 0 }; for (const m of N) { q.x += m.x / N.length; q.z += m.z / N.length; } const o = this.lastHerd; return this.lastHerd = o && Math.hypot(o.x - q.x, o.z - q.z) < 40 ? { x: o.x + (q.x - o.x) * 0.05, z: o.z + (q.z - o.z) * 0.05 } : q; }
-  /** From here on he has seen everything that matters, and is not taught again by himself. */
-  learned() { this.g.settings.tut = 1; this.g.saveSettings(); }
-  next() { this.i++; this.ok = 0; this.t = 0; this.live = false; this.step = LESSONS[this.i]; if (!this.step) return this.stop(); if (this.step.phase !== 'prep') this.free(); }
+  next() { this.i++; this.ok = 0; this.t = 0; this.live = false; this.step = LESSONS[this.i]; if (!this.step) return this.off(); if (this.step.phase !== 'prep') this.free(); }
   /** The minute runs again. On the evening before the next night it waits for the player, not for the sergeant. */
   free() { if (this.g.mode === 'play') this.g.sim.hold = false; }
   /** The end of it: by itself, or because he would rather find out alone. */
-  stop() { this.learned(); this.off(); }
-  off() { this.free(); removeEventListener('keydown', this.key); this.el.remove(); this.ringEl.remove(); this.g.ui.root.classList.remove('coached'); this.at = null; if (this.g.coach === this) this.g.coach = null; if (this.said === this.i) this.g.sound.quiet(); }
+  off() { this._asked(); this.free(); removeEventListener('keydown', this.key); this.el.remove(); this.ringEl.remove(); this.g.ui.root.classList.remove('coached'); this.at = null; if (this.g.coach === this) this.g.coach = null; if (this.said === this.i) this.g.sound.quiet(); }
 
   /** Every frame: is the lesson done, what does the card say, and where is the ring. */
   frame(dt) {
     const g = this.g, P = ORDER.indexOf(this.phase); if (P < 0) return this.hide(); while (this.step && ORDER.indexOf(this.step.phase) < P) this.next(); const s = this.step; if (!s) return;
     if (ORDER.indexOf(s.phase) > P || (!this.live && s.when && !s.when(this))) return this.hide(); if (this.ok > 0) { this.ok -= dt; if (this.ok <= 0) { this.next(); return this.frame(0); } return this.place(this.shown0 || {}); }
-    if (!this.live) { this.live = true; this.t = 0; this.count = 0; s.start(this); } this.t += g.paused && g.mode === 'play' ? 0 : dt; this.count = s.get ? s.get(this) : 0;
+    if (!this.live) { this.live = true; this.t = 0; this.count = 0; s.start?.(this); } this.t += g.paused && g.mode === 'play' ? 0 : dt; this.count = s.get ? s.get(this) : 0;
     if (this.said !== this.i) { this.said = this.i; g.sound.tell(lang(), 'tut', s.line ?? this.i, 0.25); }
     if (!s.read && s.done(this)) { s.end?.(this); this.ok = s.id === 'shoot' && !g.sim.hero ? 0.01 : 0.9; g.sound.ui('learn'); this.el.classList.add('ok'); this.at = null; this.ringEl.hidden = true; return; } if (s.broke?.(this) || (s.read > 1 && this.t > s.read)) { this.next(); return; }
     const n = this.shown0 = s.now(this); this.at = n.at || null; this.place(n);
