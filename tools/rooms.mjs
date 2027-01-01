@@ -1,0 +1,11 @@
+// node tools/rooms.mjs <plans,with,commas> <out dir> [day 0..1]   Photographs every room of these houses, one sheet for each house.
+import { serve, launch } from './shot.mjs';
+const V = { cottage: [[-2.35, 1.6, -0.3, -72, -12], [-5.7, 1.65, -2.3, 42, -14], [0, 1.65, -2.4, 0, -12], [-0.6, 1.6, 2.2, 165, -10], [2.35, 1.6, -0.3, 68, -12], [5.7, 1.65, -2.2, -38, -14]],
+  barn: [[1.2, 1.6, -2.9, -62, -10], [-6.5, 1.65, -0.4, 75, -10], [0, 1.65, -3.2, -12, -8], [-3.2, 1.6, 3, 150, -10], [2.0, 1.6, -3.0, 40, -12], [6.3, 1.65, -3.0, -45, -12]],
+  hq: [[5.6, 1.65, 4.3, 200, -8], [-2.2, 1.65, -1.6, 50, -12], [3.9, 1.65, -1.7, -38, -12], [-2.9, 1.65, 3.6, 235, -12], [-7, 1.65, -0.4, 50, -14], [-3.0, 1.65, -1.4, 220, -14], [2.1, 1.65, -2.5, 235, -12], [3.0, 1.65, -2.5, 130, -14], [5.6, 1.5, 7.9, 180, -4], [6.9, 1.65, 2.2, -95, -10]],
+  villa: [[2.05, 1.65, -2.6, -14, -12], [-3.3, 1.65, 2.3, 125, -12], [3.3, 1.65, 2.5, -120, -10], [-3.2, 4.5, -1.2, 62, -14], [3.2, 4.5, 2.4, -128, -14], [3.3, 7.3, -2.6, -40, -14]] };
+const [list, dir, day = 0] = process.argv.slice(2), { PLAN, stands } = await import('../js/sim/homes.js'), [s, port] = await serve(), b = await launch();
+const ps = list.split(','), p = await b.newPage({ viewport: { width: 1600, height: 1000 } }); p.on('pageerror', (e) => console.log('ERR', e.message)); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && !/GPU stall|GL Driver/.test(m.text()) && console.log(m.text().slice(0, 1800)));
+await p.goto(`http://localhost:${port}/tools/rooms.html?p=${list}&fine=${process.env.FINE || 2}`); await p.waitForFunction('window.ready', null, { timeout: 60000 }); // a view from inside a wardrobe steps out of it
+const clear = (n, [x, y, z, a, t]) => { const s = { k: PLAN[n].k, plan: n, x: 0, y: 0, z: 0, yaw: 0, built: 1 }; for (let r = 0; r < 3; r += 0.1) for (let i = 0; i < 12; i++) { const X = x + Math.sin(i * 0.5236) * r, Z = z + Math.cos(i * 0.5236) * r; if (!stands(s, X, Z, 0.25, y - 1.6)) return [X, y, Z, a, t]; } return [x, y, z, a, t]; };
+for (const n of ps) { const t = Date.now(), k = await p.evaluate(([n, v, day]) => show(n, v, { day }), [n, V[PLAN[n].k].map((v) => clear(n, v)), +day]); await p.locator('#o').screenshot({ path: `${dir}/${n}.jpg`, type: 'jpeg', quality: 90 }); console.log(n, k, 'triangles', Date.now() - t, 'ms'); } await b.close(); s.close();

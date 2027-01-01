@@ -12,7 +12,7 @@ export class Stage {
   constructor(canvas, { quality = 1, preserve = false } = {}) {
     const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: preserve }); r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; r.toneMapping = THREE.NoToneMapping;
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(42, 1, 0.3, 5200); this.quality = quality; this.scale = 1;
-    this.moon = new THREE.DirectionalLight(0xa9c1e6, 2.6); this.moon.castShadow = true; const s = this.moon.shadow; s.mapSize.set(quality > 0.6 ? 2048 : 1024, quality > 0.6 ? 2048 : 1024); s.bias = -0.0006; s.normalBias = 0.06; this.scene.add(this.moon, this.moon.target);
+    this.moon = new THREE.DirectionalLight(0xa9c1e6, 2.6); this.moon.castShadow = true; const s = this.moon.shadow; s.mapSize.setScalar(this.shadowSize()); s.bias = -0.0006; s.normalBias = 0.06; this.scene.add(this.moon, this.moon.target);
     this.fill = new THREE.DirectionalLight(0x86a0c4, 0.6); this.fill.position.set(-0.72, 0.42, 0.55); this.scene.add(this.fill); // skylight from inland: without it everything the moon stands behind is a black cut-out
     this.hemi = new THREE.HemisphereLight(0x4a6078, 0x1c1c18, 1.9); this.scene.add(this.hemi); this.moonDir = new THREE.Vector3(0.62, 0.42, -0.5).normalize();
     this.quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), null); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
@@ -25,6 +25,7 @@ export class Stage {
         c = pow(max(c, vec3(0.)), vec3(1. / 2.2)); c += (fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 91., vec2(12.9898, 78.233))) * 43758.5) - .5) * .022; gl_FragColor = vec4(c * (1. - uBlack), 1.); }`, { t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() }, uTime: U.uTime, uExp: { value: 1.5 }, uHurt: { value: 0 }, uBlack: { value: 0 }, uSepia: { value: 0 }, uZoom: { value: 0 } });
     this.rts = []; this.w = this.h = 0; this.shake = 0; this.frameMs = 16; this.auto = true;
   }
+  shadowSize() { return this.quality > 0.9 ? 4096 : this.quality > 0.6 ? 2048 : 1024; }
   resize(w, h, dpr = 1) {
     this.vw = w; this.vh = h; const k = clamp(dpr, 0.5, 2) * this.scale, W = Math.max(2, Math.round(w * k)), H = Math.max(2, Math.round(h * k)); if (W === this.w && H === this.h) return; this.w = W; this.h = H; this.dpr = dpr;
     this.renderer.setPixelRatio(1); this.renderer.setSize(W, H, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); this.rt?.dispose(); this.rts.forEach((r) => r.dispose());

@@ -552,3 +552,19 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Lính của người chơi đứng thành hàng trước tường, súng đặt trên cát, rồi lần lượt giơ tay. Chỗ đứng này chỉ có trong phần hình của đoạn phim, không đụng tới trận đấu đã lưu.
 - Manh mối đêm 18 đổi lời đề nghị: ném bom, thả dù, rồi cho hạm đội đổ bộ đúng chỗ đó, và không bắn vào đơn vị Đức. Trang cuối trở lại là lính dù Mỹ. Ju 52 vẫn là máy bay thả lính dù chi viện của người chơi.
 - *Đã cân nhắc:* giữ viên tướng lính dù Đức và cho hạm đội Đồng Minh tới sau. Bỏ, vì hai bên cùng tới cứu thì không còn ai là kẻ thù, và câu chuyện mất cú lật. Cũng cân nhắc cảnh hai bên bắt tay nhau. Bỏ, vì giơ tay đầu hàng mà thấy nhẹ nhõm thì đúng ý hơn.
+
+## 100. Vào được trong nhà dân và sở chỉ huy
+- Bộ mô hình là WW2 Village Interiors HD của Core Systems Asset Factory. Giấy phép cho đưa vào game, kể cả game bán, nhưng cấm phát lại mô hình và hình bề mặt như tài nguyên rời. Kho mã này công khai nên không chứa file gốc, chỉ chứa dữ liệu đã chuyển sang định dạng của game (`assets/rooms/`).
+- Mỗi căn có một mặt bằng duy nhất trong `js/sim/homes.js`. Luật chơi, hình vẽ và phần tính ánh sáng đều đọc từ đó, nên thứ nhìn thấy luôn là thứ chặn đường. Bài kiểm tra chạy người chơi theo mười hướng trong từng phòng của cả chín căn nhà dân và sở chỉ huy.
+- Sáu căn nhà (bếp, phòng khách, phòng ngủ), ba nhà kho, ba nhà ba tầng và sở chỉ huy (phòng tác chiến, phòng chỉ huy, phòng ngủ, phòng điện đài, kho). Không căn nào giống căn nào: nhà còn người ở, nhà có lính đóng, nhà trúng pháo, nhà từng để thương binh.
+- Hai khối nhà cũ của làng đổi thành nhà mới ở đúng chỗ cũ, xoay cửa ra đường. Cây và hàng rào không dời đi đâu. Nhà ngoài rìa bản đồ vẫn là mô hình cũ vì không ai tới gần được.
+- Ánh sáng đèn dầu và bóng đổ trong phòng được tính sẵn bằng Blender, rồi game cộng thêm phần sáng trực tiếp của ngọn đèn đang chập chờn, độ bóng của gỗ và đá, chớp súng và đèn của người chơi. Nếu tính hết lúc chơi thì máy yếu không kịp.
+- Quái bỏ qua nhà trống. Khi người chơi trốn bên trong, chúng phải phá sập nhà (2200 đến 2400 máu) mới chạm được vào. Nhà sập để lại hai đống đổ nát làm chỗ nấp, và vẫn sập trong tiến trình đã lưu.
+- Lính tự động không vào nhà dân: đường đi của họ tính theo ô 2 mét, quá thô cho phòng có đồ đạc. Rời vai trong nhà thì người lính bước ra bậc cửa.
+- *Đã cân nhắc:* cho nhà thờ vào được. Chưa làm, vì bộ mô hình không có đồ nhà thờ.
+
+## 101. Game tự chọn mức đồ họa theo máy
+- Máy tính mặc định mức Tối đa: đủ điểm ảnh của màn hình (tới 2 lần), bóng đổ 4096, bề mặt trong nhà ở cỡ gốc 2048. Điện thoại và máy tính bảng mặc định mức Nhẹ: hình 512 và đồ đạc ít góc hơn.
+- Cỡ 2048 của cả bộ nặng khoảng 73 MB nên không bắt chờ lúc tải. Game tải cỡ 1024 trước trận, rồi lấy dần cỡ 2048 cho những căn người chơi tới gần. Card đồ họa rời giữ được cả bộ, card tích hợp giữ 14 bề mặt một lúc.
+- Máy nào không kịp thì game tự giảm số điểm ảnh như trước nay. Người chơi chọn mức khác trong Cài đặt thì game theo lựa chọn đó.
+- Người đã chơi trước đây cũng được chuyển sang Theo máy một lần, vì bản cũ lưu mức Vừa cho mọi máy tính dù chưa ai chọn.
