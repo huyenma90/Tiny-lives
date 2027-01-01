@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { Sim, DT } from '../js/sim/sim.js';
 import { HQ, coast } from '../js/sim/map.js';
 import { spawnMonster } from '../js/sim/monsters.js';
-import { WEAPONS, UNITS, PREP, NIGHTS, MONSTERS, nightPlan, ROOM } from '../js/sim/data.js';
+import { WEAPONS, UNITS, SUPPORT, PREP, NIGHTS, MONSTERS, nightPlan, ROOM } from '../js/sim/data.js';
+import { STRIP } from '../js/sim/map.js';
 
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); each?.(sim); sim.events.length = 0; } };
 const count = (n) => nightPlan(n).w.reduce((a, w) => a + w[1], 0);
@@ -88,4 +89,16 @@ test('paratroopers land and fight', () => {
 test('the last creature hides behind a house: they go all the way to it, or the night would never end', () => {
   const sim = new Sim({ seed: 3 }), house = sim.structs.find((s) => s.k === 'villa'); sim.waves = []; sim.startNight(); run(sim, 1); sim.waves = []; sim.phaseT = 0.05; run(sim, 1); assert.equal(sim.phase, 'dawn'); sim.monsters.length = 0; sim.soldiers.length = 0;
   const q = spawnMonster(sim, 'drowned', house.x + 9, house.z), at = [q.x, q.z]; q.rise = -1; q.out = true; for (let i = 0; i < 3; i++) sim._soldier('rifle', house.x - 11, house.z + i - 1); let near = 99; for (let t = 0; t < 60 / DT && !q.dead; t++) { [q.x, q.z] = at; sim.step(DT); sim.events.length = 0; for (const m of sim.soldiers) near = Math.min(near, Math.hypot(m.x - q.x, m.z - q.z)); } assert.ok(q.dead, `nobody shot it, the nearest came within ${near.toFixed(0)} m`);
+});
+
+test('support stays in hand while there is more of it to come tonight, and no longer', () => {
+  const sim = new Sim({ seed: 3 }); sim.gold = SUPPORT.flare.gold * 3; sim.startNight(); sim.waves = []; sim.phaseT = sim.len = 1e4; assert.equal(sim.supportIn('flare'), 0); assert.equal(sim.supportIn('barrage'), null, 'locked'); assert.equal(sim.call('flare', 0, 0), '');
+  const s = sim.supportIn('flare'); assert.ok(s > SUPPORT.flare.cd - 1 && s <= SUPPORT.flare.cd, `${s} seconds to wait`); assert.equal(sim.call('flare', 0, 0), 'wait'); run(sim, s + 0.1); assert.equal(sim.supportIn('flare'), 0);
+  assert.equal(sim.call('flare', 0, 0), ''); sim.gold = SUPPORT.flare.gold - 1; assert.equal(sim.supportIn('flare'), null, 'no gold for another'); sim.gold = 900; sim.support.flare.left = 0; assert.equal(sim.supportIn('flare'), null, 'the last one is gone');
+});
+
+test('a dive bomber in the air is waited for, a lost one is not', () => {
+  const sim = new Sim({ seed: 3 }); sim.tech.stuka = 1; assert.equal(sim.supportIn('stuka'), null, 'no hangar'); for (const q of STRIP.slots.slice(0, 2)) sim._put('hangar', q.x, q.z, Math.PI / 2, 1); sim.startNight(); sim.waves = []; sim.phaseT = sim.len = 1e4; run(sim, 1);
+  assert.equal(sim.call('stuka', 20, 30), ''); assert.equal(sim.supportIn('stuka'), 0, 'the second plane can go at once'); assert.equal(sim.call('stuka', 20, -30), ''); const s = sim.supportIn('stuka'); assert.ok(s > 5 && s < 200, `${s} seconds to wait`); run(sim, s + 1); assert.equal(sim.supportIn('stuka'), 0);
+  sim.wing = []; sim.structs = sim.structs.filter((o) => o.k !== 'hangar'); assert.equal(sim.supportIn('stuka'), null);
 });
