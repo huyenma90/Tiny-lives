@@ -17,7 +17,7 @@ Người mới được một thượng sĩ chỉ từng bước ngay trong đê
 | Xoay, nghiêng góc nhìn | Giữ chuột phải và kéo, Q và E, Home để trở về | Xoay hai ngón |
 | Thu phóng | Cuộn chuột | Chụm hai ngón |
 | Hạ hoặc bật khung gọi lính | Phím C, hoặc mũi tên cạnh các thẻ | Mũi tên cạnh các thẻ |
-| Mua lính, công sự, chi viện | Bấm thẻ rồi bấm lên bản đồ | Chạm thẻ, chạm bản đồ |
+| Mua lính, công sự, chi viện | Bấm thẻ rồi bấm lên bản đồ. Thẻ vẫn được chọn để bấm tiếp, chuột phải hoặc Esc để thôi | Chạm thẻ, chạm bản đồ. Thẻ vẫn được chọn để chạm tiếp, nút Thôi để bỏ |
 | Ra lệnh cho lính | Chọn lính, bấm chuột phải | Chọn lính, chạm chỗ đến |
 | Ra lệnh cho tiểu đội | Chọn sĩ quan, bấm nút lệnh. Bấm chuột phải vào một con quái: cả đội dồn bắn con đó | Chọn sĩ quan, chạm nút lệnh hoặc chạm con quái |
 | Nhập vai lính súng trường, tiểu liên, phun lửa, bắn tỉa hoặc sĩ quan | Bấm F: vào vai người đang chọn, hoặc người gần giữa màn hình nhất | Chọn lính rồi bấm nút Nhập vai |
