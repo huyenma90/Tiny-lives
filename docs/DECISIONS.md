@@ -610,3 +610,13 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Góc nâng của nòng tính theo thân xe đang nghiêng, nên xe đậu trên dốc vẫn chĩa đúng vào con nó bắn. Nòng nâng hạ từ từ và chỉ bắn khi đã vào đúng góc. Lửa đầu nòng và đạn súng máy cũng xuất phát đúng chỗ khi xe nghiêng.
 - Người đứng trên xe nghiêng cả người theo xe: trưởng xe tăng, lính và xạ thủ trên xe bán xích.
 - Xe vẫn lăn qua được hố cá nhân và hào, nhưng không đậu đè lên. Đào một cái hố ngay chỗ xe đang đậu thì xe tự nhường chỗ.
+
+## 107. Sĩ quan trong tiểu đội xe tăng
+- Chọn sĩ quan rồi bấm vào xe tăng, hoặc bấm "Lên xe tăng": sĩ quan chạy tới, leo lên và làm trưởng xe. Người đang giữ chỗ đó xuống xe, đánh tiếp như lính súng trường. Mỗi xe chỉ có một sĩ quan.
+- Tiểu đội gồm xe của sĩ quan, tối đa 2 xe tăng khác trong vòng 42 mét, và lính bộ quanh đó (vẫn tối đa 8 người). Xe trong tiểu đội chạy nhanh và quay tháp pháo nhanh hơn 18%, bắn chính xác hơn 22%, và cùng bắn con quái sĩ quan chỉ.
+- Bảy mệnh lệnh áp dụng cho cả xe: tập hợp quanh xe chỉ huy, giữ vị trí, rút lui, tiến lên, bắn tập trung, bắn tự do, chờ tới gần. Xe luôn đứng sau lính khoảng 11 mét. Bạn cho một xe đi đâu thì cả tiểu đội đi cùng.
+- Sĩ quan đứng trên nắp xe soi ống nhòm, giơ tay ra lệnh, và thụt xuống khi quái tới gần 13 mét. Tự mình thì sĩ quan chỉ cho xe đi tới mép đồi, không xuống bãi cát.
+- Sĩ quan tự lên xe tăng khi còn một sĩ quan khác ở lại với lính bộ và bản thân đang có dưới 3 lính. Còn lại là do bạn quyết định.
+- Nhập vai được trưởng xe: WASD bảo lái xe chạy về hướng đang nhìn, kéo ngược thì xe lùi, pháo thủ tự bắn. Ống nhòm, bảy lệnh, súng lục và hai quả bom dùng như khi đi bộ. F để lên và xuống xe. Xe cháy thì bạn tự nhảy ra.
+- *Đã cân nhắc:* cho người chơi tự ngắm và bắn pháo chính. Chưa làm, vì vai này là chỉ huy: chỉ mục tiêu cho cả tiểu đội có ích hơn tự bắn một khẩu.
+- Đo ở đêm 4 với 2 xe tăng và 2 sĩ quan, mỗi bên 18 trận: hai sĩ quan đi bộ thắng 9, mất trung bình 21 người; một người lên xe tăng thắng 10, mất trung bình 20 người. Chênh lệch này nằm trong mức may rủi.
