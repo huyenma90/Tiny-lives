@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { ROOM } from '../sim/room.js';
 import { villa, villadoor, rubble } from './house.js';
 import { cast, hqfit, hqglow, hq2fit, hqruin, radar } from './post.js';
+import { lst, liberty, balloon, wake, radial } from './ships.js';
 
 const CELL = { concrete: [0, 0, 0.92, 0], wood: [1, 0, 0.9, 0], steel: [0, 1, 0.6, 0.55], burlap: [1, 1, 0.97, 0],
   sign: [0, 0, 0.9, 0], // painted boards, on the sheet of the command post only
@@ -67,7 +68,7 @@ const PI = Math.PI;
 
 /** Every builder returns a Kit. Front is +z, ground is y = 0. */
 export const BUILDS = {
-  villa, villadoor, rubble, hqfit, hqglow, hq2fit, hqruin, radar,
+  villa, villadoor, rubble, hqfit, hqglow, hq2fit, hqruin, radar, lst, liberty, balloon, wake, radial,
   // --- on the beach ---
   stake(k) { k.beam([0, -0.5, 0.7], [0, 2.5, -0.35], 0.24, 'wood', { round: 1, seg: 8, col: [0.62, 0.6, 0.55] }); k.cyl(0.16, 0.16, 0.09, 'steel', { at: [0, 2.56, -0.36], rot: [-0.3, 0, 0], col: 0.7, seg: 12 }); k.cyl(0.05, 0.05, 0.06, 'steel', { at: [0, 2.63, -0.39], rot: [-0.3, 0, 0] }); },
   ramp(k) { const c = [0.6, 0.58, 0.54]; k.beam([0, 0.1, 2.6], [0, 2.3, -1.6], 0.26, 'wood', { round: 1, seg: 8, col: c }); for (const s of [-1, 1]) { k.beam([s * 0.95, -0.3, -2.1], [s * 0.05, 2.25, -1.5], 0.2, 'wood', { round: 1, col: c }); k.beam([s * 0.6, -0.3, 0.4], [s * 0.05, 1.25, 0.4], 0.18, 'wood', { round: 1, col: c }); } k.beam([-0.8, 0.5, -1.95], [0.8, 0.5, -1.95], 0.14, 'wood', { round: 1, col: c }); k.cyl(0.16, 0.16, 0.09, 'steel', { at: [0, 2.42, -1.66], rot: [-0.5, 0, 0], col: 0.7, seg: 12 }); },

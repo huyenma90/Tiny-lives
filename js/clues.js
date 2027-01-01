@@ -178,7 +178,7 @@ export const CLUES = [
     lines: [
       ['Ta đã giải được điện của Berlin. Họ đang dùng chính đơn vị của mình làm vật thí nghiệm. Đơn vị đó không biết.', 'We have read Berlin’s signals. They are using their own garrison as test animals. The garrison does not know.'],
       ['Nếu sở chỉ huy thất thủ, bọn chúng sẽ tràn vào đất liền, và Berlin sẽ thả đợt kế tiếp xuống nước Anh.', 'If the post falls, the creatures will pour inland, and Berlin will release the next batch on England.'],
-      ['Họ là những người duy nhất biết cách đánh thứ này, nhưng nếu ta bay tới, họ sẽ bắn trả. Đề nghị: chuyển các bức điện này cho viên tướng chỉ huy lính dù Đức ở vùng này. Ông ta có máy bay, và chưa biết Berlin đang làm gì với người của mình.', 'They are the only people who know how to fight these things, but if our aircraft go in, they will fire on us. Recommended: pass these signals to the general who commands the German paratroops in this sector. He has aircraft, and he does not yet know what Berlin is doing to his own side.'],
+      ['Đề nghị: ném bom bãi biển và các thùng dưới đáy, thả dù, rồi cho cả hạm đội đổ bộ đúng chỗ đó. Không bắn vào đơn vị Đức. Họ là những người duy nhất biết cách đánh thứ này.', 'Recommended: bomb the beach and the tanks on the sea bed, drop paratroops, then land the whole fleet at that very place. Do not fire on the Germans there. They are the only people who know how to fight these things.'],
     ],
     note: ['Berlin gọi chúng tôi là vật thí nghiệm. Kẻ thù gọi chúng tôi là những người duy nhất. Còn hai đêm nữa.', 'Berlin calls us test animals. The enemy calls us the only people who know how. Two more nights.'] },
   { id: 'before', n: 19, kind: 'log', pics: ['before'],
@@ -195,11 +195,11 @@ export const CLUES = [
     title: ['Đợt 21', 'Batch 21'],
     from: ['Ngày 25 tháng 6 năm 1944. Trang cuối trong sổ của tôi.', '25 June 1944. The last page of my book.'],
     lines: [
-      ['Lính dù giúp chúng tôi phá cánh cửa cuối cùng dưới hầm, cánh cửa không đánh số.', 'The paratroops helped us break down the last door in the cellar, the one with no number.'],
+      ['Lính dù Mỹ giúp chúng tôi phá cánh cửa cuối cùng dưới hầm, cánh cửa không đánh số.', 'The American paratroops helped us break down the last door in the cellar, the one with no number.'],
       ['Bên trong là những chiếc giường có dây trói, ống tiêm đã hút sẵn thuốc, và một danh sách. Trên cùng ghi: Đợt 21.', 'Inside were beds with straps, syringes already filled, and a list. At the top it said: Batch 21.'],
       ['Bên dưới là tên của chúng tôi.', 'Below it were our names.'],
     ],
-    note: ['Tôi tắt chiếc máy phát. Điện đài hết nhiễu, và Berlin gọi tới ngay. Họ chỉ hỏi một câu: còn bao nhiêu người sống? Tôi nhìn ra ngoài. Anh em đang ngồi dưới nắng, lẫn với lính dù. Tôi trả lời: không còn ai. Rồi tôi tắt máy.', 'I switched off the transmitter. The static stopped, and Berlin came through at once. They had one question: how many are left alive? I looked outside. The men were sitting in the sun, in among the paratroopers. I answered: none. Then I switched it off.'] },
+    note: ['Tôi tắt chiếc máy phát. Điện đài hết nhiễu, và Berlin gọi tới ngay. Họ chỉ hỏi một câu: còn bao nhiêu người sống? Tôi nhìn ra ngoài. Anh em đang ngồi dưới nắng, lẫn với lính Mỹ. Tôi trả lời: không còn ai. Rồi tôi tắt máy.', 'I switched off the transmitter. The static stopped, and Berlin came through at once. They had one question: how many are left alive? I looked outside. The men were sitting in the sun, in among the Americans. I answered: none. Then I switched it off.'] },
 ];
 
 /** The three questions, and what the commander believed after each find. The later line replaces the earlier one. */

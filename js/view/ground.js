@@ -17,7 +17,7 @@ float fb(vec2 p) { float s = 0., a = .5; for (int i = 0; i < 4; i++) { s += a * 
 
 /** How sand, grass, shingle, earth and roads look, by world position. */
 const paint = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-          uniform sampler2D uHeight, uCover, uScar; uniform vec4 uGrid; uniform highp sampler2DArray uAlb, uNor; uniform float uTide; ${NOISE}
+          uniform sampler2D uHeight, uCover, uScar; uniform vec4 uGrid; uniform highp sampler2DArray uAlb, uNor; uniform float uTide, uShine; ${NOISE}
           float hs(vec2 p) { return texture2D(uHeight, (p - uGrid.xy + .5) / uGrid.zw).r; } vec3 gN; float gR; vec3 gA; float gWet;`)
         .replace('#include <map_fragment>', `{
           vec2 p = vW.xz; float e = 0.8; vec3 base = normalize(vec3(hs(p - vec2(e, 0.)) - hs(p + vec2(e, 0.)), 2. * e, hs(p - vec2(0., e)) - hs(p + vec2(0., e)))); vec4 L = texture2D(uCover, (p - uGrid.xy + .5) / uGrid.zw), sc = texture2D(uScar, (p - uGrid.xy) / (uGrid.zw - 1.));
@@ -34,7 +34,7 @@ const paint = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <co
           col *= mix(1., .82 + .36 * fb(p * .5), .7); // breaks up the tiles
           col = mix(col, col * .2 + .006, min(1., sc.r * .92)); float spill = sc.g + sc.b; if (spill > .02) { // what they bleed: spatters with an edge, dark and nearly black, and a clearer red where it was one of ours
             float far = smoothstep(.06, .3, length(fwidth(p))), q = vn(p * 2.3) * .5 + vn(p * 7.7 + 3.) * .32 + vn(p * 23.) * .18, st = mix(smoothstep(.015, .07, spill * 1.3 - q * .62), min(1., spill * 1.1), far), rim = smoothstep(.2, .02, spill * 1.3 - q * .62) * (1. - far); vec3 ink = mix(vec3(.05, .006, .005), vec3(.095, .006, .004), sc.b / spill); col = mix(col, ink * (1.25 - .5 * rim) + col * .06, st * .9); ro = mix(ro, .5, st * .8); }
-          float wet = max(gWet, uWet * .65); col *= mix(1., .5, wet); ro = mix(ro, .24, gWet); ro = mix(ro, .42, uWet * (.45 + .5 * smoothstep(.45, .7, n1)));
+          float wet = max(gWet, uWet * .65); col *= mix(1., .5, wet); ro = mix(ro, uShine, gWet); ro = mix(ro, .42, uWet * (.45 + .5 * smoothstep(.45, .7, n1)));
           nn = normalize(mix(nn, vec3(0., 0., 1.), gWet * .75)); gN = normalize(base + vec3(nn.x, 0., nn.y) * .62); gR = ro; diffuseColor.rgb = col; }`)
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gR;').replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(mat3(viewMatrix) * gN); vec3 nonPerturbedNormal = normal; float faceDirection = 1.;').replace('#include <normal_fragment_maps>', ''); };
 /** The same land further out: its heights and cover lie on a coarse grid, hedges and crops divide it into fields, and every steep slope is bare rock. */
@@ -49,7 +49,7 @@ export class Ground {
     const h = this.height = new THREE.DataTexture(map.H, W, D, THREE.RedFormat, THREE.FloatType); h.minFilter = h.magFilter = THREE.LinearFilter; h.needsUpdate = true;
     const cover = this.cover = new THREE.DataTexture(map.L, W, D, THREE.RGBAFormat); cover.minFilter = cover.magFilter = THREE.LinearFilter; cover.needsUpdate = true;
     const scar = this.scar = new Scars();
-    const u = this.u = { uHeight: { value: h }, uGrid: { value: new THREE.Vector4(X0, Z0, W, D) }, uCover: { value: cover }, uAlb: { value: albedo }, uNor: { value: normal }, uScar: { value: scar.rt.texture }, uTide: { value: 0 } };
+    const u = this.u = { uHeight: { value: h }, uGrid: { value: new THREE.Vector4(X0, Z0, W, D) }, uCover: { value: cover }, uAlb: { value: albedo }, uNor: { value: normal }, uScar: { value: scar.rt.texture }, uTide: { value: 0 }, uShine: { value: 0.24 } };
     const mat = this.material = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 });
     dress(mat, { key: 'ground', uniforms: u, vertex: (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${HEIGHT}`).replace('#include <beginnormal_vertex>', 'vec3 objectNormal = vec3(0., 1., 0.);').replace('#include <begin_vertex>', 'vec3 transformed = vec3(position.x, hAt(position.xz) + position.y, position.z);'); },
       fragment: paint });
@@ -87,8 +87,9 @@ export class Ground {
           float t = uTime, dep = vW.y - bed; // sheets of water run up the sand and slide back
           float run = .16 * sin(t * .55 + sin(p.y * .05) * 2. + p.y * .02) + .10 * sin(t * .83 + p.y * .11); dep += run * smoothstep(1.2, .0, abs(dep)); if (dep < 0.) discard;
           vec2 q = p * .32; float e = .12; vec2 s1 = vec2(t * .22, t * .07), s2 = vec2(-t * .13, t * .19); 
-          #define WV(o) (vn((q + o) * 1. + s1) * .55 + vn((q + o) * 2.3 + s2) * .3 + vn((q + o) * 5.1 - s1 * 1.7) * .15)
-          float w0 = WV(vec2(0.)), wx = WV(vec2(e, 0.)), wz = WV(vec2(0., e)); float amp = mix(.9, .25, smoothstep(60., 420., dist)) * mix(.35, 1., smoothstep(0., 2.5, dep)); vec3 n = normalize(vec3((w0 - wx) / e * amp * .5, 1., (w0 - wz) / e * amp * .5));
+          float fine = smoothstep(110., 30., dist);
+          #define WV(o) (vn((q + o) * 1. + s1) * .55 + vn((q + o) * 2.3 + s2) * .3 + vn((q + o) * 5.1 - s1 * 1.7) * .15 + (fine > 0. ? fine * (vn((q + o) * 11.3 + s2 * 2.3) * .085 + vn((q + o) * 23.7 - s1 * 3.1) * .05) : 0.))
+          float w0 = WV(vec2(0.)), wx = WV(vec2(e, 0.)), wz = WV(vec2(0., e)); float amp = mix(.9, .25, smoothstep(60., 420., dist)) * (1. - .3 * fine) * mix(.35, 1., smoothstep(0., 2.5, dep)); vec3 n = normalize(vec3((w0 - wx) / e * amp * .5, 1., (w0 - wz) / e * amp * .5));
           vec3 v = normalize(cameraPosition - vW); float fr = .025 + .975 * pow(1. - max(0., dot(n, v)), 5.); vec3 r = reflect(-v, n); float up = clamp(r.y, 0., 1.);
           vec3 sky = mix(uSkyC * 1.5 + uDawnC, uSkyC * .55, pow(up, .5)); vec3 deep = vec3(.004, .012, .016) + vec3(.02, .035, .035) * exp(-dep * .8); vec3 dl = dynAt(p);
           vec3 h = normalize(v + uMoonD); float sp = pow(max(0., dot(n, h)), mix(420., 90., uRough)) * 7. + pow(max(0., dot(n, h)), 40.) * .22; vec3 col = mix(deep * (1. + dl * 5.) + dl * vec3(.05, .07, .065), sky + dl * .22, fr) + uMoonC * sp * .55;
