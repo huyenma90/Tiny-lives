@@ -21,6 +21,7 @@ import { settle, rise, LEVEL } from './lay.js';
 import { sortie, poseAt, standOf } from './flight.js';
 import { singe, burst, flameLight } from './flame.js';
 import { PLATE, scatter } from './ownfire.js';
+import { shaped } from './solid.js';
 import { TEAMS, fall, tents, stepCrews, reckon, veil } from './medic.js';
 import { band, stepSquads, stunAt } from './officer.js';
 import { part, trust } from './orders.js';
@@ -102,10 +103,10 @@ export class Sim {
   _postValue(p) { let v = 0; const y = p.y + 1.3; for (const [x, z, h] of this.lane) { const d = Math.hypot(x - p.x, z - p.z); if (d < 6 || d > 80) continue; const w = d < 45 ? 1 : 1 - (d - 45) / 45; if (this.sees(p.x, y, p.z, x, h, z, 5) && this.wallAt(p.x, y, p.z, x, h, z) > 1) v += w; } return v / 34; }
   /** Nothing of the ground between two points. */
   /** Houses, bunkers and tents that no bullet goes through: boxes with a top. */
-  _tall() { const M = this.map, L = M.blocks.filter((b) => b.h > 1.4).map((b) => ({ ...b, top: M.height(b.x, b.z) + b.h, hall: b.home })); for (const s of this.structs) if (SOLID.has(s.k) && !s.dead && s.built >= 1) L.push({ x: s.x, z: s.z, yaw: s.yaw, hw: s.def.box[0], hd: s.def.box[1], top: s.y + s.def.h, work: roomOf(s) ? s : null, hall: s.k === 'hq' ? s : null }); for (const b of L) { b.c = Math.cos(b.yaw); b.s = Math.sin(b.yaw); b.r = Math.hypot(b.hw, b.hd); } this.tall = L; }
-  /** How far along the line from one point to another the first of them stands in the way (0 to 1), or 2. Whoever is in it or on it fires out of it, from a bunker only through its gap. */
-  wallAt(x0, y0, z0, x1, y1, z1) {
-    const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1; let best = 2; for (const b of this.tall) {
+  _tall() { const M = this.map, L = M.blocks.filter((b) => b.h > 1.4).map((b) => ({ ...b, top: M.height(b.x, b.z) + b.h, hall: b.home })); for (const s of this.structs) if (SOLID.has(s.k) && !s.dead && s.built >= 1) L.push({ x: s.x, z: s.z, yaw: s.yaw, hw: s.def.box[0], hd: s.def.box[1], top: s.y + s.def.h, fine: shaped(s.k), work: roomOf(s) ? s : null, hall: s.k === 'hq' ? s : null }); for (const b of L) { b.c = Math.cos(b.yaw); b.s = Math.sin(b.yaw); b.r = Math.hypot(b.hw, b.hd); } this.tall = L; }
+  /** How far along the line from one point to another the first of them stands in the way (0 to 1), or 2. Whoever is in it or on it fires out of it, from a bunker only through its gap. `fine`: leaves out what js/sim/solid.js knows in its true shape. */
+  wallAt(x0, y0, z0, x1, y1, z1, fine = false) {
+    const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1; let best = 2; for (const b of this.tall) { if (fine && b.fine) continue;
       if (b.hall && Math.hypot(b.x - x0, b.z - z0) < 12) { const t = lineFrom(b.hall, x0, y0, z0, x1, y1, z1); if (t !== undefined) { if (t < best) best = t; continue; } }
       const ex = b.x - x0, ez = b.z - z0, along = (ex * dx + ez * dz) / L; if (along < -b.r || along > L + b.r || Math.abs(ex * dz - ez * dx) / L > b.r) continue;
       const ax = -ex * b.c + ez * b.s, az = -ex * b.s - ez * b.c, ux = dx * b.c - dz * b.s, uz = dx * b.s + dz * b.c; if (Math.abs(ax) < b.hw + 0.2 && Math.abs(az) < b.hd + 0.2) { const t = b.work ? outOf(b.work, x0, y0, z0, x1, y1, z1) : undefined; if (t < best) best = t; continue; } let a = 0, e = 1;
