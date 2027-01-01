@@ -5,18 +5,26 @@ import { build } from './kit.js';
 import { rowsAt } from './crowd.js';
 import { WAKE, plates } from './ships.js';
 import { model, texture } from './assets.js';
-import { PI, WEST, SEA, KIND, FLOOR, SILL, RAMP, SPEED, DOWN, planFleet, planMeeting, shipAt } from './landing.js';
+import { PI, WEST, SEA, KIND, FLOOR, SILL, RAMP, SPEED, DOWN, planFleet, planShips, planMeeting, shipAt } from './landing.js';
 import { Banner } from './flag.js';
 import { coast, FLAG } from '../sim/map.js';
 import { clamp, lerp, smooth } from '../sim/util.js';
 import * as THREE from 'three';
 
 const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(), n = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), v = new THREE.Vector3(), out = [0, 0, 0, 0];
+/** How much of the ships the mist lets through, and which of them it covers. */
+const VEIL = { value: 1 }, BIG = ['cruiser', 'battleship', 'lst', 'liberty', 'balloon'];
 export class Fleet {
-  constructor(raid, { low = false } = {}) { this.raid = raid; this.b = raid.b; this.sim = raid.sim; Object.assign(this, planFleet(raid.sim, { low })); this.roles = new Map(); this.guns = []; this.guests = []; }
+  constructor(raid, { low = false } = {}) { this.raid = raid; this._veil(raid.b, 1); this.b = raid.b; this.sim = raid.sim; Object.assign(this, planFleet(raid.sim, { low })); this.roles = new Map(); this.guns = []; this.guests = []; }
+  /** The same ships before the film, while the last men hold on: nothing but shadows that the morning mist slowly gives up. Nobody says a word about them. */
+  static afar(B, low) { return Object.assign(Object.create(Fleet.prototype), { b: B, ships: planShips(low) }); }
+  /** What can be made out of them at moment `t` of the film's clock, when `k` of the two minutes is over: nothing at first, never more than a shape. */
+  loom(t, k, cp) { const seen = 0.72 * smooth(0.12, 1, k); if (seen < 0.01) return; this._veil(this.b, seen); this._ships(t, cp); }
+  /** Seen through mist they are drawn over sky and sea, which shine through them. */
+  _veil(B, k) { const was = VEIL.value < 1; VEIL.value = k; if (was === k < 1) return; for (const n of BIG) { const p = B.props[`sea:${n}`]; if (!p) continue; p.material.transparent = k < 1; for (const l of p.lods) l.mesh.renderOrder = k < 1 ? 2.5 : 0; } }
   static async load(B) {
     const [cruiser, battleship, boat, gewehr, mp40, kar98, kit] = await Promise.all([model('cruiser'), model('battleship'), model('lcvp'), model('gewehr'), model('mp40'), model('kar98'), texture('ground/kit.webp')]), P = (name, a, capacity, o = {}) => { const p = new Prop(a.meta, { map: a.map, normalMap: a.normalMap, capacity, ...o }); B.props[name] = p; B.group.add(p.group); }, made = (s) => ({ meta: build(s), map: kit });
-    P('sea:cruiser', cruiser, 60, { shadow: false, emissive: plates(7, 15.6, 72) }); P('sea:battleship', battleship, 8, { shadow: false, emissive: plates(7.5, 14, 70) }); P('sea:lcvp', boat, 260); P('sea:lst', made('lst'), 90, { shadow: false, emissive: plates(0, 6.4) }); P('sea:liberty', made('liberty'), 64, { shadow: false, emissive: plates(0, 7) }); P('sea:balloon', made('balloon'), 90, { shadow: false }); P('sea:wake', made('wake'), 420, WAKE); B.props['sea:wake'].group.traverse((o) => { o.renderOrder = 3; }); /* over the sea, which is drawn second */ for (const [k, a] of Object.entries({ gewehr, mp40, kar98 })) P(`lay:${k}`, a, 24);
+    P('sea:cruiser', cruiser, 60, { shadow: false, veil: VEIL, emissive: plates(7, 15.6, 72) }); P('sea:battleship', battleship, 8, { shadow: false, veil: VEIL, emissive: plates(7.5, 14, 70) }); P('sea:lcvp', boat, 260); P('sea:lst', made('lst'), 90, { shadow: false, veil: VEIL, emissive: plates(0, 6.4) }); P('sea:liberty', made('liberty'), 64, { shadow: false, veil: VEIL, emissive: plates(0, 7) }); P('sea:balloon', made('balloon'), 90, { shadow: false, veil: VEIL }); P('sea:wake', made('wake'), 420, WAKE); B.props['sea:wake'].group.traverse((o) => { o.renderOrder = 3; }); /* over the sea, which is drawn second */ for (const [k, a] of Object.entries({ gewehr, mp40, kar98 })) P(`lay:${k}`, a, 24);
   }
   /** Brings both sides together: from now on our men stand where planMeeting puts them, and whoever or whatever was there before makes room. */
   meet() { if (this.place) return; Object.assign(this, planMeeting(this.sim, this.yard?.map((r) => r.m))); for (const m of [...this.men, ...this.raid.men]) if (this._here(m.gx, m.gz)) m.gone = true; this.sim.corpses = this.sim.corpses.filter((c) => !this._here(c.x, c.z)); }

@@ -123,6 +123,8 @@ export const RADIO = {
   fixcar: [['Công binh! Có xe hỏng ngoài kia, ra sửa gấp!', 'Engineers! We have a vehicle down out there, get it running!']],
   fixsoon: [['Đội cáng cuối cùng sắp về! Công binh, sửa nốt cho kịp!', 'The last stretcher is nearly home! Engineers, finish those repairs!']],
   dawn: [['Trời sáng rồi! Tiến ra quét sạch bãi biển!', "It's daylight! Move out and clear the beach!"]],
+  stand: [['Toàn tuyến nghe đây! Trời sáng rồi mà chúng vẫn không dừng! Cầm cự thêm hai phút nữa!', "All positions! It's daylight and they are not stopping! Hold out two more minutes!"]],
+  half: [['Còn một phút nữa! Cố lên, đừng để chúng tới sở chỉ huy!', 'One more minute! Keep them away from the command post!']],
 };
 /** Who speaks: 5 is the officer at the command post, 0 to 2 are the operators of the wings, 3 the men waiting at the command post. */
 export const VOICE = { call: (w) => w, no: (w) => w, yes: (w, from) => ({ left: 0, centre: 1, right: 2 })[from] ?? 3 };
