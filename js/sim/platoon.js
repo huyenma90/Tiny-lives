@@ -5,9 +5,9 @@ import { HQ } from './map.js';
 import { BACKWARDS } from './armour.js';
 import { angDiff, clamp, turnTo } from './util.js';
 import { aboard, callCrew, CREW, drive, leaveCar } from './soldiers.js';
-import { gaze, scout } from './officer.js';
+import { carry, restock, rise, topman } from './hatch.js';
+import { PISTOL, draw, gaze, scout } from './officer.js';
 import { part } from './orders.js';
-import { shipped } from './truck.js';
 import { outlook } from './sight.js';
 import { SQUAD } from './data.js';
 import { speak } from './speak.js';
@@ -18,19 +18,13 @@ const MORE = 2, NEAR = 42, KEEP = 65, BEHIND = 11, ABREAST = [0, 10, -10];
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), runs = (v) => !v.dead && !v.gone && !(v.burn > 0);
 
 /** The officer who commands this tank from its hatch, if there is one. */
-export const chief = (v) => { const m = v?.u?.tank && runs(v) ? v.crew?.[0] : null; return m?.k === 'officer' && m.inside && !m.dead ? m : null; };
+export const chief = (v) => { const m = topman(v); return m?.k === 'officer' ? m : null; };
 /** Does this man command the tank he sits in? */
 export const commands = (m) => !!m?.inside && chief(m.ride) === m;
 /** The officers among these, also those in the tanks among them. */
 export const heads = (men) => [...new Set(men.map((m) => (m.vehicle ? chief(m) : m)).filter((m) => m?.k === 'officer' && !m.dead))];
 /** How many he has something to say to: men and tanks. */
 export const strength = (S) => (S ? S.men.length + (S.cars?.length || 0) : 0);
-/** Where the commander's feet are when he stands in the hatch. */
-export function hatchOf(v) { const [l, up, o] = v.u.tank.hatch, s = Math.sin(v.turret), c = Math.cos(v.turret); return shipped(v, [l * c + o * s, up, v.u.tank.ring + o * c - l * s]); }
-/** The tank in whose hatch somebody's eyes are, at this place: it does not stand in his way. */
-export const under = (sim, x, z) => sim.vehicles.find((v) => { const o = chief(v); return o && Math.abs(o.x - x) < 0.4 && Math.abs(o.z - z) < 0.4; }) || null;
-/** He goes where his tank goes. */
-export function carry(v) { const o = chief(v); if (o) [o.x, o.y, o.z] = hatchOf(v); }
 
 /** Has the tank room for an officer? One is enough, and one who is on his way counts. */
 export const wants = (v) => !!v?.u?.tank && runs(v) && !(v.crew || []).some((m) => m.k === 'officer');
@@ -43,10 +37,14 @@ export function climbIn(sim, v, o) { leaveCar(sim, o); callCrew(sim, v, o); o.in
 
 /** One step of an officer in the hatch. */
 export function stepChief(sim, o, v, dt) {
-  const S = o.squad; v.helm = null; o.near = v.near; o.target = null; o.at = o.moving = false; o.speed = 0; o.want = 'mount'; if (o.signT > 0) o.signT -= dt; o.thinkT -= dt;
+  const S = o.squad, a = o.arm; v.helm = null; o.near = v.near; o.at = o.moving = false; o.speed = 0; o.want = 'mount'; if (o.signT > 0) o.signT -= dt; o.thinkT -= dt;
   if (o.thinkT <= 0) { o.thinkT = 0.5; if (sim.t > (o.viewT || 0)) { o.viewT = sim.t + 3; o.view = outlook(sim, o.x, o.y + 1.65, o.z); } if (S) lookout(sim, o, S, v); }
+  if (rise(sim, o, dt)) { o.target = null; o.anim = 'idle'; o.pitch *= 0.8; return; } if (o.reloadT > 0 && (o.reloadT -= dt) <= 0 && a.mags > 0) { a.mags--; a.mag = a.d.mag; }
+  if (sim.tick % 6 === o.id % 6 || o.target?.dead || o.target?.under) o.target = nearby(sim, o); if (o.target) { draw(sim, o, a, o.target, dt); if (a.mag + a.mags <= 0) restock(o); return; } if (a.mag < a.d.mag * 0.5 && !(o.reloadT > 0)) { if (a.mags > 0) o.reloadT = a.d.reload; else if (o.near > 40) restock(o); } // the pistol, for what has come this close
   if (o.signT > 0) { o.anim = 'signal'; o.pitch *= 0.8; o.yaw = turnTo(o.yaw, S ? Math.atan2(S.x - o.x, S.z - o.z) : o.yaw, dt * 6); } else gaze(sim, o, dt);
 }
+/** The nearest creature within reach of his pistol, if he has a clear shot at it. Most of the hull is in front of him, so it counts from there. */
+function nearby(sim, o) { let b = null, bd = PISTOL + 3; sim.mb.each(o.x, o.z, bd, (q) => { if (q.dead || q.under || q.air > 8) return; const d = far(q, o); if (d < bd && sim.wallAt(o.x, o.y + 1.4, o.z, q.x, q.y + (q.air || 0) + q.def.h * 0.6, q.z) >= 1) { bd = d; b = q; } }); return b; }
 /** Whom he leads: the men around his tank. If there are none yet, whoever comes by. */
 function lookout(sim, o, S, v) {
   const own = v.order && !v.order.led ? v.order : null; S.held = S.place || (own ? { x: own.x + BEHIND, z: own.z } : null); S.ready = true;

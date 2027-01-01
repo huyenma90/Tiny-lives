@@ -1,7 +1,7 @@
 // What an officer sees through his field glasses, and what hides it from him: a rise in the ground, houses and bunkers, the sea wall, hedges and
 // trees, smoke, and our own works and vehicles in their true shape (js/sim/solid.js), so that he can look over sandbags and between the legs of a tower.
 import { strike } from './solid.js';
-import { under } from './platoon.js';
+import { under } from './hatch.js';
 
 /** How far he looks for ground to watch, in metres; what is nearer than `NEAR` he sees better with the bare eye. */
 const FAR = 180;

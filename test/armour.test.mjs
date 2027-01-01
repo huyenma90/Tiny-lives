@@ -8,6 +8,7 @@ import { spawnMonster } from '../js/sim/monsters.js';
 import { newVehicle, CREW } from '../js/sim/soldiers.js';
 import { tell } from '../js/sim/orders.js';
 import { doing } from '../js/sim/armour.js';
+import { hatchOf } from '../js/sim/hatch.js';
 import { angDiff } from '../js/sim/util.js';
 
 const quiet = (phase = 'night') => { const s = new Sim({ seed: 3 }); s.waves = []; s.phase = phase; s.phaseT = s.len = 1e4; s.soldiers.length = 0; s.lightAt = () => 1; return s; };
@@ -54,4 +55,9 @@ test('an officer in the hatch keeps his word: held tanks stay, released ones fig
 
 test('a battered tank stays behind the bluff until the engineers have seen to it', () => {
   const s = quiet(), v = tank(s, 'panzer', -60, 0); run(s, 60); v.hp = v.max * 0.3; run(s, 75); assert.ok(v.x < -95 && v.x > HQ.x, `${v.x.toFixed(0)}`); assert.equal(doing(v), 'spent'); v.hp = v.max; assert.ok(run(s, 80, () => down(v) > 45), 'and goes back to work');
+});
+
+test('the man in the hatch goes on firing from there while his tank backs off', () => {
+  const s = quiet(), v = tank(s, 'panzer', -60, 0); run(s, 60); v.mg = v.fireT = 1e9; const x0 = v.x; for (let i = 0; i < 24; i++) beast(s, 'drowned', x0 + 26 + (i % 4) * 2, v.z - 9 + Math.floor(i / 4) * 3, { hp: 4000, max: 4000 }); let n = 0, hit = 0, h = hatchOf(v);
+  run(s, 45, () => { if (v.speed < -0.8) for (const e of s.events) if (e.t === 'shot' && e.w === 'g43') { n++; hit += !!e.q; assert.ok(Math.hypot(e.x - h[0], e.z - h[2]) < 1.6 && e.y > h[1] + 0.9 && e.y < h[1] + 2.2, 'from where he stands'); } h = hatchOf(v); return v.x < x0 - 45; }); assert.ok(n > 6 && hit > n * 0.3, `${n} shots, ${hit} hits`);
 });

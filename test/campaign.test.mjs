@@ -64,7 +64,21 @@ test('an upgrade bought in the evening, with the creatures of the night known, c
   const sim = new Sim({ seed: 3 }); sim.night = 4; sim.beginPrep(); sim.merit = 30; const men = sim.soldiers.filter((m) => m.k === 'rifle'), before = men[0].max; assert.equal(sim.phase, 'prep');
   assert.equal(sim.learn('vigor'), ''); for (const m of men) { assert.ok(m.max > before, 'more to lose'); assert.equal(m.hp, m.max, 'and all of it from the start'); }
   const field = sim._put('mines', -30, 0, HQ_YAW, 1); sim._layMines(field); const n = field.mines.length; for (const m of field.mines.slice(0, 3)) m.live = false; while (sim.lvl('sappers') < 2) assert.equal(sim.learn('sappers'), ''); assert.equal(field.mines.filter((m) => m.live !== false).length, n, 'the field is laid afresh');
-  const kept = new Sim({ seed: 3, save: JSON.parse(JSON.stringify(sim.save())) }); assert.equal(kept.lvl('vigor'), 1, 'and it is still there after the page was closed'); assert.equal(kept.merit, sim.merit);
+  const kept = new Sim({ seed: 3, save: JSON.parse(JSON.stringify(sim.save())) }); assert.equal(kept.lvl('vigor'), 0, 'whoever plays the night again chooses again'); assert.equal(kept.merit, 30);
+});
+
+test('a night played again starts with the merit of that evening unspent, and with the upgrades of earlier nights', () => {
+  const again = (sim) => new Sim({ seed: 3, save: JSON.parse(JSON.stringify(sim.save())) }), sim = new Sim({ seed: 3 }); sim.night = 2; sim.merit = 9; sim.beginPrep(); sim.learn('hq'); sim.learn('walls'); sim.phase = 'won'; sim.reward = { gold: 0, merit: 4 }; sim.nextNight(); const merit = sim.merit, held = JSON.stringify(sim.tech);
+  for (const k of ['walls', 'vigor', 'halftrack']) assert.equal(sim.learn(k), '', k); assert.ok(sim.merit < merit); let back = again(sim); assert.equal(back.merit, merit); assert.equal(JSON.stringify(back.tech), held); assert.equal(back.night, 3);
+  assert.equal(back.canUndo('walls'), 'old', 'what was chosen on an earlier night stays'); assert.equal(back.loose, 0); assert.equal(back.learn('mortar'), '', 'something else this time'); back = again(back); assert.equal(back.merit, merit); assert.equal(back.lvl('mortar'), 0, 'as often as one likes');
+});
+
+test('a campaign kept by an older version may change upgrades worth one night, since it does not know which are the newest', () => {
+  const sim = new Sim({ seed: 3 }); sim.night = 10; const s = JSON.parse(JSON.stringify(sim.save())); delete s.eve; Object.assign(s, { merit: 0, tech: { halftrack: 1, panzer: 1, vigor: 2, nerve: 1 } }); const load = (o) => new Sim({ seed: 3, save: { ...s, ...o } });
+  const back = load({}), c = (k, l) => TECH[k].cost[l - 1]; assert.equal(back.loose, 5); assert.equal(back.canUndo('halftrack'), 'old', 'the tank is built upon it'); assert.equal(back.undo('vigor'), ''); assert.equal(back.merit, c('vigor', 2)); assert.equal(back.loose, 5 - c('vigor', 2));
+  let sum = back.merit; for (const k of ['vigor', 'panzer', 'halftrack', 'nerve']) if (!back.canUndo(k)) { sum += c(k, back.lvl(k)); assert.equal(back.undo(k), ''); } assert.ok(sum <= 5 && back.merit === sum && back.loose === 5 - sum, 'never more than one night'); assert.ok(Object.keys(back.tech).length);
+  const l = back.loose; for (const k of Object.keys(TECH)) if (!back.canLearn(k)) { assert.equal(back.learn(k), ''); assert.equal(back.undo(k), ''); break; } assert.equal(back.loose, l, 'changing a new choice costs nothing of it');
+  assert.equal(load({ merit: 5 }).loose, 0, 'nothing spent yet, nothing to give back'); back.startNight(); assert.equal(back.loose, 0); assert.equal(back.canUndo('nerve'), 'old');
 });
 
 test('the aircraft and the men of the last morning are in the repository', () => {

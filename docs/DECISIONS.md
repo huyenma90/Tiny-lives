@@ -391,7 +391,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Thứ tự giữa hai đêm: bảng tổng kết buổi sáng, trang giới thiệu quái của đêm tới, trang nâng cấp, rồi 1 phút chuẩn bị. Người chơi biết đêm nay con gì tới rồi mới chọn nâng cấp để đối phó.
 - Trang nâng cấp hiện hình các loại quái đêm nay ở góc trên. Bấm vào hình là xem lại cách đối phó, rồi quay về nâng cấp tiếp.
 - Mua ở đầu đêm vẫn có tác dụng ngay trong đêm đó như trước: lính có đủ lượng máu mới, mìn được gài lại, máy bay sẵn sàng. Độ khó không đổi.
-- Mỗi lần mua là lưu ngay. Tắt trang rồi mở lại thì về đúng trang giới thiệu quái của đêm đó, những gì đã mua vẫn còn.
+- Tắt trang rồi mở lại thì về đúng trang giới thiệu quái của đêm đó. Nâng cấp đã chọn cho đêm đó thì chọn lại từ đầu (mục 115).
 - Đêm đầu chưa có chiến công nên không có trang nâng cấp. Phút chuẩn bị chỉ bắt đầu chạy khi đóng các trang này.
 - Phần hướng dẫn chơi đổi theo: buổi sáng thượng sĩ cho nghỉ, tới trang nâng cấp ông mới chỉ cách dùng chiến công.
 - *Đã cân nhắc:* gộp nâng cấp vào ngay tờ giới thiệu quái. Bỏ, vì hơn 40 mục nâng cấp không đủ chỗ trên điện thoại và che mất phần cách đối phó.
@@ -624,7 +624,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Chọn sĩ quan rồi bấm vào xe tăng, hoặc bấm "Lên xe tăng": sĩ quan chạy tới, leo lên và làm trưởng xe. Người đang giữ chỗ đó xuống xe, đánh tiếp như lính súng trường. Mỗi xe chỉ có một sĩ quan.
 - Tiểu đội gồm xe của sĩ quan, tối đa 2 xe tăng khác trong vòng 42 mét, và lính bộ quanh đó (vẫn tối đa 8 người). Xe trong tiểu đội chạy nhanh và quay tháp pháo nhanh hơn 18%, bắn chính xác hơn 22%, và cùng bắn con quái sĩ quan chỉ.
 - Bảy mệnh lệnh áp dụng cho cả xe: tập hợp quanh xe chỉ huy, giữ vị trí, rút lui, tiến lên, bắn tập trung, bắn tự do, chờ tới gần. Khi có lệnh, xe đứng sau lính khoảng 11 mét. Bạn cho một xe đi đâu thì cả tiểu đội đi cùng.
-- Sĩ quan đứng trên nắp xe soi ống nhòm, giơ tay ra lệnh, và thụt xuống khi quái tới gần 13 mét. Khi không có lệnh, xe của sĩ quan theo kế hoạch ba khu vực như mọi xe khác (mục 117).
+- Sĩ quan đứng trên nắp xe soi ống nhòm, giơ tay ra lệnh, và thụt xuống khi quái tới gần 13 mét. Khi không có lệnh, xe của sĩ quan theo kế hoạch ba khu vực như mọi xe khác (mục 118).
 - Sĩ quan tự lên xe tăng khi còn một sĩ quan khác ở lại với lính bộ và bản thân đang có dưới 3 lính. Còn lại là do bạn quyết định.
 - Nhập vai được trưởng xe: WASD bảo lái xe chạy về hướng đang nhìn, kéo ngược thì xe lùi, pháo thủ tự bắn. Ống nhòm, bảy lệnh, súng lục và hai quả bom dùng như khi đi bộ. F để lên và xuống xe. Xe cháy thì bạn tự nhảy ra.
 - *Đã cân nhắc:* cho người chơi tự ngắm và bắn pháo chính. Chưa làm, vì vai này là chỉ huy: chỉ mục tiêu cho cả tiểu đội có ích hơn tự bắn một khẩu.
@@ -649,7 +649,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Xe đón quân y buổi sáng đậu ở phía gần trạm hơn của người bị thương. Trước đây hai bên cách đều nên bên nào được chọn là may rủi, có sáng về trễ 4 giây.
 - Việc nhận ra "mình đang bị kẹt" tính lại từ đầu mỗi khi đổi đích. Trước đây nó so với đích cũ, nên đội cáng thỉnh thoảng bỏ đường đi đúng và đứng khựng.
 - Xe không đậu đè lên vị trí của lính hay trước cửa trạm quân y. Xe mới chờ tổ lái ở bãi trống sau sở chỉ huy, không đứng trong khe cạnh tháp phòng không nữa.
-- *Đã cân nhắc:* đưa xe vào bản đồ tìm đường. Bỏ, vì ô lưới 2 m quá thô cho khe hẹp và phải tính lại mỗi khi xe nhúc nhích. Riêng xe tìm đường tránh xe thì có dùng (mục 118).
+- *Đã cân nhắc:* đưa xe vào bản đồ tìm đường. Bỏ, vì ô lưới 2 m quá thô cho khe hẹp và phải tính lại mỗi khi xe nhúc nhích. Riêng xe tìm đường tránh xe thì có dùng (mục 119).
 
 ## 111. Mất tiếng khi trận đông
 - Nguyên nhân: mỗi tiếng súng gồm nhiều mảnh ghép tại chỗ, và mảnh đã phát xong không được gỡ ra. Càng đánh lâu càng nặng, tới lúc trình duyệt không kịp thì tiếng đứt. Dựng lại với âm thanh của một đêm 9: 40 giây mất 6,5 giây tiếng.
@@ -679,13 +679,30 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - *Đã cân nhắc:* hạ thấp cả vành. Bỏ, vì mở rộng thêm chỉ bớt được rất ít phát mà lính trong ổ bị lộ hết người.
 - *Đã cân nhắc:* giới hạn góc chúc như súng phòng không (mục 113). Bỏ, vì ổ súng sẽ không bắn tới phần lớn bãi biển, game khó hơn hẳn.
 
+## 115. Chơi lại một đêm thì chọn lại nâng cấp của đêm đó
+- Trước đây game lưu ngay mỗi lần mua nâng cấp, nên thua rồi chơi lại thì chiến công đã hết và lựa chọn cũ bị khóa. Chơi lại mà không đổi được cách đánh thì không có tác dụng gì.
+- Giờ bản lưu chỉ giữ những gì có từ các đêm trước. Nâng cấp chọn đầu đêm nay chỉ được lưu khi đã thắng đêm đó. Thua, thoát giữa chừng hoặc tải lại trang thì chiến công trở về như đầu đêm.
+- Nâng cấp của các đêm trước vẫn khóa như mục 83. Màn hình thất thủ và trang nâng cấp đều nói rõ luật này.
+- Ván lưu từ bản cũ không ghi nâng cấp nào được chọn ở đêm nào. Ở đêm đang chơi dở của ván đó, người chơi được chọn lại bất kỳ nâng cấp nào, tối đa bằng chiến công kiếm được nhiều nhất trong một đêm (4 hoặc 5), trừ đi số còn lại. Chỉ là chọn lại, tổng chiến công không tăng. Thắng đêm đó xong thì hết.
+- *Đã cân nhắc:* đoán nâng cấp mới nhất theo thứ tự trong bản lưu. Bỏ, vì thứ tự đó không cho biết lần nâng thêm cấp, đoán sai là lấy mất nâng cấp của đêm trước.
+- *Đã cân nhắc:* giữ sẵn lựa chọn cũ và chỉ cho bấm đổi. Bỏ theo ý người chơi: coi như chưa chọn.
+
 ## 116. Bê tông không còn lấm tấm và không còn bị kéo thành sọc
 - Vệt lấm tấm trên tường chắn biển không phải do bóng đổ. Mỗi vật có một độ sáng riêng từ 0 đến 1, được gói chung với mức xây xong trong một con số. Một khúc tường có độ sáng 0,99998, và card đồ họa làm tròn số đó lúc thì thành gần 1, lúc thì thành 0, nên từng điểm ảnh nhảy giữa sáng và tối. Giờ độ sáng được giữ trong khoảng 0,02 đến 0,98 (`props.js`), nên không vật nào gặp lại lỗi này.
 - Vân bị kéo thành sọc vì hình bề mặt được lật gương ở giữa khối mà chỗ đó không có điểm nào, nên hai mép cùng chỉ vào một chỗ trên hình. Lỗi này có ở hầu hết những gì dựng bằng `kit.js`, từ 20% tới 100% bề mặt. Giờ `js/view/fold.js` dời hình để mặt nhỏ không bị lật, và chỉ cắt mặt lớn đúng ở đường lật. Số tam giác tăng khoảng 14%.
 - Các khúc tường chồng lên nhau 30 phân ở cùng độ cao nên tranh nhau. Giờ cứ hai khúc thì một khúc lớn hơn 0,6% và quay ngược lại, nhờ vậy vân của chúng cũng không lặp.
 - *Đã cân nhắc:* truyền độ sáng kiểu `flat` để card không nội suy. Bỏ, vì trên một số máy, nhất là máy Apple, cách đó có thể bắt trình duyệt xử lý lại danh sách điểm của mọi vật.
 
-## 117. Xe tăng giữ ba khu vực và đánh ở mép nước
+## 117. Người đứng ở nắp xe tăng cũng chiến đấu
+- Trước đây người ở nắp xe đứng tay không và thụt xuống khi quái tới gần 13 m. Giờ ai lên xe đầu tiên thì đứng ở nắp và dùng đúng khẩu súng của mình: súng trường, tiểu liên hoặc súng máy. Quái tới sát xe anh ta vẫn đứng đó bắn.
+- Sĩ quan ở nắp xe cầm ống nhòm. Quái tới trong khoảng 16 m thì rút súng lục bắn, hết quái lại soi ống nhòm.
+- Hết sạch băng đạn thì thụt xuống tháp pháo 5 giây lấy băng mới. Xe không hết đạn súng nhỏ, giống như đạn pháo của xe.
+- Người này nghe lệnh của sĩ quan chỉ huy xe: bắn tập trung, chờ tới gần.
+- Anh ta vẫn không bị thương khi ở trong xe. Quái đánh vào xe, xe cháy thì cả tổ nhảy ra.
+- Đo 12 trận ở đêm 4, mỗi trận 3 xe tăng: mỗi người hạ khoảng 7 con, tổng số quái bị diệt tăng khoảng 4%. Số trận thắng gần như không đổi nên không chỉnh gì thêm.
+- *Đã cân nhắc:* cho thụt xuống khi quái áp sát như trước. Bỏ, vì đúng lúc cần bắn nhất thì lại không thấy ai trên xe.
+
+## 118. Xe tăng giữ ba khu vực và đánh ở mép nước
 - Trước đây mỗi xe tự tìm một chỗ tốt trên mép đồi nên cả đoàn dồn về cùng một chỗ. Giờ sở chỉ huy chia đều xe cho cánh trái, tuyến giữa và cánh phải, rồi dàn đều trong từng khu (`js/sim/armour.js`).
 - Cứ 5 giây sở chỉ huy xem lại. Khu nào mất xe hoặc bị ép nặng hơn hẳn thì được điều thêm một xe từ khu đang dư. Mỗi lần chỉ một xe, và xe đã chuyển thì ở lại ít nhất 30 giây để không chạy qua chạy lại.
 - Kíp lái cho xe ra cách mép nước khoảng 30 mét và bắn ngay khi quái ngoi lên. Quái nhỏ tới gần hơn 20 mét, hay quái lớn gần hơn 34 mét, thì xe lùi mà mũi và súng vẫn hướng về chúng. Xe lùi về mép đồi trước, rồi sau đồi, cuối cùng là trước sở chỉ huy. Yên được 3 giây thì tiến ra lại.
@@ -695,7 +712,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - *Đã cân nhắc:* chia xe theo số quái đang thấy ở từng khu. Bỏ, vì quái đổi hướng liên tục và xe chạy ngang trận địa nhiều hơn bắn. Áp lực giờ được lấy trung bình trong khoảng nửa phút.
 - *Đã cân nhắc:* chỉ lùi khi máu thấp. Bỏ, vì lúc đó xe đã bị vây và không còn đường lùi.
 
-## 118. Xe không đẩy được xe
+## 119. Xe không đẩy được xe
 - Trước đây hai xe chạm nhau thì cùng trượt ra như hai hộp giấy, và khi đông thì lồng vào nhau tới 3,5 mét. Giờ xe nào chạm xe khác thì dừng tại chỗ. Xe kia không nhúc nhích, kể cả xe bán xích và xác xe cháy (`js/sim/traffic.js`).
 - Để không phải chạm nhau, lái xe nhìn trước 28 mét. Đi sau thì giữ khoảng cách. Hai đường cắt nhau thì một xe chờ: xe đang lùi trước quái được đi trước. Xe đậu chắn lối thì tránh sang bên nếu có chỗ, còn không thì xe kia đi vòng.
 - Chỗ đậu cách nhau ít nhất 8,6 mét. Trận đã lưu từ trước mà có xe lồng vào nhau thì được tách ra khi mở lại.

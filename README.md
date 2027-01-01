@@ -57,6 +57,7 @@ npm run balance    # a simple bot plays the campaign and prints the result of ea
 |---|---|
 | `js/sim/` | The battle itself, with no graphics: map, paths, light, soldiers, monsters, nights. Runs at 20 steps a second and is what the tests exercise. `data.js` has every number worth tuning. |
 | `js/view/` | Drawing: crowds, scenery, lamps and beams, craters, particles, rain. Reads the battle and never changes it. |
+| `js/sim/hatch.js` | The man in the hatch of a tank: he fights with the gun he carries and goes down for more rounds. |
 | `js/sim/officer.js`, `orders.js`, `platoon.js` | The officer and his squad: whom he leads, the seven orders, and what changes when he commands from the hatch of a tank. |
 | `js/sim/armour.js`, `traffic.js`, `hull.js`, `clear.js` | The tanks: who holds which stretch and when a crew goes forward or backs off, vehicles giving way to one another, and hulls against walls and men. |
 | `js/sim/homes.js`, `js/view/home.js`, `cottage.js` | The furnished houses: one plan of walls, doors and furniture that stops the player, is drawn, and is lit by `tools/bake/rooms.py`. After changing a plan its light has to be baked again. |

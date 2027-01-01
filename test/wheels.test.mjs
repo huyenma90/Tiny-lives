@@ -32,7 +32,7 @@ test('on a slope the gun still points at what it shoots at, and it does not fire
 });
 
 test('whoever stands on a vehicle on a slope leans as far as it does', () => {
-  const sim = quiet(), [x, z] = steep(sim), drawn = [], b = Object.create(Battle.prototype); Object.assign(b, { time: 0, _man: (m, X, Y, Z, yaw, name, t, dt, cp, o) => drawn.push(o.lean) }); for (const k of ['panzer', 'tiger']) { const v = manned(sim, k, x, z); v.order = v.did = { x, z }; sim.vehicles = [v]; run(sim, 1); const m = v.crew[0]; m.hatch = 1; drawn.length = 0; b._commander(m, 1, DT, null);
+  const sim = quiet(), [x, z] = steep(sim), drawn = [], b = Object.create(Battle.prototype); Object.assign(b, { time: 0, men: { meta: { clips: { idle: { loop: true } } } }, _man: (m, X, Y, Z, yaw, name, t, dt, cp, o) => drawn.push(o.lean) }); for (const k of ['panzer', 'tiger']) { const v = manned(sim, k, x, z); v.order = v.did = { x, z }; sim.vehicles = [v]; run(sim, 1); const m = v.crew[0]; m.hatch = 1; drawn.length = 0; b._commander(m, 1, DT, null);
     const [tx, tz] = drawn[0], M = sim.map, h = 1.5, gx = (M.height(v.x + h, v.z) - M.height(v.x - h, v.z)) / (2 * h), gz = (M.height(v.x, v.z + h) - M.height(v.x, v.z - h)) / (2 * h); assert.ok(Math.hypot(tx, tz) > 0.2, `${k}: he leans`); assert.ok(Math.hypot(tx - gx, tz - gz) < 0.2, `${k}: leans ${tx.toFixed(2)}, ${tz.toFixed(2)} on ground that rises ${gx.toFixed(2)}, ${gz.toFixed(2)}`); }
 });
 
