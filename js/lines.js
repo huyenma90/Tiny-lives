@@ -95,7 +95,7 @@ export const RADIO = {
   works: [['Dựng công sự ở đó! Ai rảnh tay thì ra xây ngay!', 'Build it over there! Anyone with free hands, get to work!'], ['Duyệt vật liệu! Xây cho xong trước khi chúng tới!', 'Materials granted! Get it finished before they come!']],
   fix: [['Công binh! Có công sự đổ, ra dựng lại ngay!', 'Engineers! A position is down, get it back up!'], ['Công binh! Công sự hỏng ngoài kia, ra sửa mau!', 'Engineers! Our works are damaged out there, get them fixed!']],
   fixcar: [['Công binh! Có xe hỏng ngoài kia, ra sửa gấp!', 'Engineers! We have a vehicle down out there, get it running!']],
-  fixsoon: [['Sắp sáng rồi! Công binh, sửa nốt cho kịp!', 'Dawn is close! Engineers, finish those repairs!']],
+  fixsoon: [['Đội cáng cuối cùng sắp về! Công binh, sửa nốt cho kịp!', 'The last stretcher is nearly home! Engineers, finish those repairs!']],
   dawn: [['Trời sáng rồi! Tiến ra quét sạch bãi biển!', "It's daylight! Move out and clear the beach!"]],
 };
 /** Who speaks: 5 is the officer at the command post, 0 to 2 are the operators of the wings, 3 the men waiting at the command post. */

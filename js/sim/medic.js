@@ -9,6 +9,8 @@ import { speak } from './speak.js';
 import { company, calm } from './morale.js';
 import { goTo, walk, shoot } from './soldiers.js';
 import { tubeAt } from './drill.js';
+import { firm } from './space.js';
+import { inCar } from './solid.js';
 import { ABOARD, leaveTruck, liftFor, stepBearer, stepLift, worldOf } from './truck.js';
 
 /** By level of the aid station: seconds to patch a man up, how many at once, how much of his strength he gets back. */
@@ -63,7 +65,7 @@ function beds(sim, dt) {
   if (sim.wounded.some((c) => !c.down)) sim.wounded = sim.wounded.filter((c) => c.down);
 }
 /** Back on his feet, outside the aid station. */
-function heal(sim, c, share) { const [x, z] = place(c.bed, sim.R.range(-0.8, 0.8), 6.6); Object.assign(c, { down: false, dead: false, bed: null, cot: null, hp: c.max * share, x, z, px: x, pz: z, y: sim.map.height(x, z), yaw: Math.PI / 2, fear: 0, thinkT: 0, anim: 'idle', reT: 0, saw: false, quiet: 0 }); c.py = c.y; c.arm.mag = c.arm.d.mag; if (!sim.soldiers.includes(c)) sim.soldiers.push(c); sim.stats.saved++; sim.total.saved = (sim.total.saved || 0) + 1; speak(sim, c, 'mended'); sim.emit('mended', { m: c, x, z }); }
+function heal(sim, c, share) { const o = c.bed, n = (o.rise = o.rise && sim.t - o.rise.t < 8 ? { n: o.rise.n + 1, t: sim.t } : { n: 0, t: sim.t }).n, [x, z] = place(o, [1.7, -1.7, 2.8, -2.8, 3.9][n % 5] + sim.R.range(-0.15, 0.15), 6.2 + Math.floor(n / 5) * 1.2); /* side by side, not in one another */ Object.assign(c, { down: false, dead: false, bed: null, cot: null, hp: c.max * share, x, z, px: x, pz: z, y: sim.map.height(x, z), yaw: Math.PI / 2, fear: 0, thinkT: 0, anim: 'idle', reT: 0, saw: false, quiet: 0 }); c.py = c.y; c.arm.mag = c.arm.d.mag; if (!sim.soldiers.includes(c)) sim.soldiers.push(c); sim.stats.saved++; sim.total.saved = (sim.total.saved || 0) + 1; speak(sim, c, 'mended'); sim.emit('mended', { m: c, x, z }); }
 /** The night is over: those in the aid station live, the others do not. */
 export function reckon(sim) { let lost = 0; for (const c of sim.wounded) if (c.bed) heal(sim, c, 1); else { c.down = false; c.litter = null; sim.bodies.push(c); lost++; } sim.wounded = []; sim.crews = []; for (const m of sim.soldiers) { m.crew = null; m.bear = 0; m.nurse = null; } sim.stats.lost += lost; sim.total.lost += lost; return lost; }
 
@@ -91,7 +93,7 @@ export function tended(sim, m) {
 function team(sim, t, dt, T) {
   const { a, b } = t; t.t -= dt; const s = home(T, a.x, a.z), low = t.st === 'wait' || t.st === 'tend' || t.st === 'take' || t.st === 'load' || t.st === 'guard' || t.st === 'smoke' || t.st === 'give'; t.low = clamp(t.low + (low ? -dt : dt) * 2.2); t.apart = Math.hypot(a.x - b.x, a.z - b.z);
   if (t.st === 'wait') {
-    t.on = false; if (s) { [t.x, t.z] = place(s, -4.4, 2.6 + SPAN / 2); t.yaw = s.yaw; } if (s && t.t <= 0) { t.t = 0.7; const near = Math.hypot(a.x - s.x, a.z - s.z) < 9; if (near) for (const m of [a, b]) { m.arm.mag = m.arm.d.mag; m.smoke = 1; m.hp = Math.min(m.max, m.hp + m.max * 0.06); } t.shy = null; const c = choose(sim, t); if (c) { t.c = c; c.litter = t; t.st = 'go'; t.t = 0; speak(sim, a, 'medgo'); } else { const h = patient(sim, t); if (h) seek(sim, t, h); else if (t.shy) speak(sim, a, 'medno', 0.5); } }
+    t.on = false; if (s) { [t.x, t.z] = berth(sim, t, s).bed; t.yaw = s.yaw; } if (s && t.t <= 0) { t.t = 0.7; const near = Math.hypot(a.x - s.x, a.z - s.z) < 9; if (near) for (const m of [a, b]) { m.arm.mag = m.arm.d.mag; m.smoke = 1; m.hp = Math.min(m.max, m.hp + m.max * 0.06); } t.shy = null; const c = choose(sim, t); if (c) { t.c = c; c.litter = t; t.st = 'go'; t.t = 0; speak(sim, a, 'medgo'); } else { const h = patient(sim, t); if (h) seek(sim, t, h); else if (t.shy) speak(sim, a, 'medno', 0.5); } }
     if (t.st === 'wait') return;
   }
   if (stepLift(sim, t, dt)) return; const c = t.c;
@@ -109,20 +111,27 @@ function team(sim, t, dt, T) {
     t.near = d < (h.hero ? 2.2 : 1); if (t.near) h.hp = Math.min(h.max, h.hp + h.max * DRESS.rate[clamp(sim.lvl('aid') - 1, 0, 1)] * dt); if (h.hp >= h.max || t.t <= 0) { sim.stats.dressed = (sim.stats.dressed || 0) + 1; if (!h.hero) speak(sim, h, 'dressed'); end(); }
   } else if (t.st === 'take') { if (t.t <= 0) { t.st = 'home'; t.t = 0; } }
   else if (t.st === 'smoke') { if (t.t < 0.55 && t.by) { const m = t.by, R = sim.R; t.by = null; m.smoke = 0; sim.shells.push({ k: 'smoke', x0: m.x + Math.sin(m.yaw) * 0.4, z0: m.z + Math.cos(m.yaw) * 0.4, y0: m.y + 1.7, x: t.to[0] + R.range(-1, 1) + 2.5, z: t.to[1] + R.range(-1, 1), t: 0, T: 0.8 + Math.hypot(t.to[0] - m.x, t.to[1] - m.z) / 26, dmg: 0, blast: 0, crater: 0, h: 3.6, by: m, side: 0 }); } if (t.t <= 0) t.st = t.on ? 'carry' : 'go'; }
-  else if (t.st === 'load') { if (!c?.down) { t.c = null; t.st = 'home'; return; } if (t.t < 1.5 && !t.on) { t.on = true; c.x = t.x; c.z = t.z; } if (t.t <= 0) { if (s && Math.hypot(b.x - s.x, b.z - s.z) < Math.hypot(a.x - s.x, a.z - s.z)) { t.a = b; t.b = a; } t.flip = Math.abs(angDiff(t.yaw, Math.atan2(t.a.x - t.b.x, t.a.z - t.b.z))) > Math.PI / 2; t.st = 'carry'; } }
+  else if (t.st === 'load') { if (!c?.down) { t.c = null; t.st = 'home'; return; } if (t.t < 1.5 && !t.on) { t.on = true; c.x = t.x; c.z = t.z; } if (t.t <= 0) { if (s && Math.hypot(b.x - s.x, b.z - s.z) < Math.hypot(a.x - s.x, a.z - s.z)) { t.a = b; t.b = a; } t.gate = null; t.flip = Math.abs(angDiff(t.yaw, Math.atan2(t.a.x - t.b.x, t.a.z - t.b.z))) > Math.PI / 2; t.st = 'carry'; } }
   else if (t.st === 'carry') {
-    if (!c) { t.st = 'home'; return; } if (s && Math.hypot(a.x - place(s, 0, 6.4)[0], a.z - place(s, 0, 6.4)[1]) < 1.3) { t.st = 'give'; t.t = 1.2; speak(sim, a, 'medin'); return; }
+    if (!c) { t.st = 'home'; return; } if (s && Math.hypot(a.x - door(s, t)[0], a.z - door(s, t)[1]) < 1.1) { t.st = 'give'; t.t = 1.2; speak(sim, a, 'medin'); return; }
     if (t.t <= 0) { t.t = 0.4; const q = foeNear(sim, a, 9) || foeNear(sim, b, 9), m = a.smoke > 0 ? a : b.smoke > 0 ? b : null; if (q) { let n = 0; sim.mb.each(q.x, q.z, 8, () => { n++; }); if (m && n > 2 && Math.hypot(q.x - m.x, q.z - m.z) > 3.5) { t.st = 'smoke'; t.t = 1.1; t.by = m; t.to = [q.x - 2, q.z]; m.animT = 0; speak(sim, m, 'smoke'); } else if (a.arm.mag + b.arm.mag > 0) { t.st = 'guard'; t.t = 5; } } }
   } else if (t.st === 'guard') { const q = foeNear(sim, a, 12) || foeNear(sim, b, 12); if (!q || t.t <= 0 || a.arm.mag + b.arm.mag <= 0) { t.st = t.c ? 'carry' : 'home'; t.t = 2.5; } }
   else if (t.st === 'give') { if (t.t <= 0) { if (c && s) { c.bed = s; c.litter = null; c.care = 0; c.x = s.x; c.z = s.z; } t.c = null; t.on = false; t.st = 'wait'; t.t = 0.3; } }
   else if (t.st === 'home') { if (t.t <= 0) { t.t = 0.5; if (foeNear(sim, a, 7) && a.arm.mag + b.arm.mag > 0) { t.st = 'guard'; t.t = 4; return; } const c2 = s && choose(sim, t); if (c2) { t.c = c2; c2.litter = t; t.st = 'go'; return; } const h = s && patient(sim, t); if (h) { seek(sim, t, h); return; } } const p = s ? place(s, 0, 7) : [HQ.x + 12, HQ.z + 6]; if (Math.hypot(a.x - p[0], a.z - p[1]) < 3) { t.st = 'wait'; t.t = 0; } }
 }
 
+/** Where they hand him in: two stretchers fit side by side before the door. */
+const door = (s, t) => { if (t.gate?.s !== s) { const side = (t.a.x - s.x) * Math.cos(s.yaw) - (t.a.z - s.z) * Math.sin(s.yaw) > 0 ? 1 : -1, busy = (k) => s.gates?.[k] && s.gates[k] !== t && s.gates[k].on && s.gates[k].gate?.s === s; t.gate = { s, k: busy(side) && !busy(-side) ? -side : side }; (s.gates ||= {})[t.gate.k] = t; } return place(s, t.gate.k * 0.85, 6.2); };
+/** Where a team waits: beside the tent, the stretcher on the outer side of them, and every team in a place of its own. */
+function berth(sim, t, s) {
+  if (t.berth?.s === s && t.berth.v === sim.structs.length && !((sim.tick + t.id) % 30 === 0 && t.berth.at.some((q) => inCar(sim, q[0], q[1], 0.3)))) return t.berth; const used = new Set(sim.crews.filter((o) => o !== t && o.berth?.s === s).map((o) => o.berth.j)), at = (j, i, out = 0) => { const side = j % 2 ? 1 : -1, far = 3.4 + Math.floor(j / 2) * 2.3 + out; return s ? place(s, side * far, 2.6 + i * SPAN) : [HQ.x + 13 + j * 2.3 + out, HQ.z + 8 + i * SPAN]; };
+  let j = 0; for (let k = 0; k < 14; k++) if (!used.has(k) && (!s || (firm(sim, ...at(k, 0)) && firm(sim, ...at(k, 1))))) { j = k; break; } return (t.berth = { s, j, v: sim.structs.length, at: [at(j, 0), at(j, 1)], bed: at(j, 0.5, 1) });
+}
 /** One medic's own movements. The one in front finds the way, the one behind is led by the stretcher between them. */
 export function stepMedic(sim, m, dt) {
   company(sim, m); calm(sim, m, dt); const t = m.crew; m.want = t?.c || t?.h ? 'rescue' : 'idle'; m.near = 99; m.target = null; m.bear = 0; const ground = () => { m.y = sim.map.height(m.x, m.z); }, stop = (anim) => { m.goal = null; m.path = null; m.speed = 0; m.anim = anim; ground(); };
   if (m.arm.mag <= 0 || !t || t.st !== 'guard') { /* hands full, or nothing left to fire */ } else { const q = foeNear(sim, m, m.arm.d.range * 0.6); if (q) { m.target = q; m.near = Math.hypot(q.x - m.x, q.z - m.z); const want = Math.atan2(q.x - m.x, q.z - m.z); m.yaw = turnTo(m.yaw, want, dt * 9); m.pitch = clamp(Math.atan2(q.y + (q.air || 0) + q.def.h * 0.6 - m.y - 1.4, m.near), -0.9, 0.9); stop(m.shotT && sim.t - m.shotT < 0.22 ? 'pfire' : 'paim'); if (m.fireT <= 0) { shoot(sim, m, m.arm, q, m.near, null, false); m.animT = 0; } return; } }
-  const T = tents(sim), s = home(T, m.x, m.z), idle = (i) => { const p = s ? place(s, -3.4, 2.6 + i * SPAN) : [HQ.x + 13, HQ.z + 8 + i * SPAN]; if (Math.hypot(p[0] - m.x, p[1] - m.z) > 0.7) { if (!m.goal) { m.thinkT -= dt; if (m.thinkT <= 0) { m.thinkT = 0.4; goTo(sim, m, p[0], p[1], 0.5); } } m.slow = 1; if (m.goal) walk(sim, m, dt); m.anim = m.speed > 2.4 ? 'run' : m.speed > 0.3 ? 'walk' : 'idle'; m.phase += m.speed * dt; ground(); return; } stop('idle'); m.yaw = turnTo(m.yaw, Math.PI / 2 + Math.sin(sim.t * 0.21 + m.shade * 9) * 0.4, dt * 2); };
+  const T = tents(sim), s = home(T, m.x, m.z), idle = (i) => { const p = t ? berth(sim, t, s).at[i] : s ? place(s, -3.4, 8 + (m.id % 5) * 1.1) : [HQ.x + 11, HQ.z + 8 + (m.id % 5) * 1.1]; if (Math.hypot(p[0] - m.x, p[1] - m.z) > 0.7) { if (!m.goal) { m.thinkT -= dt; if (m.thinkT <= 0) { m.thinkT = 0.4; goTo(sim, m, p[0], p[1], 0.5); } } m.slow = 1; if (m.goal) walk(sim, m, dt); m.anim = m.speed > 2.4 ? 'run' : m.speed > 0.3 ? 'walk' : 'idle'; m.phase += m.speed * dt; ground(); return; } stop('idle'); m.yaw = turnTo(m.yaw, Math.PI / 2 + Math.sin(sim.t * 0.21 + m.shade * 9) * 0.4, dt * 2); };
   if (!t) return idle(0); const lead = m === t.a, o = lead ? t.b : t.a; if (ABOARD.has(t.st)) return stepBearer(sim, m, t, dt);
   if (t.st === 'wait') return idle(lead ? 0 : 1);
   if (t.st === 'smoke') { if (t.by === m || t.t < 0.55) { m.yaw = turnTo(m.yaw, Math.atan2(t.to[0] - m.x, t.to[1] - m.z), dt * 9); } return stop(t.by === m || (t.t < 0.55 && m.smoke === 0 && m.animT < 1.2) ? 'throw' : t.on ? 'crew' : 'idle'); }
@@ -135,7 +144,7 @@ export function stepMedic(sim, m, dt) {
   // on the move: the leader walks, the other is towed
   const load = t.on ? 0.66 : 0.95;
   if (lead) {
-    const p = liftFor(t) || (t.st === 'go' && t.c ? bodyAt(t.c) : t.st === 'see' && t.h ? [t.h.x, t.h.z] : s ? place(s, 0, t.st === 'carry' ? 6.4 : 7) : [HQ.x + 12, HQ.z + 6]); if (t.apart > SPAN + 0.9) { stop(t.on ? 'bear' : 'idle'); m.yaw = turnTo(m.yaw, Math.atan2(o.x - m.x, o.z - m.z), dt * 5); return; }
+    const p = liftFor(t) || (t.st === 'go' && t.c ? bodyAt(t.c) : t.st === 'see' && t.h ? [t.h.x, t.h.z] : s ? (t.st === 'carry' ? door(s, t) : place(s, 0, 7)) : [HQ.x + 12, HQ.z + 6]); if (t.apart > SPAN + 0.9) { stop(t.on ? 'bear' : 'idle'); m.yaw = turnTo(m.yaw, Math.atan2(o.x - m.x, o.z - m.z), dt * 5); return; }
     if (!m.goal || Math.hypot(m.goal.x - p[0], m.goal.z - p[1]) > 1.5) { m.thinkT -= dt; if (m.thinkT <= 0) { m.thinkT = 0.3; goTo(sim, m, p[0], p[1], 0.8); if (!m.goal && m.noWay > 6) { m.noWay = 0; if (t.h) { part(t, sim.t + 25); t.st = 'home'; } else if (t.c && !t.on) { t.c.tryT = sim.t + 20; drop(sim, t); t.st = 'home'; } } } }
     m.slow = load; if (m.goal) walk(sim, m, dt); else m.speed = 0; m.slow = 1;
   } else {

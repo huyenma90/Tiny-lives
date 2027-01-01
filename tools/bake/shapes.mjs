@@ -6,6 +6,7 @@ const WHAT = {
   halftrack: [0.08, 'steel'], panzer: [0.08, 'steel'], tiger: [0.08, 'steel'], pak40: [0.06, 'steel'], flak88: [0.08, 'steel'], flak38: [0.07, 'steel'], mortar: [0.05, 'steel'], searchlight: [0.07, 'steel'], hedgehog: [0.05, 'steel'], lamp: [0.05, 'steel'],
   bags: [0.05, 'bags'], '@nest': [0.06, 'bags'], '@pit': [0.06, 'bags'], '@gunpit': [0.07, 'bags'], '@bagline': [0.05, 'bags'], '@foxhole': [0.05, 'bags'], '@trench': [0.06, 'bags'],
   teeth: [0.08, 'stone'], '@flaktower': [0.08, 'stone'], tower: [0.08, 'wood'], '@dump': [0.07, 'wood'], '@aid': [0.08, 'cloth'], '@workshop': [0.08, 'wood'], '@hangar': [0.16, 'steel'],
+  '@wall': [0.08, 'stone'], '@stake': [0.06, 'wood'], '@ramp': [0.07, 'wood'], '@gate': [0.06, 'steel'], '@barrel': [0.05, 'steel'], crate: [0.05, 'wood'],
 };
 const [s, port] = await serve(), b = await launch(), p = await b.newPage({ viewport: { width: 320, height: 200 } }); p.on('pageerror', (e) => console.log('ERR', e.message));
 await p.addInitScript(() => localStorage.setItem('tiny-lives-settings', JSON.stringify({ quality: 'mid', lang: 'en', tut: 1, volume: 0 })));

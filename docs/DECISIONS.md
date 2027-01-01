@@ -488,7 +488,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 ## 90. Đồ hỏng nằm lại, công binh sửa được cho tới khi trời sáng
 - Công sự bị phá để lại đống đổ nát, xe nổ để lại xác xe cháy. Có dấu cờ lê ở trên và dấu chữ thập đỏ trên bản đồ nhỏ. Chỉ công binh làm sống lại được: công sự còn 60% máu, xe còn 50%.
 - Mỗi công binh tự tính: món đó đáng bao nhiêu, đường đi bao xa, có kịp trước khi trời sáng không, quanh đó có đông quái không, và chỗ mình đang giữ sẽ mất gì nếu mình đi. Nếu chỗ mình nguy hơn thì ở lại và nói rõ. Sở chỉ huy gọi bộ đàm cho công binh tới món nằm ngoài tầm mắt của họ.
-- Lúc trời sáng, thứ gì đã hỏng hẳn mà chưa sửa xong thì mất. Hỏng trong buổi sáng thì sửa được tới hết buổi sáng. Thứ chỉ bị hư hại thì vẫn còn.
+- *(Hạn này đã đổi, xem mục 112.)* Lúc trời sáng, thứ gì đã hỏng hẳn mà chưa sửa xong thì mất. Hỏng trong buổi sáng thì sửa được tới hết buổi sáng. Thứ chỉ bị hư hại thì vẫn còn.
 - *Đã cân nhắc:* tính "tới sáng" là lúc dọn xong quái. Bỏ, vì khi đó công binh có thể sửa thong thả sau khi hết nguy hiểm, và việc chọn sửa hay giữ vị trí không còn ý nghĩa.
 
 ## 91. Xây và sửa bằng búa
@@ -618,3 +618,45 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Góc nâng của nòng tính theo thân xe đang nghiêng, nên xe đậu trên dốc vẫn chĩa đúng vào con nó bắn. Nòng nâng hạ từ từ và chỉ bắn khi đã vào đúng góc. Lửa đầu nòng và đạn súng máy cũng xuất phát đúng chỗ khi xe nghiêng.
 - Người đứng trên xe nghiêng cả người theo xe: trưởng xe tăng, lính và xạ thủ trên xe bán xích.
 - Xe vẫn lăn qua được hố cá nhân và hào, nhưng không đậu đè lên. Đào một cái hố ngay chỗ xe đang đậu thì xe tự nhường chỗ.
+
+## 107. Sĩ quan trong tiểu đội xe tăng
+- Chọn sĩ quan rồi bấm vào xe tăng, hoặc bấm "Lên xe tăng": sĩ quan chạy tới, leo lên và làm trưởng xe. Người đang giữ chỗ đó xuống xe, đánh tiếp như lính súng trường. Mỗi xe chỉ có một sĩ quan.
+- Tiểu đội gồm xe của sĩ quan, tối đa 2 xe tăng khác trong vòng 42 mét, và lính bộ quanh đó (vẫn tối đa 8 người). Xe trong tiểu đội chạy nhanh và quay tháp pháo nhanh hơn 18%, bắn chính xác hơn 22%, và cùng bắn con quái sĩ quan chỉ.
+- Bảy mệnh lệnh áp dụng cho cả xe: tập hợp quanh xe chỉ huy, giữ vị trí, rút lui, tiến lên, bắn tập trung, bắn tự do, chờ tới gần. Xe luôn đứng sau lính khoảng 11 mét. Bạn cho một xe đi đâu thì cả tiểu đội đi cùng.
+- Sĩ quan đứng trên nắp xe soi ống nhòm, giơ tay ra lệnh, và thụt xuống khi quái tới gần 13 mét. Tự mình thì sĩ quan chỉ cho xe đi tới mép đồi, không xuống bãi cát.
+- Sĩ quan tự lên xe tăng khi còn một sĩ quan khác ở lại với lính bộ và bản thân đang có dưới 3 lính. Còn lại là do bạn quyết định.
+- Nhập vai được trưởng xe: WASD bảo lái xe chạy về hướng đang nhìn, kéo ngược thì xe lùi, pháo thủ tự bắn. Ống nhòm, bảy lệnh, súng lục và hai quả bom dùng như khi đi bộ. F để lên và xuống xe. Xe cháy thì bạn tự nhảy ra.
+- *Đã cân nhắc:* cho người chơi tự ngắm và bắn pháo chính. Chưa làm, vì vai này là chỉ huy: chỉ mục tiêu cho cả tiểu đội có ích hơn tự bắn một khẩu.
+- Đo ở đêm 4 với 2 xe tăng và 2 sĩ quan, mỗi bên 18 trận: hai sĩ quan đi bộ thắng 9, mất trung bình 21 người; một người lên xe tăng thắng 10, mất trung bình 20 người. Chênh lệch này nằm trong mức may rủi.
+
+## 108. Tường và công sự chặn lửa
+- Luồng lửa dừng ở bất cứ thứ gì đặc trên đường đi: tường chắn biển, công sự, xe, nhà. Quái nấp sau đó không bị cháy. Hàng rào, cọc và chân tháp thì quá mảnh để chặn.
+- Đứng sau tường, lính phun lửa nâng vòi lên ngang vai và phun cầu vồng qua đầu tường. Nếu từ chỗ đó không phun tới được con nào trong 2,5 giây thì anh ta bỏ chỗ và tìm chỗ khác. Người chơi nhập vai cũng vậy.
+- Đạn của người chơi giờ cũng dừng ở tường chắn biển.
+- *Đã cân nhắc:* chỉ cắt hình luồng lửa ở mặt tường. Bỏ, vì lính sẽ đứng phun vô ích vào bê tông.
+
+## 109. Mỗi người một chỗ đứng
+- Người đứng yên cách nhau ít nhất 0,65 m ở mọi nơi. Ai đứng vào chỗ của người khác thì tự bước sang chỗ trống gần nhất.
+- Mỗi đội cáng có một chỗ chờ riêng bên hông lều. Trước đây mọi đội cùng nhắm tới đúng hai điểm, nên 14 quân y dồn cục ở góc lều và giẫm chân tại chỗ.
+- Khoảng đất trước cửa lều luôn để trống. Lính vừa khỏi đi ra hai bên, hai cáng vào cùng lúc thì đi song song.
+- Người đang đi thì vòng qua người đứng yên: thử các hướng lệch dần sang hai bên và giữ nguyên bên đã chọn. Người đứng rảnh nhường đường cho cáng.
+- *Đã cân nhắc:* đẩy nhau ra như hai vật thể. Bỏ, vì gặp cả một hàng người thì lực đẩy cộng lại và người đi bị ghim tại chỗ, đúng lỗi người chơi chụp được.
+
+## 110. Xe là vật đặc với cả người đi bộ
+- Không ai đứng trong xe hay đi xuyên xe. Gặp xe đậu thì đi vòng theo góc gần nhất mà không vướng tường. Xe chạy tới thì người phía trước bước sang bên còn trống, hai bên đều là tường thì đi tiếp lên trước xe.
+- Lái xe chờ tối đa 5 giây cho người chưa tránh được, như người đang được băng bó, và lái vòng qua người bị thương nằm trên đường.
+- Xe đón quân y buổi sáng đậu ở phía gần trạm hơn của người bị thương. Trước đây hai bên cách đều nên bên nào được chọn là may rủi, có sáng về trễ 4 giây.
+- Việc nhận ra "mình đang bị kẹt" tính lại từ đầu mỗi khi đổi đích. Trước đây nó so với đích cũ, nên đội cáng thỉnh thoảng bỏ đường đi đúng và đứng khựng.
+- Xe không đậu đè lên vị trí của lính hay trước cửa trạm quân y. Xe mới chờ tổ lái ở bãi trống sau sở chỉ huy, không đứng trong khe cạnh tháp phòng không nữa.
+- *Đã cân nhắc:* đưa xe vào bản đồ tìm đường. Bỏ, vì ô lưới 2 m quá thô cho khe hẹp và phải tính lại mỗi khi xe nhúc nhích.
+
+## 111. Mất tiếng khi trận đông
+- Nguyên nhân: mỗi tiếng súng gồm nhiều mảnh ghép tại chỗ, và mảnh đã phát xong không được gỡ ra. Càng đánh lâu càng nặng, tới lúc trình duyệt không kịp thì tiếng đứt. Dựng lại với âm thanh của một đêm 9: 40 giây mất 6,5 giây tiếng.
+- Cách sửa: tiếng súng, nổ và lửa được dựng sẵn một lần rồi phát lại, tiếng nào xong thì gỡ ngay, tối đa 48 tiếng cùng lúc. Tải giảm từ 85% và còn tăng xuống 10% và đứng yên, không còn mất giây nào.
+- Tiếng gần không bị tiếng xa giành lượt: trong 25 m nghe được khoảng 90% số phát, trước là 53%.
+- Nếu trình duyệt vẫn làm mất tiếng, game tự nhận ra và dựng lại âm thanh sau vài giây.
+
+## 112. Hạn sửa là lúc đội cáng cuối cùng về trạm
+- Thay cho hạn "trời sáng" ở mục 90. Công binh sửa tiếp suốt buổi sáng. Khi đội cáng cuối cùng về tới trạm thì buổi sáng kết thúc, món nào chưa xong thì mất hẳn. Đêm không có đội cáng nào phải chờ thì hạn là lúc dọn xong quái.
+- Đồng hồ trên màn hình ghi còn bao nhiêu món chưa sửa, sở chỉ huy giục qua bộ đàm, và trang tổng kết ghi số món bị mất.
+- *Đã cân nhắc:* giữ hạn "trời sáng" cho đêm không có cáng. Bỏ, vì cùng một việc mà hai hạn khác nhau thì người chơi không đoán được.
