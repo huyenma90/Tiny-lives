@@ -149,7 +149,8 @@ export function buildMap(seed = 1944) {
   put('sign', -112, -58, 1.9, { t: 'vierville' }); put('sign', -121, 60, 1.3, { t: 'colleville' }); put('sign', -150, 13, 1.4, { t: 'laurent' }); put('sign', -23.5, -69, 1.5, { t: 'vierville2' });
 
   // Sea wall: masonry with gaps at the draws and in a few broken places.
-  for (let z = -158; z < 164; z += 4) { const g = DRAWS.some((d) => Math.abs(z - d.z - 4) < 9) || noise(z * 0.07, 5) > 0.74; if (g) continue; const x = coast(z + 2) - 7.2, yaw = Math.atan2(coast(z + 4) - coast(z), 4); map.walls.push({ x, z: z + 2, yaw }); put('wall', x, z + 2, yaw, { dy: -0.5 }); }
+  // The pieces overlap a little. Every other one is a hair larger, or two tops at one height would show through each other; turned round, it does not look like its neighbour.
+  for (let z = -158; z < 164; z += 4) { const g = DRAWS.some((d) => Math.abs(z - d.z - 4) < 9) || noise(z * 0.07, 5) > 0.74; if (g) continue; const x = coast(z + 2) - 7.2, yaw = Math.atan2(coast(z + 4) - coast(z), 4); map.walls.push({ x, z: z + 2, yaw }); const odd = ((z + 158) / 4) % 2; put('wall', x, z + 2, yaw + odd * Math.PI, { dy: -0.5, s: 1 + odd * 0.006 }); }
 
   // Trenches on the bluff edge: shallow cuts with a parapet; soldiers use them as ready cover.
   for (const [x, z, a, len] of [[-86, -36, 0, 22], [-82, 14, 0.12, 24], [-84, 46, -0.1, 16], [-88, -118, 0.1, 18], [-80, 118, -0.12, 18]]) {

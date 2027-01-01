@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { ROOM } from '../sim/room.js';
 import { villa, villadoor, rubble } from './house.js';
 import { cast, hqleafl, hqleafr, hqfit, hqglow, hq2fit, hqruin, radar } from './post.js';
+import { fold } from './fold.js';
 import { lst, liberty, balloon, wake, radial } from './ships.js';
 
 const CELL = { concrete: [0, 0, 0.92, 0], wood: [1, 0, 0.9, 0], steel: [0, 1, 0.6, 0.55], burlap: [1, 1, 0.97, 0],
@@ -19,13 +20,18 @@ export class Kit {
     const [cx, cy, r0, m0] = CELL[cell], base = this.p.length / 3, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, k = Array.isArray(col) ? col : [col, col, col];
     M.compose(V.set(...at), Q.setFromEuler(E.set(rot[0], rot[1], rot[2], order)), S1); const a = new THREE.Vector3(), b = new THREE.Vector3();
     const wrap = (t) => { t = Math.abs(t % 2); return t > 1 ? 2 - t : t; }; // mirrored, so nothing crosses the edge of a cell
+    if (flat && !abs) {
+      const n = P.count, idx = g.index ? g.index.array : Uint32Array.from({ length: n }, (_, i) => i), F = fold(P.array, N.array, idx, rep, uv || [at[0] * 0.13 + at[2] * 0.07, at[1] * 0.11]);
+      for (let i = 0; i < F.p.length; i += 3) { a.fromArray(F.p, i).applyMatrix4(M); b.fromArray(F.n, i).transformDirection(M); this._point(a, b, cx, cy, F.t[(i / 3) * 2], F.t[(i / 3) * 2 + 1], rough ?? r0, metal ?? m0, tint, part, k, hub); } for (const i of F.i) this.i.push(base + i); g.dispose(); return this;
+    }
     for (let i = 0; i < P.count; i++) {
       a.fromBufferAttribute(P, i); b.fromBufferAttribute(N, i); let s, t; const ax = Math.abs(b.x), ay = Math.abs(b.y), az = Math.abs(b.z); if (abs) { a.x += at[0]; a.y += at[1]; a.z += at[2]; }
-      if (flat) { if (ay > ax && ay > az) { s = a.x; t = a.z; } else if (ax > az) { s = a.z; t = a.y; } else { s = a.x; t = a.y; } s = s * rep; t = t * rep; if (abs) { const top = ay > ax && ay > az, i = Math.floor((top || ax <= az ? at[0] : at[2]) * rep), j = Math.floor((top ? at[2] : at[1]) * rep); s = clamp01(s - i); t = clamp01(top ? t - j : 1 - t + j); a.x -= at[0]; a.y -= at[1]; a.z -= at[2]; } else if (uv) { s += uv[0]; t += uv[1]; } else { s += at[0] * 0.13 + at[2] * 0.07; t += at[1] * 0.11; } } else { s = U.getX(i); t = U.getY(i); }
-      a.applyMatrix4(M); b.transformDirection(M); this.p.push(a.x, a.y, a.z); this.n.push(b.x, b.y, b.z); this.u.push((cx + 0.01 + 0.98 * wrap(s)) / 2, (cy + 0.01 + 0.98 * wrap(t)) / 2); this.m.push((rough ?? r0) * 255, (metal ?? m0) * 255, tint * 255, part); this.c.push(...k); this.h.push(hub ? hub[0] : a.x, hub ? hub[1] : a.z, hub ? 1 : 0);
+      if (flat) { if (ay > ax && ay > az) { s = a.x; t = a.z; } else if (ax > az) { s = a.z; t = a.y; } else { s = a.x; t = a.y; } s = s * rep; t = t * rep; const top = ay > ax && ay > az, i = Math.floor((top || ax <= az ? at[0] : at[2]) * rep), j = Math.floor((top ? at[2] : at[1]) * rep); s = clamp01(s - i); t = clamp01(top ? t - j : 1 - t + j); a.x -= at[0]; a.y -= at[1]; a.z -= at[2]; } else { s = U.getX(i); t = U.getY(i); }
+      a.applyMatrix4(M); b.transformDirection(M); this._point(a, b, cx, cy, wrap(s), wrap(t), rough ?? r0, metal ?? m0, tint, part, k, hub);
     }
     const n = g.index ? g.index.count : P.count; for (let i = 0; i < n; i++) this.i.push(base + (g.index ? g.index.getX(i) : i)); g.dispose(); return this;
   }
+  _point(a, b, cx, cy, s, t, rough, metal, tint, part, col, hub) { this.p.push(a.x, a.y, a.z); this.n.push(b.x, b.y, b.z); this.u.push((cx + 0.01 + 0.98 * s) / 2, (cy + 0.01 + 0.98 * t) / 2); this.m.push(rough * 255, metal * 255, tint * 255, part); this.c.push(...col); this.h.push(hub ? hub[0] : a.x, hub ? hub[1] : a.z, hub ? 1 : 0); }
   /** A box; large faces are split so mirrored texture repeats stay clean. */
   box(w, h, d, cell, o = {}) { const q = 1 / (o.rep || 0.35), seg = (x) => Math.max(1, Math.min(8, Math.ceil(x / q))); return this.add(new THREE.BoxGeometry(w, h, d, seg(w), seg(h), seg(d)), cell, o); }
   /** A box whose top is narrower than its base. */
