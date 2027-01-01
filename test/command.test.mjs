@@ -6,7 +6,7 @@ import { Sim, DT } from '../js/sim/sim.js';
 import { spawnMonster } from '../js/sim/monsters.js';
 import { stays, wingOf } from '../js/sim/command.js';
 import { HQ } from '../js/sim/map.js';
-import { LINES, RADIO, VOICE } from '../js/lines.js';
+import { LINES, RADIO, RECORDED, VOICE, unsaid } from '../js/lines.js';
 
 const quiet = (seed = 3) => { const sim = new Sim({ seed }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); if (each?.(sim)) return i * DT; sim.events.length = 0; } return s; };
@@ -62,5 +62,5 @@ test('the men at the front do not know what happens on the other wing', () => {
 test('the radio is not used all the time, and every message can be shown and heard', () => {
   const sim = new Sim({ seed: 21, save: null }), log = []; sim.gold = 6000; sim.startNight(); men(sim, 14, -20, -84); men(sim, 14, -20, 80); men(sim, 10, -20, 0); let last = -9; run(sim, 120, () => { for (const e of sim.events) if (e.t === 'radio') { assert.ok(sim.t - last > 3.5, 'one after the other'); last = sim.t; log.push(e); } return sim.phase !== 'night'; }); assert.equal(log[0]?.k, 'start'); assert.ok(log.length < 30, `${log.length} messages`);
   for (const e of log) { const all = RADIO[e.k]; assert.ok(all, e.k); assert.ok(all.length !== 3 || all[e.w], `${e.k} ${e.w}`); }
-  for (const L of ['vi', 'en']) { const b = readFileSync(new URL(`../assets/voice/${L}.bin`, import.meta.url)), idx = JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)).toString()); assert.deepEqual(Object.entries(LINES).filter(([k, l]) => !l.every((_, i) => idx[k]?.some((c) => c[0] === i))).map(([k]) => k), [], `${L}: lines without a voice`); for (const [k, l] of Object.entries(RADIO)) l.forEach((_, i) => { const v = VOICE[k] ? VOICE[k](i, 'left') : 5; assert.ok(idx[`r_${k}`]?.some((c) => c[0] === i && c[1] === v), `${L}: radio ${k} ${i} by ${v}`); }); }
+  for (const L of ['vi', 'en']) { const b = readFileSync(new URL(`../assets/voice/${L}.bin`, import.meta.url)), idx = JSON.parse(b.subarray(8, 8 + b.readUInt32LE(4)).toString()); const need = (k) => (L === 'vi' ? LINES[k].map((_, i) => i) : [...unsaid(k), ...Object.keys(RECORDED[k] || {}).map((_, i) => LINES[k].length + i)]); for (const k in LINES) { assert.deepEqual([...new Set((idx[k] || []).map((c) => c[0]))].sort((a, b) => a - b), need(k), `${L}: ${k} is heard in the wordings it is written in, and in no others`); for (let v = 0; v < 5; v++) assert.ok(idx[k].some((c) => c[1] === v), `${L}: ${k} by ${v}`); } for (const [k, l] of Object.entries(RADIO)) l.forEach((_, i) => { const v = VOICE[k] ? VOICE[k](i, 'left') : 5; assert.ok(idx[`r_${k}`]?.some((c) => c[0] === i && c[1] === v), `${L}: radio ${k} ${i} by ${v}`); }); }
 });
