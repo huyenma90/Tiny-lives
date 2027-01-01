@@ -14,3 +14,4 @@ const queue = [...ids]; await Promise.all([first, ...(await Promise.all([...Arra
 }));
 await b.close(); srv.close();
 const { execFileSync } = await import('node:child_process'); execFileSync(process.execPath, [path.join(here, 'plant.mjs'), ...ids], { stdio: 'inherit' }); // feet on the ground
+if (!ids.length || ids.includes('soldier')) execFileSync(process.execPath, [path.join(here, 'straps.mjs')], { stdio: 'inherit' }); // his straps on his tunic

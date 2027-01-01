@@ -7,7 +7,7 @@ import { U, HEAD } from './shade.js';
 import { PLAN, HALL, roomsOf, lampsOf, within } from '../sim/homes.js';
 import { into } from '../sim/room.js';
 import { clamp, smooth } from '../sim/util.js';
-import { shell, outside, paneMat } from './cottage.js';
+import { shell, outside, paneMat, order, nearer } from './cottage.js';
 
 const ROOT = new URL('../../assets/rooms/', import.meta.url).href, KINDS = { i1: Int8Array, u1: Uint8Array, i2: Int16Array, u2: Uint16Array, u4: Uint32Array };
 /** Order of the plans in the light map array, and where the rooms of each begin in the list of all rooms. */
@@ -16,32 +16,39 @@ export const NAMES = Object.keys(PLAN); const START = {}; let COUNT = 0; for (co
 const BURN = { oil_lamp: [1, 0.61, 0.28, 3], lantern: [1, 0.59, 0.26, 2.7], candle: [1, 0.56, 0.24, 2], pendant_bulb: [1, 0.72, 0.42, 4.2] };
 const get = async (f) => { const r = await fetch(ROOT + f); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
 async function unpack(f) { const b = await (await get(f)).arrayBuffer(), n = new DataView(b).getUint32(0, true), h = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))); h.b = h.buf.map(([o, c, k]) => new KINDS[k](b, 4 + n + o, c)); return h; }
-const bitmap = async (f) => createImageBitmap(await (await get(f)).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+const PLAIN = { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }, bitmap = async (f) => createImageBitmap(await (await get(f)).blob(), PLAIN);
 
-/**
+/*
  * The surfaces: stone, plaster, boards, cloth. Each is two pictures, its colour and its relief with the roughness in blue.
- * `fine` 1: 512 px for telephones; 2: 1024 px; 4: 2048 px, the size they were made in. The finest come in while the game runs, for the houses somebody is near.
+ * `fine` 1: 512 px for telephones; 2: 1024 px; 4: 2048 px, the size they were made in. The finest are fetched while the title is on the screen
+ * and handed to the graphics card behind the bar of the evening briefing. During a night nothing is loaded: every such picture would cost a stutter.
  */
+const WIDE = ['wall_plaster_b', 'wall_limewash_a', 'wall_plaster_a', 'wall_stone_a', 'wall_plaster_c', 'floor_planks', 'wood_beam', 'floor_flags', 'stone_smooth', 'wood_scrubbed', 'ceiling_plaster', 'wood_paint_green', 'wood_crate', 'brick_bare', 'wood_paint_blue', 'fabric_wool', 'iron_black', 'paper_map', 'fabric_linen', 'fabric_canvas', 'iron', 'paint_olive', 'fabric_hessian', 'ceramic_cream', 'paper_plain', 'fabric_hessian_old', 'wall_limewash_shelled', 'wall_plaster_shelled', 'wall_stone_shelled']; // what covers most of what one sees comes first
+const place = (n) => (WIDE.indexOf(n) + 1 || 99), wait = (ms) => new Promise((f) => setTimeout(f, ms));
 export class Skins {
-  constructor(fine = 2) { this.fine = fine; this.most = 14; /* how many may be held in their full size */ this.all = new Map(); this.queue = []; }
+  constructor(fine = 2) { this.fine = fine; this.most = 10; /* how many may be held in their full size */ this.all = new Map(); this.files = new Map(); }
   /** The surface with this name; it can be painted with before its pictures are there. */
-  get(name) { let s = this.all.get(name); if (!s) { const px = (r, g, b, c) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); if (c) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }; s = { name, map: { value: px(120, 110, 100, 1) }, nr: { value: px(128, 128, 200) }, mats: [], size: 0, want: 0 }; this.all.set(name, s); } return s; }
-  async _fetch(name, size) { const e = size === 4 ? 'avif' : 'webp', two = await Promise.all([bitmap(`tex/${name}-${size}.${e}`), bitmap(`tex/${name}-${size}n.${e}`)]); return two.map((b, i) => { const t = new THREE.Texture(b); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = this.fine > 1 ? 8 : 2; if (!i) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; t.onUpdate = () => { b.close(); t.onUpdate = null; }; return t; }); }
-  _use(s, [map, nr], size) { s.size = size; s.map.value = map; s.nr.value = nr; for (const m of s.mats) { m.map = map; m.normalMap = nr; } }
-  async load(name) { const s = this.get(name); if (s.base) return; s.base = await this._fetch(name, Math.min(2, this.fine)); this._use(s, s.base, Math.min(2, this.fine)); }
-  /** The names that deserve their full size now. One is fetched at a time, and what nobody has looked at for a while is let go. */
-  sharpen(names, now) {
-    if (this.fine < 4) return; for (const n of names) this.get(n).want = now;
-    if (this.busy) return; const big = [...this.all.values()].filter((s) => s.size === 4).sort((a, b) => a.want - b.want), old = big[0]; if (old && (now - old.want > 45 || big.length > this.most || (big.length === this.most && old.want < now))) { const two = [old.map.value, old.nr.value]; this._use(old, old.base, 2); for (const t of two) t.dispose(); return; } if (big.length >= this.most) return;
-    const s = [...this.all.values()].find((q) => q.base && q.size < 4 && !q.bad && q.want === now); if (!s) return; this.busy = true; this._fetch(s.name, 4).then((t) => this._use(s, t, 4)).catch(() => { s.bad = true; }).finally(() => { this.busy = false; });
+  get(name) { let s = this.all.get(name); if (!s) { const px = (r, g, b, c) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); if (c) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }; s = { name, map: { value: px(120, 110, 100, 1) }, nr: { value: px(128, 128, 200) }, mats: [], size: 0 }; this.all.set(name, s); } return s; }
+  _files(name, size) { const k = `${name}-${size}`, e = size === 4 ? 'avif' : 'webp'; if (!this.files.has(k)) this.files.set(k, Promise.all(['', 'n'].map(async (q) => (await get(`tex/${k}${q}.${e}`)).blob())).catch((e) => { this.files.delete(k); throw e; })); return this.files.get(k); }
+  async _fetch(name, size) { const two = await Promise.all((await this._files(name, size)).map((b) => createImageBitmap(b, PLAIN))); this.files.delete(`${name}-${size}`); return two.map((b, i) => { const t = new THREE.Texture(b); t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = this.fine > 1 ? 8 : 2; if (!i) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; t.onUpdate = () => { b.close(); t.onUpdate = null; }; return t; }); }
+  _use(s, two, size) { const old = [s.map.value, s.nr.value]; s.size = size; [s.map.value, s.nr.value] = two; for (const m of s.mats) { m.map = two[0]; m.normalMap = two[1]; } for (const t of old) t.dispose(); }
+  async load(name) { const s = this.get(name), n = Math.min(2, this.fine); if (s.size < n) this._use(s, await this._fetch(name, n), n); }
+  /** The surfaces that deserve their full size on this machine. */
+  _best() { return this.fine < 4 ? [] : [...this.all.values()].filter((s) => s.size).sort((a, b) => place(a.name) - place(b.name)).slice(0, this.most); }
+  /** Downloads the finest files ahead of time, two at once, and keeps them as they are. */
+  async ahead() { const L = this._best().filter((s) => s.size < 4); await Promise.all([0, 1].map(async (i) => { for (let n = i; n < L.length; n += 2) await this._files(L[n].name, 4).catch(() => {}); })); }
+  /** Puts the finest in place, and lets go of those there is no room for any more. What has not arrived after `limit` seconds has to wait for the next evening. */
+  async refine(renderer, step = () => {}, limit = 25) {
+    const best = new Set(this._best()), L = [...best].filter((s) => s.size < 4), end = performance.now() + limit * 1000; for (const s of this.all.values()) if (s.size === 4 && !best.has(s)) this._use(s, await this._fetch(s.name, 2), 2); let n = 0;
+    const lane = async (i) => { for (let k = i; k < L.length; k += 3) { const s = L[k]; try { const file = this._files(s.name, 4), there = await Promise.race([file.then(() => 1), wait(Math.max(0, end - performance.now()))]); if (there && s.size < 4) { const two = await this._fetch(s.name, 4); for (const t of two) { renderer.initTexture(t); await wait(0); } this._use(s, two, 4); } } catch { /* it stays as it is */ } step(++n / L.length); } }; await Promise.all([0, 1, 2].map(lane));
   }
 }
 
 const VERT = /* glsl */`
-attribute vec2 lm; attribute vec4 lit; attribute vec4 rm; // light map place | baked light | room, house, 1: lit by the light map
-uniform vec4 uLamp[${COUNT}]; uniform vec3 uTint[${COUNT}];
+attribute vec2 lm; attribute vec4 lit; attribute vec4 rm; // light map place | baked light | room, house, 1: lit by the light map, which of five pieces that touch
+uniform float uOrder; uniform vec4 uLamp[${COUNT}]; uniform vec3 uTint[${COUNT}];
 varying vec2 vUv; centroid varying vec2 vLm; varying vec3 vN, vW; centroid varying vec3 vLit; flat varying vec4 vLamp; flat varying vec3 vTint; flat varying vec2 vRm;
-void main() { int r = int(rm.x + .5); vUv = uv * 7.99976; vLm = lm; vLit = lit.rgb; vRm = rm.yz; vLamp = uLamp[r]; vTint = uTint[r]; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; }`;
+void main() { int r = int(rm.x + .5); vUv = uv * 7.99976; vLm = lm; vLit = lit.rgb; vRm = rm.yz; vLamp = uLamp[r]; vTint = uTint[r]; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * viewMatrix * w; ${nearer('uOrder + rm.w * .15')} }`;
 const LIGHT = /* glsl */`
 precision highp sampler2DArray;
 uniform sampler2D uMap, uNr; uniform sampler2DArray uLM; uniform vec3 uSky, uWarm, uTintC; uniform vec4 uPop, uPopC, uTorch, uTorchD;
@@ -90,7 +97,7 @@ export class Homes {
     this.fire = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uTime: U.uTime, uFogD: U.uFogD }, vertexShader: FIRE.vert, fragmentShader: `uniform float uTime, uFogD; varying vec3 vW; ${FIRE.frag}`, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor })); this.fire.frustumCulled = false; this.fire.renderOrder = 6; this.group.add(this.fire);
   }
   mat(name) {
-    let m = this.mats.get(name); if (m) return m; const p = PANES[name], uniforms = { ...U, ...this.u };
+    let m = this.mats.get(name); if (m) return m; const p = PANES[name], uniforms = { ...U, ...this.u, uOrder: { value: 4 + order(name) } }; // the rooms before the outer walls
     if (p) m = new THREE.ShaderMaterial({ uniforms: { ...uniforms, uGlass: { value: new THREE.Vector4(...p.slice(0, 4)) }, uGloss: { value: p[4] } }, vertexShader: VERT, fragmentShader: HEAD + GLASS, side: THREE.DoubleSide, transparent: p[3] < 1, depthWrite: p[3] === 1 });
     else { const s = this.skins.get(name); m = new THREE.ShaderMaterial({ uniforms: { ...uniforms, uMap: s.map, uNr: s.nr, uTintC: { value: new THREE.Vector3(1, 1, 1) } }, vertexShader: VERT, fragmentShader: HEAD + FRAG, side: THREE.DoubleSide }); } m.name = name; this.mats.set(name, m); return m;
   }
@@ -110,8 +117,8 @@ export class Homes {
   _build(name) {
     const h = this.rooms[name], K = this.kit, [kp, kn, ku, ki] = K.b, o = h.own, [op, on, ou, ol, oc, or, oi, pc] = h.b, N = o.v + h.put.reduce((s, [p]) => s + K.pieces[p].v[1], 0), P = new Float32Array(N * 3), Q = new Int8Array(N * 4), T = new Int16Array(N * 2), L = new Uint16Array(N * 2), C = new Uint8Array(N * 4), R = new Uint8Array(N * 4), at = NAMES.indexOf(name), r0 = START[name], by = new Map(), add = (m, a) => { if (!by.has(m)) by.set(m, []); by.get(m).push(a); };
     for (let i = 0; i < o.v; i++) { for (let k = 0; k < 3; k++) { P[i * 3 + k] = op[i * 3 + k] / 2048; Q[i * 4 + k] = on[i * 3 + k]; C[i * 4 + k] = oc[i * 3 + k]; } T[i * 2] = ou[i * 2]; T[i * 2 + 1] = ou[i * 2 + 1]; L[i * 2] = ol[i * 2]; L[i * 2 + 1] = ol[i * 2 + 1]; R[i * 4] = r0 + or[i]; R[i * 4 + 1] = at; R[i * 4 + 2] = i < o.sheets ? 1 : 0; } for (const [m, a, n] of o.g) add(m, oi.slice(a, a + n));
-    let b = o.v, q = 0; const spots = []; for (const [p, x, y, z, deg, room] of h.put) { const D = K.pieces[p], [v0, n] = D.v, s = D.s, a = (deg * Math.PI) / 180, c = Math.cos(a), d = Math.sin(a); spots.push([p, x, y, z, deg, room]);
-      for (let i = 0; i < n; i++) { const e = (v0 + i) * 3, X = kp[e] * s, Z = kp[e + 2] * s, j = b + i; P[j * 3] = x + X * c + Z * d; P[j * 3 + 1] = y + kp[e + 1] * s; P[j * 3 + 2] = z - X * d + Z * c; Q[j * 4] = Math.round(kn[e] * c + kn[e + 2] * d); Q[j * 4 + 1] = kn[e + 1]; Q[j * 4 + 2] = Math.round(-kn[e] * d + kn[e + 2] * c); T[j * 2] = ku[(v0 + i) * 2]; T[j * 2 + 1] = ku[(v0 + i) * 2 + 1]; for (let k = 0; k < 3; k++) C[j * 4 + k] = pc[(q + i) * 3 + k]; R[j * 4] = r0 + room; R[j * 4 + 1] = at; }
+    let b = o.v, q = 0, nth = 0; const spots = []; for (const [p, x, y, z, deg, room] of h.put) { nth++; const D = K.pieces[p], [v0, n] = D.v, s = D.s, a = (deg * Math.PI) / 180, c = Math.cos(a), d = Math.sin(a); spots.push([p, x, y, z, deg, room]);
+      for (let i = 0; i < n; i++) { const e = (v0 + i) * 3, X = kp[e] * s, Z = kp[e + 2] * s, j = b + i; P[j * 3] = x + X * c + Z * d; P[j * 3 + 1] = y + kp[e + 1] * s; P[j * 3 + 2] = z - X * d + Z * c; Q[j * 4] = Math.round(kn[e] * c + kn[e + 2] * d); Q[j * 4 + 1] = kn[e + 1]; Q[j * 4 + 2] = Math.round(-kn[e] * d + kn[e + 2] * c); T[j * 2] = ku[(v0 + i) * 2]; T[j * 2 + 1] = ku[(v0 + i) * 2 + 1]; for (let k = 0; k < 3; k++) C[j * 4 + k] = pc[(q + i) * 3 + k]; R[j * 4] = r0 + room; R[j * 4 + 1] = at; R[j * 4 + 3] = nth % 5; }
       for (const [m, a0, c0] of D.g) { const I = new Uint32Array(c0); for (let i = 0; i < c0; i++) I[i] = ki[a0 + i] + b; add(m, I); } b += n; q += n; }
     const g = new THREE.BufferGeometry(), total = [...by.values()].flat().reduce((s, a) => s + a.length, 0), I = new Uint32Array(total), mats = []; let k = 0; for (const [m, parts] of [...by].sort((a, b) => !!PANES[a[0]] - !!PANES[b[0]])) { const s = k; for (const a of parts) { I.set(a, k); k += a.length; } g.addGroup(s, k - s, mats.length); mats.push(m); }
     g.setIndex(new THREE.BufferAttribute(I, 1)); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(Q, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(T, 2, true)); g.setAttribute('lm', new THREE.BufferAttribute(L, 2, true)); g.setAttribute('lit', new THREE.BufferAttribute(C, 4, true)); g.setAttribute('rm', new THREE.BufferAttribute(R, 4)); g.computeBoundingSphere(); for (const a of Object.values(g.attributes)) a.onUpload(function () { this.array = null; }); return { g, mats };
@@ -130,15 +137,14 @@ export class Homes {
   clear() { for (const h of this.list) { h.m.geometry.dispose(); this.group.remove(h.m); if (h.shell) this.group.remove(h.shell, h.panes); } this.list.length = 0; }
   /** `day` 0 to 1, `sky`: its light, `hero`: the man the player is, with where he looks. */
   update(dt, cam, { sky, hero = null, flash = [], lights = null, far = 75 } = {}) {
-    this.time += dt; const t = this.time, cp = cam.position, want = new Set(); this.u.uSky.value.copy(sky); let n = 0; this.u.uPop.value.w = this.u.uTorch.value.w = -9; const A = this.fA.array, B = this.fB.array;
+    this.time += dt; const t = this.time, cp = cam.position; this.u.uSky.value.copy(sky); let n = 0; this.u.uPop.value.w = this.u.uTorch.value.w = -9; const A = this.fA.array, B = this.fB.array;
     for (const h of this.list) {
       const s = h.s, d = Math.hypot(s.x - cp.x, s.y + 2 - cp.y, s.z - cp.z), hq = s.k === 'hq'; h.in = !s.dead && within({ ...s, k: s.k }, cp.x, cp.z) && cp.y < s.y + (s.def?.roofY ?? 9); let see = !s.dead && d < far; if (see && hq && !h.in) { const [a, b] = into(s, cp.x, cp.z); see = b > HALL.hq.door.at && Math.hypot(a - HALL.hq.door.x, b - HALL.hq.door.at) < 60 && s.ajar > 0; } h.near = h.m.visible = see; if (h.shell) { h.shell.visible = !s.dead; h.panes.visible = !s.dead && !see; h.leaf.rotation.y = -1.85 * smooth(0, 1, s.ajar || 0); h.leaf.updateMatrixWorld(); } if (!see && !(d < 130 && !s.dead)) continue;
       const dark = clamp(s.dark || 0); h.lamps.forEach((l) => { l.k = (1 - dark) * (1 + (l.n === 'pendant_bulb' ? 0.02 * Math.sin(t * 50 + l.seed * 9) * (Math.sin(t * 1.7 + l.seed * 20) > 0.9 ? 6 : 1) : 0.055 * Math.sin(t * 7.3 + l.seed * 50) * Math.sin(t * 3.1 + l.seed * 20) + 0.035 * Math.sin(t * 17 + l.seed * 90))); if (lights && (!hq || h.in)) lights.pool(l.X, l.Z, 3.3, l.burn[0] * l.k * 0.55, l.burn[1] * l.k * 0.55, l.burn[2] * l.k * 0.55, 0.12); if (!see || n > 63) return; const fl = l.n === 'pendant_bulb'; A.set([l.X, l.Y + (fl ? 0 : 0.012), l.Z, 1], n * 4); B.set([0.55, l.k * (l.n === 'candle' ? 0.7 : 0.85), fl ? 1 : 0, l.seed], n * 4); n++; });
       if (!see) continue; h.rooms.forEach((l, i) => { this.u.uLamp.value[h.r0 + i].w = l ? l.burn[3] * l.k : 0; });
-      if (d < 26) for (const m of h.mats) if (!PANES[m]) want.add(m); if (h.outs && d < 45) for (const m of h.outs) want.add(m);
       if (hero && !hero.dead && within(s, hero.x, hero.z)) { const a = hero.yaw, p = hero.pitch || 0; this.u.uTorch.value.set(hero.x, hero.y + 1.45, hero.z, h.at); this.u.uTorchD.value.set(Math.sin(a) * Math.cos(p), Math.sin(p), Math.cos(a) * Math.cos(p), 2.2); }
       let best = null; for (const f of flash) { const e = Math.hypot(f.x - s.x, f.z - s.z); if (e < 9 && f.k * (f.t / f.T) > (best ? best.k * (best.t / best.T) : 0.05) && within(s, f.x, f.z)) best = f; } if (best) { const k = best.k * (best.t / best.T) * 2.6; this.u.uPop.value.set(best.x, (hero ? hero.y : s.y) + 1.5, best.z, h.at); this.u.uPopC.value.set(best.c[0] * k, best.c[1] * k, best.c[2] * k, 0); }
     }
-    this.fire.geometry.instanceCount = n; this.fire.visible = n > 0; if (n) { this.fA.needsUpdate = this.fB.needsUpdate = true; } this.skins.sharpen(want, t);
+    this.fire.geometry.instanceCount = n; this.fire.visible = n > 0; if (n) { this.fA.needsUpdate = this.fB.needsUpdate = true; }
   }
 }
