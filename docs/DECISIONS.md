@@ -678,3 +678,12 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Ổ nào phải bắn chếch sang bên quá 55 độ và chúc rất gắt thì thỉnh thoảng vẫn chạm bao cát bên sườn. Đặt ổ quay thẳng về phía quái là hết.
 - *Đã cân nhắc:* hạ thấp cả vành. Bỏ, vì mở rộng thêm chỉ bớt được rất ít phát mà lính trong ổ bị lộ hết người.
 - *Đã cân nhắc:* giới hạn góc chúc như súng phòng không (mục 113). Bỏ, vì ổ súng sẽ không bắn tới phần lớn bãi biển, game khó hơn hẳn.
+
+## 115. Người đứng ở nắp xe tăng cũng chiến đấu
+- Trước đây người ở nắp xe đứng tay không và thụt xuống khi quái tới gần 13 m. Giờ ai lên xe đầu tiên thì đứng ở nắp và dùng đúng khẩu súng của mình: súng trường, tiểu liên hoặc súng máy. Quái tới sát xe anh ta vẫn đứng đó bắn.
+- Sĩ quan ở nắp xe cầm ống nhòm. Quái tới trong khoảng 16 m thì rút súng lục bắn, hết quái lại soi ống nhòm.
+- Hết sạch băng đạn thì thụt xuống tháp pháo 5 giây lấy băng mới. Xe không hết đạn súng nhỏ, giống như đạn pháo của xe.
+- Người này nghe lệnh của sĩ quan chỉ huy xe: bắn tập trung, chờ tới gần.
+- Anh ta vẫn không bị thương khi ở trong xe. Quái đánh vào xe, xe cháy thì cả tổ nhảy ra.
+- Đo 12 trận ở đêm 4, mỗi trận 3 xe tăng: mỗi người hạ khoảng 7 con, tổng số quái bị diệt tăng khoảng 4%. Số trận thắng gần như không đổi nên không chỉnh gì thêm.
+- *Đã cân nhắc:* cho thụt xuống khi quái áp sát như trước. Bỏ, vì đúng lúc cần bắn nhất thì lại không thấy ai trên xe.

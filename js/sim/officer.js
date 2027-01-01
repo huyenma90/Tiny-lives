@@ -18,7 +18,7 @@ import { arrive, goPost, goTo, nearestAmmo, refill, shoot, take, walk } from './
 /** Who can be led. Medics, mortars and the crews of vehicles have their own work. */
 const LED = new Set(['rifle', 'smg', 'mg', 'flamer', 'sniper', 'engineer']);
 /** From how far off he draws his pistol, how far his glasses reach, and how close to the command post a squad may be pushed back. Metres. */
-const PISTOL = 13, GLASS = 125, LAST = 70;
+export const PISTOL = 13; const GLASS = 125, LAST = 70;
 /** For how long he keeps the squad on a beast that has gone out of his sight, and how much open ground he needs before him to be of use. Seconds, metres. */
 const LINGER = 2, OPEN = 30;
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), mass = (q) => (q.def.hp > 1000 ? 5 : q.def.hp > 400 ? 3 : 1);
@@ -146,12 +146,14 @@ export function stepOfficer(sim, o, dt) {
 /** Standing still: the pistol if something is close, otherwise the glasses, and now and then he lowers them. */
 function watch(sim, o, a, dt) {
   o.speed = 0; if (o.fetchT > 0) { o.fetchT -= dt; o.anim = 'fetch'; if (o.fetchT <= 0) { o.fetchT = 0; refill(sim, o); o.want = 'fight'; o.thinkT = 0; } return; }
-  const T = o.target && !o.target.dead && !o.target.under ? o.target : null; if (T) {
-    const w = Math.atan2(T.x - o.x, T.z - o.z), r = far(T, o); o.yaw = turnTo(o.yaw, w, dt * 9); o.pitch = clamp(Math.atan2(T.y + (T.air || 0) + T.def.h * 0.6 - o.y - 1.4, r), -0.9, 0.9); o.anim = o.shotT && sim.t - o.shotT < 0.22 ? 'pfire' : 'paim'; if (o.reloadT > 0) return; if (a.mag <= 0) { if (a.mags > 0) { o.reloadT = a.d.reload; sim.emit('reload', { x: o.x, y: o.y, z: o.z, w: a.w }); } return; }
-    if (o.fireT <= 0 && Math.abs(angDiff(o.yaw, w)) < 0.15) { shoot(sim, o, a, T, r, null, false); o.animT = 0; } return;
-  }
+  const T = o.target && !o.target.dead && !o.target.under ? o.target : null; if (T) return draw(sim, o, a, T, dt);
   if (o.signT > 0) { o.anim = 'signal'; o.pitch *= 0.8; o.yaw = turnTo(o.yaw, o.squad ? Math.atan2(o.squad.x - o.x, o.squad.z - o.z) : o.yaw, dt * 6); return; } // his arm goes up with the order
   if (a.mag < a.d.mag * 0.5 && a.mags > 0 && !(o.reloadT > 0)) o.reloadT = a.d.reload; gaze(sim, o, dt);
+}
+/** His pistol against something close. */
+export function draw(sim, o, a, T, dt) {
+  const w = Math.atan2(T.x - o.x, T.z - o.z), r = far(T, o); o.yaw = turnTo(o.yaw, w, dt * 9); o.pitch = clamp(Math.atan2(T.y + (T.air || 0) + T.def.h * 0.6 - o.y - 1.4, r), -0.9, 0.9); o.anim = o.shotT && sim.t - o.shotT < 0.22 ? 'pfire' : 'paim'; if (o.reloadT > 0) return; if (a.mag <= 0) { if (a.mags > 0) { o.reloadT = a.d.reload; sim.emit('reload', { x: o.x, y: o.y, z: o.z, w: a.w }); } return; }
+  if (o.fireT <= 0 && Math.abs(angDiff(o.yaw, w)) < 0.15) { shoot(sim, o, a, T, r, null, false); o.animT = 0; }
 }
 /** The glasses go to the beast he has picked, as long as he can see it; otherwise from one open stretch of the front to the next, along the skyline and never into the ground at his feet. */
 export function gaze(sim, o, dt) {
