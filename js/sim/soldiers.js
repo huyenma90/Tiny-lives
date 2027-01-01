@@ -8,8 +8,11 @@ import { speak, postWords, JOBS } from './speak.js';
 import { stepMedic, tended } from './medic.js';
 import { apart, share, stepOfficer } from './officer.js';
 import { firm, quiet, told } from './orders.js';
-import { spray, tank } from './flame.js';
+import { aimJet, spray, tank } from './flame.js';
+import { PACE, around, taken } from './space.js';
+import { inCar } from './solid.js';
 import { dodge, friends, held } from './ownfire.js';
+import { berthFor, giveWay, shoo, skirt } from './clear.js';
 import { DROP, LIFT, MOUTH, about, tubeAt, REACH } from './drill.js';
 import { mortarPlace } from './team.js';
 import { shelterOf } from './shelter.js';
@@ -45,9 +48,10 @@ export function stepSoldier(sim, m, dt) {
   if (m.fall > 0) { m.fall -= dt * lerp(13, 5.2, clamp(((m.drop ?? 99) - m.fall - 5) / 5)); m.anim = 'hang'; if (m.fall <= 0) { m.fall = 0; sim.emit('land', { x: m.x, y: m.y, z: m.z }); speak(sim, m, 'land'); } return; }
   if (m.plunge != null && plunge(sim, m, dt)) return;
   if (m.hero) return stepHero(sim, m, dt);
-  if (m.k === 'medic') return stepMedic(sim, m, dt);
+  if (m.k === 'medic') { if (m.give && !m.crew?.on && giveWay(sim, m, dt)) return; return stepMedic(sim, m, dt); }
   if (m.at && !m.stair && upThere(m.post)) m.stair = { s: m.post.s, u: 1e9 }; else if (m.stair?.s.dead) m.stair = null;
   if (m.dodge && dodge(sim, m, dt)) return;
+  if (m.give && giveWay(sim, m, dt)) return;
   if (m.ride && ride(sim, m, dt)) return;
   if (m.daze > 0) { m.daze -= dt; m.anim = 'cower'; m.speed = 0; return; } // hands over his ears
   if (m.nurse && tended(sim, m)) { m.thinkT -= dt; if (m.thinkT <= 0) { m.thinkT = 0.4; m.target = pickTarget(sim, m, armNow(sim, m)); } if (!m.stair) m.y = m.at && m.post && m.post.h ? m.post.y : m.room ? floorIn(m.room, m.x, m.z, m.y) : sim.map.height(m.x, m.z); return; }
@@ -57,7 +61,7 @@ export function stepSoldier(sim, m, dt) {
   if (m.stair) { const c = stepClimb(sim, m, dt); if (c === 'up') arrive(sim, m); else if (c) return; }
   const goal = m.goal; if (goal) walk(sim, m, dt); else m.speed = 0;
   if (!m.moving) act(sim, m, dt); if (m.at && m.post?.s?.def.dig) m.post.s.held = sim.t;
-  if (m.speed > 0.3) { m.anim = m.speed > 2.4 ? 'run' : 'walk'; m.phase += m.speed * dt; }
+  if (m.speed > 0.3) { m.anim = m.speed > 2.4 ? 'run' : 'walk'; m.phase += m.speed * dt; m.way = null; }
   if (m.room && !m.at && !goal) m.room = roomAt(sim, m.x, m.z); m.y = m.at && m.post && m.post.h ? lerp(m.y, m.post.y, Math.min(1, dt * 9)) : m.room ? lerp(m.y, floorIn(m.room, m.x, m.z, m.y), Math.min(1, dt * 9)) : sim.map.height(m.x, m.z);
 }
 
@@ -81,11 +85,11 @@ function think(sim, m) {
   if (m.aid) { if (m.aid.over || m.back > 0) m.aid = null; else if (m.post) { m.want = 'fight'; m.job = null; if (!m.at) goPost(sim, m); return; } else { m.call = { h: m.aid, t: 0 }; m.aid = null; } }
   // 3. work, when nothing is close
   if (m.k === 'engineer') { const j = near > 16 && !(m.back > 0) && !told(m) ? pick(sim, m) : null; if (j) { if (m.job !== j || (!m.goal && Math.hypot(j.x - m.x, j.z - m.z) > (isCar(j) ? 6.4 : 8 + Math.max(...(j.def.box || [2]))))) { sim._release(m); m.at = false; m.job = j; const [x, z] = beside(sim, j, m); goTo(sim, m, x, z); speak(sim, m, isCar(j) ? 'fixcar' : j.ruin ? 'rebuild' : j.built < 1 ? JOBS[j.k] || j.k : 'repair'); } m.want = 'build'; return; } }
-  const free = m.k !== 'mortar' && m.k !== 'engineer' && !(m.k === 'sniper' && night) && !(m.post?.crew >= 0 && night); if (free && near > 30 && !told(m) && (!night || (!m.target && m.fear < 0.3))) { const j = findJob(sim, m, night); if (j) { if (m.job !== j) { sim._release(m); m.at = false; m.job = j; const [x, z] = jobSpot(j, m); goTo(sim, m, x, z); speak(sim, m, j.built < 1 ? JOBS[j.k] || j.k : 'repair'); } m.want = 'build'; return; } } m.job = null;
+  const free = m.k !== 'mortar' && m.k !== 'engineer' && !(m.k === 'sniper' && night) && !(m.post?.crew >= 0 && night); if (free && near > 30 && !told(m) && (!night || (!m.target && m.fear < 0.3))) { const j = findJob(sim, m, night); if (j) { if (m.job !== j) { sim._release(m); m.at = false; m.job = j; const [x, z] = jobSpot(sim, j, m); goTo(sim, m, x, z); speak(sim, m, j.built < 1 ? JOBS[j.k] || j.k : 'repair'); } m.want = 'build'; return; } } m.job = null;
   // 4. daylight: go and find what is left of them
   if (sim.phase === 'dawn' && hunt(sim, m, a)) return;
   // 5. somewhere good to fight from
-  m.want = 'fight'; if (m.post && m.at && m.fear > 0.75 && m.hp < m.max * 0.55 && near < 5 && !firm(m) && !m.post.s?.def.roof) flee('retreat', 6);
+  m.want = 'fight'; if (m.post && m.at && m.fear > 0.75 && m.hp < m.max * 0.55 && near < 5 && !firm(m) && !m.post.s?.def.roof) flee('retreat', 6); if (m.shutT && sim.t - m.shutT > 2.5 && m.post && m.at) { m.dull = { p: m.post, t: sim.t + 25 }; m.shutT = 0; sim._release(m); m.at = false; } // all he could burn is behind something: another place
   m.reT = (m.reT ?? 0) - 0.42; if (m.back > 0) m.back -= 0.42; if (!m.post || (m.reT <= 0 && near > 18 && !firm(m) && !(m.at && m.target && near < 60 && roomOf(m.post.s)?.levels))) { m.reT = night ? 7 : 3.5; choosePost(sim, m); } if (m.post && !m.at) goPost(sim, m);
 }
 
@@ -93,14 +97,14 @@ function think(sim, m) {
 export const reach = (m, d) => d.range * (m.at && m.post ? m.post.s?.def.far || (m.post.high ? 1.12 : 1) : 1);
 function pickTarget(sim, m, a) {
   const G = gunHere(m), at = roomOf(G) ? place(G, G.def.gunAt[0], G.def.gunAt[2]) : null, ex = at ? at[0] : m.x, ez = at ? at[1] : m.z; // the gun in a bunker stands closer to the gap than its gunner
-  const d = a.d, R = reach(m, d), ey = m.y + (m.u?.vehicle ? 2.4 : 1.3); let best = null, bs = -1e9, near = 1e9; const list = sim.monsters, bx = m.at && m.post && m.post.s ? m.post.yaw : m.k === 'halftrack' && m.speed > 0.5 ? m.yaw : null, tight = m.k === 'halftrack' ? ARC : gunHere(m)?.def.roof ? 1.0 : 2.0, keen = (a.w === 'mg42' ? 2.2 : d.scope || d.sight ? 1.5 : 1) * (m.at && m.post?.s?.def.far ? 1.2 : 1), mark = m.led?.squad?.mark; // machine-gunners also fire at what they only hear
+  const d = a.d, R = reach(m, d), ey = m.y + (m.u?.vehicle ? 2.4 : 1.3); let best = null, bs = -1e9, near = 1e9, shut = false; const list = sim.monsters, bx = m.at && m.post && m.post.s ? m.post.yaw : m.k === 'halftrack' && m.speed > 0.5 ? m.yaw : null, tight = m.k === 'halftrack' ? ARC : gunHere(m)?.def.roof ? 1.0 : 2.0, keen = (a.w === 'mg42' ? 2.2 : d.scope || d.sight ? 1.5 : 1) * (m.at && m.post?.s?.def.far ? 1.2 : 1), mark = m.led?.squad?.mark; // machine-gunners also fire at what they only hear
   if (d.shell && !d.direct) { const F = sim.cmd?.focus?.head; // where the command post wants the fire. Mortars look for the thickest crowd, away from their own men
     for (let i = 0; i < Math.min(26, list.length); i++) { const q = list[(sim.R() * list.length) | 0], r = Math.hypot(q.x - m.x, q.z - m.z); if (r < near) near = r; if (q.under || q.air > 1 || r < d.min || r > d.range || q.y < -2.2) continue; let n = 0; sim.mb.each(q.x, q.z, 6, (o) => { n += o.def.hp > 500 ? 5 : 1; }); const v = n * (0.5 + sim.lightAt(q.x, q.z)) * (F && Math.hypot(q.x - F.x, q.z - F.z) < 24 ? 1.6 : 1) - friends(sim, q.x, q.z, d.blast * (1 + 0.2 * sim.lvl('shells')) + 2.5) * 40; if (v > bs) { bs = v; best = q; } } m.near = near; return bs > 0 ? best : null; }
   for (let i = 0; i < list.length; i++) {
     const q = list[i]; if (q.dead || q.under) continue; const dx = q.x - m.x, dz = q.z - m.z, r = Math.hypot(dx, dz); if (r < near) near = r; if (r > R || (q.y < -1.1 && !q.air) || r > sim.seeAt(q.x, q.z) * keen) continue; const lit = sim.lightAt(q.x, q.z), up = q.air > 1; if (q.def.hide && lit < (d.scope ? 0.25 : 0.42) && r > 13) continue; if (lit < 0.3 && q !== mark && r > (24 + 95 * lit * sim.sky().sight) * (d.scope ? 1.8 : d.sight ? d.sight : d.air && up ? 3 : 1)) continue;
-    let v = 40 / (r + 6) + lit * 0.5 + (q === m.target ? 0.5 : 0) - (m.fear > 0.4 ? r * 0.02 : 0); if (d.direct) v += Math.min(3, q.def.hp / 700) - (r < 8 ? 3 : 0); else if (d.scope) v += (q.def.danger || 0) * 1.6 - (q.hp < d.dmg * 0.4 ? 0.8 : 0) + Math.min(1, r / 60); else if (d.air) v += up ? 5 : q.def.armour ? 0.4 : 0; else if (q.def.armour) v -= 0.8; if (m.led?.squad) v += share(m, q, d.pierce); if (bx != null && Math.abs(angDiff(bx, Math.atan2(dx, dz))) > tight) v -= 5; if (v > bs && d.direct && !m.vehicle && friends(sim, q.x, q.z, d.blast + 1, m)) v -= 9; if (v > bs) { if (r > 9 && !sim.sees(m.x, ey, m.z, q.x, q.y + (q.air || 0) + q.def.h * 0.75, q.z, r > 40 ? 9 : 6)) continue; if ((r > 3 || m.room) && sim.wallAt(ex, ey, ez, q.x, q.y + (q.air || 0) + q.def.h * 0.75, q.z) < 1 - q.r / r) continue; bs = v; best = q; }
+    let v = 40 / (r + 6) + lit * 0.5 + (q === m.target ? 0.5 : 0) - (m.fear > 0.4 ? r * 0.02 : 0); if (d.direct) v += Math.min(3, q.def.hp / 700) - (r < 8 ? 3 : 0); else if (d.scope) v += (q.def.danger || 0) * 1.6 - (q.hp < d.dmg * 0.4 ? 0.8 : 0) + Math.min(1, r / 60); else if (d.air) v += up ? 5 : q.def.armour ? 0.4 : 0; else if (q.def.armour) v -= 0.8; if (m.led?.squad) v += share(m, q, d.pierce); if (bx != null && Math.abs(angDiff(bx, Math.atan2(dx, dz))) > tight) v -= 5; if (v > bs && d.direct && !m.vehicle && friends(sim, q.x, q.z, d.blast + 1, m)) v -= 9; if (v > bs) { if (r > 9 && !sim.sees(m.x, ey, m.z, q.x, q.y + (q.air || 0) + q.def.h * 0.75, q.z, r > 40 ? 9 : 6)) continue; if ((r > 3 || m.room) && sim.wallAt(ex, ey, ez, q.x, q.y + (q.air || 0) + q.def.h * 0.75, q.z) < 1 - q.r / r) continue; if (d.flame && r > 3) { if (!aimJet(sim, m, q)) { shut = true; continue; } } bs = v; best = q; }
   }
-  m.near = near; return bs > -3 ? best : null;
+  m.near = near; if (d.flame) m.shutT = best || !shut ? 0 : m.shutT || sim.t; return bs > -3 ? best : null;
 }
 
 /** Looks for the nearest creature that few others are after, and leaves a thick pack to the guns until it has thinned out. */
@@ -116,10 +120,10 @@ function hunt(sim, m, a) {
 }
 export function nearestAmmo(sim, m) { let best = null, bd = 1e9; for (const s of sim.structs) if (s.def.ammo && s.built >= 1 && !s.dead) { const d = Math.hypot(s.x - m.x, s.z - m.z) - (s.k === 'hq' ? 6 : 0); if (d < bd) { bd = d; best = { x: s.x, z: s.z, r: s.k === 'hq' ? 11.5 : 3.2, s }; } } for (const v of sim.vehicles) if (!v.dead && v.k === 'halftrack' && v.speed < 0.5 && !v.run) { const d = Math.hypot(v.x - m.x, v.z - m.z); if (d < bd) { bd = d; best = { x: v.x, z: v.z, r: 4, s: v }; } } return best; }
 function findJob(sim, m, night) { let best = null, bd = night ? 70 : 1e9; for (const s of sim.structs) { const todo = s.built < 1, hurt = !todo && s.hp < s.max * 0.6 && !s.def.fixed; if (!todo && !hurt) continue; if (s !== m.job && s.builders >= (s.def.build > 12 ? 4 : 2)) continue; const d = Math.hypot(s.x - m.x, s.z - m.z) + (hurt ? 40 : 0) + s.builders * 12 - (s === m.job ? 25 : 0); if (d < bd) { bd = d; best = s; } } return best; }
-function jobSpot(s, m) { const r = s.def.box ? Math.max(...s.def.box) + 0.9 : 2.4, a = Math.atan2(m.x - s.x, m.z - s.z) + ((m.id * 0.7) % 1.6) - 0.8; return [s.x + Math.sin(a) * r, s.z + Math.cos(a) * r]; }
+function jobSpot(sim, s, m) { const r = s.def.box ? Math.max(...s.def.box) + 0.9 : 2.4, a = Math.atan2(m.x - s.x, m.z - s.z) + ((m.id * 0.7) % 1.6) - 0.8, at = (k) => [s.x + Math.sin(a + k) * r, s.z + Math.cos(a + k) * r], w = PACE / r; for (const k of [0, w, -w, 2 * w, -2 * w, 3 * w, -3 * w]) { const p = at(k); if (!taken(sim, p[0], p[1], m)) return p; } return at(0); }
 
 /** Some works are not for everybody: a mortar, a stretcher and a fuel tank stay off the watch tower. */
-export const barred = (m, p) => !!p.s?.def.bar?.includes(m.k);
+export const barred = (m, p) => p.shut || !!p.s?.def.bar?.includes(m.k);
 /** The platform is gone from under his feet. */
 function plunge(sim, m, dt) { m.plunge += 9.8 * dt; m.y -= m.plunge * dt; m.anim = 'cower'; m.speed = 0; m.moving = false; const g = sim.map.height(m.x, m.z); if (m.y > g) return true; m.y = g; m.plunge = null; return false; }
 /** Scores every free post: how much of the monsters' road it covers, cover, height, distance, light, who is already there. */
@@ -132,10 +136,10 @@ function choosePost(sim, m) {
 function score(sim, m, p, R) {
   const d = Math.hypot(p.x - m.x, p.z - m.z); let v = p.val * (R < 60 ? 0.7 : 1.1) + p.cover * 0.7 + p.high * 0.3 + (p.s ? 0.45 : 0) - (p.s?.k === 'hq' && sim.rear ? 2.2 : p.s?.k === 'villa' && sim.loft && m.k !== 'sniper' ? 2.6 : 0) - d / 150 + ((m.id * 7.13 + p.x * 3.7) % 1) * 0.22; const h = sim.heat, told = m.x < HQ.x + 50; if (h && (told || Math.abs(p.z - m.z) < SIGHT)) { const b = clamp(Math.floor((p.z + 180) / 36), 0, 9); v += h[b] * 0.7; }
   if (p.crew >= 0) { const g = p.s.def.gun; v += g === 'mg42' ? (m.k === 'mg' ? 3 : 1.0) : (g === 'flak38' && !sim.fliers ? (p.s.given && !(sim.home > 2) ? -4 : 0.9) : 2.0) - p.crew * 0.25; } else if (m.k === 'mg' && p.s?.def.roof) v += 0.5; else if (m.k === 'sniper') v += p.high * 1.8 + clamp((HQ.x + 105 - p.x) / 40, -1.2, 0.4) - (p.s?.def.dig ? 0.4 : 0); // up high, and well back from the water
-  if (m.k === 'flamer') v += clamp((p.x + 62) / 50, -1, 0.7) + p.cover * 0.6 - p.high * 0.8; // up front, where they come close
+  if (m.dull?.p === p && sim.t < m.dull.t) v -= 5; if (m.k === 'flamer') v += clamp((p.x + 62) / 50, -1, 0.7) + p.cover * 0.6 - p.high * 0.8; // up front, where they come close
   v -= shun(m, p) + apart(m, p); if (m.back > 0) v += (m.x - p.x) * 0.05; let foes = 0; if (d > 4 && (told || d < SIGHT)) sim.mb.each(p.x, p.z, 7, () => { foes++; }); if (foes > 1) v -= foes * 0.6; let tight = 0, with_ = 0; sim.sb.each(p.x, p.z, BESIDE, (o) => { if (o === m) return; const q = Math.hypot(o.x - p.x, o.z - p.z); if (q < 3.2) tight++; if (q < BESIDE) with_++; }); return v - tight * 0.12 + Math.min(3, with_) * (m.back > 0 ? 0.3 : 0.08); // near the others, but not on top of them
 }
-function mortarPost(sim, m) { if (m.post) return; const mine = mortarPlace(sim, m); let best = null, bs = -1e9; for (const p of sim.posts) { if (p.by || !(p.role != null || p.crew >= 0) || !mine(p)) continue; const v = (p.s ? 60 : 0) - Math.hypot(p.x - m.x, p.z - m.z); if (v > bs) { bs = v; best = p; } } if (best) take(sim, m, best); }
+function mortarPost(sim, m) { if (m.post) return; const mine = mortarPlace(sim, m); let best = null, bs = -1e9; for (const p of sim.posts) { if (p.by || p.shut || !(p.role != null || p.crew >= 0) || !mine(p)) continue; const v = (p.s ? 60 : 0) - Math.hypot(p.x - m.x, p.z - m.z); if (v > bs) { bs = v; best = p; } } if (best) take(sim, m, best); }
 export function take(sim, m, p) { sim._release(m); m.post = p; p.by = m.id; m.at = false; goPost(sim, m); }
 export function goPost(sim, m) { const p = m.post, high = upThere(p); if (high) { if (m.stair?.s === p.s) { if (!m.at) m.goal = { x: p.x, z: p.z, r: 0.3, p, up: 1 }; return; } const f = footOf(sim, p.s); if (!m.stair && Math.hypot(f.x - m.x, f.z - m.z) < 0.3) { mount(m, p.s); return; } if (!m.goal || m.goal.p !== p) { goTo(sim, m, f.x, f.z, 0.25); if (m.goal) m.goal.p = p; else { m.badPost = (m.badPost || 0) + 1; sim._release(m); } } return; } const up = !!roomOf(p.s)?.levels; if (Math.hypot(p.x - m.x, p.z - m.z) < 0.35 && !(up && Math.abs(p.y - m.y) > 0.8)) { arrive(sim, m); return; } if (!m.goal || m.goal.p !== p) { goTo(sim, m, p.x, p.z, 0.4, up ? p.y : null); if (m.goal) m.goal.p = p; else { m.badPost = (m.badPost || 0) + 1; sim._release(m); } } }
 export function arrive(sim, m) { if (m.aid) { speak(sim, m, 'plug'); if (m.aid.thin) { m.aid.men.delete(m.id); m.aid = null; } } else if (m.fled) { m.fled = false; speak(sim, m, 'regroup'); } else if (sim.phase === 'prep') speak(sim, m, 'watch', 0.5); m.at = true; m.goal = null; m.path = null; m.x = m.post.x; m.z = m.post.z; m.room = roomOf(m.post.s) ? m.post.s : null; }
@@ -152,10 +156,10 @@ export function walk(sim, m, dt) {
   if ((left < g.r && (last || !p.doors)) || (last && d < 0.25)) { m.goal = null; m.path = null; m.speed = 0; if (g.p && m.post === g.p) { if (upThere(g.p)) mount(m, g.p.s); else arrive(sim, m); } return; } const tight = p.doors?.some((s) => Math.hypot(tx - s.x, tz - s.z) < (ROOM[s.k].levels ? 6.2 : 4.6)), stair = m.room && ROOM[m.room.k].levels; if (p.doors) m.room = roomAt(sim, m.x, m.z); if (d < (last ? 0.25 : tight ? 0.35 : 1.1)) { m.pi += 2; if (m.pi >= p.length) { m.goal = null; m.path = null; } m.moving = true; return; }
   // Someone too close to ignore: turn and shoot before running on.
   if (m.target && m.near < 6.5 && m.want !== 'ammo' && m.want !== 'mount' && armNow(sim, m).mag > 0) { m.speed = 0; return; }
-  const s = m.u.speed * (1 + 0.12 * sim.lvl('boots')) * (m.want === 'fight' && sim.phase === 'prep' && left < 5 ? 0.6 : 1) * (1 - 0.35 * clamp(sim.map.slope(m.x, m.z))) * (0.8 + 0.2 * (m.hp / m.max)) * (m.slow || 1) * (m.led ? SQUAD.speed : 1) * (stair ? 0.62 : 1); let ux = dx / d, uz = dz / d;
-  sim.sb.each(m.x, m.z, 0.9, (o) => { if (o === m || o.dead || stair) return; const ex = m.x - o.x, ez = m.z - o.z, e = Math.hypot(ex, ez); if (e < 0.85 && e > 0.01) { const side = ux * ez - uz * ex > 0 ? 1 : -1; ux += (ex / e) * 0.5 - uz * side * 0.35; uz += (ez / e) * 0.5 + ux * side * 0.35; } }); const l = Math.hypot(ux, uz) || 1;
+  const s = m.u.speed * (1 + 0.12 * sim.lvl('boots')) * (m.want === 'fight' && sim.phase === 'prep' && left < 5 ? 0.6 : 1) * (1 - 0.35 * clamp(sim.map.slope(m.x, m.z))) * (0.8 + 0.2 * (m.hp / m.max)) * (m.slow || 1) * (m.led ? SQUAD.speed : 1) * (stair ? 0.62 : 1); let ux = dx / d, uz = dz / d; const by = stair || !sim.vehicles.length ? null : skirt(sim, m, tx, tz); if (by === 'in') { if (!last) { m.pi += 2; m.moving = true; return; } if (inCar(sim, m.x, m.z, 0.6)) { m.goal = m.path = null; m.speed = 0; return; } } else if (by) { ux = by[0] - m.x; uz = by[1] - m.z; const q = Math.hypot(ux, uz) || 1; ux /= q; uz /= q; }
+  if (!stair) [ux, uz] = around(sim, m, ux, uz, by ? 2 : d); const l = Math.hypot(ux, uz) || 1;
   m.speed += (s - m.speed) * Math.min(1, dt * 7); const step = Math.min(m.speed * dt, d); m.x += (ux / l) * step; m.z += (uz / l) * step; m.yaw = turnTo(m.yaw, Math.atan2(ux, uz), dt * 9); m.pitch *= 0.8; m.moving = true; m.at = false;
-  m.stuckD = m.stuckD ?? left; m.moveT += dt; if (m.moveT > 3) { const on = m.stuckI !== m.pi; m.stuckI = m.pi; if (Math.abs(m.stuckD - left) < 1.2 && !(p.doors && on)) { m.goal = null; m.path = null; m.job = null; sim._release(m); } m.stuckD = left; m.moveT = 0; }
+  if (Math.abs(g.x - m.stuckX) + Math.abs(g.z - m.stuckZ) < 1.5) m.moveT += dt; else { m.stuckX = g.x; m.stuckZ = g.z; m.stuckD = left; m.moveT = 0; } /* another goal: what was left of the way to the last one says nothing */ if (m.moveT > 3) { const on = m.stuckI !== m.pi; m.stuckI = m.pi; if (Math.abs(m.stuckD - left) < 1.2 && !(p.doors && on)) { m.goal = null; m.path = null; m.job = null; sim._release(m); } m.stuckD = left; m.moveT = 0; }
 }
 
 function act(sim, m, dt) {
@@ -174,8 +178,8 @@ function act(sim, m, dt) {
   if (m.k === 'mortar' && m.at && m.role === 0 && a.d.shell) { // the tube stays where it was laid; it is brought round slowly, and back to the front when all is quiet
     const w = T ? Math.atan2(T.x - m.x, T.z - m.z) : m.cold ? m.post.yaw : m.yaw; m.pitch = 0; m.anim = 'crew'; m.yaw = turnTo(m.yaw, w, dt * 1.3); if (gun) gun.turret = angDiff(gun.yaw, m.yaw); return; }
   if (!T) { m.pitch *= 1 - dt * 3; m.anim = st === 'gunner' || st === 'crew' ? st : m.k === 'mg' && m.at && !wall ? 'gunner' : m.k === 'mortar' && m.at ? 'crew' : m.at ? (sim.phase === 'prep' && !m.post.s ? 'idle' : m.post.cover > 0.5 && ((sim.t * 0.09 + m.shade) % 1) < 0.3 ? 'duck' : wall ? 'idle' : 'kneel') : 'idle'; m.yaw = turnTo(m.yaw, m.at ? m.post.yaw + Math.sin(sim.t * 0.21 + m.shade * 9) * 0.35 : Math.PI / 2, dt * 2.5); if (gun) gun.turret += (0 - gun.turret) * dt; return; }
-  const dx = T.x - m.x, dz = T.z - m.z, r = Math.hypot(dx, dz), want = Math.atan2(dx, dz), ty = T.y + (T.air || 0) + T.def.h * 0.6; m.yaw = turnTo(m.yaw, want, dt * (gun ? 3.2 : 7)); m.pitch = clamp(Math.atan2(ty - m.y - 1.35, r), -0.9, 0.9); if (gun) { gun.turret = angDiff(gun.yaw, m.yaw); gun.pitch = m.pitch; if (gun.def.roof) gun.turret = clamp(gun.turret, -0.95, 0.95); }
-  const heavy = m.k === 'mg' && m.at && !gun && !wall; m.anim = a.d.flame && sim.t - (m.shotT || -9) < 0.8 ? 'flame' : st === 'gunner' || heavy ? 'gunner' : a.d.shell ? 'crew' : kneel ? 'kneel' : 'aim'; if (Math.abs(angDiff(m.yaw, want)) > 0.12 || a.mag <= 0) return;
+  const dx = T.x - m.x, dz = T.z - m.z, r = Math.hypot(dx, dz), want = Math.atan2(dx, dz), ty = T.y + (T.air || 0) + T.def.h * 0.6; m.yaw = turnTo(m.yaw, want, dt * (gun ? 3.2 : 7)); m.pitch = m.way ? m.dip : clamp(Math.atan2(ty - m.y - 1.35, r), -0.9, 0.9); if (gun) { gun.turret = angDiff(gun.yaw, m.yaw); gun.pitch = m.pitch; if (gun.def.roof) gun.turret = clamp(gun.turret, -0.95, 0.95); }
+  const heavy = m.k === 'mg' && m.at && !gun && !wall; m.anim = m.way?.grip === 'high' ? 'aim.eye' /* over a wall: up at his shoulder */ : a.d.flame && sim.t - (m.shotT || -9) < 0.8 ? 'flame' : st === 'gunner' || heavy ? 'gunner' : a.d.shell ? 'crew' : kneel ? 'kneel' : 'aim'; if (Math.abs(angDiff(m.yaw, want)) > 0.12 || a.mag <= 0) return;
   if (m.k === 'mortar' && m.role === 0 && a.d.shell && m.at || quiet(m)) return; if (m.fireT > 0) { if (m.shotT && sim.t - m.shotT < 0.22 && !a.d.shell && !a.d.flame && m.anim !== 'gunner') m.anim = kneel ? 'kfire' : 'fire'; return; } shoot(sim, m, a, T, r, gun, kneel);
 }
 
@@ -244,11 +248,6 @@ const HOLD = { tank: [[-86, -20], [-86, 38], [-64, -82], [-62, 80], [-90, 8], [-
 function station(sim, v) { const L = HOLD[v.u.tank ? 'tank' : v.k], free = (q) => !sim.vehicles.some((o) => o !== v && !o.dead && o.home && Math.hypot(o.home[0] - q[0], o.home[1] - q[1]) < 11), n = v.id + (sim.R() * 4 | 0); for (let i = 0; i < 4; i++) if (free(L[(n + i) % 4])) return L[(n + i) % 4]; const q = L.find(free) || L[n % L.length]; return q; }
 /** How far the gun of a half-track swings to either side: further round its gunner would have to stand on the roof of the cab. */
 const ARC = 1.7;
-/** Men in the way step aside. Those who are busy where they stand make it slow down. Returns how fast it may go on. */
-function shoo(sim, v, dt) {
-  if (v.speed < 1.5) return 1; let k = 1; const s = Math.sin(v.yaw), c = Math.cos(v.yaw), far = 3.4 + v.speed * 0.45; sim.sb.each(v.x + s * far * 0.5, v.z + c * far * 0.5, far, (o) => {
-    if (o.ride || o.dead || o.fall > 0 || o.hero || o.room) return; const dx = o.x - v.x, dz = o.z - v.z, lz = dx * s + dz * c, lx = dx * c - dz * s; if (lz < -3 || lz > far || Math.abs(lx) > 1.75) return; if (lz > 0 && Math.abs(lx) < 1.5) k = Math.min(k, o.at || o.want === 'build' ? 0.3 : 0.65); if (o.at) return; const w = (lx < 0 ? -1 : 1) * Math.min(1.8 - Math.abs(lx), dt * 4.5); o.x += c * w; o.z -= s * w; }); return k;
-}
 /** Two vehicles never stand in one another: each gives way by itself, and the younger one waits. Returns how fast it may go on. */
 function makeWay(sim, v, dt) { let k = 1; const s = Math.sin(v.yaw), c = Math.cos(v.yaw); for (const o of sim.vehicles) { if (o === v || o.gone) continue; const ex = o.x - v.x, ez = o.z - v.z, d = Math.hypot(ex, ez); if (d > 9) continue; if (!o.dead && v.id > o.id && o.speed > 0.4 && ex * s + ez * c > 0) k = 0.25; const os = Math.sin(o.yaw), oc = Math.cos(o.yaw); for (const a of [-1.8, 0, 1.8]) for (const b of [-1.8, 0, 1.8]) { const px = v.x + s * a - o.x - os * b, pz = v.z + c * a - o.z - oc * b, l = Math.hypot(px, pz) || 0.01, over = 3.3 - l; if (over > 0) { const m = Math.min(over, 1) * Math.min(1, dt * 1.6) * (o.dead ? 1 : 0.5); v.x += (px / l) * m; v.z += (pz / l) * m; } } } return k; }
 /** Tracks bridge the small holes and press the loose ground flat: the hull lies on the mean of what is under it. */
@@ -257,7 +256,7 @@ function settleCar(sim, v, dt) {
   const y = m / 14, long = al / aa, side = ac / (14 * 1.44), k = v.laid ? Math.min(1, dt * (7 + v.speed * 1.4)) : 1; v.laid = true; v.y += (y - v.y) * k; v.tx += (-Math.atan(clamp(long, -0.7, 0.7)) - v.tx) * k; v.tz += (Math.atan(clamp(side, -0.7, 0.7)) - v.tz) * k; if (sim.tick % 6 === v.id % 6 && M.press(v.x, v.z, v.yaw, 1.7, hd + 0.5, y, side, long)) sim.emit('ground', {});
 }
 /** Sends a vehicle somewhere: to the nearest place where there is room for it, and never through a gap it does not fit. */
-export function drive(sim, v, x, z) { const [tx, tz] = sim.nav.roomy(x, z); v.path = sim.nav.path(v.x, v.z, tx, tz, undefined, true); v.pi = 0; }
+export function drive(sim, v, x, z) { const [tx, tz] = berthFor(sim, x, z); v.path = sim.nav.path(v.x, v.z, tx, tz, undefined, true); v.pi = 0; }
 export function stepVehicle(sim, v, dt) {
   v.flash = Math.max(0, v.flash - dt * 4); v.recoil = Math.max(0, v.recoil - dt * 1.6); if (v.dead) { v.deadT += dt; return; } /* it stays there burnt out until somebody mends it or the night is over */ if (v.burn > 0) { v.hold = true; v.speed *= 1 - Math.min(1, dt * 2.6); v.x += Math.sin(v.yaw) * v.speed * dt; v.z += Math.cos(v.yaw) * v.speed * dt; settleCar(sim, v, dt); if (v.k === 'halftrack') stepCrew(sim, v, dt); burn(sim, v, dt); return; } if (v.wake && !(v.stayT > sim.t)) v.wake = v.empty = false; v.thinkT -= dt; v.fireT -= dt; v.mg -= dt;
   if (!v.laid && inTheWay(sim, v)) [v.x, v.z] = sim.nav.roomy(v.x, v.z); if (v.k === 'halftrack') stepCrew(sim, v, dt);
@@ -267,7 +266,7 @@ export function stepVehicle(sim, v, dt) {
   if (v.backT > 0 && !v.hold) v.speed += (-2.2 - v.speed) * Math.min(1, dt * 3); else if (v.hold || (v.stayT > sim.t && v.near > 12)) v.speed *= 1 - Math.min(1, dt * (v.speed > 6 ? 2.2 : 3.4)); // waits for its crew, or for those who are getting on and off
   else if (v.path) {
     const p = v.path, tx = p[v.pi], tz = p[v.pi + 1], d = Math.hypot(tx - v.x, tz - v.z); if (d < (v.speed > 6 ? 3.4 : 2.4)) { v.pi += 2; if (v.pi >= p.length) v.path = null; } else {
-      const w = Math.atan2(tx - v.x, tz - v.z), e = Math.abs(angDiff(v.yaw, w)), last = v.pi >= p.length - 2, bend = last ? 0 : Math.abs(angDiff(w, Math.atan2(p[v.pi + 2] - tx, p[v.pi + 3] - tz))), quick = v.k === 'halftrack' && (v.run || v.near > 45); v.yaw = turnTo(v.yaw, w, dt * 1.1);
+      const w = Math.atan2(tx - v.x, tz - v.z) + (v.steer || 0), e = Math.abs(angDiff(v.yaw, w)), last = v.pi >= p.length - 2, bend = last ? 0 : Math.abs(angDiff(w, Math.atan2(p[v.pi + 2] - tx, p[v.pi + 3] - tz))), quick = v.k === 'halftrack' && (v.run || v.near > 45); v.yaw = turnTo(v.yaw, w, dt * 1.1);
       const full = quick ? FAST : v.u.speed, slow = last ? 2 : lerp(full, 3, clamp((bend - 0.15) / 0.9)), top = Math.min(full, Math.sqrt(slow * slow + 7 * Math.max(0, d - 2.4))) * makeWay(sim, v, dt) * shoo(sim, v, dt) * (e > 0.7 ? 0.15 : 1 - 0.7 * clamp((e - 0.1) / 0.6)) * (v.target && v.near < 14 ? 0.7 : 1); v.speed += (top - v.speed) * Math.min(1, dt * (top < v.speed ? 3 : quick ? 1.1 : 1.6)); } // they fire as they go, so there is no need to stop for it
   } else { makeWay(sim, v, dt); v.speed *= 1 - Math.min(1, dt * 3); if (!v.target) v.yaw = turnTo(v.yaw, Math.PI / 2, dt * 0.3); else if (v.k === 'halftrack' && !(v.door > 0.05)) { const w = angDiff(v.yaw, Math.atan2(v.target.x - v.x, v.target.z - v.z)); if (Math.abs(w) > 1.2) v.yaw += Math.sign(w) * dt * 0.6; } } // the gun only swings so far, the rest is up to the driver
   v.x += Math.sin(v.yaw) * v.speed * dt; v.z += Math.cos(v.yaw) * v.speed * dt; bump(sim, v, dt, drive); settleCar(sim, v, dt);

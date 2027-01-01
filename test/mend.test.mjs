@@ -1,4 +1,4 @@
-// What breaks can be mended until daybreak. A crew leaves its tank before it blows up. Engineers weigh whether to go.
+// What breaks can be mended until the last stretcher team is home in the morning. A crew leaves its tank before it blows up. Engineers weigh whether to go.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Sim, DT } from '../js/sim/sim.js';
@@ -23,11 +23,17 @@ test('engineers put a fallen work back up and make a burnt-out tank run again', 
   const n = s.structs.find((q) => q.k === 'pak40'); assert.ok(n && Math.hypot(n.x + 100, n.z - 30) < 0.01 && n.built === 1); assert.ok(n.hp < n.max && n.hp > n.max * 0.4); assert.ok(!v.dead && v.hp > v.max * 0.4);
 });
 test('only engineers can do that', () => { const s = quiet(), w = s._put('nest', -100, 30, 1.57, 1); s._restruct(); for (let i = 0; i < 4; i++) s._soldier('rifle', -104, 26 + i); s.hitStruct(w, 1e6); run(s, 40); assert.equal(s.broken.length, 1); assert.equal(s.broken[0].fix, 0); });
-test('what is not mended by daybreak is lost, and what is only damaged is not', () => {
-  const s = quiet(14), a = s._put('casemate', -60, 20, 1.57, 1), b = s._put('nest', -100, 40, 1.57, 1), v = tank(s, -120, 0); s._restruct(); s.hitStruct(a, 1e6); s.hitStruct(b, b.max * 0.6); s.hitVehicle(v, 1e6); foe(s, 60, 0); const E = run(s, 16); assert.equal(s.phase, 'dawn'); const f = E.find((e) => e.t === 'forfeit'); assert.deepEqual([f.works, f.cars], [1, 1]);
-  s._soldier('engineer', -70, 22); s._soldier('engineer', -116, 6); run(s, 60); assert.ok(s.broken[0].lost && s.broken[0].fix === 0); assert.ok(v.dead); assert.ok(b.hp > 0 && s.structs.includes(b)); s.monsters.length = 0; run(s, 80, () => s.phase === 'won'); s.nextNight(); assert.equal(s.broken.length, 0); assert.ok(!s.vehicles.includes(v)); assert.ok(s.structs.includes(b));
+test('what is still broken when the morning is over is lost, and what is only damaged is not', () => {
+  const s = quiet(14), a = s._put('casemate', -60, 20, 1.57, 1), b = s._put('nest', -100, 40, 1.57, 1), v = tank(s, -120, 0); s._restruct(); s.hitStruct(a, 1e6); s.hitStruct(b, b.max * 0.6); s.hitVehicle(v, 1e6); foe(s, 60, 0); let E = run(s, 20); assert.equal(s.phase, 'dawn'); assert.ok(!E.some((e) => e.t === 'forfeit'), 'daybreak takes nothing away'); assert.ok(!s.broken[0].lost && !v.lost);
+  s.monsters.length = 0; E = run(s, 80, () => s.phase === 'won'); assert.equal(s.phase, 'won'); const f = E.find((e) => e.t === 'forfeit'); assert.deepEqual([f.works, f.cars, s.stats.scrap], [1, 1, 2]); s.nextNight(); assert.equal(s.broken.length, 0); assert.ok(!s.vehicles.includes(v)); assert.ok(s.structs.includes(b) && b.hp > 0);
 });
-test('an engineer does not start on what he cannot finish before daybreak', () => { const s = quiet(15), w = s._put('casemate', -60, 20, 1.57, 1); s._restruct(); const m = s._soldier('engineer', -100, 20); s.hitStruct(w, 1e6); run(s, 8); assert.notEqual(m.job, s.broken[0]); });
+test('engineers go on mending until the last stretcher team is home, and then it is over', () => {
+  const day = (close) => { const s = quiet(3); s.tech.aid = 1; s._put('aid', close ? -60 : -190, 30, Math.PI / 2, 1); const a = s._put('nest', -66, 4, 1.57, 1); s._restruct(); for (const j of [0, 1]) s._soldier('medic', close ? -52 : -180, 24 + j, { team: 900 }); const m = s._soldier('engineer', -74, 4), c = s._soldier('rifle', close ? -50 : -30, 26); run(s, 0.1); s.hitStruct(a, 1e6); m.daze = 9; s.hitMan(c, 1e4); s.broken[0].fix = close ? 0 : 0.35; return { s, c }; };
+  const { s, c } = day(false); let E = run(s, 120, () => s.phase === 'won'); assert.ok(c.bed === null && !c.down, 'he was brought home'); assert.ok(E.some((e) => e.t === 'rebuilt'), 'mended in the morning'); assert.ok(E.some((e) => e.t === 'radio' && e.k === 'fixsoon')); assert.ok(!E.some((e) => e.t === 'forfeit')); assert.equal(s.stats.scrap, 0);
+  const t = E.findIndex((e) => e.t === 'dawn'), f = E.findIndex((e) => e.t === 'rebuilt'); assert.ok(t >= 0 && f > t, 'after daybreak');
+  const q = day(true); q.s.alive.find((m) => m.k === 'engineer').daze = 200; E = run(q.s, 120, () => q.s.phase === 'won'); assert.equal(E.filter((e) => e.t === 'forfeit').length, 1); assert.equal(q.s.stats.scrap, 1);
+});
+test('an engineer does not leave for what he cannot finish even in the morning', () => { const s = quiet(5), w = s._put('flak88', -150, 20, 1.57, 1); s._restruct(); const m = s._soldier('engineer', -100, 20); m.u = { ...m.u, build: 0.2 }; s.hitStruct(w, 1e6); run(s, 3); assert.notEqual(m.job, s.broken[0]); });
 test('he stays at his post while it is in danger, and goes when it is over', () => {
   const s = quiet(), w = s._put('pak40', -100, 60, 1.57, 1); s._put('nest', -60, 10, 1.57, 1); s._restruct(); const m = s._soldier('engineer', -64, 10); s.order([m], -60, 10); run(s, 8); m.order = null; for (let i = 0; i < 12; i++) foe(s, -34 + (i % 4), 4 + i); s.lightAt = () => 0; s.hitStruct(w, 1e6); const E = run(s, 12); assert.notEqual(m.job, s.broken[0]); assert.ok(E.some((e) => e.t === 'say' && e.k === 'later'), 'he says why'); s.monsters.length = 0; run(s, 4); assert.equal(m.job, s.broken[0]);
 });

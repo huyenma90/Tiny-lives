@@ -3,13 +3,13 @@ import { clamp, lerp, angDiff } from './util.js';
 import { HQ, coast } from './map.js';
 import { SQUAD, STUN } from './data.js';
 import { inBox } from './nav.js';
-import { strike, inCar } from './solid.js';
+import { strike, inCar, THIN } from './solid.js';
 import { ROOM, DECK, roomAt, inWall, floorIn, into } from './room.js';
 import { stands, hallAt, floorOf, HALL } from './homes.js';
 import { place } from './sim.js';
 import { heroClimb, heroMounts } from './climb.js';
 import { fullMags, refill } from './soldiers.js';
-import { jet, tank } from './flame.js';
+import { gets, jet, tank } from './flame.js';
 import { throwIt } from './officer.js';
 import { tell } from './orders.js';
 import { spies } from './sight.js';
@@ -52,8 +52,8 @@ export function stepHero(sim, m, dt) {
   if (melee && m.meleeT <= 0) { m.meleeT = 0.75; m.animT = 0; sim.mb.each(m.x, m.z, 3, (q) => { if (Math.hypot(q.x - m.x, q.z - m.z) < 2 + q.r && Math.abs(angDiff(m.yaw, Math.atan2(q.x - m.x, q.z - m.z))) < 0.9) { sim.hurt(q, 60, { x: m.x, z: m.z, by: m }); sim.emit('stab', { x: q.x, y: q.y + 1, z: q.z, q, m }); } }); } if (m.meleeT > 0) m.meleeT -= dt;
   if (hands) { m.anim = m.stair.how === 'l' ? 'ladder' : 'climb'; return; }
   if (officer) { const up = I.ads && !m.moving && !(m.reloadT > 0); m.anim = m.meleeT > 0 ? 'melee' : up ? 'glass' : m.moving ? (run && m.speed > 2.4 ? 'run' : 'pwalk') : m.signT > 0 && !I.fp ? 'signal' : sim.t - (m.shotT || 0) < 0.22 ? 'pfire' : 'paim'; return; }
-  const since = sim.t - (m.shotT || 0), shot = since < 0.2 && !H.fuel, low = H.fuel && !I.fp && since < 0.5; // held low while it burns, except where the player would not see it
-  m.anim = m.meleeT > 0 ? 'melee' : m.reloadT > 0 ? (I.crouch && l < 0.05 ? 'kreload' : m.moving ? 'walk' : 'reload') : m.moving ? (m.speed > 2.4 && run ? 'run' : low ? 'fwalk' : 'awalk') : low ? 'flame' : I.crouch ? (shot ? 'kfire' : 'kneel') : shot ? 'fire' : 'aim';
+  const since = sim.t - (m.shotT || 0), shot = since < 0.2 && !H.fuel, low = H.fuel && !I.fp && since < 0.5 && sim.t >= (m.liftT || 0), high = H.fuel && !I.fp && sim.t < (m.liftT || 0); // held low while it burns, except where the player would not see it
+  m.anim = m.meleeT > 0 ? 'melee' : m.reloadT > 0 ? (I.crouch && l < 0.05 ? 'kreload' : m.moving ? 'walk' : 'reload') : m.moving ? (m.speed > 2.4 && run ? 'run' : low ? 'fwalk' : high ? 'awalk.eye' : 'awalk') : low ? 'flame' : high ? 'aim.eye' : I.crouch ? (shot ? 'kfire' : 'kneel') : shot ? 'fire' : 'aim';
 }
 /** What the player does as an officer besides walking and firing. m.picking: he has called for fire on one creature and is looking for it. m.eyed: the one before his eyes.
  *  Returns whether he fires his pistol: not with the glasses up, and not with the press that has just picked a creature. */
@@ -71,11 +71,11 @@ function eyed(sim, m, I) {
 const eye = (m, I, yaw, pit) => { const c = Math.cos(pit); return [I.ox ?? m.x, I.oy ?? m.y + 1.55, I.oz ?? m.z, Math.sin(yaw) * c, Math.sin(pit), Math.cos(yaw) * c]; };
 /** The first thing on a straight line, up to `far` metres: a creature, a wall, the ground, or a work or a vehicle of ours, which stops a round but takes no
  *  harm from it. `lob`: what is thrown goes over whatever is not a house. `m`: who fires; the eye may be a camera behind him. `of`: what has been struck. */
-function trace(sim, m, [ox, oy, oz, dx, dy, dz], far, lob = false) {
+function trace(sim, m, [ox, oy, oz, dx, dy, dz], far, lob = false, thin = null) {
   let best = far, T = null, head = false, brick = false, of = null; const h2 = dx * dx + dz * dz || 1e-6;
   for (const q of sim.monsters) { if (q.dead || q.under) continue; const t = ((q.x - ox) * dx + (q.z - oz) * dz) / h2; if (t < 0.3 || t > best) continue; const px = ox + dx * t - q.x, pz = oz + dz * t - q.z, py = oy + dy * t - q.y - (q.air || 0), rr = q.r * (q.def.low ? 1.3 : 0.95) + 0.06; if (px * px + pz * pz < rr * rr && py > -0.05 && py < q.def.h * 1.02) { best = t; T = q; head = py > q.def.h * 0.84; } }
   for (let t = 1; t < best; t += t < 30 ? 0.5 : 1.5) { const y = oy + dy * t; if (y < Math.max(sim.map.height(ox + dx * t, oz + dz * t), y < 0 ? 0 : -9)) { best = t; T = null; break; } }
-  const w = sim.wallAt(ox, oy, oz, ox + dx * best, oy + dy * best, oz + dz * best, !lob); if (w < 1) { best *= w; T = null; brick = true; of = 'stone'; } const own = lob ? null : strike(sim, ox, oy, oz, dx, dy, dz, best, Math.max(0, (m.x - ox) * dx + (m.y + 1.5 - oy) * dy + (m.z - oz) * dz)); if (own) { best = own.d; T = null; brick = true; of = own.of; } return { d: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, T, head, brick, of };
+  const w = sim.wallAt(ox, oy, oz, ox + dx * best, oy + dy * best, oz + dz * best, !lob); if (w < 1) { best *= w; T = null; brick = true; of = 'stone'; } const own = lob ? null : strike(sim, ox, oy, oz, dx, dy, dz, best, Math.max(0, (m.x - ox) * dx + (m.y + 1.5 - oy) * dy + (m.z - oz) * dz), thin); if (own) { best = own.d; T = null; brick = true; of = own.of; } return { d: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, T, head, brick, of };
 }
 /** Where the muzzle is: height, metres ahead and to the right when he aims level. Looking up or down he bends at the chest and the weapon goes along. */
 const MUZZLE = { m712: [1.5, 0.82, 0.03], g43: [1.51, 1.16, 0.115], mp40: [1.56, 0.92, 0.115], kar98: [1.54, 1.16, 0.115], flame: [1.445, 0.95, 0.115], low: [1.12, 0.95, 0.235] };
@@ -87,8 +87,9 @@ function heroShot(sim, m, a, I, H, dt) {
 }
 /** The jet leaves the nozzle and goes to where he is looking, as far as it carries. */
 function heroJet(sim, m, a, I, dt) {
-  const at = trace(sim, m, eye(m, I, m.yaw, m.pitch), 40), { x: nx, y: ny, z: nz } = muzzle(m, I, I.fp ? 'flame' : 'low'), dx = at.x - nx, dz = at.z - nz, flat = Math.max(0.5, Math.hypot(dx, dz)), near = flat < 1.6; m.fireT = Math.max(m.fireT, -dt) + 1 / a.d.rate; m.shotT = sim.t; a.mag--; sim.stats.shots++;
-  jet(sim, m, a.d, { x: nx, y: ny, z: nz, yaw: near ? m.yaw : Math.atan2(dx, dz), rise: near ? Math.tan(m.pitch) : (at.y - ny) / flat, len: Math.min(a.d.range, at.brick ? flat : flat + 1.5) });
+  const at = trace(sim, m, eye(m, I, m.yaw, m.pitch), 40, false, THIN), low = muzzle(m, I, 'low'); if (!I.fp && gets(sim, low, at.x, at.y, at.z) < 0.97 && gets(sim, muzzle(m, I, 'flame'), at.x, at.y, at.z) > 0.97) m.liftT = sim.t + 0.9; /* over a wall he raises it to his shoulder */
+  const n = I.fp || sim.t < (m.liftT || 0) ? muzzle(m, I, 'flame') : low, { x: nx, y: ny, z: nz } = n, dx = at.x - nx, dz = at.z - nz, flat = Math.max(0.5, Math.hypot(dx, dz)), near = flat < 1.6, to = near ? { x: nx + Math.sin(m.yaw) * flat, y: ny + Math.tan(m.pitch) * flat, z: nz + Math.cos(m.yaw) * flat } : at, k = gets(sim, n, to.x, to.y, to.z), stop = at.brick || k < 0.97; m.fireT = Math.max(m.fireT, -dt) + 1 / a.d.rate; m.shotT = sim.t; a.mag--; sim.stats.shots++;
+  jet(sim, m, a.d, { x: nx, y: ny, z: nz, yaw: near ? m.yaw : Math.atan2(dx, dz), rise: near ? Math.tan(m.pitch) : (at.y - ny) / flat, len: Math.min(a.d.range, stop ? Math.max(0.3, flat * k) : flat + 1.5), stop: stop && flat * k < a.d.range ? 1 : 0 });
 }
 /** One of ours in the way of the jet. */
 export function mateAhead(sim, m) { let hit = false; sim.sb.each(m.x + Math.sin(m.yaw) * 7, m.z + Math.cos(m.yaw) * 7, 9, (o) => { if (hit || o === m || o.dead || o.inside || o.fall > 0) return; const dx = o.x - m.x, dz = o.z - m.z, e = Math.hypot(dx, dz); if (e < 16 && Math.abs(angDiff(m.yaw, Math.atan2(dx, dz))) < 0.09 + 0.4 / Math.max(0.6, e)) hit = true; }); return hit; }
