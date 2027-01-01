@@ -46,7 +46,7 @@ export function shoo(sim, v, dt) {
     if (Math.abs(a) < w + PAD) { k = Math.min(k, lead < 0.9 ? 0 : lead < 2.4 ? 0.3 : 0.65); if (lead < 0.9) wait = true; } if (o.hero || o.nurse || o.give || (o.k === 'medic' && o.crew && !LIGHT.has(o.crew.st))) return;
     let best = null, bd = 1e9; for (const s of [1, -1]) { const p = at(s * (w + 0.95), b + 0.3), d = Math.abs(s * (w + 0.95) - a) + (firm(sim, ...p) ? 0 : 20); if (d < bd) { bd = d; best = p; } } if (bd > 15) best = at(a * 0.6, b + 4.5); /* walls on both sides: he goes on ahead of it */ o.give = { x: best[0], z: best[1], t: 2.2 };
   });
-  v.steer = 0; for (const c of sim.wounded) { if (c.bed || c.litter?.on || Math.abs(c.x - v.x) + Math.abs(c.z - v.z) > 14) continue; const [a, b] = on(c.x, c.z); if (b < 0 || b > l + 5 || Math.abs(a) > w + 0.5) continue; v.steer = a > 0 ? -0.6 : 0.6; k = Math.min(k, 0.5); } // one of ours lies there: round him
+  v.steer = 0; for (const L of [sim.wounded, sim.bodies]) for (const c of L) { if (c.bed || c.litter?.on || Math.abs(c.x - v.x) + Math.abs(c.z - v.z) > 14) continue; const [a, b] = on(c.x, c.z); if (b < 0 || b > l + 5 || Math.abs(a) > w + 0.5) continue; v.steer = a > 0 ? -0.6 : 0.6; k = Math.min(k, 0.5); } // one of ours lies there: round him
   v.waitT = wait ? (v.waitT || 0) + dt : Math.max(0, (v.waitT || 0) - dt * 2); return wait && v.waitT > PATIENCE ? 0.25 : k;
 }
 

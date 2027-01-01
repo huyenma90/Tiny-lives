@@ -1,0 +1,12 @@
+# 1 trong 10 lính ngã là chết ngay, 1 trong 10 xe bị hạ là nổ tung
+- Mỗi lần một người lính hết máu, có 10% khả năng chết ngay tại chỗ. Đội cáng không chạy tới, và sáng hôm sau cũng không tính là cứu được. Chín trường hợp còn lại vẫn ngã xuống và chờ cáng như trước.
+- Mỗi lần một xe cơ giới bị hạ (bán xích, Panzer IV, Tiger), có 10% khả năng nổ tung. Công binh không tới sửa. Tung xúc xắc lúc xe nổ chứ không phải lúc xe bắt lửa, nên tổ lái vẫn có 5,5 đến 7,5 giây để thoát ra như trước.
+- Công trình không bị luật này: đổ rồi vẫn dựng lại được.
+- Vụ nổ to hơn để nhìn và nghe, nhưng **không làm đau người đứng gần hơn trước**. Xe nào bị hạ cũng đã gây sát thương trong 6,5 mét từ trước, và mức đó giữ nguyên.
+- Người chơi nhận ra bằng dấu hiệu: thánh giá trên nền đen cho người đã chết (chữ thập đỏ trên nền trắng là còn cứu được), cờ lê gạch đỏ cho xe mất hẳn (cờ lê thường là sửa được). Hai dấu này đứng yên và mờ bớt sau vài giây, để những ca còn cứu được nổi hơn. Xe tăng nổ tung thì tháp pháo bay lên rồi rơi xuống nằm lệch trên thân xe, cháy lâu và khói dày hơn.
+- Có dòng tin riêng, câu hô riêng của lính đứng gần ("Mất một người rồi!", "Xe nổ tung rồi, hết sửa được!") và số riêng ở trang kết quả. Câu "Mất một người rồi!" trước đây dùng cho cả người còn thở, nay chỉ dùng cho người đã chết.
+- Số nằm ở `DOOM` trong `data.js`. Xúc xắc này dùng dãy ngẫu nhiên riêng (`sim.fate`), nên không làm đổi những thứ may rủi khác của trận. Bài kiểm tra nào cần chắc chắn thì đặt `sim.doom.man` và `sim.doom.car` bằng 0 hoặc 1.
+- Đo bằng người chơi máy trong `tools/play.mjs`, 6 ván, mỗi ván 6 đêm đầu, có và không có luật. Có luật: 1.320 người ngã, 120 người chết ngay (9%), 1.101 người mất. Không có luật: 1.340 người ngã, 1.163 người mất. Chênh lệch nhỏ hơn mức dao động giữa các ván, vì người chơi máy vốn chỉ cứu được khoảng 1 trong 7 người ngã. Người chơi cứu giỏi sẽ thấy rõ hơn: cứu được bao nhiêu thì mất bớt khoảng một phần mười số đó.
+- Trong 6 đêm đầu người chơi máy không mất chiếc xe nào, nên phần xe chưa đo được.
+- *Đã cân nhắc:* tung xúc xắc cho cả công trình. Bỏ, vì yêu cầu chỉ nói xe cơ giới.
+- *Đã cân nhắc:* cho vụ nổ làm đau người đứng gần nhiều hơn. Chưa làm, vì một chiếc xe hỏng giữa đội hình sẽ giết cả nhóm mà người chơi không kịp tránh.
