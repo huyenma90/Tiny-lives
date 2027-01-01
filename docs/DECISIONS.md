@@ -670,3 +670,11 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Đo ở 4 đêm: trước có 28 đến 41 trên 100 phát của tháp đi xuyên bao cát, sau không còn phát nào. Số quái bị diệt không đổi.
 - *Đã cân nhắc:* áp dụng cả cho ổ súng máy và pháo chống tăng. Chưa làm, vì khẩu nào đặt lùi vài mét sau mép đồi sẽ không bắn xuống phần lớn bãi biển được nữa, tức là game khó hơn hẳn. Ổ súng máy đặt ở chỗ đó vì vậy vẫn còn phát đi xuyên bao cát phía trước.
 - *Đã cân nhắc:* chỉ sửa hình, cho đạn bắt đầu ngoài bao cát. Bỏ, vì nòng vẫn chĩa thẳng vào bao cát, nhìn gần vẫn thấy vô lý.
+
+## 114. Ổ súng máy có mặt trước thấp để bắn xuống dốc
+- Ổ súng máy đặt ở mép đồi phải bắn chúc xuống bãi biển, nhưng vành bao cát cao đều 5 lớp (0,9 m) che ngay trước nòng. Ở ba chỗ đặt sát mép đồi, 52 trên 100 phát đi xuyên bao cát.
+- Mặt trước giờ chỉ còn 3 lớp (khoảng 0,57 m) trong góc 55 độ mỗi bên, rồi cao dần lên 4 và 5 lớp ở hai bên sườn. Người trong ổ vẫn được che hai bên. Ổ súng máy thật cũng có bờ trước thấp để súng quét được mặt dốc.
+- Chỉ đổi hình dáng công sự. Máu, mức che chắn, tầm và cách chọn mục tiêu giữ nguyên, nên số quái bị diệt không đổi.
+- Ổ nào phải bắn chếch sang bên quá 55 độ và chúc rất gắt thì thỉnh thoảng vẫn chạm bao cát bên sườn. Đặt ổ quay thẳng về phía quái là hết.
+- *Đã cân nhắc:* hạ thấp cả vành. Bỏ, vì mở rộng thêm chỉ bớt được rất ít phát mà lính trong ổ bị lộ hết người.
+- *Đã cân nhắc:* giới hạn góc chúc như súng phòng không (mục 113). Bỏ, vì ổ súng sẽ không bắn tới phần lớn bãi biển, game khó hơn hẳn.

@@ -1,5 +1,5 @@
 // How far down an anti-aircraft gun can be laid: over the rim of its own work and no farther. What gets in under that is left to the men with rifles.
-// Nests and anti-tank guns are not held to it: from a few metres behind the edge of the bluff they could no longer fire down at the beach.
+// Anti-tank guns and nests are not held to it: from a few metres behind the edge of the bluff they could no longer fire down at the beach. A nest has a low front instead.
 import { angDiff } from './util.js';
 import { rim } from './solid.js';
 import { rise } from './lay.js';
