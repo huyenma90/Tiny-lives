@@ -68,6 +68,7 @@ export const ASKED = { norway: [6.6, 60.15], calais: [3.0, 50.45], normandy: [-0
 const SOUTH = ['hu', 'ro', 'bg', 'fi', 'ru'], REST = ['lt', 'lv', 'ee', 'bs'];
 
 /** The shots: which line is spoken, how long it stays afterwards, and a list of [when, what...]. When: seconds from the first word, or the words (in both languages) it waits for, or those and some seconds.
+ *  hush: the music begins to fade, and is gone when the sea is there.
  *  look: the camera goes to a place, or rides with the head of an arrow; h is how much of the map stands between the upper and the lower edge, in hundreds of kilometres. */
 export const SHOTS = [
   { s: 0, lead: 2.0, tail: 0.5, on: [
@@ -104,7 +105,7 @@ export const SHOTS = [
     [-0.8, 'look', { at: [1.2, 52.9], h: 17, tilt: 0.36, yaw: 0.05 }], [-0.6, 'wall', 3.4], [0, 'note', 'wall'], [-0.2, 'clear', ['america', 'canada'], ['usa', 'canada']], [['Chỉ không', 'They did', -1.0], 'arrow', 'norway', 1.1], [['Chỉ không', 'They did', -0.3], 'ask', 'norway'], [['Chỉ không', 'They did', 0.3], 'look', { at: [-0.6, 50.2], h: 8.8, tilt: 0.45, yaw: 0.02, slow: 1.1 }], [['Chỉ không', 'They did', 0.3], 'arrow', 'calais', 0.9], [['Chỉ không', 'They did', 0.8], 'ask', 'calais'], [['Chỉ không', 'They did', 0.7], 'arrow', 'brittany', 0.9], [['Chỉ không', 'They did', 1.2], 'ask', 'brittany'], [['ở đâu', 'where', 0], 'arrow', 'normandy', 0.9], [['ở đâu', 'where', 0.5], 'ask', 'normandy'],
   ] },
   // nobody speaks: the camera goes down to the one beach, and the map gives way to the sea
-  { d: 3.4, on: [[0, 'look', { at: [-0.62, 49.34], h: 2.5, tilt: 0.6, yaw: -0.05, slow: 1.3 }], [0.1, 'clear', ['norway', 'calais', 'brittany'], ['wall', 'norway', 'calais', 'brittany']], [0.7, 'clear', ['normandy'], ['normandy', 'troops']], [0.9, 'show', 'normandy']] },
+  { d: 3.4, on: [[0, 'look', { at: [-0.62, 49.34], h: 2.5, tilt: 0.6, yaw: -0.05, slow: 1.3 }], [0.1, 'clear', ['norway', 'calais', 'brittany'], ['wall', 'norway', 'calais', 'brittany']], [0.7, 'clear', ['normandy'], ['normandy', 'troops']], [0.9, 'show', 'normandy'], [2.2, 'hush']] },
 ];
 
 /** How long it takes to say a piece of a line, in letters: the voice rests at commas and full stops, and a year is written short but spoken long. */
@@ -116,7 +117,7 @@ const due = (w, line, secs, l) => (Array.isArray(w) ? when(line, w[l === 'vi' ? 
 
 /** Plays the film on the map (view/atlas.js). onEnd is called once, when it is over or skipped. */
 export class MapFilm {
-  constructor(game, atlas, onEnd) { this.g = game; this.a = atlas; this.onEnd = onEnd; this.i = -1; this.say = game.ui.story(() => this.stop()); atlas.reset(); this._next(); }
+  constructor(game, atlas, onEnd) { this.g = game; this.a = atlas; this.onEnd = onEnd; this.i = -1; this.say = game.ui.story(() => this.stop()); atlas.reset(); game.sound.music('map'); this._next(); }
   _next() {
     this.i++; this.t = 0; this.waited = 0; const s = this.shot = SHOTS[this.i]; if (!s) return this.stop(); const line = s.s === undefined ? '' : pick(STORY.map[s.s]); this.lead = s.lead ?? 0.75; this.lang = lang(); this.due = !!line; this.say(line); this.secs = line ? weight(line, this.lang) / 15 : 0; this._plan(line);
   }
@@ -127,7 +128,7 @@ export class MapFilm {
   step(dt) {
     if (this.done) return; if (this.due) this._read(dt); if (!this.due) { this.t += dt; while (this.todo.length && this.todo[0][0] <= this.t) this._do(this.todo.shift()[1]); if (this.t >= this.d) this._next(); } if (!this.done) this.a.step(dt);
   }
-  _do([what, ...v]) { const a = this.a; if (what === 'arrow') { const d = ARROWS[v[0]]; a.arrow(...v); if (!d.air && d.of !== 'al') this.g.sound.rumble?.(4 + d.w * 5); } else a[what](...v); }
+  _do([what, ...v]) { const a = this.a; if (what === 'hush') this.g.sound.music(null, 0.9); else if (what === 'arrow') { const d = ARROWS[v[0]]; a.arrow(...v); if (!d.air && d.of !== 'al') this.g.sound.rumble?.(4 + d.w * 5); } else a[what](...v); }
   draw() { this.a.render(this.g.stage); }
-  stop() { if (this.done) return; this.done = true; this.g.sound.quiet(); this.a.leave(this.i < SHOTS.length ? 0.7 : 1.9); this.onEnd(); }
+  stop() { if (this.done) return; this.done = true; const cut = this.i < SHOTS.length; this.g.sound.quiet(); this.g.sound.music(null, cut ? 0.3 : 0.9); this.a.leave(cut ? 0.7 : 1.9); this.onEnd(); }
 }

@@ -7,6 +7,7 @@
 | Narrator, sergeant Weber | `narrate.py` | `narrate_pack.py`, `narrate_add.py` | `assets/voice/story-*.bin` |
 | The commander's file | `finds.py` | `finds_pack.py` | `assets/voice/finds/` |
 | Rain | | `rain.py` | `assets/sound/` |
+| Music under the map of Europe | | `map_music.sh` | `assets/sound/map.mp3` |
 
 ## A new line for the soldiers
 

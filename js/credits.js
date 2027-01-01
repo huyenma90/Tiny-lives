@@ -72,6 +72,7 @@ export const CREDITS = [
   ["VoxCPM2 (Vietnamese soldiers)", "OpenBMB", "Apache 2.0", "https://github.com/OpenBMB/VoxCPM"],
   ["Kokoro-82M (English narrator)", "hexgrad", "Apache 2.0", "https://huggingface.co/hexgrad/Kokoro-82M"],
   ["I want to go home (title music, after Nostalgic Piano by Rafael Krux)", "Eldritch Grim", "CC0", "https://opengameart.org/content/i-want-to-go-home"],
+  ["Uncatchable (music under the map of Europe, shortened)", "Alexandr Zhelanov", "CC BY 4.0", "https://opengameart.org/content/uncatchable"],
   ["Beach Ocean Waves", "jasinski", "CC0", "https://opengameart.org/content/beach-ocean-waves"],
   ["Water Waves", "transitking", "CC0", "https://opengameart.org/content/water-waves"],
   ["WW2 Village Interiors HD", "Core Systems Asset Factory (csassetfactory.com)", "CSAF licence", "https://csaf.itch.io/ww2-village-interiors-hd"],

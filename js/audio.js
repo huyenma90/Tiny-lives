@@ -1,12 +1,12 @@
 // A quiet night: the surf, light rain when it rains, the guns, the shells, and the men calling to one another. Nothing else.
 // Surf and rain are recorded (assets/sound), the voices are spoken ahead of time (assets/voice, tools/voice), the weapons are made here.
-// Music belongs to the title screen alone. The films have a narrator, who speaks over the same surf and rain.
+// Music belongs to the title screen and to the map of Europe. The other films have a narrator, who speaks over the same surf and rain, and a night has no music at all.
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 /** How far a shout carries, in metres, and how much of it is left at a distance: all of it within a few steps, none beyond. */
 export const EARSHOT = 65;
 export const carry = (d) => { const k = clamp(1 - Math.max(0, d - 5) / (EARSHOT - 5)); return k * k; };
-/** Loudness of the title music against the surf. */
-const TUNE = 0.8;
+/** The pieces of music (assets/sound): how loud against everything else, how slowly each comes in, and whether it begins again. The one under the map lies under the narrator, and steps back to `low` while he speaks. */
+const TUNES = { title: { v: 0.8, slow: 1.4, loop: true }, map: { v: 0.28, slow: 0.6, low: 0.48 } };
 /** How many kept sounds may be heard at once, and the sizes of explosion that are kept. */
 const VOICES = 48, BOOMS = [0.35, 0.65, 1, 1.5, 2.2];
 /** How near the surf sounds behind the title. */
@@ -14,23 +14,28 @@ export const SHORE = 0.62;
 /** From the lens itself, height and all, so drawing back for the whole beach leaves the men behind. */
 const away = (at, cam) => Math.hypot(at.x - cam.x, at.z - cam.z, cam.y - (at.y ?? cam.gy ?? 0) - 1.6);
 export class Sound {
-  constructor() { this.vol = 0.8; this.ctx = null; this.busy = new Map(); this.packs = {}; this.lang = 'vi'; this.talk = []; this.title = false; this.live = []; this.lib = null; this.now = null; }
+  constructor() { this.vol = 0.8; this.ctx = null; this.busy = new Map(); this.packs = {}; this.lang = 'vi'; this.talk = []; this.song = null; this.tunes = {}; this.live = []; this.lib = null; this.now = null; }
   /** Tries for sound the moment the page is there. Most browsers refuse until the visitor has pressed something, so then the very first click, touch or key brings it in. */
   wake() {
-    this.title = true; this.start(); const on = ['pointerdown', 'pointerup', 'click', 'keydown', 'touchend'], go = () => { this.start(); if (!this.ctx || this.ctx.state === 'running') off(); }, off = () => on.forEach((n) => removeEventListener(n, go, true)); on.forEach((n) => addEventListener(n, go, true)); if (this.ctx) this.ctx.onstatechange = () => { if (this.ctx.state === 'running') { off(); if (this.title) this.mood({ sea: SHORE }); this.music(this.title); } };
+    this.song = 'title'; this.start(); const on = ['pointerdown', 'pointerup', 'click', 'keydown', 'touchend'], go = () => { this.start(); if (!this.ctx || this.ctx.state === 'running') off(); }, off = () => on.forEach((n) => removeEventListener(n, go, true)); on.forEach((n) => addEventListener(n, go, true)); if (this.ctx) this.ctx.onstatechange = () => { if (this.ctx.state === 'running') { off(); if (this.song === 'title') this.mood({ sea: SHORE }); this.music(this.song); } };
   }
-  /** Soft music for the title screen, faded in and out. It streams, so it costs neither waiting nor memory. */
-  music(on) {
-    this.title = on; const c = this.ctx; if (!c || c.state !== 'running') return; let m = this.tune; if (!m) { if (!on) return; const el = new Audio(new URL('../assets/sound/title.mp3', import.meta.url).href); el.loop = true; m = this.tune = { el, g: c.createGain() }; m.g.gain.value = 0; c.createMediaElementSource(el).connect(m.g).connect(this.out); }
-    const T = c.currentTime; clearTimeout(m.off); m.g.gain.cancelScheduledValues(T); m.g.gain.setTargetAtTime(on ? TUNE : 0, T, on ? 1.4 : 0.8); if (on) m.el.play().catch(() => {}); else m.off = setTimeout(() => { m.el.pause(); m.el.currentTime = 0; }, 4500);
+  /** One piece of music at a time, or none: the new one fades in while the old one fades out (`out`: how slowly). If the browser does not allow sound yet, the piece begins as soon as it does. */
+  music(name, out = name ? 0.45 : 0.8) {
+    this.song = name; const c = this.ctx; if (!c || c.state !== 'running') return; const T = c.currentTime, to = (m, v, s) => { clearTimeout(m.off); m.g.gain.cancelScheduledValues(T); m.g.gain.setTargetAtTime(v, T, s); };
+    for (const [k, m] of Object.entries(this.tunes)) if (k !== name && m.g) { to(m, 0, out); m.off = setTimeout(() => { m.off = 0; m.el.pause(); m.el.currentTime = 0; }, out * 5600); }
+    if (!name) return; const d = TUNES[name], m = this.fetchTune(name); if (!m.g) { m.g = c.createGain(); m.g.gain.value = 0; c.createMediaElementSource(m.el).connect(m.g).connect(d.low ? this.under : this.out); } if (m.off && !d.loop) m.el.currentTime = 0; to(m, d.v, d.slow); m.off = 0; m.el.play().catch(() => {});
   }
+  /** Music streams, so it costs neither waiting nor memory. Asked for a little ahead, it is there at the moment it is needed. */
+  fetchTune(name) { return this.tunes[name] ||= (() => { const el = new Audio(new URL(`../assets/sound/${name}.mp3`, import.meta.url).href); el.loop = !!TUNES[name].loop; el.preload = 'auto'; return { el }; })(); }
+  /** Nobody is looking: the map stands still then, and its music waits with it. */
+  rest(on) { const m = this.song === 'map' && this.tunes.map; if (!m?.g) return; if (on) m.el.pause(); else m.el.play().catch(() => {}); }
   /** Sets the sound going, if the browser allows it by now. */
   start() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; const c = this.ctx = new A({ latencyHint: 0.045 }); /* a little slack: a busy machine must not leave holes in the sound */ c.onerror = () => this._again(); this.live = []; this.busy.clear(); this.beat = null; this.out = c.createGain(); this.out.gain.value = this.vol; const k = c.createDynamicsCompressor(); k.threshold.value = -16; k.ratio.value = 7; k.attack.value = 0.003; k.release.value = 0.2; this.out.connect(k).connect(c.destination); this.fx = c.createGain(); this.fx.connect(this.out); this.amb = c.createGain(); this.amb.connect(this.out);
     const n = c.sampleRate * 3, b = this.noise = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const br = this.brown = c.createBuffer(1, n, c.sampleRate), e = br.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { l = (l + 0.02 * d[i]) / 1.02; e[i] = l * 3.5; } for (let i = 0; i < 4000; i++) { const f = i / 4000; e[n - 4000 + i] = e[n - 4000 + i] * (1 - f) + e[i] * f; }
     // an echo rolling along the bluff
     const ir = c.createBuffer(2, c.sampleRate * 2.4, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const q = ir.getChannelData(ch); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / q.length, 3.2) * (i < 600 ? i / 600 : 1); } this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = 0.22; this.rev.connect(rg).connect(this.out); this.send = c.createGain(); this.send.gain.value = 0.5; this.send.connect(this.rev); this.ear = c.createAnalyser(); this.ear.fftSize = 256; this.out.connect(this.ear);
-    this.sea = c.createGain(); this.sea.gain.value = 0; this.far = c.createBiquadFilter(); this.far.type = 'lowpass'; this.far.frequency.value = 6000; this.far.connect(this.sea).connect(this.amb); this.rain = c.createGain(); this.rain.gain.value = 0; this.rain.connect(this.amb); this.duck = c.createGain(); this.duck.connect(this.fx); this.mouths = c.createGain(); this.mouths.connect(this.out); this._loop('sea', this.far, 46); this._loop('rain', this.rain, 40); if (!this.lib) this._bake();
+    this.sea = c.createGain(); this.sea.gain.value = 0; this.far = c.createBiquadFilter(); this.far.type = 'lowpass'; this.far.frequency.value = 6000; this.far.connect(this.sea).connect(this.amb); this.rain = c.createGain(); this.rain.gain.value = 0; this.rain.connect(this.amb); this.duck = c.createGain(); this.duck.connect(this.fx); this.mouths = c.createGain(); this.mouths.connect(this.out); this.under = c.createGain(); this.under.connect(this.out); this._loop('sea', this.far, 46); this._loop('rain', this.rain, 40); if (!this.lib) this._bake();
   }
   /** Sound is lost for good if the browser's own sound output breaks down, or if a number that is none gets into it. Once a second this is looked at, and if need be everything is set up anew. */
   _pulse() {
@@ -38,7 +43,7 @@ export class Sound {
     if (c.state === 'closed') bad = 9; else if (c.state === 'running') { const q = this.heard ||= new Float32Array(256); this.ear.getFloatTimeDomainData(q); bad = q.some((x) => !Number.isFinite(x)) ? 9 : stuck ? bad + 1 : 0; } else if (b?.ran && seen) { c.resume().catch(() => {}); bad = stuck ? bad + 1 : 0; } this.beat = { w, T, bad, ran: b?.ran || c.state === 'running' }; if (bad > 3) this._again();
   }
   /** A new context in place of a broken one. What was playing on and on starts again. */
-  _again() { const o = this.ctx; if (!o || performance.now() - (this.againT || -1e5) < 8000) return; this.againT = performance.now(); o.onerror = o.onstatechange = null; this.tune?.el.pause(); this.ctx = this.tune = this.teller = null; this.talk = []; o.close().catch(() => {}); this.start(); this.ctx?.resume().catch(() => {}); if (this.now) this.mood(this.now); if (this.title) this.music(true); }
+  _again() { const o = this.ctx; if (!o || performance.now() - (this.againT || -1e5) < 8000) return; this.againT = performance.now(); o.onerror = o.onstatechange = null; const at = this.tunes.map?.el.currentTime || 0; for (const m of Object.values(this.tunes)) { clearTimeout(m.off); m.el.pause(); } this.tunes = {}; this.ctx = this.teller = null; this.talk = []; o.close().catch(() => {}); this.start(); if (this.song === 'map') this.fetchTune('map').el.currentTime = at; this.ctx?.resume().then(() => this.music(this.song)).catch(() => {}); if (this.now) this.mood(this.now); }
   /** The sounds of the guns are put together once and kept. In a battle hundreds are heard every second, and building each from its parts was more than the machine could do in time. */
   async _bake() {
     const lib = {}, sr = this.ctx.sampleRate, O = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!O) return; this.lib = {}; const make = async (name, n, len, fn) => { const L = []; for (let i = 0; i < n; i++) { const o = new O(1, Math.ceil(sr * len), sr), me = Object.create(this); me.ctx = o; const g = o.createGain(); g.connect(o.destination); fn(me, g, n > 1 ? 0.92 + (i / (n - 1)) * 0.16 : 1); L.push(await o.startRendering()); } lib[name] = L; };
@@ -76,10 +81,10 @@ export class Sound {
   async tell(lang, film, i, wait = 0.6, pack = `story-${lang}`) {
     this.quiet(); const c = this.ctx, P = this.packs[`${pack}!`], l = P?.idx[film]?.[i]; if (!l || !c || c.state !== 'running') return; const me = this.teller = { g: c.createGain() }, from = c.currentTime; let buf; try { buf = await c.decodeAudioData(P.b.slice(P.at + l[0], P.at + l[0] + l[1])); } catch { return; } if (this.teller !== me) return;
     const t = Math.max(c.currentTime, from + wait), w = c.createGain(), end = t + buf.duration; me.q = c.createBufferSource(); me.q.buffer = buf; w.gain.value = pack.startsWith('finds') ? 0 : 0.1; /* a report is made close by, with no echo */ me.g.gain.value = 1.15; me.q.connect(me.g).connect(this.out); me.g.connect(w).connect(this.rev); me.q.start(t); me.end = end;
-    for (const [g, low] of [[this.amb, 0.5], [this.duck, 0.42], [this.mouths, 0.3]]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(low, Math.max(0, t - 0.2), 0.18); g.gain.setTargetAtTime(1, end, 0.5); }
+    for (const [g, low] of [[this.amb, 0.5], [this.duck, 0.42], [this.mouths, 0.3], [this.under, TUNES.map.low]]) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(low, Math.max(0, t - 0.2), 0.18); g.gain.setTargetAtTime(1, end, 0.5); }
   }
   /** The narrator stops, at once but without a click. */
-  quiet() { const m = this.teller; this.teller = null; if (!m?.q || !this.ctx || m.end < this.ctx.currentTime) return; const T = this.ctx.currentTime; m.g.gain.setTargetAtTime(0, T, 0.05); m.q.stop(T + 0.4); for (const g of [this.amb, this.duck, this.mouths]) { g.gain.cancelScheduledValues(T); g.gain.setTargetAtTime(1, T, 0.3); } }
+  quiet() { const m = this.teller; this.teller = null; if (!m?.q || !this.ctx || m.end < this.ctx.currentTime) return; const T = this.ctx.currentTime; m.g.gain.setTargetAtTime(0, T, 0.05); m.q.stop(T + 0.4); for (const g of [this.amb, this.duck, this.mouths, this.under]) { g.gain.cancelScheduledValues(T); g.gain.setTargetAtTime(1, T, 0.3); } }
   /** Says it aloud where he stands, louder the nearer the camera is, and not at all from far off. Two men at most speak at once, and a warning cuts in before small talk. */
   async say(clip, at, cam, urgent) {
     if (!this.ctx || this.ctx.state !== 'running' || !clip) return; const d = away(at, cam), g = carry(d); if (g < 0.004) return; const P = this.packs[`${this.lang}!`], T = this.ctx.currentTime; this.talk = this.talk.filter((q) => q.end > T); const loud = this.talk.filter((q) => q.urgent).length; if (this.talk.length >= 2 && !(urgent && loud < 2)) return; if (T - (this.lastSay || -9) < (urgent ? 0.35 : 1.3)) return;

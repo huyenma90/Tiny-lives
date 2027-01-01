@@ -8,7 +8,7 @@ const { ARROWS, ASKED, FRONT, MapFilm, NAMES, NOTES, SHOTS, TOWNS, TROOPS, WALL,
 
 const root = new URL('..', import.meta.url).pathname, bin = readFileSync(`${root}assets/atlas/europe.bin`), head = JSON.parse(bin.subarray(8, 8 + bin.readUInt32LE(4))), LANDS = new Set(head.parts.map((p) => p[0])), acts = SHOTS.flatMap((s, i) => s.on.map(([w, what, ...v]) => ({ i, s, w, what, v })));
 /** A map that only notes what it is told, and a narrator with lines of a given length (or none). */
-const fake = (secs) => { const did = [], said = [], told = []; return { did, said, told, atlas: new Proxy({}, { get: (_, k) => (...v) => { did.push([k, ...v]); } }), game: { ui: { story: () => (l) => said.push(l) }, sound: { canTell: () => !!secs, length: () => secs, tell: (l, f, i) => told.push([f, i]), quiet() {} }, stage: {} } }; };
+const fake = (secs) => { const did = [], said = [], told = [], tunes = []; return { did, said, told, tunes, atlas: new Proxy({}, { get: (_, k) => (...v) => { did.push([k, ...v]); } }), game: { ui: { story: () => (l) => said.push(l) }, sound: { canTell: () => !!secs, length: () => secs, tell: (l, f, i) => told.push([f, i]), quiet() {}, music: (k) => tunes.push([k, did.filter((d) => d[0] === 'leave').length]) }, stage: {} } }; };
 
 test('every line of the map is spoken once, in order, and its voice is there in both languages', () => {
   assert.deepEqual(SHOTS.filter((s) => s.s !== undefined).map((s) => s.s), STORY.map.map((_, i) => i));
@@ -41,5 +41,9 @@ for (const [name, secs] of [['with the narrator', 6], ['without sound', 0]]) for
 });
 
 test('it can be left at any moment, and only once', () => {
-  for (const n of [0, 40, 700]) { const f = fake(6); let ends = 0; const film = new MapFilm(f.game, f.atlas, () => ends++); for (let i = 0; i < n; i++) film.step(1 / 30); film.stop(); film.stop(); film.step(1); assert.equal(ends, 1); assert.equal(f.did.filter((d) => d[0] === 'leave').length, 1); }
+  for (const n of [0, 40, 700]) { const f = fake(6); let ends = 0; const film = new MapFilm(f.game, f.atlas, () => ends++); for (let i = 0; i < n; i++) film.step(1 / 30); film.stop(); film.stop(); film.step(1); assert.equal(ends, 1); assert.deepEqual(f.tunes.map((q) => q[0]), ['map', null]); assert.equal(f.did.filter((d) => d[0] === 'leave').length, 1); }
+});
+
+test('its music begins with it and has begun to fade before the map gives way', () => {
+  const f = fake(6), film = new MapFilm(f.game, f.atlas, () => {}); assert.deepEqual(f.tunes, [['map', 0]]); while (!film.done) film.step(1 / 30); assert.deepEqual(f.tunes, [['map', 0], [null, 0], [null, 0]]);
 });
