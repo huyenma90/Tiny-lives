@@ -17,7 +17,7 @@ float bankAt(vec2 p) { if (uBank.y <= 0.) return 0.; float w = bk(p * .045 + vec
 /** Billows, so that it reads as fog and not as a grey sheet. */
 float bankTint(vec2 p) { float a = bk(p * .055 + vec2(uTime * .06, uTime * .015)), b = bk(p * .16 - vec2(uTime * .08, uTime * .03)), c = bk(p * .42 + vec2(uTime * .12, 0.)); return .52 + .62 * a + .3 * b + .14 * c; }
 float bankThick(vec3 p, float d) { float c = bankAt(p.xz); if (c <= 0.) return 0.; vec3 v = p - cameraPosition; float H = uBank.z, a = max(.02, abs(v.y)), in_ = clamp((H - min(p.y, cameraPosition.y)) / a, 0., 1.), side = cameraPosition.x < uBank.x - 18. ? clamp((p.x - uBank.x + 18.) / max(1., p.x - cameraPosition.x), 0., 1.) : 1.; return c * uBank.w * d * in_ * side; }`;
-const HEAD = /* glsl */`
+export const HEAD = /* glsl */`
 uniform sampler2D uDyn; uniform vec4 uArea; uniform vec3 uFogC; uniform float uFogD; uniform vec2 uFogH; uniform float uWet; uniform float uTime; uniform vec3 uSkyC;
 varying vec3 vW; ${BANK}
 /** Overlapping lamps add up, but softly, the way an eye would see it. */

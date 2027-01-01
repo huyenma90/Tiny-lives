@@ -126,11 +126,11 @@ export const DOOR = { x: 5.6, w: 1.5, h: 2.2, z: 8.9, deep: 0.8 };
 
 function post() {
   const c = new Cast();
-  c.mass({ out: box(-8.9, 8.9, -6.85, 5.4, 1.3, 0.8), y0: -0.6, y1: 4.05, roll: 0.2, holes: [{ at: [8.9, -0.6], w: 1.5, y0: 1.3, y1: 1.85, rings: EMB }, { at: [-8.9, -0.6], w: 1.5, y0: 1.3, y1: 1.85, rings: EMB }, { at: [-3.4, -6.85], w: 0.8, y0: 2.35, y1: 2.85, rings: [[0.4], [0.4, 0.06, 0.06], [0.6, 0.06, 0.06]] }, { at: [2.2, -6.85], w: 0.8, y0: 2.35, y1: 2.85, rings: [[0.4], [0.4, 0.06, 0.06], [0.6, 0.06, 0.06]] }] });
+  c.mass({ out: box(-8.9, 8.9, -6.85, 5.4, 1.3, 0.8), y0: -0.6, y1: 4.05, roll: 0.2, holes: [{ at: [DOOR.x, 5.4], w: DOOR.w + 0.26, y0: -0.6, y1: 2.98, rings: [[0.02]], back: false }, /* the passage from the porch */ { at: [8.9, -0.6], w: 1.5, y0: 1.3, y1: 1.85, rings: EMB }, { at: [-8.9, -0.6], w: 1.5, y0: 1.3, y1: 1.85, rings: EMB }, { at: [-3.4, -6.85], w: 0.8, y0: 2.35, y1: 2.85, rings: [[0.4], [0.4, 0.06, 0.06], [0.6, 0.06, 0.06]] }, { at: [2.2, -6.85], w: 0.8, y0: 2.35, y1: 2.85, rings: [[0.4], [0.4, 0.06, 0.06], [0.6, 0.06, 0.06]] }] });
   c.mass({ out: BOW(0), y0: -0.6, y1: SLIT[0], roll: 0.1 }); c.mass({ out: BOW(-1.15), y0: SLIT[0] - 0.02, y1: SLIT[1] + 0.02, roll: 0, cap: false, k: 0.05 }); c.mass({ out: BOW(0.3), y0: SLIT[1], y1: 4.4, under: 0.14, roll: 0.38, floor: true });
   c.mass({ out: box(-7.5, 2.5, -5.3, 3.7, 1.7, 0.6), y0: 3.9, y1: 6.35, roll: 0.2, holes: [{ at: [-2.5, 3.7], w: 6.2, y0: 5.12, y1: 5.72, rings: EMB }, { at: [2.5, 0.4], w: 1.7, y0: 5.12, y1: 5.72, rings: EMB }, { at: [-7.5, 0.4], w: 1.7, y0: 5.12, y1: 5.72, rings: EMB }, { at: [0.9, -5.3], w: 0.95, y0: 4.05, y1: 5.92, rings: [[0.3]] }] });
   c.mass({ out: box(-5.6, 0.6, -4.9, -2.9, 0.25), y0: 6.3, y1: 7.2, roll: 0, cap: false }); c.mass({ out: box(-8.05, 3.05, -5.85, 4.3, 0.7), y0: 7.1, y1: 7.82, under: 0.08, roll: 0.18, floor: true });
-  c.mass({ out: box(3.75, 7.45, 4.6, DOOR.z, 0.3), y0: -0.6, y1: 2.9, roll: 0, cap: false, holes: [{ at: [DOOR.x, DOOR.z], w: DOOR.w, y0: -0.6, y1: DOOR.h, rings: [[DOOR.deep]] }] }); c.mass({ out: box(3.5, 7.7, 4.4, 9.2, 0.45), y0: 2.72, y1: 3.24, under: 0.06, roll: 0.16, floor: true });
+  c.mass({ out: box(3.75, 7.45, 4.6, DOOR.z, 0.3), y0: -0.6, y1: 2.9, roll: 0, cap: false, holes: [{ at: [DOOR.x, DOOR.z], w: DOOR.w, y0: -0.6, y1: DOOR.h, rings: [[DOOR.deep]], back: false }, { at: [DOOR.x, 4.6], w: DOOR.w + 0.26, y0: -0.6, y1: 2.88, rings: [[0.02]], back: false }] }); c.mass({ out: box(3.5, 7.7, 4.4, 9.2, 0.45), y0: 2.72, y1: 3.24, under: 0.06, roll: 0.16, floor: true });
   return c.pack();
 }
 /** The two lower works that are built on to it later, each with a round one-man position in its roof. */
@@ -160,18 +160,21 @@ function net(k, f, nu, nv, strips, up = [0, 1, 0]) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(NN, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array((P.length / 3) * 2), 2)); g.setIndex(I); const at = k.c.length; k.add(g, 'burlap', { rep: 0.8, tint: 0 }); for (let i = 0; i < C.length; i++) k.c[at + i] = C[i];
 }
 const wave = (x, z) => 0.05 * Math.sin(x * 2.3 + z * 1.1) + 0.04 * Math.sin(z * 3.1 - x * 0.7);
+/** One leaf of the steel door, hung at the side s (-1 left, 1 right): armour plate in an angle-iron frame. The origin is its lower hinge. */
+function hqleaf(k, s) {
+  const D = DOOR, w = D.w / 2 - 0.02, x = -s * (w / 2 + 0.005); for (const f of [1, -1]) k.box(w, D.h - 0.06, 0.025, 'steel', { at: [x, D.h / 2 + 0.01, f * 0.0125], col: G, uv: [s * 0.2, 0] }); for (const y of [0.32, 1.1, 1.88]) for (const f of [1, -1]) k.box(w * 0.94, 0.085, 0.03, 'steel', { at: [x, y, f * 0.035], col: G }); for (const y of [0.32, 1.88]) k.cyl(0.03, 0.03, 0.2, 'steel', { at: [0, y, 0.05], seg: 8, col: RUST }); for (const f of [1, -1]) k.beam([x - s * (w / 2 - 0.1), 0.92, f * 0.09], [x - s * (w / 2 - 0.1), 1.26, f * 0.09], 0.03, 'steel', { round: 1, col: IRON });
+  for (let i = 0; i < 9; i++) for (const e of [-1, 1]) for (const f of [1, -1]) k.cyl(0.013, 0.009, 0.014, 'steel', { at: [x + (e * w * 0.93) / 2, 0.14 + i * 0.24, f * 0.03], rot: [(f * PI) / 2, 0, 0], seg: 6, col: G }); if (s > 0) { k.box(0.2, 0.06, 0.03, 'steel', { at: [x, 1.58, 0.04], col: 0.14 }); k.box(0.26, 0.1, 0.02, 'steel', { at: [x, 1.66, 0.035], col: G }); } // the slot to look out of
+}
+export const hqleafl = (k) => hqleaf(k, -1), hqleafr = (k) => hqleaf(k, 1);
 export function hqfit(k) {
   seed = 1944;
   for (const [x, z] of [[-7.1, 3.3], [-3.9, 3.3], [-1.1, 3.3], [2.1, 3.3], [-7.1, -0.6], [2.1, -0.6], [-7.1, -4.6], [2.1, -4.6]]) joist(k, x, z, 6.34, 7.12);
   // the rangefinder on the open floor: four metres of tube with an eye at either end
   const ry = 6.88, rz = 1.9, dark = [0.62, 0.64, 0.56]; k.cyl(0.1, 0.1, 3.9, 'steel', { at: [-2.5, ry, rz], rot: [0, 0, PI / 2], seg: 14, col: dark, flat: false }); k.cyl(0.155, 0.155, 1.1, 'steel', { at: [-2.5, ry, rz], rot: [0, 0, PI / 2], seg: 14, col: dark }); for (const s of [-1, 1]) { k.cyl(0.14, 0.14, 0.34, 'steel', { at: [-2.5 + s * 1.95, ry, rz], rot: [0, 0, PI / 2], seg: 14, col: dark }); k.cyl(0.075, 0.075, 0.1, 'steel', { at: [-2.5 + s * 1.98, ry, rz + 0.15], rot: [PI / 2, 0, 0], seg: 12, col: 0.12, rough: 0.12 }); k.cyl(0.115, 0.115, 0.05, 'steel', { at: [-2.5 + s * 1.0, ry, rz], rot: [0, 0, PI / 2], seg: 14, col: RUST }); } k.cyl(0.14, 0.1, 0.4, 'steel', { at: [-2.5, 6.54, rz], seg: 12, col: dark }); k.box(0.16, 0.1, 0.24, 'steel', { at: [-2.5, ry + 0.06, rz - 0.22], col: 0.3 });
   for (const [x, z] of [[-5.75, 6.75], [-4.1, 6.98], [-2.6, 6.98], [-1.1, 6.98], [0.55, 6.75]]) joist(k, x, z, SLIT[0], SLIT[1], 0.1);
-  // the door: two leaves of armour plate in an angle-iron frame
-  const D = DOOR, zd = D.z - D.deep + 0.06, w = D.w / 2 - 0.02; for (const s of [-1, 1]) {
-    const x = D.x + (s * D.w) / 4; k.box(w, D.h - 0.04, 0.05, 'steel', { at: [x, D.h / 2, zd], col: G, uv: [s * 0.2, 0] }); for (const y of [0.32, 1.1, 1.88]) k.box(w * 0.94, 0.085, 0.03, 'steel', { at: [x, y, zd + 0.035], col: G }); for (const y of [0.32, 1.88]) k.cyl(0.03, 0.03, 0.2, 'steel', { at: [D.x + s * (D.w / 2 - 0.03), y, zd + 0.05], seg: 8, col: RUST }); k.beam([D.x + s * 0.1, 0.92, zd + 0.09], [D.x + s * 0.1, 1.26, zd + 0.09], 0.03, 'steel', { round: 1, col: IRON });
-    for (let i = 0; i < 9; i++) for (const e of [-1, 1]) k.cyl(0.013, 0.009, 0.014, 'steel', { at: [x + (e * w * 0.93) / 2, 0.14 + i * 0.24, zd + 0.03], rot: [PI / 2, 0, 0], seg: 6, col: G }); k.box(0.07, D.h + 0.1, 0.07, 'steel', { at: [D.x + s * (D.w / 2 + 0.005), D.h / 2, D.z - 0.02], col: RUST });
-  }
-  k.box(D.w + 0.12, 0.07, 0.07, 'steel', { at: [D.x, D.h + 0.01, D.z - 0.02], col: RUST }); k.box(0.2, 0.06, 0.03, 'steel', { at: [D.x + D.w / 4, 1.58, zd + 0.04], col: 0.14 }); k.box(0.26, 0.1, 0.02, 'steel', { at: [D.x + D.w / 4, 1.66, zd + 0.035], col: G }); k.box(D.w, 0.05, 0.3, 'steel', { at: [D.x, 0.02, D.z - 0.12], col: RUST });
+  // the frame of the door; its two leaves swing, so they are pieces of their own (hqleaf)
+  const D = DOOR, zd = D.z - D.deep + 0.06; for (const s of [-1, 1]) k.box(0.07, D.h + 0.1, 0.07, 'steel', { at: [D.x + s * (D.w / 2 + 0.005), D.h / 2, D.z - 0.02], col: RUST });
+  k.box(D.w + 0.12, 0.07, 0.07, 'steel', { at: [D.x, D.h + 0.01, D.z - 0.02], col: RUST }); k.box(D.w, 0.05, 0.3, 'steel', { at: [D.x, 0.02, D.z - 0.12], col: RUST });
   for (let i = 0; i < 9; i++) k.box(1.24 + rnd(-0.06, 0.06), 0.045, 0.21, 'wood', { at: [D.x + rnd(-0.03, 0.03), 0.045, D.z + 0.34 + i * 0.255], rot: [0, rnd(-0.03, 0.03), rnd(-0.01, 0.01)], col: rnd(0.75, 1.05), uv: [rnd(), rnd()] }); for (const s of [-1, 1]) k.box(0.07, 0.05, 2.35, 'wood', { at: [D.x + s * 0.45, 0.0, D.z + 1.36], col: 0.6 }); // the duckboards
   // its lamp, its board, the box where the wires come in
   k.beam([D.x, 2.7, D.z + 0.06], [D.x, 2.64, D.z + 0.19], 0.03, 'steel', { round: 1, col: IRON }); k.cyl(0.13, 0.05, 0.09, 'steel', { at: [D.x, 2.6, D.z + 0.19], seg: 14, col: IRON }); k.box(2.06, 0.4, 0.035, 'sign', { at: [D.x, 3.0, 9.232], flat: false, tint: 0 });

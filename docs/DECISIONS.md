@@ -545,7 +545,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Tên các ô lưu trong trình duyệt (`tiny-lives-normandy`, `tiny-lives-settings`, `tiny-lives-file`) giữ nguyên. Đổi chúng thì mọi người mất chiến dịch.
 
 ## 99. Đoạn kết: quân Đồng Minh đổ bộ thật
-- Thay cho mục 97. Người giải cứu đơn vị là chính kẻ thù ở bên kia bờ biển: B-17 ném bom, C-47 thả lính dù Mỹ, rồi hạm đội hiện ra ngoài khơi, lính lên bờ, và đơn vị hạ súng đầu hàng. Câu cuối là "Chúng tôi đầu hàng. Hay nói đúng hơn, chúng tôi đã được giải thoát khỏi địa ngục." (Mục 100 thêm lá cờ trắng và lời kể về sự phản bội.) Câu "Lần này, những người bước lên từ mặt nước đúng là quân Đồng Minh" khép lại tên game.
+- Thay cho mục 97. Người giải cứu đơn vị là chính kẻ thù ở bên kia bờ biển: B-17 ném bom, C-47 thả lính dù Mỹ, rồi hạm đội hiện ra ngoài khơi, lính lên bờ, và đơn vị hạ súng đầu hàng. Câu cuối là "Chúng tôi đầu hàng. Hay nói đúng hơn, chúng tôi đã được giải thoát khỏi địa ngục." (Mục 102 thêm lá cờ trắng và lời kể về sự phản bội.) Câu "Lần này, những người bước lên từ mặt nước đúng là quân Đồng Minh" khép lại tên game.
 - Hạm đội có khoảng 320 chiếc: thiết giáp hạm, tuần dương hạm, khu trục hạm, tàu đổ bộ chở xe tăng, tàu hàng Liberty và xuồng Higgins, trên đầu nhiều tàu có khinh khí cầu chắn máy bay. Đường đi của mọi tàu được tính trước để không chiếc nào xuyên qua chiếc nào (`js/view/landing.js`, có bài kiểm tra).
 - Tuần dương hạm lấy theo HMS Belfast, con tàu có thật đã bắn phá Normandie. Tàu đổ bộ chở xe tăng, tàu Liberty và khinh khí cầu dựng bằng mã vì không tìm được mẫu dùng được.
 - Xuồng chạy vào tới khi đáy chạm cát thì hạ cửa, lính chạy qua cửa rồi lội lên bãi. Lính Mỹ cầm súng M1 Garand, đội mũ M1, mang ghệt vải.
@@ -553,7 +553,23 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Manh mối đêm 18 đổi lời đề nghị: ném bom, thả dù, rồi cho hạm đội đổ bộ đúng chỗ đó, và không bắn vào đơn vị Đức. Trang cuối trở lại là lính dù Mỹ. Ju 52 vẫn là máy bay thả lính dù chi viện của người chơi.
 - *Đã cân nhắc:* giữ viên tướng lính dù Đức và cho hạm đội Đồng Minh tới sau. Bỏ, vì hai bên cùng tới cứu thì không còn ai là kẻ thù, và câu chuyện mất cú lật. Cũng cân nhắc cảnh hai bên bắt tay nhau. Bỏ, vì giơ tay đầu hàng mà thấy nhẹ nhõm thì đúng ý hơn.
 
-## 100. Đoạn kết: bị chính lãnh đạo phản bội, và cờ trắng
+## 100. Vào được trong nhà dân và sở chỉ huy
+- Bộ mô hình là WW2 Village Interiors HD của Core Systems Asset Factory. Giấy phép cho đưa vào game, kể cả game bán, nhưng cấm phát lại mô hình và hình bề mặt như tài nguyên rời. Kho mã này công khai nên không chứa file gốc, chỉ chứa dữ liệu đã chuyển sang định dạng của game (`assets/rooms/`).
+- Mỗi căn có một mặt bằng duy nhất trong `js/sim/homes.js`. Luật chơi, hình vẽ và phần tính ánh sáng đều đọc từ đó, nên thứ nhìn thấy luôn là thứ chặn đường. Bài kiểm tra chạy người chơi theo mười hướng trong từng phòng của cả chín căn nhà dân và sở chỉ huy.
+- Sáu căn nhà (bếp, phòng khách, phòng ngủ), ba nhà kho, ba nhà ba tầng và sở chỉ huy (phòng tác chiến, phòng chỉ huy, phòng ngủ, phòng điện đài, kho). Không căn nào giống căn nào: nhà còn người ở, nhà có lính đóng, nhà trúng pháo, nhà từng để thương binh.
+- Hai khối nhà cũ của làng đổi thành nhà mới ở đúng chỗ cũ, xoay cửa ra đường. Cây và hàng rào không dời đi đâu. Nhà ngoài rìa bản đồ vẫn là mô hình cũ vì không ai tới gần được.
+- Ánh sáng đèn dầu và bóng đổ trong phòng được tính sẵn bằng Blender, rồi game cộng thêm phần sáng trực tiếp của ngọn đèn đang chập chờn, độ bóng của gỗ và đá, chớp súng và đèn của người chơi. Nếu tính hết lúc chơi thì máy yếu không kịp.
+- Quái bỏ qua nhà trống. Khi người chơi trốn bên trong, chúng phải phá sập nhà (2200 đến 2400 máu) mới chạm được vào. Nhà sập để lại hai đống đổ nát làm chỗ nấp, và vẫn sập trong tiến trình đã lưu.
+- Lính tự động không vào nhà dân: đường đi của họ tính theo ô 2 mét, quá thô cho phòng có đồ đạc. Rời vai trong nhà thì người lính bước ra bậc cửa.
+- *Đã cân nhắc:* cho nhà thờ vào được. Chưa làm, vì bộ mô hình không có đồ nhà thờ.
+
+## 101. Game tự chọn mức đồ họa theo máy
+- Máy tính mặc định mức Tối đa: đủ điểm ảnh của màn hình (tới 2 lần), bóng đổ 4096, bề mặt trong nhà ở cỡ gốc 2048. Điện thoại và máy tính bảng mặc định mức Nhẹ: hình 512 và đồ đạc ít góc hơn.
+- Cỡ 2048 của cả bộ nặng khoảng 73 MB nên không bắt chờ lúc tải. Game tải cỡ 1024 trước trận, rồi lấy dần cỡ 2048 cho những căn người chơi tới gần. Card đồ họa rời giữ được cả bộ, card tích hợp giữ 14 bề mặt một lúc.
+- Máy nào không kịp thì game tự giảm số điểm ảnh như trước nay. Người chơi chọn mức khác trong Cài đặt thì game theo lựa chọn đó.
+- Người đã chơi trước đây cũng được chuyển sang Theo máy một lần, vì bản cũ lưu mức Vừa cho mọi máy tính dù chưa ai chọn.
+
+## 102. Đoạn kết: bị chính lãnh đạo phản bội, và cờ trắng
 - Lời kể nói thẳng điều người chơi ghép được từ các manh mối: kẻ tạo ra quái vật là những người đứng đầu đất nước mình. "Berlin đã thả quái vật vào chính quân mình, rồi ngồi sau ống kính, xem chúng tôi cầm cự được bao lâu." Phim mở đầu giữ nguyên, vì nói ra ở đó thì mất cú lật của đêm 12 tới 17.
 - Lính dù không còn nhảy trên mặt biển. Người đầu tiên rời máy bay khi đã ở trên bãi cát, người cuối cùng ở trên sở chỉ huy, và máy quay nhìn vào đất liền.
 - Hạm đội có mặt từ khung hình đầu tiên: một hàng bóng mờ dưới chân trời, xa hơn 760 m so với lúc đổ bộ, rồi mỗi cảnh lại gần hơn. Lời kể nối theo: "Những cái bóng ngoài chân trời giờ đã hiện rõ."

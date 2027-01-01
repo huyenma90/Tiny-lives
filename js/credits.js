@@ -71,6 +71,7 @@ export const CREDITS = [
   ["I want to go home (title music, after Nostalgic Piano by Rafael Krux)", "Eldritch Grim", "CC0", "https://opengameart.org/content/i-want-to-go-home"],
   ["Beach Ocean Waves", "jasinski", "CC0", "https://opengameart.org/content/beach-ocean-waves"],
   ["Water Waves", "transitking", "CC0", "https://opengameart.org/content/water-waves"],
+  ["WW2 Village Interiors HD", "Core Systems Asset Factory (csassetfactory.com)", "CSAF licence", "https://csaf.itch.io/ww2-village-interiors-hd"],
   ["Water drops", "CeoxBlackJ", "CC0", "https://opengameart.org/content/water-drops"],
   ["Rain gutter loop", "ogrebane", "CC0", "https://opengameart.org/content/rain-gutter-loop"],
   ["three.js", "three.js authors", "MIT", "https://threejs.org"],

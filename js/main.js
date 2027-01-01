@@ -21,35 +21,44 @@ import { ORDERS, tell } from './sim/orders.js';
 import { inBox } from './sim/nav.js';
 import { fit } from './sim/lay.js';
 import { DECK } from './sim/room.js';
+import { HALL } from './sim/homes.js';
+import { putOut } from './sim/village.js';
 import { wayOf } from './sim/climb.js';
 import { clamp, lerp } from './sim/util.js';
 import { t, setLang, lang } from './i18n.js';
 import { LINES, RADIO, VOICE } from './lines.js';
 import { U } from './view/shade.js';
+import { phone, finestFor } from './device.js';
+import { sharp } from './view/assets.js';
 
 /** What everyone should know, wherever they are looking. */
 
 /* The names the game saves under are from before it was called Not the Allies. They stay, or everyone would lose their campaign. */
 const SAVE = 'tiny-lives-normandy', SET = 'tiny-lives-settings', read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* private browsing: play on without saving */ } };
-const Q = { low: [0.3, 0.8], mid: [0.6, 1], high: [1, 1.75] };
+const Q = { low: [0.3, 0.8], mid: [0.6, 1], high: [1, 2] }, PHONE = phone();
+/** Until the player chooses for himself, the machine decides: everything on a computer, the light picture on a telephone. */
+const BEST = PHONE ? 'low' : 'high';
 const touch = matchMedia('(pointer: coarse)').matches; if (touch) document.body.classList.add('touch');
 
 class Game {
   constructor() {
-    this.settings = { volume: 0.8, quality: touch ? 'low' : 'mid', edge: false, sens: 1, lang: (navigator.language || '').startsWith('en') ? 'en' : 'vi', ...(read(SET) || {}) }; setLang(this.settings.lang); this.canvas = document.getElementById('view'); this.sound = new Sound(); this.sound.vol = this.settings.volume; this.sound.lang = this.settings.lang; this.ui = new UI(this); this.sel = { men: [], s: null }; this.keys = new Set(); this.speed = 1; this.holds = new Set(); this.acc = 0; this.mode = 'boot'; this.heroIn = {}; this.mouse = { x: innerWidth / 2, y: innerHeight / 2 }; this.uiT = 0; this.marks = [];
+    this.settings = { volume: 0.8, pick: 'auto', edge: false, sens: 1, lang: (navigator.language || '').startsWith('en') ? 'en' : 'vi', ...(read(SET) || {}) }; this.settings.quality = Q[this.settings.pick] ? this.settings.pick : BEST; setLang(this.settings.lang); this.canvas = document.getElementById('view'); this.sound = new Sound(); this.sound.vol = this.settings.volume; this.sound.lang = this.settings.lang; this.ui = new UI(this); this.sel = { men: [], s: null }; this.keys = new Set(); this.speed = 1; this.holds = new Set(); this.acc = 0; this.mode = 'boot'; this.heroIn = {}; this.mouse = { x: innerWidth / 2, y: innerHeight / 2 }; this.uiT = 0; this.marks = [];
   }
   get paused() { return this.holds.size > 0; }
   pauseFor(k) { this.holds.add(k); } unpause(k) { this.holds.delete(k); } togglePause() { if (this.holds.has('p')) this.holds.delete('p'); else this.holds.add('p'); this.ui.update(this.sim); } toggleSpeed() { this.speed = this.speed > 1 ? 1 : 2; this.ui.update(this.sim); }
   saveSettings() { this.settings.lang = lang(); write(SET, this.settings); } loadSave() { const s = read(SAVE); return s?.v === 1 || s?.v === 2 ? s : null; }
-  setQuality(q) { this.settings.quality = q; const [k] = Q[q], st = this.stage; st.quality = k; const n = k > 0.6 ? 2048 : 1024; if (st.moon.shadow.mapSize.x !== n) { st.moon.shadow.mapSize.set(n, n); st.moon.shadow.map?.dispose(); st.moon.shadow.map = null; st.span = 0; } st.scale = 1; st.w = 0; this.resize(); }
+  /** 'auto', or one of Q. */
+  setQuality(pick) { const q = Q[pick] ? pick : BEST; this.settings.pick = pick; this.settings.quality = q; this.saveSettings(); this._fine(); const [k] = Q[q], st = this.stage; st.quality = k; const n = st.shadowSize(); if (st.moon.shadow.mapSize.x !== n) { st.moon.shadow.mapSize.set(n, n); st.moon.shadow.map?.dispose(); st.moon.shadow.map = null; st.span = 0; } st.scale = 1; st.w = 0; this.resize(); }
   resize() { const d = Math.min(devicePixelRatio || 1, Q[this.settings.quality][1]); this.stage.resize(innerWidth, innerHeight, this.settings.quality === 'low' ? Q.low[1] : d); this.over.resize(); }
+  /** How fine the pictures in the houses are. What is already loaded stays; a lighter setting only lets go of the largest. */
+  _fine() { const f = finestFor(this.stage.renderer, PHONE), q = this.settings.quality, B = this.battle; if (!B) return; B.fine ??= q === 'low' ? Math.min(f.fine, 1) : q === 'mid' ? Math.min(f.fine, 2) : f.fine; B.most = q === 'high' ? f.most : 0; if (B.homes) B.homes.skins.most = B.most; }
   cam() { const c = this.stage.camera.position; return { x: c.x, y: c.y, z: c.z, yaw: this.sim?.hero ? this.sim.hero.yaw : this.rig.yaw }; }
 
   async boot() {
     this.sound.wake();
     const b = document.createElement('div'); b.className = 'full boot'; b.innerHTML = `<div><p>${t('load.map')}</p><div class="load"><i></i></div></div>`; document.body.append(b); const bar = (f, s) => { b.querySelector('i').style.width = `${f * 100}%`; if (s) b.querySelector('p').textContent = s; }; await new Promise((r) => setTimeout(r, 30));
-    try { this.stage = new Stage(this.canvas, { quality: Q[this.settings.quality][0] }); } catch (e) { b.querySelector('p').textContent = lang() === 'vi' ? 'Trình duyệt này không hỗ trợ WebGL 2.' : 'This browser does not support WebGL 2.'; throw e; }
-    this.map = buildMap(1944); bar(0.2); this.over = new Overlay(this); this.ground = await new Ground().init(this.map); bar(0.45, t('load.models')); this.scenery = await new Scenery(this.map).init(this.settings.quality === 'low'); bar(0.7); this.lights = new Lights(); this.battle = new Battle(this.stage, this.ground, this.lights, this.scenery); this.stage.scene.add(this.ground.group, this.scenery.group); this.rig = this.battle.rig = new Rig(this.stage.camera); this.rig.ground = (x, z) => Math.max(0, onField(x, z) ? this.map.height(x, z) : outHeight(x, z)); this.battle.sound = this.sound; this.sim = stageSim(this.map, 'clear'); this._listen(); addEventListener('resize', () => this.resize()); this.resize(); await this.battle.prepare(this.sim, (f) => bar(0.7 + f * 0.25)); bar(0.96, t('load.warm')); await this.warm(); this.toTitle(); b.classList.add('off'); setTimeout(() => b.remove(), 900); this.last = performance.now(); requestAnimationFrame((n) => this.loop(n));
+    sharp.aniso = PHONE ? 4 : 16; try { this.stage = new Stage(this.canvas, { quality: Q[this.settings.quality][0] }); } catch (e) { b.querySelector('p').textContent = lang() === 'vi' ? 'Trình duyệt này không hỗ trợ WebGL 2.' : 'This browser does not support WebGL 2.'; throw e; }
+    this.map = buildMap(1944); bar(0.2); this.over = new Overlay(this); this.ground = await new Ground().init(this.map); bar(0.45, t('load.models')); this.scenery = await new Scenery(this.map).init(this.settings.quality === 'low'); bar(0.7); this.lights = new Lights(); this.battle = new Battle(this.stage, this.ground, this.lights, this.scenery); this._fine(); this.stage.scene.add(this.ground.group, this.scenery.group); this.rig = this.battle.rig = new Rig(this.stage.camera); this.rig.ground = (x, z) => Math.max(0, onField(x, z) ? this.map.height(x, z) : outHeight(x, z)); this.battle.sound = this.sound; this.sim = stageSim(this.map, 'clear'); this._listen(); addEventListener('resize', () => this.resize()); this.resize(); await this.battle.prepare(this.sim, (f) => bar(0.7 + f * 0.25)); bar(0.96, t('load.warm')); await this.warm(); this.toTitle(); b.classList.add('off'); setTimeout(() => b.remove(), 900); this.last = performance.now(); requestAnimationFrame((n) => this.loop(n));
   }
   /** Compiles shaders before anyone has to look at them. */
   async warm() { try { await this.stage.renderer.compileAsync(this.stage.scene, this.stage.camera); } catch { /* compiled on first use instead */ } }
@@ -126,7 +135,7 @@ class Game {
   /** The creature under the pointer. */
   _foe(sx, sy) { const c = this.stage.camera.position; let best = null, bd = 1; for (const q of this.sim.monsters) { if (q.dead || q.under) continue; const p = this.screen(q.x, q.y + (q.air || 0) + q.def.h * 0.5, q.z); if (!p) continue; const r = Math.max(touch ? 24 : 13, (Math.max(q.r, q.def.h * 0.5) / Math.hypot(q.x - c.x, q.y - c.y, q.z - c.z)) * innerHeight), d = Math.hypot(p[0] - sx, p[1] - sy) / r; if (d < bd) { bd = d; best = q; } } return best; }
   _no2(s) { this.sound.ui('no'); this.ui.say(s, 'warn', 0.6); }
-  leave(quiet) { const S = this.sim, m = S?.hero; if (!m) return; this.battle.bare = null; m.hero = false; if (m.deck) m.stair = { s: m.deck, u: 1e9, D: [] }; m.deck = null; m.picking = false; m.eyed = null; m.toss = null; m.throwT = 0; m.thinkT = 0; m.anim = 'idle'; S.hero = null; S.input = null; this.battle.hide = null; this.ui.heroOff(); if (document.pointerLockElement) { this.locked = false; document.exitPointerLock(); } const c = this.stage.camera; c.near = 0.3; c.far = 5200; c.updateProjectionMatrix(); const r = this.rig; r.x = r.tx = m.x; r.z = r.tz = m.z; r.yaw = r.tyaw = Math.PI / 2; r.dist = 14; r.tdist = 46; r.tilt = null; this.stage.final.uniforms.uHurt.value = 0; if (!quiet && !m.dead) this.sel.men = [m]; }
+  leave(quiet) { const S = this.sim, m = S?.hero; if (!m) return; this.battle.bare = null; if (m.room && HALL[m.room.k]) putOut(S, m); /* his own way does not lead through these rooms: he steps out to the door */ m.hero = false; if (m.deck) m.stair = { s: m.deck, u: 1e9, D: [] }; m.deck = null; m.picking = false; m.eyed = null; m.toss = null; m.throwT = 0; m.thinkT = 0; m.anim = 'idle'; S.hero = null; S.input = null; this.battle.hide = null; this.ui.heroOff(); if (document.pointerLockElement) { this.locked = false; document.exitPointerLock(); } const c = this.stage.camera; c.near = 0.3; c.far = 5200; c.updateProjectionMatrix(); const r = this.rig; r.x = r.tx = m.x; r.z = r.tz = m.z; r.yaw = r.tyaw = Math.PI / 2; r.dist = 14; r.tdist = 46; r.tilt = null; this.stage.final.uniforms.uHurt.value = 0; if (!quiet && !m.dead) this.sel.men = [m]; }
   /** Asks for the mouse. Where it cannot be had, he is aimed and fired without it. */
   _lock() { const c = this.canvas, no = () => { this.lockable = false; }; if (!c.requestPointerLock) return no(); try { c.requestPointerLock()?.catch?.(no); } catch { no(); } }
   /** Notes a press, however short, so that it is not lost between two steps. */
