@@ -1,6 +1,6 @@
 // What breaks is not lost at once. A work that has been torn down lies there as a heap, a car that has blown up stands there burnt
-// out, and the engineers can bring either of them back, as long as they are done before daybreak. What is still broken when the
-// night is over is lost for good. Nobody orders an engineer about: he weighs what a repair is worth against the way there, the
+// out, and the engineers can bring either of them back, as long as they are done before the last stretcher team is home in the morning.
+// What is still broken then is lost for good. Nobody orders an engineer about: he weighs what a repair is worth against the way there, the
 // danger there, and what his own post would lose without him.
 import { clamp, turnTo } from './util.js';
 import { cellOf } from './nav.js';
@@ -10,8 +10,8 @@ import { send, wingOf } from './command.js';
 
 /** From this share of its strength on a car is on fire and about to blow up. Seconds until it does: the crew of a tank is quicker out. */
 export const ABLAZE = 0.15, FUSE = { tank: 5.5, car: 7.5 };
-/** Seconds a burnt-out car has to cool before anyone can touch it. How far an engineer looks around him at night. Share of its strength it has again afterwards. */
-const COOL = 9, SEE = 70, WALK = 4.4, BACK = { work: 0.6, car: 0.5 };
+/** Seconds a burnt-out car has to cool before anyone can touch it. How far an engineer looks around him at night. How long a morning lasts at least, as he reckons it. Share of its strength it has again afterwards. */
+const COOL = 9, SEE = 70, WALK = 4.4, MORNING = 40, BACK = { work: 0.6, car: 0.5 };
 const NEVER = new Set(['hq', 'villa', 'rubble']);
 
 export const isCar = (q) => !!q.vehicle;
@@ -26,10 +26,10 @@ const alive = (sim, q) => (isCar(q) ? sim.vehicles.includes(q) && !q.gone && !q.
 export function leave(sim, s, tip = null) { if (NEVER.has(s.k) || !s.def.box) return; sim.broken.push({ id: s.id, ruin: true, k: s.k, def: s.def, lay: s.lay, x: s.x, z: s.z, y: s.y, yaw: s.yaw, given: s.given, paid: s.paid, fix: 0, builders: 0, tip, t: sim.t }); }
 /** Something new is put up in the same place: the heap is cleared away. */
 export function sweep(sim, hit) { sim.broken = sim.broken.filter((r) => !hit(r)); }
-/** Daybreak, and later the end of the morning: whatever is still broken now is lost. */
+/** The last stretcher team is back at the aid station and the morning is over: whatever is still broken now is lost. */
 export function forfeit(sim) {
   let works = 0, cars = 0; for (const r of sim.broken) if (!r.lost) { r.lost = true; works++; } for (const v of sim.vehicles) if (v.dead && !v.lost) { v.lost = true; cars++; }
-  if (works + cars) sim.emit('forfeit', { works, cars }); for (const m of sim.soldiers) { if (m.job && (m.job.ruin || m.job.vehicle) && m.job.lost) { m.job = null; m.thinkT = 0; } if (m.fixCall?.q.lost) m.fixCall = null; }
+  sim.stats.scrap = works + cars; if (works + cars) sim.emit('forfeit', { works, cars }); for (const m of sim.soldiers) { if (m.job && (m.job.ruin || m.job.vehicle) && m.job.lost) { m.job = null; m.thinkT = 0; } if (m.fixCall?.q.lost) m.fixCall = null; }
 }
 
 // --- a car on fire --------------------------------------------------------------------------------------------------------------
@@ -50,7 +50,7 @@ const crowd = (sim, x, z, r) => { let n = 0; sim.mb.each(x, z, r, (q) => { if (!
 /** How much it is worth to him to go and do it: what it is, how far off, how long it takes, how many are at it already. Below zero: not at all. */
 export function worth(sim, m, q) {
   const w = (m.u.build || 1) * (1 + 0.3 * sim.lvl('tools')), d = Math.max(0, Math.hypot(q.x - m.x, q.z - m.z) - 3), hands = Math.max(0, (q.builders || 0) - (m.job === q ? 1 : 0)), full = isCar(q) || (q.def?.build || 0) > 12 ? 4 : 2; if (hands >= full) return -1; let v, T;
-  if (down(q)) { if (isCar(q) && q.deadT < COOL - d / WALK) return -1; T = (labour(q) * (1 - (q.fix || 0))) / w / (1 + hands); if (sim.phase === 'night' && d / WALK + T > sim.phaseT) return -1; /* it would not be done in time */ v = price(q) + (q.fix || 0) * 2; }
+  if (down(q)) { if (isCar(q) && q.deadT < COOL - d / WALK) return -1; T = (labour(q) * (1 - (q.fix || 0))) / w / (1 + hands); if (sim.phase === 'night' && d / WALK + T > sim.phaseT + MORNING) return -1; /* it would hardly be done in time */ v = price(q) + (q.fix || 0) * 2; }
   else if (isCar(q)) { const lack = 1 - q.hp / q.max; if (q.burn > 0 || lack < (m.job === q ? 0.02 : 0.25) || q.speed > 1.5 || q.run) return -1; T = (lack * q.max) / (w * 16); v = price(q) * lack * 1.2; }
   else if (q.built < 1) { T = ((1 - q.built) * q.def.build) / w; v = 2.6; } else { if (q.def.fixed || q.hp > q.max * (m.job === q ? 0.995 : 0.92)) return -1; T = ((1 - q.hp / q.max) * q.max) / (w * 14); v = price(q) * (1 - q.hp / q.max) * 1.3; }
   return v / (1 + (d / WALK + T * 0.5) / 26) - hands * 0.3 + (m.job === q ? 0.5 : 0);
@@ -83,8 +83,8 @@ export function mend(sim, m, dt) {
 
 /** Once a second. Counts the hands at work, and lets the command post call an engineer to what nobody looks after: only there do they know of everything. */
 export function stepMend(sim) {
-  const L = [...sim.broken, ...sim.vehicles]; for (const q of L) { q.builders = q.team2?.size || 0; q.team2?.clear(); } if (sim.phase !== 'night' || !L.length) return; const C = sim.cmd; if (!C?.on) return;
-  const open = L.filter((q) => !q.lost && !(q.burn > 0) && (down(q) || (isCar(q) && q.hp < q.max * 0.5)) && !q.builders && !sim.alive.some((m) => m.job === q || m.fixCall?.q === q)); if (open.some(down) && !C.near && sim.phaseT < 42) { C.near = true; send(sim, C, 'fixsoon', 3, 'hq'); }
+  const L = [...sim.broken, ...sim.vehicles]; for (const q of L) { q.builders = q.team2?.size || 0; q.team2?.clear(); } if (sim.phase === 'dawn' && sim.clearT > 0 && !sim.fixSaid && sim.rescue() && L.some((q) => !q.lost && down(q)) && sim.alive.some((m) => m.k === 'engineer')) { sim.fixSaid = true; sim.emit('radio', { k: 'fixsoon', w: 3, from: 'hq' }); } if (sim.phase !== 'night' || !L.length) return; const C = sim.cmd; if (!C?.on) return;
+  const open = L.filter((q) => !q.lost && !(q.burn > 0) && (down(q) || (isCar(q) && q.hp < q.max * 0.5)) && !q.builders && !sim.alive.some((m) => m.job === q || m.fixCall?.q === q));
   if (sim.t - (C.fixT ?? -99) < 11) return; let best = null, who = null, bs = 0.8; for (const q of open) { if (sim.t - (q.askT ?? -99) < 30 || crowd(sim, q.x, q.z, 16) > 1.5) continue; for (const m of sim.alive) { if (m.k !== 'engineer' || m.hero || m.order || m.ride || m.job || m.aid || m.fall > 0 || m.want === 'ammo') continue; const v = worth(sim, m, q); if (v > bs) { bs = v; best = q; who = m; } } }
   if (best) { C.fixT = best.askT = sim.t; who.fixCall = { q: best, t: sim.t }; who.thinkT = Math.max(who.thinkT, 1.6); send(sim, C, isCar(best) ? 'fixcar' : 'fix', wingOf(best.z), 'hq', best); }
 }

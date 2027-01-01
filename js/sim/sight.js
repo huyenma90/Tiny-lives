@@ -21,7 +21,7 @@ export function shut(sim, x0, y0, z0, x1, y1, z1, slack = 0.5) {
   const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, flat = Math.hypot(dx, dz), L = Math.hypot(flat, dy), end = L - slack; if (end < 0.5) return Infinity; let best = Infinity; const { map } = sim;
   for (let d = 1; d < end; d += d < 30 ? 1 : 2) { const t = d / L; if (map.height(x0 + dx * t, z0 + dz * t) > y0 + dy * t) { best = d; break; } }
   for (const s of screens(map)) { const t = ((s.x - x0) * dx + (s.z - z0) * dz) / (flat * flat || 1); if (t <= 0 || t * L > Math.min(end, best) || Math.abs((s.x - x0) * dz - (s.z - z0) * dx) > s.r * flat || t * flat < s.r) continue; const y = y0 + dy * t; if (y > s.lo && y < s.hi) best = t * L; }
-  const w = sim.wallAt(x0, y0, z0, x1, y1, z1, true) * L; if (w < Math.min(end, best)) best = w; const own = strike(sim, x0, y0, z0, dx / L, dy / L, dz / L, Math.min(end, best), 0, under(sim, x0, z0)); return own ? own.d : best;
+  const w = sim.wallAt(x0, y0, z0, x1, y1, z1, true) * L; if (w < Math.min(end, best)) best = w; const own = strike(sim, x0, y0, z0, dx / L, dy / L, dz / L, Math.min(end, best), 0, null, under(sim, x0, z0)); return own ? own.d : best;
 }
 /** Can this creature be seen from there? One free line to its head, its middle or one of its sides is enough. */
 export function spies(sim, x, y, z, q) {

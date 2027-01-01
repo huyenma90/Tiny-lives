@@ -20,6 +20,8 @@ import { doorstep } from './climb.js';
 import { settle, rise, LEVEL } from './lay.js';
 import { sortie, poseAt, standOf } from './flight.js';
 import { singe, burst, flameLight } from './flame.js';
+import { spread } from './space.js';
+import { keepClear } from './clear.js';
 import { PLATE, scatter } from './ownfire.js';
 import { shaped } from './solid.js';
 import { TEAMS, fall, tents, stepCrews, reckon, veil } from './medic.js';
@@ -197,7 +199,7 @@ export class Sim {
     if (this.phase === 'night') { this._spawn(dt); if (this.phaseT <= 0) this._dawn(); } else if (this.phase === 'dawn') this._morning(dt);
     for (const s of Object.values(this.support)) if (s.cd > 0) s.cd -= dt;
     this._queue(dt); this.alive = this.soldiers.filter((s) => !s.dead); this.mb.fill(this.monsters); this.sb.fill(this.alive); if (this.tick % 5 === 1) this._lights(); if (this.nav.tick()) { this._lanes(); this.valI = 0; } if (this.valI < this.posts.length) for (let i = 0; i < 12 && this.valI < this.posts.length; i++, this.valI++) this.posts[this.valI].val = this._postValue(this.posts[this.valI]);
-    this._calls(dt); this._air(dt); this._structs(dt); for (let i = this.strikes.length - 1; i >= 0; i--) if ((this.strikes[i].t -= dt) <= 0) this.strikes.splice(i, 1); stepCrews(this, dt); stepDoors(this, dt); stepHalls(this, dt); if (this.tick % 10 === 3) stepTeams(this); if (this.tick % 20 === 13) stepMend(this); if (this.tick % 10 === 1) stepSquads(this); if (this.tick % 10 === 8) stepCommand(this); if (this.tick % 10 === 5) stepTrucks(this, (v, x, z) => drive(this, v, x, z)); for (const m of this.alive) if (!m.dead) stepSoldier(this, m, dt); for (const v of this.vehicles) { stepVehicle(this, v, dt); carry(v); } stepMonsters(this, dt); this._shells(dt); this._hazards(dt);
+    this._calls(dt); this._air(dt); this._structs(dt); for (let i = this.strikes.length - 1; i >= 0; i--) if ((this.strikes[i].t -= dt) <= 0) this.strikes.splice(i, 1); stepCrews(this, dt); stepDoors(this, dt); stepHalls(this, dt); if (this.tick % 10 === 3) stepTeams(this); if (this.tick % 20 === 13) stepMend(this); if (this.tick % 10 === 1) stepSquads(this); if (this.tick % 10 === 8) stepCommand(this); if (this.tick % 10 === 5) stepTrucks(this, (v, x, z) => drive(this, v, x, z)); for (const m of this.alive) if (!m.dead) stepSoldier(this, m, dt); spread(this); for (const v of this.vehicles) { stepVehicle(this, v, dt); carry(v); } keepClear(this, dt); stepMonsters(this, dt); this._shells(dt); this._hazards(dt);
     this.soldiers = this.soldiers.filter((s) => !s.dead); this.vehicles = this.vehicles.filter((v) => !v.gone); if (this.pending) { this.pending = false; this._restruct(); }
   }
   /** What nobody decides alone: the alarm at the command post, and daybreak. */
@@ -205,9 +207,9 @@ export class Sim {
     if (this.phase === 'night' && this.tick % 20 === 7) { let n = 0; this.mb.each(HQ.x, HQ.z, 40, () => { n++; }); if (n >= 3) nearest(this, HQ.x, HQ.z, 'hq', 220); }
     if (this.cheerT > 0 && this.alive.length) { const was = this.cheerT; this.cheerT -= dt; if (Math.floor(was / 0.8) !== Math.floor(this.cheerT / 0.8)) speak(this, this.alive[(this.tick * 7) % this.alive.length], 'dawn'); }
   }
-  _queue(dt) { this.qT = (this.qT || 0) - dt; for (let i = 0; i < this.queue.length; i++) { const q = this.queue[i]; if (q.drop) { q.wait -= dt; if (q.wait <= 0) { this.queue.splice(i--, 1); const s = this._soldier(q.k, q.drop[0], q.drop[1]); s.fall = s.drop = Math.max(6, q.drop[2] - s.y); s.yaw = 0; s.order = null; } continue; } if (this.qT > 0) continue; this.queue.splice(i--, 1); this.qT = 0.55; const [x, z] = place(this.hq, 5.6, 10.6); if (UNITS[q.k].vehicle) { const v = newVehicle(this, q.k, HQ.x - 9, HQ.z - 16.5); this.vehicles.push(v); } else { const s = this._soldier(q.k, x + this.R.range(-0.4, 0.4), z + this.R.range(-0.5, 0.5), { team: q.team, role: q.role }); s.yaw = HQ_YAW; speak(this, s, 'ready'); } } }
+  _queue(dt) { this.qT = (this.qT || 0) - dt; for (let i = 0; i < this.queue.length; i++) { const q = this.queue[i]; if (q.drop) { q.wait -= dt; if (q.wait <= 0) { this.queue.splice(i--, 1); const s = this._soldier(q.k, q.drop[0], q.drop[1]); s.fall = s.drop = Math.max(6, q.drop[2] - s.y); s.yaw = 0; s.order = null; } continue; } if (this.qT > 0) continue; this.queue.splice(i--, 1); this.qT = 0.55; const [x, z] = place(this.hq, 5.6, 10.6); if (UNITS[q.k].vehicle) { const v = newVehicle(this, q.k, HQ.x - 18, HQ.z - 15.5); this.vehicles.push(v); } else { const s = this._soldier(q.k, x + this.R.range(-0.4, 0.4), z + this.R.range(-0.5, 0.5), { team: q.team, role: q.role }); s.yaw = HQ_YAW; speak(this, s, 'ready'); } } }
   /** Daybreak: nothing more comes out of the sea, but what is already here fights on until the last of it is dead. */
-  _dawn() { if (this.night === LAST) { this.relief = true; this._win(); return; } this.phase = 'dawn'; this.phaseT = 0; this.dawnT = 0; this.clearT = 0; for (const w of this.waves) w.out = w.n; forfeit(this); this.emit('dawn', { n: this.monsters.length }); }
+  _dawn() { if (this.night === LAST) { this.relief = true; this._win(); return; } this.phase = 'dawn'; this.phaseT = 0; this.dawnT = 0; this.clearT = 0; for (const w of this.waves) w.out = w.n; this.fixSaid = false; this.emit('dawn', { n: this.monsters.length }); }
   _morning(dt) { this.dawnT += dt; const a = 0.1 + 0.12 * this.sky().moon; this.light.ambient = lerp(a, 1, clamp(this.dawnT / 14)); if (this.monsters.some((m) => !m.dead)) { this.clearT = 0; return; } if (!this.clearT) { this.emit('clear', {}); this.cheerT = 2.4; for (const c of this.wounded) c.tryT = 0; } this.clearT += dt; if (this.clearT > 4 && !this.rescue()) this._win(); }
   /** Seconds the stretcher parties still have once the beach is clear, or 0 when nobody is left to fetch. */
   /** Seconds the stretcher teams still have. Nobody sets out once they are over, but whoever is out there already brings his man in. */

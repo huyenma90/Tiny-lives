@@ -10,6 +10,10 @@ const MADE = {
   mortarpit: [['@pit', 0, 0, 0], ['mortar', 0, 0.04, 0.12]], pak40: [['pak40', 0, 0, 0.3], ['@bagline', 0, 0, 2.6]], flak88: [['@gunpit', 0, 0, 0], ['flak88', 0, 0, 0]], flaktower: [['@flaktower', 0, 0, 0], ['flak38', 0, 3.4, 0.14]],
   tower: [['tower', 0, 0, 0]], searchlight: [['searchlight', 0, 0, 0.4]], lamp: [['lamp', 0, 0, 0]], dump: [['@dump', 0, 0, 0]], aid: [['@aid', 0, 0, 0]], workshop: [['@workshop', 0, 0, 0]], hangar: [['@hangar', 0, 0, 0]],
 };
+/** What stands on the map from the start: the sea wall, the obstacles on the beach, stores. */
+const STAND = { wall: '@wall', stake: '@stake', ramp: '@ramp', gate: '@gate', barrel: '@barrel', crate: 'crate' };
+/** Too thin to stop a jet of burning fuel, which closes again behind them. */
+export const THIN = new Set(['hedgehog', 'lamp', 'searchlight', 'tower', 'stake', 'ramp', 'gate']);
 /** Of these, what follows every bump of the ground it lies on, as HUGS in js/view/battle.js. */
 const HUGS = new Set(['bags', '@bagline', '@gunpit', '@dump', 'teeth']);
 /** Is this kind of work told by its shape, and not by a plain box? */
@@ -30,19 +34,23 @@ function frame(yaw, tx = 0, tz = 0) {
   const a = Math.cos(yaw), b = Math.sin(yaw), c = Math.cos(tx), d = Math.sin(tx), e = Math.cos(tz), f = Math.sin(tz), m = [a * e + b * d * f, c * f, -b * e + a * d * f, -a * f + b * d * e, c * e, b * f + a * d * e, b * c, -d, a * c];
   return (x, y, z) => [m[0] * x + m[1] * y + m[2] * z, m[3] * x + m[4] * y + m[5] * z, m[6] * x + m[7] * y + m[8] * z];
 }
+const stood = new WeakMap();
+/** The same things with their frames worked out, once for each map. */
+function standing(map) { let L = stood.get(map); if (!L) { L = map.statics.filter((s) => STAND[s.k]).map((s) => ({ s, name: STAND[s.k], turn: frame(s.yaw || 0, s.tx || 0, s.tz || 0) })); stood.set(map, L); } return L; }
 const NEAR = 0.9; // whoever stands in a work of his own does not hit the edge he leans on
 
 /** The first of our own things on a line from (ox, oy, oz) in the direction (dx, dy, dz), of length 1, up to `far` metres: { d, of, by } or null.
- *  `past`: the first metres do not count, for a line that begins at a camera behind the man who fires. `own`: nor does the tank he stands in. */
-export function strike(sim, ox, oy, oz, dx, dy, dz, far, past = 0, own = null) {
+ *  `past`: the first metres do not count, for a line that begins at a camera behind the man who fires. `thin`: kinds of things that do not stop it. `own`: nor does the tank he stands in. */
+export function strike(sim, ox, oy, oz, dx, dy, dz, far, past = 0, thin = null, own = null) {
   let hit = null, best = far; const mx = ox + dx * past, mz = oz + dz * past;
-  const test = (name, x, y, z, turn, turret, by, { s = null, lx = 0, lz = 0, tall = 1, from = past } = {}) => {
-    const S = shape(name), ex = x - ox, ey = y + S.top / 2 - oy, ez = z - oz, R = Math.hypot(S.r, S.top / 2) + 0.4, mid = ex * dx + ey * dy + ez * dz, off = ex * ex + ey * ey + ez * ez - mid * mid; if (off > R * R || mid + R < 0 || mid - R > best) return;
+  const test = (name, x, y, z, turn, turret, by, { s = null, lx = 0, lz = 0, tall = 1, from = past, big = 1 } = {}) => {
+    const S = shape(name), ex = x - ox, ey = y + S.top * big / 2 - oy, ez = z - oz, R = Math.hypot(S.r, S.top / 2) * big + 0.4, mid = ex * dx + ey * dy + ez * dz, off = ex * ex + ey * ey + ez * ez - mid * mid; if (off > R * R || mid + R < 0 || mid - R > best) return;
     const half = Math.sqrt(R * R - off), [a, b, c] = turn(ox - x, oy - y, oz - z), [u, v, w] = turn(dx, dy, dz), step = S.cell * 0.5, end = Math.min(best, mid + half), lid = S.top * tall + 0.01; let t = Math.max(from, mid - half, 0);
-    for (; t < end; t += step) { const px = a + u * t, pz = c + w * t; let py = b + v * t; if (s?.lay && HUGS.has(name)) { if (Math.abs(px) > S.r || Math.abs(pz) > S.r) continue; py = oy + dy * t - sim.map.height(ox + dx * t, oz + dz * t); } else if (s?.lay) py -= rise(s, lx + px, lz + pz) - rise(s, lx, lz); if (py < 0 || py > lid || !within(S, px, py, pz, turret)) continue; best = t; hit = { d: t + S.cell * 0.3, of: S.of, by }; return; }
+    for (; t < end; t += step) { const px = a + u * t, pz = c + w * t; let py = b + v * t; if (s?.lay && HUGS.has(name)) { if (Math.abs(px) > S.r || Math.abs(pz) > S.r) continue; py = oy + dy * t - sim.map.height(ox + dx * t, oz + dz * t); } else if (s?.lay) py -= rise(s, lx + px, lz + pz) - rise(s, lx, lz); if (py < 0 || py > lid * big || !within(S, px / big, py / big, pz / big, turret)) continue; best = t; hit = { d: t + S.cell * 0.3, of: S.of, by }; return; }
   };
   for (const v of sim.vehicles) if (!v.gone && v !== own && SHAPES[v.k]) test(v.k, v.x, v.y, v.z, frame(v.yaw, v.tx, v.tz), v.turret || 0, v);
-  for (const s of sim.structs) { const L = MADE[s.k]; if (!L || s.dead || !(s.built > 0.1)) continue; const from = past + (s.def.posts && Math.hypot(s.x - mx, s.z - mz) < Math.hypot(...s.def.box) ? NEAR : 0); for (const [n, lx, ly, lz] of L) { const [x, z] = place(s, lx, lz); test(n, x, s.y + ly + rise(s, lx, lz), z, frame(s.yaw), s.turret || 0, s, { s, lx, lz, tall: s.built, from }); } }
+  for (const { s, name, turn } of standing(sim.map)) if (!thin?.has(s.k)) test(name, s.x, s.y, s.z, turn, 0, s, { big: s.s || 1 });
+  for (const s of sim.structs) { const L = MADE[s.k]; if (!L || s.dead || !(s.built > 0.1) || thin?.has(s.k)) continue; const from = past + (s.def.posts && Math.hypot(s.x - mx, s.z - mz) < Math.hypot(...s.def.box) ? NEAR : 0); for (const [n, lx, ly, lz] of L) { const [x, z] = place(s, lx, lz); test(n, x, s.y + ly + rise(s, lx, lz), z, frame(s.yaw), s.turret || 0, s, { s, lx, lz, tall: s.built, from }); } }
   return hit;
 }
 /** Does a man of half-width r at this place stand in a vehicle? */
