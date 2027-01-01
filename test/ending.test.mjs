@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Sim } from '../js/sim/sim.js';
 import { buildMap, coast } from '../js/sim/map.js';
 import { cellOf } from '../js/sim/nav.js';
-import { planFleet, planMeeting, shipAt, touch, colours, HALF, SEA } from '../js/view/landing.js';
+import { planFleet, planShips, planMeeting, shipAt, touch, colours, HALF, SEA } from '../js/view/landing.js';
 import { STORY } from '../js/i18n.js';
 
 const sim = new Sim({ map: buildMap(), seed: 20 }); for (let i = 0; i < 30; i++) sim._soldier('rifle', -12 - (i % 4) * 4, i * 3 - 45);
@@ -34,5 +34,9 @@ test('one man stands in front with a white sheet, and another one takes the plac
 });
 test('the fleet is there from the first picture on, far out, and only ever comes nearer', () => {
   for (const s of fleet.ships) { if (s.kind === 'lcvp' || Math.abs(Math.sin(s.yaw)) < 0.5) continue; let last = Infinity; for (const t of [-26, -17, -3, 4, 12, 30, 45, SEA.from, 80, 120, 160]) { const x = shipAt(s, t)[0]; assert.ok(x < last, `${s.kind} at ${t}`); last = x; } assert.ok(shipAt(s, -26)[0] - shipAt(s, SEA.from)[0] > 600); }
+});
+test('before the film the same ships come up out of the mist, slowly, and are where the film finds them', () => {
+  const far = planShips(); for (const [i, s] of fleet.ships.entries()) assert.deepEqual([s.kind, s.x, s.z, s.yaw, s.balloon], [far[i].kind, far[i].x, far[i].z, far[i].yaw, far[i].balloon]);
+  for (const s of far) { const [a] = shipAt(s, -146), [b] = shipAt(s, -86), [c] = shipAt(s, -26.05), [d] = shipAt(s, -26); assert.ok(a > b && b > c && c >= d, s.kind); assert.ok(c - d < 2, 'no jump at the cut'); assert.ok((a - b) / 60 < 14, 'no faster than a ship'); assert.ok(a > 1500, 'out of sight at first'); }
 });
 test('the film has a spoken line for each thing it shows, in both languages', () => { assert.equal(STORY.win.length, 12); for (const l of STORY.win) assert.ok(l[0].length > 8 && l[1].length > 8); assert.match(STORY.win[11][0], /đầu hàng/); assert.match(STORY.win[10][0], /cờ trắng/); assert.match(STORY.win[8][0], /phản bội/); });

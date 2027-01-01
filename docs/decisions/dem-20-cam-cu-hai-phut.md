@@ -1,0 +1,14 @@
+# Đêm 20: trời sáng rồi chúng vẫn không dừng
+- Các đêm khác, trời sáng là quái thôi lên. Riêng đêm 20, tới sáng sở chỉ huy báo qua bộ đàm là chúng không dừng. Trận kéo dài thêm đúng 2 phút, hết 2 phút mới là thắng và vào phim kết. Sở chỉ huy thất thủ trong 2 phút này thì vẫn thua. Luật này thay cho mục 27 trong `DECISIONS.md`, nơi trời sáng đêm 20 là thắng ngay.
+- Người chơi không được biết phải giữ bao lâu. Sở chỉ huy chỉ báo là chúng không dừng và lệnh giữ vững vị trí. Đồng hồ và thanh thời gian biến mất, chỗ đó chỉ còn chữ "Trời sáng". Câu báo có giọng đọc tiếng Việt và tiếng Anh, cùng người nói với các câu bộ đàm khác.
+- Trong 2 phút đó mưa bão tan, trời sáng dần, và bóng tàu Đồng Minh hiện lên ở chân trời sau sương. Không có chữ hay tiếng nào nhắc tới tàu: ai để ý thì thấy. Tàu là đúng những chiếc trong phim kết, ở đúng chỗ phim bắt đầu, nên không có chiếc nào tự nhiên hiện ra.
+- Quái lên sau khi trời sáng nằm riêng ở `STAND` trong `data.js`: khoảng 380 con nhỏ, phần lớn là xác trôi, không có loài mới và không có con khổng lồ. Con cuối cùng lên trước khi hết giờ 24 giây để còn kịp vào tới bờ.
+- Dòng đêm 20 trong `NIGHTS` là dòng đủ mọi loài của `bach-tuoc-khong-lo.md`, giữ nguyên, không giảm cho hai phút này. Dòng đó đã nhẹ hơn dòng cũ trước nó (tổng máu khoảng một nửa): với dòng cũ, lúc trời sáng còn 1.400 con trên bãi, và khi phòng tuyến đã vỡ thì sở chỉ huy sập trong khoảng 20 giây.
+- Đo bằng người chơi máy và bản lưu đêm 20 có 239 lính, 19 xe: bốn lượt thì thắng hai, thua hai (ở giây 51 và 91 sau khi trời sáng). Hai lượt thua đó chơi lại với một thẻ vàng thì đều thắng, sở chỉ huy còn 100%. Đội quân ít hơn khoảng một phần ba thì thua ngay sau khi trời sáng, lấy ba thẻ vàng thì thắng (mỗi mức đo một lượt).
+- *Đã cân nhắc:* giảm nhẹ nửa sau của đêm (bớt 90 xác trôi, 15 con xé xác, 3 đồ tể), khi đó cả bốn lượt đều thắng. Bỏ, vì ai thua cũng được thẻ sau mỗi ván, nên mức khó không cần giảm.
+- Mốc để sửa sau này: lúc trời sáng còn 600 đến 700 con thì thắng thua ngang nhau, từ 900 con trở lên thì thường thua.
+- Tàu ở xa vẽ thành bóng một màu, chân tàu chìm trong sương (`uVeil` trong `props.js`). Khinh khí cầu trên tàu mờ hơn tàu, vì in trên nền trời thì quá dễ thấy và dễ nhầm là quái bay.
+- *Đã cân nhắc:* cho hai con khổng lồ lên sớm hơn để quân ta kịp hạ chúng trong đêm. Bỏ, vì chúng tới sở chỉ huy sớm hơn và cả bốn lượt chơi thử đều thua trước hoặc ngay lúc trời sáng.
+- *Đã cân nhắc:* cho sở chỉ huy tung thêm khoảng 120 quân dự trữ lúc trời sáng. Bỏ, vì lính mới ra không kịp tới phòng tuyến và kết quả không đổi.
+- *Đã cân nhắc:* để sở chỉ huy báo tin thấy tàu. Bỏ, vì người chơi tự nhận ra thì hay hơn, và phim kết mới là lúc nói ra điều đó.
+- *Đã cân nhắc:* đồng hồ đếm ngược từ 2:00 và một câu báo khi còn một phút. Bản đầu làm như vậy. Bỏ, vì biết trước giờ kết thúc thì không còn cảm giác tuyệt vọng, và quân cứu viện tới không còn bất ngờ.

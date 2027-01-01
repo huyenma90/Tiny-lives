@@ -17,6 +17,8 @@ const fresh = () => ({ wings: WINGS.map((k) => ({ k, men: [], force: 0, start: 0
 /** Puts a message on the air. from: 'hq' or the wing that speaks; w: the wing it is about. */
 const REST = { call: 30, send: 30, lost: 30, weak: 70, held: 30, no: 30, yes: 20, tank: 45, hq: 50, fix: 24, fixcar: 24, fixsoon: 90 };
 export function send(sim, C, k, w, from, at = null) { const id = k === 'yes' || k === 'tank' || k.startsWith('fix') ? k : `${k}${w}`; if (C.net.some((n) => n.k === k) || sim.t - (C.told[id] ?? -99) < (REST[k] || 0)) return; C.told[id] = sim.t; C.net.push({ k, w, from, t0: sim.t, x: at?.x, z: at?.z }); if (k === 'hq') C.net.sort((a, b) => (b.k === 'hq') - (a.k === 'hq')); }
+/** What the command post has to tell everybody at once. Whatever else was waiting to be said is not said any more. */
+export function herald(sim, k) { const C = sim.cmd; if (C?.on) { C.net.length = 0; C.netT = sim.t + 8; } sim.emit('radio', { k, w: 3, from: 'hq' }); }
 function air(sim, C) { while (C.net.length && sim.t - C.net[0].t0 > 9) C.net.shift(); if (sim.t < C.netT || !C.net.length) return; const { t0, ...n } = C.net.shift(); void t0; C.netT = sim.t + 4; sim.emit('radio', n); }
 
 const seen = new Uint8Array(GX * GZ), spot = (x, z) => clamp(Math.floor((x - X0) / G), 0, GX - 1) + clamp(Math.floor((z - Z0) / G), 0, GZ - 1) * GX;
