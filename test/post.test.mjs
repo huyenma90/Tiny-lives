@@ -32,7 +32,7 @@ test('a stronger command post grows two wings that nobody walks or builds throug
   const man = sim._soldier('rifle', ...mid(WINGS[0])), inside = (m) => WINGS.some((w) => { const [a, b] = into(hq, m.x, m.z); return a > w.x[0] && a < w.x[1] && b > w.z[0] && b < w.z[1]; }), n = sim.map.blocks.length; assert.ok(inside(man));
   assert.equal(sim.learn('hq'), ''); assert.equal(sim.map.blocks.length, n + 2); assert.ok(!inside(man), 'he steps out of the way');
   const from = place(hq, 12, 4), to = place(hq, 12, -9), way = sim.nav.path(from[0], from[1], to[0], to[1]); assert.ok(way?.length > 1, 'there is a way round'); let was = from; for (const q of way) { const p = Array.isArray(q) ? q : [q.x, q.z]; for (let t = 0; t <= 1; t += 0.1) assert.ok(!inside({ x: was[0] + (p[0] - was[0]) * t, z: was[1] + (p[1] - was[1]) * t }), 'round, not through'); was = p; }
-  const again = new Sim({ seed: 5, save: JSON.parse(JSON.stringify(sim.save())) }); assert.equal(again.map.blocks.filter((b) => b.wing).length, 2, 'and they are there in a saved game');
+  const later = { ...JSON.parse(JSON.stringify(sim.save())), tech: { hq: 1 } }, again = new Sim({ seed: 5, save: later }); assert.equal(again.map.blocks.filter((b) => b.wing).length, 2, 'and they are there in a game saved on a later night');
   assert.equal(sim.undo('hq'), ''); assert.equal(sim.map.blocks.length, n, 'taken back the same evening, they are gone');
 });
 
