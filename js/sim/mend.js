@@ -1,11 +1,11 @@
 // What breaks is not lost at once. A work that has been torn down lies there as a heap, a car that has blown up stands there burnt
 // out, and the engineers can bring either of them back, as long as they are done before the last stretcher team is home in the morning.
-// What is still broken then is lost for good. Nobody orders an engineer about: he weighs what a repair is worth against the way there, the
+// What is still broken then is lost for good. One car in ten goes up with all it carries (DOOM in data.js, v.blown): of that one nothing is left to mend. Nobody orders an engineer about: he weighs what a repair is worth against the way there, the
 // danger there, and what his own post would lose without him.
 import { clamp, turnTo } from './util.js';
 import { cellOf } from './nav.js';
 import { HQ } from './map.js';
-import { speak } from './speak.js';
+import { nearest, speak } from './speak.js';
 import { send, wingOf } from './command.js';
 
 /** From this share of its strength on a car is on fire and about to blow up. Seconds until it does: the crew of a tank is quicker out. */
@@ -37,7 +37,7 @@ export function forfeit(sim) {
 export function ignite(sim, v) { v.burn = v.fuse = v.u.tank ? FUSE.tank : FUSE.car; v.hp = Math.max(1, v.hp); v.path = v.order = v.aid = v.run = null; v.target = null; sim.emit('ablaze', { x: v.x, y: v.y, z: v.z, k: v.k }); }
 /** One step of the fire. */
 export function burn(sim, v, dt) {
-  v.burn -= dt; if (v.burn > 0) return; v.burn = 0; v.hp = 0; v.dead = true; v.deadT = 0; v.fix = 0; v.builders = 0; sim.emit('wreck', { k: v.k, x: v.x, y: v.y, z: v.z, yaw: v.yaw, vehicle: 1 }); sim.fires.push({ x: v.x, z: v.z, t: COOL }); sim.blast(v.x, v.y + 1, v.z, 6.5, 130, { k: 'shell', by: v });
+  v.burn -= dt; if (v.burn > 0) return; v.burn = 0; v.hp = 0; v.dead = true; v.deadT = 0; v.fix = 0; v.builders = 0; v.blown = v.lost = sim.fate() < sim.doom.car; if (v.blown) { sim.stats.blown++; nearest(sim, v.x, v.z, 'wrecked', 60); } sim.emit('wreck', { k: v.k, x: v.x, y: v.y, z: v.z, yaw: v.yaw, vehicle: 1, blown: v.blown }); sim.fires.push({ x: v.x, z: v.z, t: COOL }); sim.blast(v.x, v.y + 1, v.z, 6.5, 130, { k: 'shell', by: v });
 }
 /** He is out of it and runs: away from the car, and rather towards the rear than towards the beach. */
 export function bolt(sim, m, v) {

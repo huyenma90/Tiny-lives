@@ -7,7 +7,7 @@ import { CREW, goTo, newVehicle } from '../js/sim/soldiers.js';
 import { fall } from '../js/sim/medic.js';
 import { inCar } from '../js/sim/solid.js';
 
-const quiet = () => { const s = new Sim({ seed: 9 }); s.waves = []; s.soldiers.length = 0; s.vehicles.length = 0; s.hold = true; return s; };
+const quiet = () => { const s = new Sim({ seed: 9 }); s.waves = []; s.soldiers.length = 0; s.vehicles.length = 0; s.hold = true; s.doom.man = s.doom.car = 0; return s; };
 const run = (s, sec, fn, every = 1) => { for (let i = 0; i < sec / DT; i++) { s.step(DT); s.events.length = 0; if (i % every === 0 && fn?.(i * DT)) return true; } return false; };
 const on = (s, k, x, z) => { const m = s._soldier(k, x, z); m.order = { x, z, cx: x, cz: z }; return m; };
 const closest = (L) => { let d = 9; L.forEach((a, i) => L.slice(i + 1).forEach((b) => { if (Math.abs(a.y - b.y) < 1.2) d = Math.min(d, Math.hypot(a.x - b.x, a.z - b.z)); })); return d; };
