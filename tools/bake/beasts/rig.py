@@ -70,7 +70,7 @@ def leaning(n, V, F, U, at, size):
     for a, b in at: f = F[(F[:, 0] >= a) & (F[:, 0] < b)]; nv[a:b] = normals(V[a:b], f-a)
     fi = np.full((size, size), -1, np.int64); ba = np.full((size, size, 4), -.75); _raster(U.astype(float), len(F), size, fi, ba); out = np.zeros((size, size, 3)); out[...] = (0, 0, 1); k = fi >= 0; f = fi[k]; w = np.clip(ba[k][:, :3], 0, 1); w /= w.sum(1, keepdims=True); N = np.einsum('ni,nij->nj', w, nv[F[f]]); N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9); P = V[F[f]]; e1 = P[:, 1]-P[:, 0]; e2 = P[:, 2]-P[:, 0]; u = U[f]; u = np.stack([u[..., 0], 1-u[..., 1]], -1); d1 = u[:, 1]-u[:, 0]; d2 = u[:, 2]-u[:, 0]; p = np.cross(e2, N); q = np.cross(N, e1); T = p*d1[:, :1]+q*d2[:, :1]; B = p*d1[:, 1:]+q*d2[:, 1:]; s = 1/np.sqrt(np.maximum(np.maximum((T*T).sum(1), (B*B).sum(1)), 1e-30)); T *= s[:, None]; B *= s[:, None]
     m = n[k]; m = m/np.maximum(np.linalg.norm(m, axis=1, keepdims=True), 1e-6); m = np.where(((m*N).sum(1) < 0)[:, None], -m, m); z = np.maximum((m*N).sum(1), .25); tt = (T*T).sum(1); bb = (B*B).sum(1); tb = (T*B).sum(1); a = (m*T).sum(1); b = (m*B).sum(1); D_ = np.maximum(tt*bb-tb*tb, 1e-6); x = (a*bb-b*tb)/D_; y = (b*tt-a*tb)/D_; r = np.stack([x, y, z], 1); r = r/np.linalg.norm(r, axis=1, keepdims=True); out[k] = r; return out*.5+.5
-def bake(parts, size, name, ao=.55, angle=62, grow=None):
+def bake(parts, size, name, ao=.55, angle=62, grow=None, chart=0): # chart: a long thin thing, its picture is pulled to fill the square
     """parts: dicts with `hi` (object), `lo` (object), `bone` (name or None for by nearness), `rough`, `metal`, `only`. Returns the corner data of them all in the game's axes and writes the pictures."""
     sc = bpy.context.scene; t0 = time.time(); vl = bpy.context.view_layer
     lows = [p['lo'] for p in parts]; 
@@ -80,7 +80,7 @@ def bake(parts, size, name, ao=.55, angle=62, grow=None):
     V = np.vstack(V); F = np.vstack(F); pid = np.concatenate(pid); W = V.copy()
     for (a, b), p in zip(at, parts): W[a:b] = (V[a:b]-V[a:b].mean(0))*p.get('big', 1.)+V[a:b].mean(0) # more of the picture for what is looked at
     U = np.empty((len(F), 3, 2)); import xatlas; X = xatlas.Atlas(); X.add_mesh(W.astype(np.float32), F.astype(np.uint32)); co = xatlas.ChartOptions(); co.max_cost = 6.; co.normal_deviation_weight = 1.2; co.roundness_weight = .02; co.straightness_weight = 3.; po = xatlas.PackOptions(); po.padding = 3; po.resolution = size; po.bilinear = True; po.rotate_charts = True; X.generate(co, po)
-    _, xi, xu = X[0]; xu = xu*np.array([X.width, X.height])/max(X.width, X.height); U[:] = xu[xi]; print('charts', X.chart_count, 'pages', X.atlas_count, 'use', round(float(X.utilization), 2), X.width, X.height)
+    _, xi, xu = X[0]; xu = xu if chart else xu*np.array([X.width, X.height])/max(X.width, X.height); U[:] = xu[xi]; print('charts', X.chart_count, 'pages', X.atlas_count, 'use', round(float(X.utilization), 2), X.width, X.height)
     col = np.zeros((size, size, 4), np.float32); nor = np.zeros_like(col); alp = np.ones((size, size), np.float32); occ = np.ones((size, size), np.float32); got = np.zeros((size, size), bool)
     def target(o, img):
         m = D.materials.new('target'); m.use_nodes = True; q = m.node_tree.nodes.new('ShaderNodeTexImage'); q.image = img; m.node_tree.nodes.active = q; o.data.materials.clear(); o.data.materials.append(m)
