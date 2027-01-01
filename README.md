@@ -12,6 +12,7 @@ Người mới được một thượng sĩ chỉ từng bước ngay trong đê
 
 | | Chuột và bàn phím | Màn hình cảm ứng |
 |---|---|---|
+| Đầu đêm đổi ý, ra màn hình chính | Nút Menu ở góc trên bên trái, hoặc Esc | Nút Menu ở góc trên bên trái |
 | Di chuyển bản đồ | WASD, giữ nút giữa và kéo, đưa chuột ra mép | Kéo một ngón |
 | Xoay công trình đang đặt | Giữ chuột phải và kéo, hoặc R | Nút Xoay |
 | Xoay, nghiêng góc nhìn | Giữ chuột phải và kéo, Q và E, Home để trở về | Xoay hai ngón |
