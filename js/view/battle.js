@@ -203,7 +203,7 @@ export class Battle {
   }
   _monsters(sim, dt, k, cp) { this.wormN = 0;
     const draw = (m, dead) => {
-      const c = this.crowds[m.look]; if (!c) return; if (dead && (m.fling || m.bits || m.slide) && this._blown(m, c, dt, cp, sim.map)) return; const D = m.def, M = c.meta, S = m.scale; let x = lerp(m.px ?? m.x, m.x, k), z = lerp(m.pz ?? m.z, m.z, k), y = lerp(m.py ?? m.y, m.y, k), yaw = m.yaw, tx = 0, tz = 0;
+      const c = this.crowds[m.look]; if (!c) return; if (dead && (m.fling || m.bits || m.slide) && this._blown(m, c, dt, cp, sim.map)) return; const D = m.def, M = c.meta, S = m.scale; let x = lerp(m.px ?? m.x, m.x, k), z = lerp(m.pz ?? m.z, m.z, k), y = lerp(m.py ?? m.y, m.y, k), yaw = dead || m.pyaw == null ? m.yaw : m.pyaw + angDiff(m.pyaw, m.yaw) * k, tx = 0, tz = 0;
       if (m.k === 'worm') { this._worm(m, c, dead, k, x, y, z, cp); return; } if (m.under) return;
       if (dead) y = m.lie = Math.max(sim.map.height(x, z), (m.lie ?? y) - dt * 8); // a crater opened under a dead one takes it down
       const wet = y + D.h < 0.12 && !(m.air > 0); if (wet) return; if (dead) { m.dy = m.dy ?? (m.air || 0); m.dy = Math.max(0, m.dy - dt * 9); y += m.dy; const kn = Math.exp(-m.animT * 5) * 0; void kn; if (m.animT > 34) y -= (m.animT - 34) * 0.05 * D.h; if (y < -1.4 || m.animT > 60) return; } else y += (m.air || 0) + (m.hopY || 0); if (!this._vis(x, y + D.h * 0.5, z, D.h * 1.1 + 2)) return; const d = Math.hypot(x - cp.x, y - cp.y, z - cp.z); let l = this._lod(d, D.h * (D.low ? 2 : 1), 3); if (l < 2 && !D.boss) { if (this.budget[l]-- <= 0) l = 2; }
