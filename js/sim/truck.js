@@ -117,7 +117,7 @@ const aimOf = (sim, t, st = t.st) => (st === 'go' ? (t.c?.down ? t.c : null) : s
  *  man they are running to. By night only those who are close by, or who are carrying somebody already. */
 function litter(sim, v) {
   const day = mercy(sim, v); let best = null, bs = day ? 1 : 6; /* by day it has nothing better to do */ for (const t of sim.crews) {
-    if (t.lift || t.a.dead || t.b.dead || (t.st !== 'carry' && t.st !== 'go' && !(day && (t.st === 'see' || t.st === 'home')))) continue; const s = aimOf(sim, t), out = t.st === 'go' || t.st === 'see'; if (!s) continue;
+    if (t.lift || t.a.dead || t.b.dead || (t.st !== 'carry' && t.st !== 'go' && !(day && (t.st === 'see' || (t.st === 'home' && !t.look))))) continue; const s = aimOf(sim, t), out = t.st === 'go' || t.st === 'see'; if (!s) continue;
     const u = t.a.u.speed, w = u * (t.on ? 0.66 : 0.95), D = Math.hypot(s.x - t.a.x, s.z - t.a.z), d = Math.hypot(v.x - t.a.x, v.z - t.a.z), c = Math.hypot(s.x - v.x, s.z - v.z), walk = (1.2 * D) / w, come = (1.3 * d) / FAST;
     if (!day) { if (D < 45 || (out && d > 30)) continue; const gain = walk - (come + 9 + (1.3 * c) / FAST + (out ? 4 : 3)); if (gain > bs && danger(sim, t.a.x, t.a.z) < 1.2) { bs = gain; best = { t }; } continue; }
     const T = t.st === 'go' && nearestTent(sim, s.x, s.z), B = T ? Math.hypot(T.x - s.x, T.z - s.z) : 0, back = T ? Math.max(0, (1.2 * B) / (u * 0.66) - 12 - (1.3 * B) / FAST) : 0; // what it saves them on the way home, if it is there when they have lifted him
