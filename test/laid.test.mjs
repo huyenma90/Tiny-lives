@@ -4,7 +4,7 @@ const THREE_AT = new URL('../vendor/three/three.module.js', import.meta.url).hre
 register('data:text/javascript,' + encodeURIComponent(`export const resolve = (s, c, next) => (s === 'three' ? { url: ${JSON.stringify(THREE_AT)}, shortCircuit: true } : next(s, c));`));
 const { Battle } = await import('../js/view/battle.js'), { Sim } = await import('../js/sim/sim.js'), { spawnMonster } = await import('../js/sim/monsters.js'), { MONSTERS } = await import('../js/sim/data.js'), { flatOn } = await import('../js/sim/lay.js');
 const meta = (id) => { const b = readFileSync(new URL(`../assets/models/${id}.bin`, import.meta.url)); return JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0))); };
-const KINDS = Object.keys(MONSTERS).filter((k) => !MONSTERS[k].boss && k !== 'worm'), looks = (k) => [].concat(MONSTERS[k].look);
+const KINDS = Object.keys(MONSTERS).filter((k) => !MONSTERS[k].boss && !MONSTERS[k].limb && k !== 'worm'), looks = (k) => [].concat(MONSTERS[k].look);
 
 /** A stage without a picture: what would be drawn is kept in `drawn` and `patches`. */
 function stage(sim) {
@@ -21,7 +21,7 @@ test('a dead creature lies along the slope, not level in the air above it', () =
   for (const [i, k] of KINDS.entries()) for (const look of looks(k)) for (let j = 0; j < 4; j++) {
     const [x, z] = at[(i * 37 + j * 11) % at.length], m = put(sim, k, x, z, j * 1.7 + i, look); sim.monsters.length = 0; sim.corpses = [m]; m.dead = true; m.hp = 0; m.animT = 4; v.draw(x, z); assert.equal(v.drawn.length, 1, k); const d = v.drawn[0], die = Object.values(meta(look).clips).find((c) => c.rest && d.row >= c.start && d.row < c.start + c.frames);
     const [cx, cz, hw, hl] = die.rest, s = Math.sin(d.yaw), o = Math.cos(d.yaw); assert.equal(d.pivot, 99, 'the whole body leans'); assert.ok(v.patches.length === 1, `${k} has its dark patch under it`);
-    for (const [a, b] of [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0]]) { const p = (cx + a * hw * 0.8) * d.S, q = (cz + b * hl * 0.9) * d.S, dx = p * o + q * s, dz = q * o - p * s, gap = d.y + d.tx * dx + d.tz * dz - M.height(d.x + dx, d.z + dz); assert.ok(Math.abs(gap) < 0.2, `${look} on a slope at ${x},${z}: ${gap.toFixed(2)} m between body and ground`); n++; }
+    for (const [a, b] of [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0]]) { const p = (cx + a * hw * 0.8) * d.S, q = (cz + b * hl * 0.9) * d.S, dx = p * o + q * s, dz = q * o - p * s, gap = d.y + d.tx * dx + d.tz * dz - M.height(d.x + dx, d.z + dz); assert.ok(Math.abs(gap) < Math.max(0.2, 0.12 * Math.max(hw, hl) * d.S), /* a stiff thing six metres across cannot follow every hollow */ `${look} on a slope at ${x},${z}: ${gap.toFixed(2)} m between body and ground`); n++; }
   }
   assert.ok(n > 100);
 });

@@ -1,0 +1,12 @@
+# Ốc mượn hồn, con cua vác bồn thép
+- Ốc mượn hồn xuất hiện từ đêm 18. Nó to bằng ngôi nhà, chui trong một bồn thép của xưởng nuôi và vác nó ngang trước mặt như tấm khiên.
+- Đạn súng trường và súng máy bắn từ phía trước gần như vô hại (còn 6%), đạn pháo bắn thẳng còn 35%. Pháo 88 và xe Tiger xuyên được. Bắn vào sườn hoặc lưng thì đau hơn bình thường 25%. Súng cối, lựu đạn và máy bay rơi từ trên xuống nên tấm thép không che được.
+- Nó xoay người chậm, khoảng 3 đến 4 giây mới quay được nửa vòng. Vì vậy hai ổ súng đặt chéo nhau là cách đánh đúng, và người chơi nhìn thấy ngay vì sao.
+- Lính tự hiểu điều này: họ ít bắn vào tấm thép, ưu tiên bắn khi thấy sườn nó.
+- Tối đa 28 con nhỏ đi thành hàng phía sau tấm thép. Tám phần mười số đạn bắn vào chúng từ phía trước trúng vào thép. Khi nó dừng lại để phá công trình hoặc chết, cả bầy tản ra đi tiếp.
+- Đạn trúng thép tóe lửa và kêu một tiếng đục ngắn, không có máu. Đó là dấu hiệu cho người chơi biết mình đang bắn sai chỗ.
+- Đêm 18 có thêm sáu con thì bớt 17 quái trâu và 14 kẻ phá công sự. Đo ba trận cùng hạt giống, máy chơi: số lính mất trước là 71, 108 và 203, sau là 80, 115 và 112. Sáu trận đều thắng.
+- Đầu mối "bản đồ tháng 2" có thêm hàng 18 cho nó.
+- Hình và chuyển động nặn bằng mã, chạy `python tools/bake/beasts/hermit.py bake` để làm lại.
+- *Đã cân nhắc:* cho tấm thép có máu riêng và vỡ ra. Bỏ, vì khi đó chỉ cần bắn thẳng đủ lâu là xong, không cần đổi cách bố trí.
+- *Đã cân nhắc:* câu hô "Nó cõng cả xe tăng". Bỏ, vì nghe như nó vác một chiếc xe tăng thật.
