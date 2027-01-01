@@ -10,7 +10,7 @@ const REST = { cover: [9, 0.5], watch: [40, 5], reload: [7, 0.8], built: [2, 1],
 export const JOBS = { pak40: 'cannon', flak88: 'cannon', flaktower: 'flak' };
 
 export function speak(sim, m, k, chance = 1) {
-  if (!m || (m.dead && !(m.down && k === 'help')) || m.hero || m.fall > 0 || m.vehicle || (m.up && !ABOARD.has(k))) return false; const V = sim.voice || (sim.voice = rng(909)), t = sim.t, said = sim.said || (sim.said = {}), own = m.said || (m.said = {}), [mine, all] = REST[k] || [4, 0.4]; if (chance < 1 && V() > chance) return false;
+  if (!m || (m.dead && !(m.down && k === 'help')) || m.hero || m.fall > 0 || m.vehicle || (m.up && !ABOARD.has(k) && m.k !== 'officer')) return false; const V = sim.voice || (sim.voice = rng(909)), t = sim.t, said = sim.said || (sim.said = {}), own = m.said || (m.said = {}), [mine, all] = REST[k] || [4, 0.4]; if (chance < 1 && V() > chance) return false;
   if (t - (own[k] ?? -99) < mine || t - (said[k] ?? -99) < all) return false; if (t < (m.quiet || 0) && !URGENT.has(k)) return false; own[k] = said[k] = t; m.quiet = t + 2.2; sim.emit('say', { k, id: m.id, m, x: m.x, y: m.y, z: m.z, urgent: URGENT.has(k) }); return true;
 }
 /** The man closest to a place says it. */
