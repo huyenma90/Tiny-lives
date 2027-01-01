@@ -592,3 +592,10 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Nhập vai sĩ quan cũng vậy: khung ngắm không hiện trên con đang bị che, và khung đỏ của con cả đội đang bắn cũng tắt khi bạn không nhìn thấy nó.
 - Đứng ở chỗ không thấy gì xa quá 30 mét thì sĩ quan hạ ống nhòm và tìm chỗ khác. Con đang chỉ mà gần hơn 18 mét thì anh ta nhìn bằng mắt thường.
 - Đo ở đêm 3 với 2 sĩ quan, mỗi bên 8 trận: trước thắng 7, mất trung bình 30 người; sau thắng 6, mất trung bình 27 người. Chênh lệch này nằm trong mức may rủi.
+
+## 105. Xe cơ giới: bánh lăn thật, nòng thẳng, người trên xe nghiêng theo xe
+- Bánh xe và xích quay đúng theo quãng đường xe đi, tính riêng cho từng bên. Lùi thì quay ngược, dừng thì đứng yên, vào cua thì bên ngoài quay nhanh hơn, xoay tại chỗ thì hai bên quay ngược nhau. `tools/bake/moving.mjs` tự tìm bánh, xích và từng mắt xích trong mẫu rồi ghi vào file. Đổi mẫu xe thì chạy lại công cụ này.
+- Nòng pháo Panzer IV từng bị gãy khúc vì chỉ đoạn ngoài nâng hạ, còn ống bọc gốc nòng thì đứng yên. Giờ tấm chắn, ống bọc và nòng cùng xoay quanh một trục. Khi giật thì chỉ nòng lùi lại. Tiger cũng vậy.
+- Góc nâng của nòng tính theo thân xe đang nghiêng, nên xe đậu trên dốc vẫn chĩa đúng vào con nó bắn. Nòng nâng hạ từ từ và chỉ bắn khi đã vào đúng góc. Lửa đầu nòng và đạn súng máy cũng xuất phát đúng chỗ khi xe nghiêng.
+- Người đứng trên xe nghiêng cả người theo xe: trưởng xe tăng, lính và xạ thủ trên xe bán xích.
+- Xe vẫn lăn qua được hố cá nhân và hào, nhưng không đậu đè lên. Đào một cái hố ngay chỗ xe đang đậu thì xe tự nhường chỗ.
