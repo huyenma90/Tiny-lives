@@ -182,6 +182,11 @@ export const TECH = {
 /** How many men the command post can feed: at first, and after each of its improvements. Every one of them makes room for more than the last. */
 export const ROOM = [64, 112, 168, 240];
 export const START = { gold: 780, merit: 0, grant: (n) => 420 + n * 70 };
+/** Three cards are dealt every time a night is lost, and one of them is taken into the next try: a point of merit, about as much gold as a whole night brings with all that is shot in it, or nothing. */
+export const CARDS = ['merit', 'gold', 'skip'];
+export const AID = { gold: (n) => 300 + n * 200, merit: 1 };
+/** The evening as it was kept, with the card that was taken. What came for an earlier try is still in it. `due`: a card is still to be taken. */
+export const helped = ({ due, ...save }, card) => (!due || !CARDS.includes(card) || card === 'skip' ? save : { ...save, [card]: save[card] + (card === 'gold' ? AID.gold(save.night) : AID.merit) });
 export const PREP = 60;
 /** How often there is nothing left to save: of the men who fall, and of the vehicles that are destroyed. Everybody else can be brought home, everything else mended. */
 export const DOOM = { man: 0.1, car: 0.1 };

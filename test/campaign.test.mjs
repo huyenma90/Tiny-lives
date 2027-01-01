@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { Sim, DT } from '../js/sim/sim.js';
 import { spawnMonster } from '../js/sim/monsters.js';
-import { NIGHTS, LAST, STAND, TECH, MONSTERS, nightPlan } from '../js/sim/data.js';
+import { NIGHTS, LAST, STAND, TECH, MONSTERS, AID, CARDS, helped, nightPlan } from '../js/sim/data.js';
 import { nerves, scare, swamped } from '../js/sim/morale.js';
 
 const HQ_YAW = Math.PI / 2;
@@ -94,6 +94,13 @@ test('a night played again starts with the merit of that evening unspent, and wi
   const again = (sim) => new Sim({ seed: 3, save: JSON.parse(JSON.stringify(sim.save())) }), sim = new Sim({ seed: 3 }); sim.night = 2; sim.merit = 9; sim.beginPrep(); sim.learn('hq'); sim.learn('walls'); sim.phase = 'won'; sim.reward = { gold: 0, merit: 4 }; sim.nextNight(); const merit = sim.merit, held = JSON.stringify(sim.tech);
   for (const k of ['walls', 'vigor', 'halftrack']) assert.equal(sim.learn(k), '', k); assert.ok(sim.merit < merit); let back = again(sim); assert.equal(back.merit, merit); assert.equal(JSON.stringify(back.tech), held); assert.equal(back.night, 3);
   assert.equal(back.canUndo('walls'), 'old', 'what was chosen on an earlier night stays'); assert.equal(back.loose, 0); assert.equal(back.learn('mortar'), '', 'something else this time'); back = again(back); assert.equal(back.merit, merit); assert.equal(back.lvl('mortar'), 0, 'as often as one likes');
+});
+
+test('every time a night is lost one card goes into the next try: merit, gold or nothing', () => {
+  const sim = new Sim({ seed: 3 }); sim.night = 13; sim.gold = 200; sim.merit = 1; sim.beginPrep(); const eve = JSON.parse(JSON.stringify(sim.save())), lose = (s, card) => helped({ ...s, due: 1 }, card); assert.deepEqual(CARDS, ['merit', 'gold', 'skip']); assert.equal(AID.merit, 1);
+  for (let n = 0; n < LAST; n++) assert.ok(AID.gold(n) > 0 && AID.gold(n + 1) > AID.gold(n) && Number.isInteger(AID.gold(n)), `night ${n + 1}`);
+  assert.deepEqual(lose(eve, 'merit'), { ...eve, merit: 2 }); assert.deepEqual(lose(eve, 'gold'), { ...eve, gold: 200 + AID.gold(13) }); assert.deepEqual(lose(eve, 'skip'), eve); assert.deepEqual(lose(eve, 'hq'), eve, 'there is no other card'); assert.deepEqual(helped(eve, 'gold'), eve, 'no card without a night lost');
+  const back = new Sim({ seed: 3, save: lose(lose(lose(eve, 'gold'), 'gold'), 'merit') }); assert.equal(back.gold, 200 + 2 * AID.gold(13), 'it adds up'); assert.equal(back.merit, 2); assert.ok(!('due' in back.save()));
 });
 
 test('a campaign put aside in the evening comes back with what had been chosen, and it can still be changed', () => {

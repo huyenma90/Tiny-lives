@@ -14,7 +14,7 @@ import { Coach } from './coach.js';
 import { load, keep, erase, latest } from './saves.js';
 import { Sim, DT, HQ_YAW } from './sim/sim.js';
 import { buildMap, coast, HQ } from './sim/map.js';
-import { UNITS, STRUCTS, SUPPORT, MONSTERS, LAST, seats } from './sim/data.js';
+import { UNITS, STRUCTS, SUPPORT, MONSTERS, LAST, helped, seats } from './sim/data.js';
 import { morning, missed, ahead } from './dossier.js';
 import { fullMags, leaveCar } from './sim/soldiers.js';
 import { commands, heads, send, strength } from './sim/platoon.js';
@@ -73,7 +73,9 @@ class Game {
   /** A new campaign, in this slot. Nothing is written until the film is over. */
   newGame(i = this.slot) { this.coach?.off(); this.holds.clear(); this.shown = null; this.map.heal(); this.ground.changed(); this.battle.freshNight(); this.battle.first = false; this.sim = stageSim(this.map, 'storm'); this._runSome(this.sim, 14); this.sound.music(false); this.mode = 'film'; this.film = new Film(this, 'pro', () => { this.film = null; this.map.heal(); this.ground.changed(); this.sim = new Sim({ map: this.map }); this._use(i); this.keep(this.sim.save()); this.brief(); }); }
   _runSome(sim, s) { for (let i = 0; i < s / DT; i++) sim.step(DT); sim.events.length = 0; }
-  resume(i = this.slot) { const s = this.loadSave(i); if (!s) return this.newGame(i); this._use(i); this.coach?.off(); this.holds.clear(); this.shown = null; this.map.heal(); this.ground.changed(); this.sim = new Sim({ map: this.map, save: s }); missed(this.ui, s.night, () => this.brief()); }
+  resume(i = this.slot) { const s = this.loadSave(i); if (!s) return this.newGame(i); this._use(i); if (s.due) return this.ui.lost(s); this.coach?.off(); this.holds.clear(); this.shown = null; this.map.heal(); this.ground.changed(); this.sim = new Sim({ map: this.map, save: s }); missed(this.ui, s.night, () => this.brief()); }
+  /** One of the three cards after a lost night, and straight into the next try. */
+  take(card) { const s = this.loadSave(); if (s?.due) this.keep(helped(s, card)); this.resume(); }
   /** A short night to learn on, with the sergeant beside you. Nothing of it is kept. */
   practice() { this.coach?.off(); this.holds.clear(); this.shown = null; this.map.heal(); this.ground.changed(); this.sim = new Sim({ map: this.map, drill: true }); this.brief(); }
   /** The evening before a night: first what is coming, then what the merit is spent on, then the minute of preparation. */
@@ -85,7 +87,8 @@ class Game {
   _won() { const sim = this.sim, last = sim.night === LAST; this.leave(true); this.mode = 'won'; this.wonT = 0; if (sim.drill) { this._cancel(); this._deselect(); this.after = () => this.ui.result(sim, () => { sim.merit += sim.reward.merit; this.ui.armoury(sim, { go: this.ui.btn(t('drill.done'), () => { this.coach?.off(); this.ui.drilled(true); }, true) }); }, false); return; } const r = sim.reward, s = sim.save(); s.gold += r.gold; s.merit += r.merit; s.night++; s.hq = Math.min(1, s.hq + 0.35); this.keep(s); this._cancel(); this._deselect(); ahead(this.ui, sim.night + 1); const show = () => this.ui.result(sim, () => this._onward(), last); this.after = last ? () => { this.mode = 'film'; this.film = new Film(this, 'win', () => { this.film = null; this.mode = 'won'; this.ui.clear(); morning(this.ui, sim.night + 1, show); }); } : show; }
   /** From the morning after to the evening before the next night, past what the morning brought to light. After the last night that has been shown already. */
   _onward() { const sim = this.sim, go = () => { sim.nextNight(); this.keep(sim.save()); this.brief(); }; if (sim.night === LAST) go(); else morning(this.ui, sim.night + 1, go); }
-  _lost() { this.coach?.off(); this.leave(true); this._cancel(); this._deselect(); this.mode = 'falling'; this.fallT = 0; this.ui.shout(''); this.rig.tilt = null; this.lookAt(HQ.x, 0, 70); this.ui.hud.el.hidden = true; }
+  /** He tries again from the evening as it was kept, and may take a card with him. That he may is kept at once, so the cards are still there if he closes the page now. */
+  _lost() { const s = this.sim.drill ? null : this.loadSave(); if (s) this.keep({ ...s, due: 1 }); this.coach?.off(); this.leave(true); this._cancel(); this._deselect(); this.mode = 'falling'; this.fallT = 0; this.ui.shout(''); this.rig.tilt = null; this.lookAt(HQ.x, 0, 70); this.ui.hud.el.hidden = true; }
   techChanged() { this.ui.update(this.sim); this.battle.prepare(this.sim); }
   relabel() { this.sound.voices(lang()); this.sound.story(lang()); this.saveSettings(); if (this.ui.hud) { const s = this.sim; this.ui.field(s); if (s.hero) this.ui.heroOn(s.hero); } else if (this.mode === 'title') this.ui.title(); }
   lookAt(x, z, dist, now) { const r = this.rig; r.tx = x; r.tz = z; if (dist) r.tdist = dist; if (now) { r.x = x; r.z = z; r.dist = r.tdist; r.yaw = r.tyaw = Math.PI / 2; r.lean = r.tlean = 0; r.y = r.ground(x, z); } }
