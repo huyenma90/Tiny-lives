@@ -1,6 +1,6 @@
 # python hear.py <en|vi> <raw folder> [name,name,...]   Listens to what shout.py or shout_vi.py recorded and names every clip whose words or length are off.
 # pip install faster-whisper librosa. English is heard by Whisper small.en. Vietnamese is heard by PhoWhisper small, which knows the tones well and writes down exactly what it hears
-# (mad1999/pho-whisper-small-ct2), and where that is not the line, by Whisper large-v3-turbo as well (deepdml/faster-whisper-large-v3-turbo-ct2): the mark is the mean of both.
+# (mad1999/pho-whisper-small-ct2), and where that is too far from the line, by Whisper large-v3-turbo as well (deepdml/faster-whisper-large-v3-turbo-ct2): the mark is the mean of both.
 # What they heard is kept in <raw>/heard.json: [name, words, heard, mark from 0 to 1, seconds, pitch]. retake.py records the bad ones again and keeps the better take.
 import sys, os, json, re, difflib, numpy as np, librosa
 from concurrent.futures import ProcessPoolExecutor
@@ -16,7 +16,7 @@ def hear(a):
     lang, f, n, text = a; y, _ = librosa.load(f, sr=16000); e = librosa.feature.rms(y=y, frame_length=1024, hop_length=160)[0]; on = np.where(e > e.max() * 0.03)[0]; sec = (on[-1] - on[0]) / 100; got, mark = [], []
     for ear in range(len(EARS[lang])):
         got.append(listen(lang, ear, y)); mark.append(difflib.SequenceMatcher(None, bare(text, lang), bare(got[-1], lang)).ratio())
-        if mark[-1] > 0.985: mark = mark[-1:]; break
+        if mark[-1] >= 0.93: mark = mark[-1:]; break
     f0 = librosa.yin(y[on[0] * 160:on[-1] * 160 + 800], fmin=70, fmax=600, sr=16000); return n, text, ' / '.join(got), round(float(np.mean(mark)), 3), round(sec, 2), round(float(np.median(f0)))
 def off(q, lang): n = len(q[1]); return q[3] < GOOD[lang] or q[4] > 1.2 + 0.095 * n or q[4] < 0.028 * n
 def hear_all(lang, todo, workers=os.cpu_count()): # todo: [file, name, words]
