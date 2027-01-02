@@ -73,9 +73,11 @@ export function beside(sim, q, m) {
 
 /** The nearest place on the outside of it: what he works on, and looks at. */
 const face = (q, m) => { const [hw, hd] = isCar(q) ? q.u.box : q.def.box, s = Math.sin(q.yaw), c = Math.cos(q.yaw), dx = m.x - q.x, dz = m.z - q.z, a = clamp(dx * c - dz * s, 0.3 - hw, hw - 0.3), b = clamp(dx * s + dz * c, 0.3 - hd, hd - 0.3); return [q.x + a * c + b * s, q.z - a * s + b * c]; };
+/** Is he close enough to lay hands on it? Nothing is built or mended from farther off, whatever he was sent to do. */
+export const atHand = (q, m) => Math.hypot(q.x - m.x, q.z - m.z) <= Math.hypot(...(isCar(q) ? q.u.box : q.def.box || [1.4, 1.4])) + 2.2;
 /** One step of work on something broken, or on a car. */
 export function mend(sim, m, dt) {
-  const q = m.job; if (!alive(sim, q) || (isCar(q) && (q.burn > 0 || (!q.dead && q.hp >= q.max)))) { m.job = null; m.thinkT = 0; return; } const B = isCar(q) ? q.u.box : q.def.box, far = Math.hypot(...B) + 2.2; if (Math.hypot(q.x - m.x, q.z - m.z) > far) { m.job = null; m.thinkT = 0; return; }
+  const q = m.job; if (!alive(sim, q) || (isCar(q) && (q.burn > 0 || (!q.dead && q.hp >= q.max)))) { m.job = null; m.thinkT = 0; return; } if (!atHand(q, m)) { m.job = null; m.thinkT = 0; return; }
   const S = m.spot, sd = S ? Math.hypot(S[0] - m.x, S[1] - m.z) : 0; if (sd > 0.1 && sd < 1.6 && m.job === q) { const st = Math.min(sd, dt * 1.3); m.x += ((S[0] - m.x) / sd) * st; m.z += ((S[1] - m.z) / sd) * st; m.y = sim.map.height(m.x, m.z); m.yaw = turnTo(m.yaw, Math.atan2(S[0] - m.x, S[1] - m.z), dt * 7); m.moving = true; m.speed = 1.3; m.phase += st; m.anim = 'walk'; return; } // the last step up to it
   const [px, pz] = face(q, m); m.moving = false; m.speed = 0; m.yaw = turnTo(m.yaw, Math.atan2(px - m.x, pz - m.z), dt * 7); m.anim = 'build'; const w = dt * (m.u.build || 1) * own(m).build * (1 + 0.3 * sim.lvl('tools')); (q.team2 ||= new Set()).add(m.id); q.touch = sim.t; if (isCar(q)) q.stayT = sim.t + 1; if (sim.tick % 9 === m.id % 9) sim.emit('work', { x: (q.x + m.x) / 2, y: m.y + 0.5, z: (q.z + m.z) / 2, k: q.k, iron: isCar(q) ? 1 : 0 });
   if (!down(q)) { q.hp = Math.min(q.max, q.hp + w * 16); if (q.hp >= q.max) { m.job = null; speak(sim, m, 'runs'); } return; } q.fix = Math.min(1, q.fix + w / labour(q)); if (q.fix < 1) return; m.job = null; m.thinkT = 0;
