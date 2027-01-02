@@ -1,6 +1,7 @@
 // Finding the way. Monsters share one flow field towards the command post; each soldier plans his own path.
 import { X0, X1, Z0, Z1, HQ } from './map.js';
 import { bulks } from './hull.js';
+import { Feet } from './feet.js';
 
 export const C = 2, NX = Math.floor((X1 - X0) / C), NZ = Math.floor((Z1 - Z0) / C), N = NX * NZ;
 export const cellOf = (x, z) => { const i = Math.max(0, Math.min(NX - 1, Math.floor((x - X0) / C))), j = Math.max(0, Math.min(NZ - 1, Math.floor((z - Z0) / C))); return j * NX + i; };
@@ -16,7 +17,7 @@ export { inBox };
 
 export class Nav {
   constructor(map) {
-    this.map = map; this.base = new Float32Array(N); this.solid = new Uint8Array(N); this.extra = new Float32Array(N); this.men = new Float32Array(N); this.lanes = [0, 1, 2, 3].map(() => ({ dist: new Float32Array(N), dx: new Float32Array(N), dz: new Float32Array(N), bias: new Float32Array(N).fill(1) })); this.heap = new Heap(N * 4);
+    this.map = map; this.feet = new Feet(map); this.pen = new Uint8Array(N); this.low = new Float32Array(N); this.edge = new Uint16Array(N); this.base = new Float32Array(N); this.solid = new Uint8Array(N); this.extra = new Float32Array(N); this.men = new Float32Array(N); this.lanes = [0, 1, 2, 3].map(() => ({ dist: new Float32Array(N), dx: new Float32Array(N), dz: new Float32Array(N), bias: new Float32Array(N).fill(1) })); this.heap = new Heap(N * 4);
     this.g = new Float32Array(N); this.from = new Int32Array(N); this.seen = new Int32Array(N); this.stamp = 0; this.dirty = true;
     for (let c = 0; c < N; c++) { const x = cx(c), z = cz(c), s = Math.max(map.slope(x, z), map.slope(x + 0.7, z), map.slope(x - 0.7, z)), y = map.height(x, z), rd = map.roadDist(x, z); this.base[c] = (1 + 2.6 * s * s) * (rd < 0.5 ? 0.82 : 1) * (y < 0 ? 1.1 : 1); if (s > 1.35) this.solid[c] = 1; if (y < -7.5) this.solid[c] = 1; }
     // Four ways up from the beach: wherever is easiest, by the northern draw, by the southern draw, straight over the bluff.
@@ -30,9 +31,9 @@ export class Nav {
   _stamp(b, m, fn) { const r = Math.hypot(b.hw, b.hd) + m + C, i0 = Math.max(0, Math.floor((b.x - r - X0) / C)), i1 = Math.min(NX - 1, Math.floor((b.x + r - X0) / C)), j0 = Math.max(0, Math.floor((b.z - r - Z0) / C)), j1 = Math.min(NZ - 1, Math.floor((b.z + r - Z0) / C)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) { const c = j * NX + i; if (inBox(b, cx(c), cz(c), m)) fn(c); } }
   /** Structures as obstacles: monsters weigh breaking through, soldiers walk around. */
   setStructures(list) {
-    this.extra.fill(0); this.men.fill(0); this.byCell = new Map();
-    for (const s of list) { if (s.dead) continue; const d = s.def; if (!d.box) continue; const b = { x: s.x, z: s.z, yaw: s.yaw, hw: d.box[0], hd: d.box[1] }; this._stamp(b, s.k === 'hq' ? 5.5 : 2.7, (c) => { let l = this.byCell.get(c); if (!l) this.byCell.set(c, (l = [])); l.push(s); }); if (s.built < 1) continue; this._stamp(b, 0.45, (c) => { this.extra[c] += d.detour || 0; if (d.men != null) this.men[c] += d.men; }); }
-    this._room(list); this.dirty = true;
+    this.extra.fill(0); this.men.fill(0); this.pen.fill(0); this.low.fill(0); this.byCell = new Map();
+    for (const s of list) { if (s.dead) continue; const d = s.def; if (!d.box) continue; const b = { x: s.x, z: s.z, yaw: s.yaw, hw: d.box[0], hd: d.box[1] }; this._stamp(b, s.k === 'hq' ? 5.5 : 2.7, (c) => { let l = this.byCell.get(c); if (!l) this.byCell.set(c, (l = [])); l.push(s); }); if (s.built < 1) continue; this._stamp(b, 0.45, (c) => { this.extra[c] += d.detour || 0; if (d.men != null) this.men[c] += d.men; if (s.k === 'bags') this.low[c] += d.men; /* he can climb over those */ if (d.crew && d.men < 50) this.pen[c] = 1; }); }
+    for (const s of this.feet.lay(list)) this._fray(s); this._room(list); this.dirty = true;
   }
   /** What a vehicle has to keep clear of: 1 = its sides would scrape there on the way past, 2 = it cannot stand there without its nose or tail in a wall, 4 = a tight squeeze it would rather go round. */
   _room(list) {
@@ -75,7 +76,30 @@ export class Nav {
   }
   toHQ(x, z) { return this.lanes[0].dist[cellOf(x, z)]; }
   walkable(c) { return !this.solid[c] && this.men[c] < 50; }
-  /** A* for a man, over the whole map if need be. Returns way points [x, z, x, z, ...] or null. */
+  /** A work has risen out of the ground far enough to be in the way. */
+  rise(s) { this.feet.add(s); this._fray(s); }
+  _fray(s) { const [hw, hd] = s.def.box || [1, 1], r = s.k === 'hq' ? 16 : 4; this._stamp({ x: s.x, z: s.z, yaw: s.yaw, hw, hd }, r, (c) => { this.edge[c] = 0; }); }
+  /** Does something stand between the middle of this square and that of its neighbour in direction k? Looked up once, until the works there change. */
+  _bars(c, k) { let e = this.edge[c]; if (!e) { e = 256; const x = cx(c), z = cz(c); for (let q = 0; q < 8; q++) if (!this.feet.clear(x, z, x + DI[q] * C, z + DJ[q] * C)) e |= 1 << q; this.edge[c] = e; } return (e >> k) & 1; }
+  /**
+   * The way for a man on foot: [x, z, x, z, ...] or null. He goes round every work, and only the work he comes from and the one he goes to are open to him.
+   * `over` holds the points on it to which he has to climb (js/sim/feet.js).
+   */
+  foot(x0, z0, x1, z1, squeeze = false) {
+    let a = cellOf(x0, z0), b = cellOf(x1, z1), ex = x1, ez = z1; if (this.solid[b]) { b = this._open(b, x0, z0); if (b < 0) return null; ex = cx(b); ez = cz(b); } const { g, from, seen, heap, base, pen, solid, feet } = this, men = (c) => this.men[c] - this.low[c]; if (a === b) return feet.weave([ex, ez], x0, z0);
+    const s = ++this.stamp, ai = a % NX, aj = (a / NX) | 0, bi = b % NX, bj = (b / NX) | 0, shut = (c) => men(c) >= 50 || pen[c], A = shut(a), B = shut(b), by = (i, j) => (A && Math.abs(i - ai) < 3 && Math.abs(j - aj) < 3) || (B && Math.abs(i - bi) < 3 && Math.abs(j - bj) < 3); heap.n = 0; g[a] = 0; from[a] = -1; seen[a] = s; heap.push(a, 0); let ok = false;
+    while (heap.n) {
+      const c = heap.pop(); if (c === b) { ok = true; break; } const i = c % NX, j = (c / NX) | 0; for (let k = 0; k < 8; k++) {
+        const p = i + DI[k], q = j + DJ[k]; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const m = q * NX + p; if (m !== b && solid[m]) continue; if (k > 3 && (solid[j * NX + p] || solid[q * NX + i])) continue; let w = (k > 3 ? 1.414 : 1) * C * base[m]; if (shut(m)) { if (m !== b && !squeeze && !by(p, q)) continue; w += squeeze ? 30 : 5; } else w += men(m); if (this._bars(c, k)) w += feet.laden ? 120 : 14;
+        const d = g[c] + w; if (seen[m] !== s || d < g[m] - 1e-3) { g[m] = d; seen[m] = s; from[m] = c; heap.push(m, d + Math.hypot(p - bi, q - bj) * C * 0.82); }
+      }
+    }
+    if (!ok) return squeeze ? null : this.foot(x0, z0, x1, z1, true); // works built side by side all round him
+    const L = []; for (let c = b; c >= 0; c = from[c]) L.push([cx(c), cz(c)]); L.reverse(); L[0] = [x0, z0]; L[L.length - 1] = [ex, ez];
+    const even = (p, q) => { const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])); let h = 0; for (let i = 1; i < n; i++) { const c = cellOf(p[0] + ((q[0] - p[0]) * i) / n, p[1] + ((q[1] - p[1]) * i) / n); if (solid[c] || men(c) > 2 || pen[c]) return false; h = Math.max(h, base[c]); } return h < 1.9 && feet.clear(...p, ...q); };
+    const out = []; for (let k = 0; k < L.length - 1; ) { let m = Math.min(L.length - 1, k + 14); while (m > k + 1 && !even(L[k], L[m])) m--; k = m; out.push(...L[k]); } return feet.weave(out, x0, z0);
+  }
+  /** A* over the wide squares, for vehicles and creatures, over the whole map if need be. Returns way points [x, z, x, z, ...] or null. */
   path(x0, z0, x1, z1, limit = N, wide = false, squeeze = false) {
     let a = cellOf(x0, z0), b = cellOf(x1, z1); if (!this.walkable(b)) { b = this._open(b, x0, z0); if (b < 0) return null; } if (a === b) return [x1, z1];
     const { g, from, seen, heap, base, men } = this, s = ++this.stamp, bi = b % NX, bj = (b / NX) | 0; heap.n = 0; g[a] = 0; from[a] = -1; seen[a] = s; heap.push(a, 0); let n = 0, ok = false; const open = squeeze ? (c) => !this.solid[c] : (c) => this.walkable(c);

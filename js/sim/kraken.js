@@ -98,7 +98,7 @@ export function slump(sim, m) { for (const a of m.arms || []) if (!a.dead) { rel
 export function sever(sim, a) { release(sim, a, { hurt: 1 }); const [x, y, z] = rootOf(a.of, a.i, A); sim.emit('sever', { x, y, z, a }); }
 
 /** A man in the coils: he does nothing of his own. */
-export function carried(sim, s) { const a = s.seized; if (!a) return false; if (a.dead || a.T !== s || a.of.dead) { s.seized = null; if (!s.dead) s.plunge = 0; return false; } s.anim = 'hang'; s.speed = 0; s.moving = false; return true; }
+export function carried(sim, s) { const a = s.seized; if (!a) return false; if (a.dead || a.T !== s || a.of.dead) { s.seized = null; if (!s.dead) s.plunge = 0; return false; } s.vault = null; s.anim = 'hang'; s.speed = 0; s.moving = false; return true; }
 /** A vehicle in the coils. True as long as its crew can do nothing with it. */
 export function hoisted(sim, v, dt) {
   const C = v.coils; if (C) for (const a of C) if (a.dead || a.T !== v || a.of.dead) C.delete(a); const n = C?.size || 0, up = n >= HOIST.hands && !(v.burn > 0) && !v.dead; if (!n && !(v.lifted > 0)) return false;

@@ -1,0 +1,12 @@
+# Lính không còn đi xuyên công sự và tường đá
+- Trước đây lính tìm đường trên lưới ô 2 mét. Trên lưới đó ổ súng máy, hố súng cối và các khẩu pháo gần như trống, đoạn đường dưới 5 mét thì không kiểm tra gì, còn tường đá bờ biển chỉ là hình vẽ. Ba đêm chơi có khoảng 180 lần lính đi xuyên qua thứ gì đó.
+- Giờ chỗ đặt chân được tính trên lưới 25 cm (`js/sim/feet.js`), lấy từ chính hình dáng vẽ trên màn hình. Lính đi vòng qua công sự, vào và ra bằng phía để trống. Lưới 2 mét chỉ còn dùng để chọn hướng đi xa. Mỗi bước còn có một lớp chặn cuối: ai chạm vào tường thì trượt dọc theo tường.
+- Chỗ nào đi vòng quá xa thì lính trèo qua (`js/sim/vault.js`). Có ba động tác, chọn theo chiều cao: trèo tường đá (1,24 m), vượt bao cát (khoảng 0,9 m), bước qua bờ thấp (khoảng 0,55 m). Khi trèo tường, lính chống hai tay lên mặt tường, đu người lên, đặt một chân lên, vắt chân kia qua rồi nhảy xuống. Súng đeo sau lưng, nên lúc đó không bắn được. Trèo tường mất 2,2 giây.
+- Các dáng được dựng ngay cạnh một bức tường mẫu, và luật chơi với hình vẽ cùng đọc một đường đi của thân người, nên tay và chân đứng yên đúng chỗ đặt trên mặt tường. `test/vault.test.mjs` đo từng khung hình: không phần nào của thân lún vào tường quá 10 cm.
+- Nhiều lính cùng tới một chỗ thì trèo cạnh nhau, hết chỗ thì chờ tới lượt. Ai trúng đạn lúc đang trèo thì ngã xuống phía gần hơn.
+- Hai quân y đang khiêng cáng không trèo, họ đi vòng dù xa.
+- Khi nhập vai, cứ đi thẳng vào tường khoảng nửa giây thì nhân vật trèo qua. Đang bắn, đang ngắm, đang ngồi hay chỉ đi dọc theo tường thì không trèo, để người chơi vẫn nấp sau bao cát được.
+- Công sự mọc lên ngang đường khi lính đang đi thì lính tìm lại đường từ chỗ đang đứng.
+- Xe vẫn tìm đường như cũ. Quái trèo tường theo luật riêng, ghi ở `quai-treo-tuong-bien.md`.
+- *Đã cân nhắc:* chỉ chặn lính lại ở tường đá, bắt đi vòng qua các lối mở. Bỏ, vì có đoạn tường dài tới 100 mét, lính sẽ bỏ vị trí quá lâu.
+- *Đã cân nhắc:* dùng lại dáng leo thang cho việc trèo tường. Bỏ, vì nhìn như lính leo một cái thang vô hình.

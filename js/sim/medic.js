@@ -96,15 +96,15 @@ function team(sim, t, dt, T) {
     t.on = false; const B = t.look || berth(sim, t, s), at = (m, i) => Math.hypot(m.x - B.at[i][0], m.z - B.at[i][1]) < 1.3; t.laid = at(a, 0) && at(b, 1) || (t.laid && t.apart < SPAN + 2); if (t.laid) { const k = Math.min(1, dt * 4); t.x += (B.bed[0] - t.x) * k; t.z += (B.bed[1] - t.z) * k; t.yaw = turnTo(t.yaw, t.look || !s ? Math.PI / 2 : s.yaw, k); } else { t.x = (a.x + b.x) / 2; t.z = (a.z + b.z) / 2; if (t.apart > 0.5) t.yaw = Math.atan2(a.x - b.x, a.z - b.z); } /* in their hands until both stand where they mean to wait */ if (s && t.t <= 0) { t.t = 0.7; const near = Math.hypot(a.x - s.x, a.z - s.z) < 9; if (near) for (const m of [a, b]) { m.arm.mag = m.arm.d.mag; m.smoke = 1; m.hp = Math.min(m.max, m.hp + m.max * 0.06); } t.shy = null; const c = choose(sim, t); if (c) { t.c = c; c.litter = t; t.st = 'go'; t.t = 0; speak(sim, a, 'medgo'); } else { const h = patient(sim, t); if (h) seek(sim, t, h); else { if (t.shy) speak(sim, a, 'medno', 0.5); const was = t.look; t.look = lookout(sim, t, T); if (t.look) t.berth = null; if (t.look !== was) { t.st = 'home'; t.t = 0.5; } } } }
     if (t.st === 'wait') return;
   }
-  if (stepLift(sim, t, dt)) return; const c = t.c;
+  if (stepLift(sim, t, dt)) return; const c = t.c, F = sim.nav.feet, at = (x, z) => F.at(x, z) || F.clear(a.x, a.z, x, z); // not with a wall of sandbags between them
   if (t.st === 'go') {
     if (!c || !c.down || !s) { drop(sim, t); t.st = 'home'; return; } const [x, z] = bodyAt(c), d = Math.hypot(x - a.x, z - a.z);
     if (t.t <= 0) { t.t = 0.45; const r = risk(sim, a, x, z); if (r > DARE && d < SMOKE.reach && d > 5) { const m = a.smoke > 0 ? a : b.smoke > 0 ? b : null; if (m) { t.st = 'smoke'; t.t = 1.1; t.by = m; t.to = [x, z]; m.animT = 0; speak(sim, m, 'smoke'); return; } if (r > DARE * 1.6) { c.tryT = sim.t + 9; drop(sim, t); t.st = 'home'; speak(sim, a, 'medno'); return; } } else if (r > DARE_SMOKE * 1.2) { c.tryT = sim.t + 9; drop(sim, t); t.st = 'home'; speak(sim, a, 'medno'); return; } }
-    if (d < 1.9 && t.apart < SPAN + 1.6) { t.st = 'load'; t.t = 2.4; t.x = x; t.z = z; t.yaw = c.yaw; speak(sim, a, 'lift'); }
+    if (d < 1.9 && at(x, z) && t.apart < SPAN + 1.6) { t.st = 'load'; t.t = 2.4; t.x = x; t.z = z; t.yaw = c.yaw; speak(sim, a, 'lift'); }
   } else if (t.st === 'see') {
     const h = t.h; if (!h || h.dead || h.down || !ailing(sim, h) || !s) { part(t); t.st = 'home'; t.t = 0; return; } const d = Math.hypot(h.x - a.x, h.z - a.z);
     if (t.t <= 0) { t.t = 0.45; const c2 = choose(sim, t); if (c2) { part(t); t.c = c2; c2.litter = t; t.st = 'go'; speak(sim, a, 'medgo'); return; } if (risk(sim, a, h.x, h.z) > DRESS.dare * 1.3) { part(t, sim.t + 8); t.st = 'home'; return; } }
-    if (d < 1.9 && t.apart < SPAN + 1.6) { t.st = 'tend'; t.t = DRESS.time; t.near = false; }
+    if (d < 1.9 && at(h.x, h.z) && t.apart < SPAN + 1.6) { t.st = 'tend'; t.t = DRESS.time; t.near = false; }
   } else if (t.st === 'tend') {
     const h = t.h, end = () => { part(t, sim.t + 12); t.st = 'take'; t.t = 1.6; }; if (!h || h.dead || h.down || h.ride) return end(); const d = Math.hypot(h.x - a.x, h.z - a.z); if (d > (h.hero ? 3.2 : 2.6)) { t.st = 'see'; t.t = 0.3; return; }
     if (foeNear(sim, h, DRESS.clear)) { part(t, sim.t + 6); t.st = a.arm.mag + b.arm.mag > 0 ? 'guard' : 'home'; t.t = 4; return; }

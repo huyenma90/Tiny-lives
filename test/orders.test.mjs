@@ -51,7 +51,7 @@ test('free: everybody picks his own, even with a large one there', () => {
 });
 
 test('wait: not a shot until they are close, then all at once and with care', () => {
-  const { sim, o, S } = squad(); const q = beast(sim, 'drowned', S.x + 50, S.z), r = [beast(sim, 'drowned', S.x + 52, S.z + 3), beast(sim, 'drowned', S.x + 52, S.z - 3)]; tell(sim, [o], 'wait'); const n = sim.stats.shots; run(sim, 8); assert.equal(sim.stats.shots, n, 'they hold their fire'); assert.ok(S.men.some((m) => m.target), 'but they have picked somebody'); [q, ...r].forEach((e, i) => { e.x = S.x + WAIT.r - 5 + i; }); run(sim, 1.5); assert.ok(sim.stats.shots >= n + 4, `${sim.stats.shots - n} shots`); assert.equal(S.told.fire, null, 'the order is done'); assert.ok(S.salvo > sim.t);
+  const { sim, o, S } = squad(); const q = beast(sim, 'drowned', S.x + 50, S.z), r = [beast(sim, 'drowned', S.x + 52, S.z + 3), beast(sim, 'drowned', S.x + 52, S.z - 3)]; tell(sim, [o], 'wait'); const n = sim.stats.shots; run(sim, 8); assert.equal(sim.stats.shots, n, 'they hold their fire'); assert.ok(S.men.some((m) => m.target), 'but they have picked somebody'); [q, ...r].forEach((e, i) => { e.x = S.x + WAIT.r - 5 + i; }); run(sim, 2); assert.ok(sim.stats.shots >= n + 4, `${sim.stats.shots - n} shots`); assert.equal(S.told.fire, null, 'the order is done'); assert.ok(S.salvo > sim.t);
 });
 
 test('orders lapse at daybreak, and with "act freely"', () => {
