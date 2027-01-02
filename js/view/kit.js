@@ -19,11 +19,13 @@ export const shard = (w, h, d, seed) => { const g = new THREE.IcosahedronGeometr
 /** What works break into: two sizes of stone (width, height, depth, shape) and a board (length, thickness, width). heap.js lays them down by these measures. */
 export const BITS = { debris: [0.27, 0.13, 0.2, 3], chunk: [0.56, 0.3, 0.44, 8], plank: [0.9, 0.06, 0.14] };
 
+/** Added to the height of the middle of a piece that keeps its shape on a slope (aHub, see props.js), so that 0 can mean a piece that bends. */
+export const HUBBED = 100;
 export class Kit {
   constructor() { this.h = []; this.p = []; this.n = []; this.u = []; this.m = []; this.c = []; this.i = []; }
   /** Adds a geometry. `hub`: [x, z], the one point whose ground carries the whole piece, so it is never stretched. `at`: [x, y, z], `rot`: [x, y, z] radians, `col`: brightness or [r, g, b], `rep`: texture repeats per metre. `abs`: the texture runs on from one piece to the next (no `rot`, and no piece across a seam, every 1/rep metres). `uv`: which spot of the texture its middle shows. */
   add(g, cell, { at = [0, 0, 0], rot = [0, 0, 0], col = 1, rep = 0.35, rough = null, metal = null, part = 0, tint = 0.3, flat = true, order = 'YXZ', hub = null, abs = false, uv = null } = {}) {
-    const [cx, cy, r0, m0] = CELL[cell], base = this.p.length / 3, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, k = Array.isArray(col) ? col : [col, col, col];
+    if (hub) hub = [hub[0], hub[1], at[1]]; const [cx, cy, r0, m0] = CELL[cell], base = this.p.length / 3, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, k = Array.isArray(col) ? col : [col, col, col];
     M.compose(V.set(...at), Q.setFromEuler(E.set(rot[0], rot[1], rot[2], order)), S1); const a = new THREE.Vector3(), b = new THREE.Vector3();
     const wrap = (t) => { t = Math.abs(t % 2); return t > 1 ? 2 - t : t; }; // mirrored, so nothing crosses the edge of a cell
     if (flat && !abs) {
@@ -37,7 +39,7 @@ export class Kit {
     }
     const n = g.index ? g.index.count : P.count; for (let i = 0; i < n; i++) this.i.push(base + (g.index ? g.index.getX(i) : i)); g.dispose(); return this;
   }
-  _point(a, b, cx, cy, s, t, rough, metal, tint, part, col, hub) { this.p.push(a.x, a.y, a.z); this.n.push(b.x, b.y, b.z); this.u.push((cx + 0.01 + 0.98 * s) / 2, (cy + 0.01 + 0.98 * t) / 2); this.m.push(rough * 255, metal * 255, tint * 255, part); this.c.push(...col); this.h.push(hub ? hub[0] : a.x, hub ? hub[1] : a.z, hub ? 1 : 0); }
+  _point(a, b, cx, cy, s, t, rough, metal, tint, part, col, hub) { this.p.push(a.x, a.y, a.z); this.n.push(b.x, b.y, b.z); this.u.push((cx + 0.01 + 0.98 * s) / 2, (cy + 0.01 + 0.98 * t) / 2); this.m.push(rough * 255, metal * 255, tint * 255, part); this.c.push(...col); this.h.push(hub ? hub[0] : a.x, hub ? hub[1] : a.z, hub ? hub[2] + HUBBED : 0); }
   /** A box; large faces are split so mirrored texture repeats stay clean. */
   box(w, h, d, cell, o = {}) { const q = 1 / (o.rep || 0.35), seg = (x) => Math.max(1, Math.min(8, Math.ceil(x / q))); return this.add(new THREE.BoxGeometry(w, h, d, seg(w), seg(h), seg(d)), cell, o); }
   /** A box let down at (x, z), its length along x and turned by `yaw`, on what lies in the pile already. `most`: how steep and `high`: how far up it may lie; otherwise it is left out and the answer is false. `sink`: how deep it presses in. */
@@ -60,11 +62,11 @@ export class Kit {
     const g = this.far ? new THREE.SphereGeometry(1, 5, 3) : new THREE.SphereGeometry(1, 7, 5), P = g.attributes.position, sq = (v, e) => Math.sign(v) * Math.abs(v) ** e; for (let i = 0; i < P.count; i++) P.setXYZ(i, sq(P.getX(i), 0.62) * 0.31, sq(P.getY(i), 0.75) * 0.105, sq(P.getZ(i), 0.7) * 0.175); g.computeVertexNormals();
     const h = Math.sin(x * 12.9 + y * 51.7 + z * 78.2) * 0.5; return this.add(g, 'burlap', { at: [x, y + 0.09, z], rot: [h * 0.12, yaw + h * 0.16, h * 0.1], col: 0.86 + h * 0.3, rep: 1.4, hub: [x, z], ...o });
   }
-  /** Sandbags along a path of [x, z] points, `rows` high, two deep at the bottom. */
+  /** Sandbags along a path of [x, z] points, `rows` high, two deep at the bottom. `foot`: rows under those, for a wall at the edge of a hole, where the ground falls away below it. */
   bags(path, rows, o = {}) {
     const len = [0]; for (let i = 1; i < path.length; i++) len.push(len[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1])); const L = len.at(-1);
     const at = (s) => { let i = 1; while (i < len.length - 1 && len[i] < s) i++; const t = (s - len[i - 1]) / (len[i] - len[i - 1] || 1), a = path[i - 1], b = path[i]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(-(b[1] - a[1]), b[0] - a[0])]; };
-    for (let r = 0; r < rows; r++) for (let s = (r % 2 ? 0.27 : 0.0) + 0.27; s < L - 0.12 - r * 0.03; s += 0.54) { const [x, z, a] = at(s), y = (o.y || 0) + r * 0.165, up = o.top ? o.top(x, z) : rows; if (r >= up) continue; this.bag(x, y, z, a, o); if (r < (o.top ? Math.max(2, up - 2) : rows - 2) && !o.thin) this.bag(x + Math.sin(a) * 0.3, y, z + Math.cos(a) * 0.3, a, o); } return this;
+    for (let r = -(o.foot || 0); r < rows; r++) for (let s = (r % 2 ? 0.27 : 0.0) + 0.27; s < L - 0.12 - r * 0.03; s += 0.54) { const [x, z, a] = at(s), y = (o.y || 0) + r * 0.165, up = o.top ? o.top(x, z) : rows; if (r >= up) continue; this.bag(x, y, z, a, o); if (r < (o.top ? Math.max(2, up - 2) : rows - 2) && !o.thin) this.bag(x + Math.sin(a) * 0.3, y, z + Math.cos(a) * 0.3, a, o); } return this;
   }
   /** Coiled barbed wire along x. */
   coil(len, r, y, z, turns, o = {}) {
@@ -133,8 +135,8 @@ export const BUILDS = {
   wire(k) { const L = 4.4; for (const x of [-2.2, 0, 2.2]) { k.beam([x, -0.3, -0.35], [x + 0.03, 1.15, 0], 0.045, 'steel', { col: 0.8 }); k.beam([x, -0.3, 0.35], [x - 0.03, 1.15, 0], 0.045, 'steel', { col: 0.8 }); } k.coil(L, 0.36, 0.36, -0.38, 9); k.coil(L, 0.36, 0.36, 0.38, 9); k.coil(L, 0.34, 0.92, 0, 9); for (const y of [0.55, 1.05]) k.beam([-L / 2, y, 0], [L / 2, y, 0], 0.014, 'steel', { col: 0.7 }); },
   // a Tellermine 42: a pressed steel plate a foot across with a ribbed lid, the fuze under it, and a handle to carry it by
   mine(k) { const c = [0.86, 0.79, 0.54]; k.cyl(0.15, 0.162, 0.055, 'concrete', { at: [0, 0.01, 0], seg: 18, col: c }); k.cyl(0.162, 0.088, 0.03, 'concrete', { at: [0, 0.052, 0], seg: 18, col: c }); k.cyl(0.074, 0.07, 0.022, 'concrete', { at: [0, 0.074, 0], seg: 14, col: [0.66, 0.62, 0.44] }); k.cyl(0.022, 0.018, 0.012, 'concrete', { at: [0, 0.09, 0], seg: 8, col: 0.4 }); k.beam([0.15, 0.03, -0.045], [0.2, 0.03, -0.03], 0.011, 'concrete', { col: 0.45 }); k.beam([0.2, 0.03, -0.03], [0.2, 0.03, 0.03], 0.011, 'concrete', { col: 0.45 }); k.beam([0.2, 0.03, 0.03], [0.15, 0.03, 0.045], 0.011, 'concrete', { col: 0.45 }); },
-  foxhole(k) { k.bags(arc(1.35, -1.5, 1.5, 12), 3); for (let i = 0; i < 4; i++) k.box(0.7, 0.05, 0.16, 'wood', { at: [0, -0.38, -0.5 + i * 0.3], rot: [0, 0.1 * i, 0] }); },
-  trench(k) { k.bags([[-3.5, -0.75], [-3.45, 0.35], [-2.9, 1.0], [-1.2, 1.12], [0.4, 1.0], [2.0, 1.12], [3.0, 0.95], [3.45, 0.3], [3.5, -0.75]], 3); k.bags([[-2.9, -1.15], [-0.9, -1.05]], 1, { thin: 1 }); k.bags([[0.9, -1.05], [2.9, -1.15]], 1, { thin: 1 }); for (let i = 0; i < 6; i++) { const x = -2.75 + i * 1.1, c = 0.75 + (i % 3) * 0.12; for (const y of [-0.34, -0.12, 0.08]) k.box(1.08, 0.2, 0.05, 'wood', { at: [x, y, 0.66 + (i % 2) * 0.03], rot: [0.12, 0, 0], col: c }); k.beam([x - 0.5, -0.7, 0.58], [x - 0.5, 0.34, 0.72], 0.09, 'wood', { col: 0.7, round: 1 }); k.box(1.05, 0.05, 0.62, 'wood', { at: [x, -0.4, -0.05], col: c * 0.9 }); } k.box(0.5, 0.28, 0.32, 'wood', { at: [1.6, -0.25, -0.5], rot: [0, 0.3, 0], col: 0.8 }); },
+  foxhole(k) { k.bags(arc(1.35, -1.5, 1.5, 12), 3, { foot: 3 }); for (let i = 0; i < 4; i++) k.box(0.7, 0.05, 0.16, 'wood', { at: [0, -0.38, -0.5 + i * 0.3], rot: [0, 0.1 * i, 0] }); },
+  trench(k) { k.bags([[-3.5, -0.75], [-3.45, 0.35], [-2.9, 1.0], [-1.2, 1.12], [0.4, 1.0], [2.0, 1.12], [3.0, 0.95], [3.45, 0.3], [3.5, -0.75]], 3, { foot: 3 }); k.bags([[-2.9, -1.15], [-0.9, -1.05]], 1, { thin: 1, foot: 3 }); k.bags([[0.9, -1.05], [2.9, -1.15]], 1, { thin: 1, foot: 3 }); for (let i = 0; i < 6; i++) { const x = -2.75 + i * 1.1, c = 0.75 + (i % 3) * 0.12; for (const y of [-0.34, -0.12, 0.08]) k.box(1.08, 0.2, 0.05, 'wood', { at: [x, y, 0.66 + (i % 2) * 0.03], rot: [0.12, 0, 0], col: c }); k.beam([x - 0.5, -0.7, 0.58], [x - 0.5, 0.34, 0.72], 0.09, 'wood', { col: 0.7, round: 1 }); k.box(1.05, 0.05, 0.62, 'wood', { at: [x, -0.4, -0.05], col: c * 0.9 }); } k.box(0.5, 0.28, 0.32, 'wood', { at: [1.6, -0.25, -0.5], rot: [0, 0.3, 0], col: 0.8 }); },
   // low in front, where the gun is laid down at the beach from the edge of the bluff, and breast-high round the flanks
   nest(k) { k.bags(arc(1.75, -2.2, 2.2, 18), 5, { top: (x, z) => { const a = Math.abs(Math.atan2(x, z)); return a < 0.95 ? 3 : a < 1.3 ? 4 : 5; } }); k.box(1.0, 0.06, 0.8, 'wood', { at: [0, 0.02, -0.4] }); k.box(0.42, 0.26, 0.2, 'steel', { at: [-0.75, 0.13, 0.55], col: [0.6, 0.64, 0.5] }); k.box(0.42, 0.26, 0.2, 'steel', { at: [0.8, 0.13, 0.35], rot: [0, 0.4, 0], col: [0.6, 0.64, 0.5] }); },
   // Lafette-style tripod; the gun itself is another model set at y = 1.07, its receiver resting on the cradle's two forks.

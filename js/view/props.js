@@ -4,14 +4,16 @@
 import * as THREE from 'three';
 import { dress, U } from './shade.js';
 import { HEIGHT } from './ground.js';
+import { HUBBED } from './kit.js';
 
 const PARS = /* glsl */`${HEIGHT}
 uniform vec3 uLo, uSpan, uPivA, uPivB, uPivC; uniform float uClock; uniform float uTall, uSway, uGust, uSlump, uDrape;
 attribute vec4 iA, iQ, iP, iS; attribute vec4 aMat;
 #ifdef HUB
-attribute vec3 aHub; // the point whose ground carries this piece, and 1 if the piece keeps its shape
+attribute vec3 aHub; // the point whose ground carries this piece, and how high its middle is, counted from -HUBBED. 0: the piece bends, every point has its own ground
+#define HUBBED ${HUBBED}.
 #else
-#define aHub vec3(lp.xz, 0.)
+#define aHub vec3(0.)
 #endif
 varying vec4 vMat; varying vec4 vI; varying vec3 vL;
 #ifdef OWN
@@ -33,6 +35,19 @@ float qRise(vec2 m) { return iP.x * m.x + iP.y * m.y + iP.z * m.x * m.x + iQ.x *
 // what hugs the ground (uDrape 2) reads the real height under every one of its points, bumps and craters included
 float qLie(vec2 m) { return uDrape < 1.5 ? qRise(m) : hAt(iA.xz + qTurn(vec3(m.x, 0., m.y) * iA.w, vec4(0., iQ.y, 0., iQ.w)).xz) - iA.y; }
 vec2 qSlant(vec2 m) { return vec2(iP.x + 2. * iP.z * m.x + iQ.x * m.y, iP.y + 2. * iQ.z * m.y + iQ.x * m.x); }
+#ifdef HUB
+// A piece that keeps its shape leans with the ground from one end of it to the other, so that on a slope every bag still touches the next one and the one under it.
+// Where its own three directions come to lie: as long over the ground as on the plan, as thick as ever.
+mat3 qLean(vec2 h) {
+  const float e = .27; vec2 x = vec2(e, 0.), g = uDrape < 1.5 ? qSlant(h) : vec2(qLie(h + x) - qLie(h - x), qLie(h + x.yx) - qLie(h - x.yx)) / (2. * e);
+  g *= min(1., 1.2 / max(length(g), .001)); return mat3(1., g.x, 0., normalize(vec3(-g.x, 1., -g.y)), 0., g.y, 1.); // at the edge of a hole it is not pulled long
+}
+vec3 qLaid(vec3 p) { vec3 c = vec3(aHub.x, aHub.z - HUBBED, aHub.y); return c + vec3(0., qLie(aHub.xy), 0.) + qLean(aHub.xy) * (p - c); }
+vec3 qFace(vec3 n) { mat3 m = qLean(aHub.xy); return normalize(n.x * cross(m[1], m[2]) + n.y * cross(m[2], m[0]) + n.z * cross(m[0], m[1])); }
+#else
+#define qLaid(p) p
+#define qFace(n) n
+#endif
 vec3 qPart(vec3 p, float w) {
   if (uDrape > 0.) return p;
 #ifdef ROLL
@@ -48,8 +63,8 @@ vec3 qPart(vec3 p, float w) {
   return p;
 }`;
 const patch = (s, hub, own, roll = 0) => { s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${hub ? '#define HUB\n' : ''}${own ? '#define OWN\n' : ''}${roll ? `#define ROLL ${roll}\n` : ''}${PARS}`)
-  .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = qPart(normal, 0.); if (uDrape > 0.) { vec2 g = qSlant((position * uSpan + uLo).xz); objectNormal = normalize(vec3(objectNormal.x - g.x * objectNormal.y, objectNormal.y, objectNormal.z - g.y * objectNormal.y)); } objectNormal = qTurn(objectNormal, qSet());')
-  .replace('#include <begin_vertex>', `vec3 lp = position * uSpan + uLo; vL = lp; vec3 at = qPart(lp, 1.); if (uDrape > 0.) at.y += qLie(aHub.xy) - .3 * (1. - smoothstep(.0, .07, lp.y)) * (1. - aHub.z); vec3 transformed = qTurn(at * iA.w, qSet()) + iA.xyz; if (uSway > 0.) { float sw = uSway * max(0., lp.y) * iA.w * (.6 + uGust); transformed.x += sin(uGust * 0. + uClock * 1.7 + iA.x * .3 + lp.z * .8) * sw - sw * .5; transformed.z += sin(uClock * 1.3 + iA.z * .3 + lp.x) * sw * .6; } ${own ? 'vOwn = aOwn; ' : ''}vMat = aMat; vI = iS; /* kept off 0 and 1: the smallest error on the way to a dot of the screen would turn the one into the other, and the thing would be speckled light and dark */ vI.x = clamp(iS.x, .02, .98) + 4. * floor(clamp(${roll ? '1.' : 'iP.w'}, 0., 1.) * 250.); ${roll ? 'vRoll = aRoll.x > 105. ? uBelt.y + mod(ran() * uBelt.z * aRoll.y, uBelt.y) : -1.; vI.w = 0.;' : ''}`); };
+  .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = qPart(normal, 0.); if (uDrape > 0. && aHub.z > 0.) objectNormal = qFace(objectNormal); else if (uDrape > 0.) { vec2 g = qSlant((position * uSpan + uLo).xz); objectNormal = normalize(vec3(objectNormal.x - g.x * objectNormal.y, objectNormal.y, objectNormal.z - g.y * objectNormal.y)); } objectNormal = qTurn(objectNormal, qSet());')
+  .replace('#include <begin_vertex>', `vec3 lp = position * uSpan + uLo; vL = lp; vec3 at = qPart(lp, 1.); if (uDrape > 0. && aHub.z > 0.) at = qLaid(lp); else if (uDrape > 0.) at.y += qLie(lp.xz) - .3 * (1. - smoothstep(.0, .07, lp.y)); vec3 transformed = qTurn(at * iA.w, qSet()) + iA.xyz; if (uSway > 0.) { float sw = uSway * max(0., lp.y) * iA.w * (.6 + uGust); transformed.x += sin(uGust * 0. + uClock * 1.7 + iA.x * .3 + lp.z * .8) * sw - sw * .5; transformed.z += sin(uClock * 1.3 + iA.z * .3 + lp.x) * sw * .6; } ${own ? 'vOwn = aOwn; ' : ''}vMat = aMat; vI = iS; /* kept off 0 and 1: the smallest error on the way to a dot of the screen would turn the one into the other, and the thing would be speckled light and dark */ vI.x = clamp(iS.x, .02, .98) + 4. * floor(clamp(${roll ? '1.' : 'iP.w'}, 0., 1.) * 250.); ${roll ? 'vRoll = aRoll.x > 105. ? uBelt.y + mod(ran() * uBelt.z * aRoll.y, uBelt.y) : -1.; vI.w = 0.;' : ''}`); };
 /** A track that is only painted on moves as its picture slides along the belt. The strip repeats, so it is read round and round. */
 const SLIDE = (s) => s.replace('#include <common>', '#include <common>\nvarying float vRoll; uniform vec4 uBelt;').replace('#include <map_fragment>', 'vec2 rolled = vMapUv; if (vRoll >= 0.) rolled.y = uBelt.x + mod(vMapUv.y - uBelt.x + vRoll, uBelt.y); diffuseColor *= textureGrad(map, rolled, dFdx(vMapUv), dFdy(vMapUv));');
 const FRAG = '#include <common>\nvarying vec4 vMat; varying vec4 vI; varying vec3 vL; uniform float uTall, uThin; uniform vec3 uLo; float hsh(vec2 p) { return fract(sin(dot(p, vec2(12.99, 78.23))) * 43758.5); }';
