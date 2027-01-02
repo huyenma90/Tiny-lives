@@ -11,7 +11,7 @@ import { clamp } from './sim/util.js';
 /** Where the first works go: on the edge of the bluff, before the men who are already there. */
 const PLOTS = { bags: [-76, 10], nest: [-76, -18], searchlight: [-78, -34] };
 /** Where he stands when he meets the new lieutenant: in the light of the lamp before the command post. And which of his sentences (STORY.ask) is for a no. */
-const MEET = { x: HQ.x + 14, z: 8, yaw: Math.PI / 2 }, BYE = 3;
+const MEET = { x: HQ.x + 14, z: 8, yaw: Math.PI / 2 }, BYE = 2;
 const HIRES = 4, SHOTS = 5, TAB = { men: 1, works: 2, help: 3 };
 
 /** Buying something from a card: first its tab, then the card, then the place. Tells the step what to say and where to point. */
