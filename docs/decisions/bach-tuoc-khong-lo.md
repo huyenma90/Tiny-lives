@@ -49,3 +49,6 @@
 |---|---|---|
 | Đêm 19 | thắng 3/4 | thắng 3/4, mất 189 đến 331 lính |
 | Đêm 20 | thắng 2/4 | thắng 0/4, trận nào cũng giữ được tới sáng rồi thua ở giây 30 đến 69 của hai phút cầm cự |
+
+- Tám trận trên đo trước khi ba xúc tu cùng đập một công trình được tách ra, mỗi cái rơi lệch nhau 1,1 m. Sát thương không đổi.
+- Đêm 20 vẫn thắng được nhờ thẻ vàng sau khi thua (`st20c.mjs`, hạt 11 và 21, trên bản cuối): thua một lần và lấy thẻ vàng thì thắng 1/2, hai lần thì thắng 2/2, cuối trận còn 154 đến 198 lính.
