@@ -48,3 +48,8 @@ test('the page before the night says it, and says nothing of it before the first
     setLang('vi'); assert.ok(text(page(after([0, 40]))).includes('không mất ai'));
   } finally { document.createElement = was; }
 });
+test('nothing that is missing is written out on the page before a night: no "null" under its name', async () => {
+  const { UI } = await import('../js/ui.js'), was = document.createElement; /* as in a browser: whatever is handed over that is not an element becomes its text */
+  const word = (k) => (typeof k === 'object' && k ? k : String(k)), text = (e) => (typeof e === 'string' ? e : e.kids.map(text).join(' ')); document.createElement = () => ({ kids: [], style: { setProperty() {} }, classList: { toggle() {} }, addEventListener() {}, setAttribute() {}, append(...k) { this.kids.push(...k.map(word)); }, replaceChildren(...k) { this.kids = k.map(word); }, set textContent(v) { this.kids = [String(v)]; } });
+  try { for (const l of ['vi', 'en']) { setLang(l); for (let night = 0; night < 24; night++) { let page = null; const ui = Object.assign(Object.create(UI.prototype), { g: {}, clear() {}, _show(p) { page = this.page = p; } }); ui.brief(after([3, 60], night), () => {}); const s = text(page); assert.ok(s.length > 200, s); assert.ok(!/null|undefined|NaN|false|\[object/.test(s), `night ${night + 1}: ${s}`); } } } finally { document.createElement = was; setLang('vi'); }
+});
