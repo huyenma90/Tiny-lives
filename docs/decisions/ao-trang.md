@@ -23,15 +23,15 @@
 - Chúng chia đều ba phía bắc, giữa và nam. Trước đây cả nhóm luôn lên từ phía bắc, vì cách chia phía cho một đợt đổi chỗ sau mỗi 14 con mà đợt của chúng chỉ có 6. Người đóng quân phía nam hầu như không gặp chúng.
 - Không bớt quái khác để bù, theo ý Chip.
 - Phần vẽ có chỗ cho 80 con cùng lúc (trước là 40), vì sau đêm 20 số lượng còn tăng tiếp.
-- Đo cùng bản lưu, cùng xúc xắc, trước và sau khi tăng. "Đội quân yếu" là bản lưu chỉ còn nửa số lính và 6 xe:
+- Đo cùng bản lưu, cùng xúc xắc, trước và sau khi tăng. Số lính là sau khi mua sắm đầu đêm:
 
 | | Trước | Sau |
 |---|---|---|
-| Đêm 14, 172 lính | thắng 2/2, mất 103 và 114 lính, 9 và 4 người bị tiêm | thắng 2/2, mất 93 và 117 lính, 23 và 30 người bị tiêm |
-| Đêm 14, đội quân yếu | thắng 2/2, mất 148 và 187, bị tiêm 11 và 12 | thắng 2/2, mất 134 và 120, bị tiêm 36 và 35 |
-| Đêm 17, 206 lính | thắng 2/2, mất 151 và 156, bị tiêm 8 và 10 | thắng 2/2, mất 184 và 139, bị tiêm 44 và 39 |
+| Đêm 14, 212 lính | thắng 2/2, mất 103 và 114 lính, 9 và 4 người bị tiêm | thắng 2/2, mất 93 và 117 lính, 23 và 30 người bị tiêm |
+| Đêm 14, đội quân yếu (130 lính, ít xe) | thắng 2/2, mất 148 và 187, bị tiêm 11 và 12 | thắng 2/2, mất 134 và 120, bị tiêm 36 và 35 |
+| Đêm 17, 240 lính | thắng 2/2, mất 151 và 156, bị tiêm 8 và 10 | thắng 2/2, mất 184 và 139, bị tiêm 44 và 39 |
 | Đêm 19, Bạch tuộc đánh mọi thứ trong tầm | thắng 3/4 | thắng 2/4 |
 | Đêm 20, Bạch tuộc bản cũ | thắng 2/4 | thắng 1/4 |
 
-- Số lính mất gần như không đổi ở đêm 14 và 17: phần lớn người bị tiêm là người mà cứu thương không kịp đưa về. Cái đổi là nhiều thương binh đứng dậy thành quái ngay trong tuyến.
+- Số lính mất gần như không đổi ở đêm 14 và 17, có lẽ vì phần lớn người bị tiêm là người mà cứu thương không kịp đưa về. Cái đổi là nhiều thương binh đứng dậy thành quái ngay trong tuyến.
 - Đêm 20 với Bạch tuộc bản mới thì riêng nó đã 0/4 (xem `bach-tuoc-khong-lo.md`), nên thêm Áo trắng không làm đêm đó dễ hơn. Người thua có thẻ cho ván sau.
