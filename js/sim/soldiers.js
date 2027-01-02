@@ -26,7 +26,7 @@ import { CLEAR, footOf, mount, stepClimb, upThere } from './climb.js';
 import { answer } from './command.js';
 import { ROOM, roomOf, roomAt, wayIn, wayTo, floorIn, levelOf, into } from './room.js';
 import { stepHero } from './hero.js';
-import { RISEN } from './feet.js';
+import { RISEN, climbs } from './feet.js';
 import { stepVault } from './vault.js';
 import { muzzle, onQuad, onTripod, onWirbel } from './muzzle.js';
 import { astray, choose, ducks, follow, gunner, halts, loading, serves, volley } from './rockets.js';
@@ -183,7 +183,7 @@ function byDoor(sim, m, x, z, A, B, y, r) {
 }
 export function walk(sim, m, dt) {
   const g = m.goal, p = m.path; if (!p) { m.goal = null; return; } const last = m.pi >= p.length - 2, tx = p[m.pi], tz = p[m.pi + 1], dx = tx - m.x, dz = tz - m.z, d = Math.hypot(dx, dz), left = Math.hypot(g.x - m.x, g.z - m.z);
-  if ((left < g.r && (last || !p.doors)) || (last && d < 0.25)) { m.goal = null; m.path = null; m.speed = 0; if (g.p && m.post === g.p) { if (upThere(g.p)) mount(m, g.p.s); else arrive(sim, m); } return; } const tight = p.doors?.some((s) => Math.hypot(tx - s.x, tz - s.z) < (ROOM[s.k].levels ? 6.2 : 4.6)), stair = m.room && ROOM[m.room.k].levels; if (p.doors) m.room = roomAt(sim, m.x, m.z); if (d < (last ? 0.25 : tight ? 0.35 : 1.1) && (last || d < 0.1 || m.room || sim.nav.feet.clear(m.x, m.z, p[m.pi + 2], p[m.pi + 3]))) { m.pi += 2; if (m.pi >= p.length) { m.goal = null; m.path = null; } m.moving = true; return; }
+  if ((left < g.r && (last || !p.doors)) || (last && d < 0.25)) { m.goal = null; m.path = null; m.speed = 0; if (g.p && m.post === g.p) { if (upThere(g.p)) mount(m, g.p.s); else arrive(sim, m); } return; } const tight = p.doors?.some((s) => Math.hypot(tx - s.x, tz - s.z) < (ROOM[s.k].levels ? 6.2 : 4.6)), stair = m.room && ROOM[m.room.k].levels; if (p.doors) m.room = roomAt(sim, m.x, m.z); if (d < (last ? 0.25 : tight ? 0.35 : 1.1) && (last || d < 0.1 || m.room || (!(climbs(m) && sim.nav.feet.at(m.x, m.z)) /* still in the middle of what he has to get across */ && sim.nav.feet.clear(m.x, m.z, p[m.pi + 2], p[m.pi + 3])))) { m.pi += 2; if (m.pi >= p.length) { m.goal = null; m.path = null; } m.moving = true; return; }
   // Someone too close to ignore: turn and shoot before running on.
   if (m.target && m.near < 6.5 && m.want !== 'ammo' && m.want !== 'mount' && m.want !== 'rout' && armNow(sim, m).mag > 0) { m.speed = 0; return; }
   const s = m.u.speed * (1 + 0.12 * sim.lvl('boots')) * (m.want === 'fight' && sim.phase === 'prep' && left < 5 ? 0.6 : 1) * (1 - 0.35 * clamp(sim.map.slope(m.x, m.z))) * (0.8 + 0.2 * (m.hp / m.max)) * (m.slow || 1) * (m.led ? SQUAD.speed : 1) * gait(m) * (stair ? 0.62 : 1); if (m.speed > 2.4) m.ranT = sim.t; let ux = dx / d, uz = dz / d; const by = stair || !sim.vehicles.length ? null : skirt(sim, m, tx, tz); if (by === 'in') { if (!last) { m.pi += 2; m.moving = true; return; } if (inCar(sim, m.x, m.z, 0.6)) { m.goal = m.path = null; m.speed = 0; return; } } else if (by) { ux = by[0] - m.x; uz = by[1] - m.z; const q = Math.hypot(ux, uz) || 1; ux /= q; uz /= q; }
