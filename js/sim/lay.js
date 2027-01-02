@@ -5,7 +5,7 @@ import { clamp } from './util.js';
 /** These stand on a levelled floor: metres over which the cut and the fill run out into the slope. */
 export const LEVEL = { casemate: 2.6, tower: 2.2, flaktower: 2.6, searchlight: 1.6, aid: 2.2, workshop: 2.4 };
 /** Guns on wheels or feet do not bend: the ground under them is dug to a flat bed that leans with the slope, as far as a gun can lean. */
-export const TILT = { pak40: 1.8, flak88: 2.2 }; const LEAN = 0.16;
+export const TILT = { pak40: 1.8, flak88: 2.2, nebel: 1.8 }; const LEAN = 0.16;
 /** These bend to the slope, but men and guns stand in them. Where the ground is too broken to follow, by an old trench or the edge of the bluff, it is filled and cut to an even slope first. Metres of its edge, and how far off the ground may be. */
 export const BED = { nest: 1.4, foxhole: 1.2, trench: 1.2, mortarpit: 1.4 }; const ROUGH = 0.08;
 const G = [-1, -0.5, 0, 0.5, 1];

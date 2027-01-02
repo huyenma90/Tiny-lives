@@ -44,11 +44,12 @@ Sau phần lớn các đêm giữ vững, lính nhặt được một manh mối
 | Bắn tỉa | 10 băng, mỗi băng 5 viên, bắn rất xa và ngắm con nguy hiểm trước |
 | Phun lửa | Một bình phun được khoảng 10 giây, đốt cả bầy trong tầm 17 mét |
 | Khí độc (sau đêm 20) | Một bình phun được khoảng 12 giây, tầm 16 mét. Đám khí ở lại khoảng 25 giây, hại quái và cả lính không đeo mặt nạ |
+| Panzerschreck | Tổ 2 người, 7 quả rocket, tầm 88 mét, chỉ bắn quái lớn. Người bắn có thêm súng ngắn để tự vệ, người nạp đeo giá rocket và cầm súng trường |
 | Quân y | Mỗi người một súng lục với một băng 20 viên và một quả bom khói |
 | Sĩ quan | Súng lục 2 băng, mỗi băng 20 viên, chỉ bắn khi quái áp sát. Một bom khói và một bom choáng. Gom tối đa 8 lính thành tiểu đội |
 | Súng cối | Tổ 2 người, đạn nổ để lại hố trên cát và đất |
 
-Súng, pháo, xe và quân phục đều theo mẫu của quân đội Đức năm 1944. Có hai loại xe tăng, Panzer IV và Tiger I, mỗi xe cần tổ lái 5 người. Cờ ở sở chỉ huy dùng Thập tự Sắt thay cho biểu tượng của đảng Quốc xã.
+Súng, pháo, xe và quân phục đều theo mẫu của quân đội Đức năm 1944. Có hai loại xe tăng, Panzer IV và Tiger I, và xe phòng không Wirbelwind bốn nòng 20 mm, mỗi xe cần tổ lái 5 người. Giàn rocket Nebelwerfer bắn loạt 6 quả, cần 3 người giữ, không có lính thì không bắn. Cờ ở sở chỉ huy dùng Thập tự Sắt thay cho biểu tượng của đảng Quốc xã.
 
 Lính hết máu thì thường ngã xuống chứ chưa chết. Có trạm quân y thì mua được lính quân y, hai người một cáng ra đưa họ về lều. Ai chưa được đưa về lúc trận kết thúc thì chết. Cứ 10 người ngã thì khoảng 1 người chết ngay tại chỗ, có dấu thánh giá trên nền đen, không ai cứu được. Quân y cũng tự tìm đến người bị thương còn đứng được để băng bó. Mọi vụ nổ, kể cả đạn của mình, đều làm bị thương quân ta đứng gần. Xe tăng phải có đủ năm lính trèo lên mới chạy và bắn được. Các xe tự chia nhau giữ cánh trái, tuyến giữa và cánh phải, ra sát mép nước đánh, quái tới gần thì vừa lùi vừa bắn, và nhường đường cho nhau. Xe bán xích cần một người lái và một người giữ súng máy, chở thêm bảy lính ra trận rồi quay về đón tốp sau, và đưa cáng thương về trạm quân y. Xe nào cũng vừa chạy vừa bắn. Xe bị hạ thì công binh sửa lại được, trừ khoảng 1 trong 10 xe nổ tung: tháp pháo văng khỏi thân, có dấu cờ lê gạch đỏ, xe đó mất hẳn.
 
@@ -81,6 +82,7 @@ npm run balance    # a simple bot plays the campaign and prints the result of ea
 | `js/sim/hatch.js` | The man in the hatch of a tank: he fights with the gun he carries and goes down for more rounds. |
 | `js/sim/morale.js` | Fear and courage: what frightens a man, who steadies him, when he runs, and how low everybody is after a night that cost too many of them (`GLOOM` in `data.js`). |
 | `js/sim/gas.js`, `js/view/gas.js` | Poison gas: how long a cloud hangs, what it does to creatures and to men without a mask, who keeps out of it. And how the mask, the tank and the cloud are drawn. |
+| `js/sim/rockets.js`, `js/view/arsenal.js`, `schreck.js` | The rocket weapons and the flak tank. The first has the rules: the salvo of the Nebelwerfer and the smoke that gives it away, the two men with the Panzerschreck, who loads, who takes up the tube. The second builds the launcher, its rockets and the turret of the Wirbelwind, the third what the two men carry and how they hold it. |
 | `js/sim/officer.js`, `orders.js`, `platoon.js` | The officer and his squad: whom he leads, the seven orders, and what changes when he commands from the hatch of a tank. |
 | `js/sim/armour.js`, `traffic.js`, `hull.js`, `clear.js` | The tanks: who holds which stretch and when a crew goes forward or backs off, vehicles giving way to one another, and hulls against walls and men. |
 | `js/sim/urchin.js`, `eel.js`, `jelly.js`, `mound.js`, `js/view/deep.js` | The four creatures of the nights after the twentieth (`AFTER` in `data.js`): one that rolls and sticks on steel, one that throws lightning from man to man, one that heals the pack from above, one that eats the dead. The last file draws what they do to the air around them. Their models are made by the scripts of the same names in `tools/bake/beasts/`. |
