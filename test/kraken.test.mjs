@@ -15,6 +15,10 @@ test('it is faster than anything of its size, and has less blood', () => {
 test('it goes to where the most men stand, past those who stand alone', () => {
   const s = field(); for (let i = 0; i < 3; i++) man(s, X + 6, -46 + i * 3); for (let i = 0; i < 14; i++) man(s, X - (i >> 2) * 2, 30 + (i % 4) * 2.5); const k = beast(s, X + 45, -10); run(s, 12); assert.ok(Math.hypot(k.x - X, k.z - 33) < 16, `it stands at ${k.x.toFixed(0)}, ${k.z.toFixed(0)}`);
 });
+test('two of them go for two crowds, unless one crowd is worth far more than the other', () => {
+  const crowd = (s, z, n) => { for (let i = 0; i < n; i++) man(s, X - (i >> 2) * 2, z + (i % 4) * 2.5); }, aims = (a, b) => { const s = field(); crowd(s, -34, a); crowd(s, 30, b); const K = [beast(s, X + 60, -8), beast(s, X + 60, 8)]; run(s, 1); return K.map((k) => Math.sign(k.plan.at[1])); };
+  assert.deepEqual(aims(12, 14).sort(), [-1, 1], 'one each'); assert.deepEqual(aims(2, 20), [1, 1], 'both to the big one');
+});
 test('an arm takes a man up, he cannot fire, and in the end he is eaten', () => {
   const s = field(), m = man(s, X, 0); man(s, X, 3); const k = beast(s, X + 12), lost = s.stats.lost; assert.ok(until(s, 8, () => m.seized), 'it has him'); const y = m.y; let high = 0; assert.ok(until(s, ARM.eat + 1, () => { high = Math.max(high, m.y - s.map.height(m.x, m.z)); assert.equal(m.target, null); return m.dead; }));
   assert.ok(high > 2.5, `he was ${high.toFixed(1)} m up`); assert.ok(m.gone && !s.wounded.includes(m) && !s.bodies.includes(m), 'nothing of him is left'); assert.ok(s.stats.lost > lost); assert.ok(k.fed >= 1); void y;
@@ -36,8 +40,8 @@ test('two arms lift a tank and squeeze it, and up there it neither drives nor fi
 test('a tank on its own is crushed in the end', () => { const s = field(), v = newVehicle(s, 'panzer', X, 0); s.vehicles.push(v); beast(s, X + 14); assert.ok(until(s, 30, () => v.dead || v.burn > 0)); });
 test('the player is struck, not carried off', () => { const s = field(), m = man(s, X, 0); m.hero = true; m.hp = m.max = 1e5; beast(s, X + 12); let seized = false; run(s, 8, () => { if (m.seized) seized = true; }); assert.ok(!seized); assert.ok(m.hp < 1e5); });
 test('it does not fight the command post, and no arm is counted on the map before it has risen', () => { const s = field(), k = beast(s, 150); run(s, 1); assert.ok(k.y < 0); for (const a of k.arms || []) assert.ok(a.under); });
-test('it comes from the nineteenth night on, and the twentieth has every creature there is', () => {
-  NIGHTS.forEach((n, i) => assert.equal(n.w.some((w) => w[0] === 'kraken'), i >= 18, `night ${i + 1}`)); assert.ok(NIGHTS[18].new.includes('kraken')); const last = new Set(NIGHTS[19].w.map((w) => w[0])); for (const [k, d] of Object.entries(MONSTERS)) if (!d.limb) assert.ok(last.has(k), `${k} is missing on the last night`);
+test('it comes from the nineteenth night on, several at a time, and the twentieth has every creature there is', () => {
+  NIGHTS.forEach((n, i) => assert.equal(n.w.some((w) => w[0] === 'kraken'), i >= 18, `night ${i + 1}`)); assert.ok(NIGHTS[18].new.includes('kraken')); const many = (n) => NIGHTS[n].w.filter((w) => w[0] === 'kraken').reduce((a, w) => a + w[1], 0); assert.ok(many(18) >= 3 && many(19) > many(18), `${many(18)}, then ${many(19)}`); const last = new Set(NIGHTS[19].w.map((w) => w[0])); for (const [k, d] of Object.entries(MONSTERS)) if (!d.limb) assert.ok(last.has(k), `${k} is missing on the last night`);
 });
 test('the feet of its arms keep to its body whichever way it turns', () => { const k = { x: 3, y: 1, z: -2, yaw: 0 }, O = [0, 0, 0]; for (let i = 0; i < ROOTS.length; i++) { const d = Math.hypot(ROOTS[i][0], ROOTS[i][2]); for (const yaw of [0, 1, 2.5, -2]) { k.yaw = yaw; rootOf(k, i, O); assert.ok(Math.abs(Math.hypot(O[0] - 3, O[2] + 2) - d) < 1e-9); } } });
 
