@@ -5,6 +5,7 @@ export const WEAPONS = {
   mp40: { dmg: 17, rate: 8, mag: 50, mags: 2, range: 40, acc: 0.6, reload: 2.2, spread: 0.035, burst: 6, rest: 0.45, snd: 'smg', model: 'mp40' },
   mg42: { dmg: 22, rate: 12, mag: 150, mags: 2, range: 105, acc: 0.52, reload: 4.6, spread: 0.022, burst: 18, rest: 0.55, stun: 2.6, snd: 'mg', model: 'mg42' },
   flame: { dmg: 24, rate: 10, mag: 100, mags: 1, range: 17, acc: 1, reload: 3, spread: 0, flame: 1, snd: 'flame', model: 'flamer' },
+  gas: { dmg: 26, rate: 10, mag: 120, mags: 1, range: 16, acc: 1, reload: 3, spread: 0, flame: 1, gas: 1, snd: 'gas', model: 'flamer' }, // the same lance and the same way of aiming it, but what comes out is gas (gas.js)
   m712: { dmg: 42, rate: 3, mag: 20, mags: 1, range: 45, acc: 0.72, reload: 2, spread: 0.022, snd: 'smg', model: 'm712' },
   kar98: { dmg: 250, rate: 0.4, mag: 5, mags: 9, range: 150, acc: 0.98, reload: 2.8, spread: 0.004, pierce: 0.7, scope: 1, snd: 'rifle', model: 'kar98' },
   flak38: { dmg: 42, rate: 12, mag: 200, mags: 4, range: 140, acc: 0.62, reload: 3.6, spread: 0.016, burst: 14, rest: 0.45, pierce: 0.5, air: 1, burstAt: 2.2, snd: 'flak38' },
@@ -21,6 +22,7 @@ export const UNITS = {
   smg: { gold: 40, hp: 115, w: 'mp40', n: 1, speed: 4.9 },
   mg: { gold: 70, hp: 100, w: 'mg42', n: 1, speed: 4.0 },
   flamer: { gold: 60, hp: 130, w: 'flame', n: 1, speed: 4.1, tech: 'flamer' },
+  gasser: { gold: 90, hp: 130, w: 'gas', n: 1, speed: 4.1, tech: 'gasser' },
   sniper: { gold: 85, hp: 90, w: 'kar98', n: 1, speed: 4.4, tech: 'sniper' },
   engineer: { gold: 35, hp: 100, w: 'mp40', n: 1, speed: 4.7, build: 2.6 },
   officer: { gold: 120, hp: 130, w: 'm712', n: 1, speed: 4.9 },
@@ -65,7 +67,7 @@ export const STRUCTS = {
   pak40: { gold: 300, hp: 900, box: [1.9, 2.2], build: 14, detour: 10, men: 1, h: 1.4, cat: 'gun', gun: 'pak', crew: 2, tech: 'pak40', posts: [[-0.75, -0.75, 'crew', 0.6, 0, 0.1], [0.8, -1.2, 'crew', 0.6, 0, -0.3]], gunAt: [0, 0, 0], tip: [1.15, 3.35], ward: 'shut' },
   flak88: { gold: 560, hp: 1600, box: [3.4, 3.4], build: 24, detour: 14, men: 1, h: 2.2, cat: 'gun', gun: 'flak', crew: 3, tech: 'flak88', posts: [[-1.35, -1.6, 'crew', 0.55, 0, 0.2], [1.35, -1.8, 'crew', 0.55, 0, -0.2], [0.3, -3, 'crew', 0.5, 0, 0]], gunAt: [0, 0, 0], tip: [1.92, 3.95], ward: 'shut' },
   flaktower: { gold: 320, hp: 1900, box: [2.95, 2.95], build: 20, detour: 12, men: 60, h: 4.2, cat: 'gun', gun: 'flak38', crew: 3, tech: 'flak38', posts: [[0, -1.85, 'crew', 0.6, 3.4, 0], [-1.75, -0.7, 'crew', 0.6, 3.4, 0.5], [1.75, 0.3, 'crew', 0.6, 3.4, -0.6]], gunAt: [0, 3.76, 0.1], quad: 1, ward: 'shut', guard: 17 },
-  tower: { gold: 160, hp: 700, box: [1.9, 1.9], build: 14, detour: 8, men: 60, h: 10, cat: 'gun', tech: 'tower', posts: [[-1.05, 0.78, 'aim', 0.5, 8.6], [0.35, 0.95, 'aim', 0.5, 8.6]], perch: 1, far: 1.35, aim: 1.3, bar: ['mortar', 'medic', 'flamer'], light: { len: 70, wide: 0.16, power: 0.9, y: 9.74 }, ward: 'shut' },
+  tower: { gold: 160, hp: 700, box: [1.9, 1.9], build: 14, detour: 8, men: 60, h: 10, cat: 'gun', tech: 'tower', posts: [[-1.05, 0.78, 'aim', 0.5, 8.6], [0.35, 0.95, 'aim', 0.5, 8.6]], perch: 1, far: 1.35, aim: 1.3, bar: ['mortar', 'medic', 'flamer', 'gasser'], light: { len: 70, wide: 0.16, power: 0.9, y: 9.74 }, ward: 'shut' },
   searchlight: { gold: 110, hp: 420, box: [1.4, 1.7], build: 9, detour: 6, men: 60, h: 2.6, cat: 'sup', light: { len: 135, wide: 0.105, power: 1.5, y: 2.2 } },
   lamp: { gold: 25, hp: 120, box: [0.3, 0.3], build: 3, detour: 1, men: 60, h: 5, cat: 'sup', pool: 15 },
   dump: { gold: 80, hp: 520, box: [2.0, 1.3], build: 8, detour: 8, men: 60, h: 1.7, cat: 'sup', ammo: 1 },
@@ -76,20 +78,25 @@ export const STRUCTS = {
 // (the hangar goes on one of the plots beside the airstrip, and brings its own plane)
 /** How many places in the army one purchase takes. A tank brings no men of its own: its crew comes from those already here. */
 export const seats = (k) => (UNITS[k].vehicle ? 0 : UNITS[k].n);
+/** Does he carry a tank on his back, with fire or with gas? */
+export const packs = (k) => !!WEAPONS[UNITS[k]?.w]?.flame;
 /** The men and vehicles on the field, counted by kind. */
 export const head = (sim) => { const n = {}; for (const m of [...sim.soldiers, ...sim.vehicles]) if (!m.dead) n[m.k] = (n[m.k] || 0) + 1; return n; };
 export const BUILD_MENU = ['dump', 'bags', 'wire', 'hedgehog', 'mines', 'foxhole', 'trench', 'teeth', 'nest', 'casemate', 'mortarpit', 'pak40', 'flak88', 'flaktower', 'tower', 'searchlight', 'lamp', 'aid', 'workshop', 'hangar'];
-export const HIRE_MENU = ['rifle', 'smg', 'mg', 'officer', 'flamer', 'sniper', 'engineer', 'medic', 'mortar', 'halftrack', 'panzer', 'tiger'];
+export const HIRE_MENU = ['rifle', 'smg', 'mg', 'officer', 'flamer', 'gasser', 'sniper', 'engineer', 'medic', 'mortar', 'halftrack', 'panzer', 'tiger'];
 
 /** Calls for help from outside. Each has a number of uses per night. */
 export const SUPPORT = {
   flare: { gold: 15, uses: 6, cd: 6, r: 46, last: 30 },
   barrage: { gold: 0, uses: 1, cd: 25, r: 15, tech: 'barrage', shells: 12, dmg: 260, blast: 7 },
   stuka: { gold: 0, uses: 0, cd: 1, r: 13, seek: 20, tech: 'stuka', dmg: 1500, blast: 13 },
-  para: { gold: 0, uses: 1, cd: 40, r: 12, tech: 'para', men: 8, alt: 46, speed: 40, gap: 0.17, lead: 4.2 },
+  para: { gold: 0, uses: 1, cd: 40, r: 12, tech: 'para', men: 8, more: 4, alt: 46, speed: 40, gap: 0.17, lead: 4.2 },
 };
+/** How many men jump at this level of it: from the third on a full stick of twelve, two of them with a machine gun. */
+export const stick = (lvl) => SUPPORT.para.men + (lvl > 2 ? SUPPORT.para.more : 0);
+export const jumper = (i, lvl) => (i % 4 === 3 ? 'smg' : lvl > 2 && i % 6 === 2 ? 'mg' : 'rifle');
 /** Where the transport is t seconds after the call, along its line of flight: the picture and the men who jump both use this. */
-export const flightOf = (t) => { const d = SUPPORT.para; return (t - d.lead - ((d.men - 1) / 2) * d.gap) * d.speed; };
+export const flightOf = (t, men = SUPPORT.para.men) => { const d = SUPPORT.para; return (t - d.lead - ((men - 1) / 2) * d.gap) * d.speed; };
 
 /**
  * Monsters. r: body radius, reach: how far a blow carries, aggro: how near a man must be to draw it,
@@ -200,16 +207,17 @@ export const SKIES = {
   haze: { rain: 0, fog: 0.0013, low: 0.005, moon: 0.9, cloud: 0.4, wind: 0.25, sight: 0.95, aim: 1, see: 180, bank: 1 }, // what the last morning clears up to (Sim._clear)
 };
 
-/** Improvements bought with merit, on the evening of each night, once it is known what is coming. */
+/** Improvements bought with merit, on the evening of each night, once it is known what is coming. late: from this level on (counted from 0) only for those who play on
+ *  after the last night. */
 export const TECH = {
-  aim: { cat: 'men', cost: [1, 2, 3] }, vigor: { cat: 'men', cost: [1, 2, 3] }, boots: { cat: 'men', cost: [1, 2] }, nerve: { cat: 'men', cost: [1, 2] }, sniper: { cat: 'men', cost: [1] }, optics: { cat: 'men', cost: [2, 2], need: 'sniper' }, flamer: { cat: 'men', cost: [2, 2] }, nades: { cat: 'men', cost: [2, 2] }, aid: { cat: 'men', cost: [1, 2] },
+  aim: { cat: 'men', cost: [1, 2, 3] }, vigor: { cat: 'men', cost: [1, 2, 3] }, boots: { cat: 'men', cost: [1, 2] }, nerve: { cat: 'men', cost: [1, 2] }, sniper: { cat: 'men', cost: [1] }, optics: { cat: 'men', cost: [2, 2], need: 'sniper' }, flamer: { cat: 'men', cost: [2, 2] }, gasser: { cat: 'men', cost: [3], late: 0 }, nades: { cat: 'men', cost: [2, 2] }, aid: { cat: 'men', cost: [1, 2] },
   mags: { cat: 'arms', cost: [1, 2] }, ap: { cat: 'arms', cost: [2, 3] }, mgtech: { cat: 'arms', cost: [2, 3] }, mortar: { cat: 'arms', cost: [1] }, shells: { cat: 'arms', cost: [2, 3], need: 'mortar' }, pak40: { cat: 'arms', cost: [2] }, flak88: { cat: 'arms', cost: [3], need: 'pak40' }, flak38: { cat: 'arms', cost: [2] }, fuse: { cat: 'arms', cost: [2], need: 'flak38' }, loaders: { cat: 'arms', cost: [2, 2] },
   concrete: { cat: 'works', cost: [1] }, walls: { cat: 'works', cost: [1, 2, 3] }, tools: { cat: 'works', cost: [1, 2] }, barbs: { cat: 'works', cost: [1] }, sappers: { cat: 'works', cost: [1, 2] }, camo: { cat: 'works', cost: [1, 2] }, tower: { cat: 'works', cost: [1] }, lens: { cat: 'works', cost: [1] }, power: { cat: 'works', cost: [1] }, workshop: { cat: 'works', cost: [1] },
-  halftrack: { cat: 'heavy', cost: [2] }, panzer: { cat: 'heavy', cost: [3], need: 'halftrack' }, tiger: { cat: 'heavy', cost: [4], need: 'panzer' }, plate: { cat: 'heavy', cost: [2], need: 'halftrack' }, barrage: { cat: 'heavy', cost: [2, 2, 3] }, para: { cat: 'heavy', cost: [2, 2] }, stuka: { cat: 'heavy', cost: [3, 2, 3] }, bright: { cat: 'heavy', cost: [1] },
-  hq: { cat: 'hq', cost: [2, 3, 4] }, supply: { cat: 'hq', cost: [2, 2] }, radio: { cat: 'hq', cost: [2] },
+  halftrack: { cat: 'heavy', cost: [2] }, panzer: { cat: 'heavy', cost: [3], need: 'halftrack' }, tiger: { cat: 'heavy', cost: [4], need: 'panzer' }, plate: { cat: 'heavy', cost: [2], need: 'halftrack' }, barrage: { cat: 'heavy', cost: [2, 2, 3] }, para: { cat: 'heavy', cost: [2, 2, 3], late: 2 }, stuka: { cat: 'heavy', cost: [3, 2, 3] }, bright: { cat: 'heavy', cost: [1] },
+  hq: { cat: 'hq', cost: [2, 3, 4, 5], late: 3 }, supply: { cat: 'hq', cost: [2, 2] }, radio: { cat: 'hq', cost: [2] },
 };
 /** How many men the command post can feed: at first, and after each of its improvements. Every one of them makes room for more than the last. */
-export const ROOM = [64, 112, 168, 240];
+export const ROOM = [64, 112, 168, 240, 320];
 export const START = { gold: 780, merit: 0, grant: (n) => 420 + n * 70 };
 /** Three cards are dealt every time a night is lost, and one of them is taken into the next try: a point of merit, about as much gold as a whole night brings with all that is shot in it, or nothing. */
 export const CARDS = ['merit', 'gold', 'skip'];

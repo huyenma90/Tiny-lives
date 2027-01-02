@@ -7,10 +7,10 @@ import { coast } from './map.js';
 /** foe: the trait that contradicts it. not: what else does not go with it. for: the kinds of soldier it means something to; all of them if it is missing.
  *  The rest goes into m.own, see PLAIN. Two traits of one man multiply where the plain number is 1 and add up where it is 0. */
 export const TRAITS = {
-  bold: { foe: 'timid', for: 'rifle smg flamer engineer medic', fear: 0.55, jumpy: 0.35, hold: 1.5, dare: 1.9, charge: true },
-  timid: { foe: 'bold', not: 'hunter avenger spark stubborn', for: 'rifle smg mg flamer sniper engineer mortar medic', fear: 1.4, jumpy: 1.75, hold: 0.8, dare: 0.5, flee: 1.35, skittish: true },
-  hunter: { foe: 'awed', not: 'timid', for: 'rifle smg mg flamer sniper engineer', awe: 0.25, big: 1.3, small: 0.88, taste: 1.1 },
-  awed: { foe: 'hunter', not: 'bold', for: 'rifle smg mg flamer sniper engineer', awe: 1.7, big: 0.9, small: 1.2, taste: -1.1 },
+  bold: { foe: 'timid', for: 'rifle smg flamer gasser engineer medic', fear: 0.55, jumpy: 0.35, hold: 1.5, dare: 1.9, charge: true },
+  timid: { foe: 'bold', not: 'hunter avenger spark stubborn', for: 'rifle smg mg flamer gasser sniper engineer mortar medic', fear: 1.4, jumpy: 1.75, hold: 0.8, dare: 0.5, flee: 1.35, skittish: true },
+  hunter: { foe: 'awed', not: 'timid', for: 'rifle smg mg flamer gasser sniper engineer', awe: 0.25, big: 1.3, small: 0.88, taste: 1.1 },
+  awed: { foe: 'hunter', not: 'bold', for: 'rifle smg mg flamer gasser sniper engineer', awe: 1.7, big: 0.9, small: 1.2, taste: -1.1 },
   exact: { foe: 'hasty', for: 'rifle smg mg sniper engineer mortar officer', aim: 1.25, rate: 0.8, load: 0.9 },
   hasty: { foe: 'exact', for: 'rifle smg mg sniper engineer mortar officer', aim: 0.82, rate: 1.3, load: 1.35 },
   fleet: { foe: 'steady', speed: 1.2, winded: 0.72 },
@@ -21,16 +21,16 @@ export const TRAITS = {
   dim: { foe: 'owl', for: 'rifle smg mg sniper engineer', night: 0.65, dark: 0.85, glare: 1.18 },
   spark: { foe: 'gloomy', not: 'timid loner', cheer: 1, loss: 2 },
   gloomy: { foe: 'spark', cheer: -1, grief: 0, numb: true },
-  loner: { foe: 'needy', not: 'spark', for: 'rifle smg mg flamer sniper engineer', crowd: -0.35, apart: true },
-  needy: { foe: 'loner', for: 'rifle smg mg flamer sniper engineer mortar', crowd: 0.4, close: true },
-  worker: { foe: 'lazy', not: 'drowsy', for: 'rifle smg flamer engineer', build: 1.4, zeal: true },
-  lazy: { foe: 'worker', not: 'restless', for: 'rifle smg flamer engineer', build: 0.65, idle: true },
-  avenger: { foe: 'soft', not: 'timid', for: 'rifle smg mg flamer sniper engineer', grief: 0, wrath: true },
-  soft: { foe: 'avenger', for: 'rifle smg mg flamer engineer mortar medic', grief: 1.4, kind: true, nurse: 1.4, dare: 0.8 },
-  stubborn: { foe: 'drilled', for: 'rifle smg mg flamer sniper engineer', fear: 0.75, jumpy: 0.5, hold: 1.35, herd: 0, deaf: true },
-  drilled: { foe: 'stubborn', for: 'rifle smg mg flamer sniper engineer', obeys: true },
-  restless: { foe: 'drowsy', not: 'lazy', for: 'rifle smg flamer sniper', eye: 1.3, roams: true },
-  drowsy: { foe: 'restless', not: 'worker', for: 'rifle smg flamer sniper', naps: true },
+  loner: { foe: 'needy', not: 'spark', for: 'rifle smg mg flamer gasser sniper engineer', crowd: -0.35, apart: true },
+  needy: { foe: 'loner', for: 'rifle smg mg flamer gasser sniper engineer mortar', crowd: 0.4, close: true },
+  worker: { foe: 'lazy', not: 'drowsy', for: 'rifle smg flamer gasser engineer', build: 1.4, zeal: true },
+  lazy: { foe: 'worker', not: 'restless', for: 'rifle smg flamer gasser engineer', build: 0.65, idle: true },
+  avenger: { foe: 'soft', not: 'timid', for: 'rifle smg mg flamer gasser sniper engineer', grief: 0, wrath: true },
+  soft: { foe: 'avenger', for: 'rifle smg mg flamer gasser engineer mortar medic', grief: 1.4, kind: true, nurse: 1.4, dare: 0.8 },
+  stubborn: { foe: 'drilled', for: 'rifle smg mg flamer gasser sniper engineer', fear: 0.75, jumpy: 0.5, hold: 1.35, herd: 0, deaf: true },
+  drilled: { foe: 'stubborn', for: 'rifle smg mg flamer gasser sniper engineer', obeys: true },
+  restless: { foe: 'drowsy', not: 'lazy', for: 'rifle smg flamer gasser sniper', eye: 1.3, roams: true },
+  drowsy: { foe: 'restless', not: 'worker', for: 'rifle smg flamer gasser sniper', naps: true },
 };
 export const NAMES = Object.keys(TRAITS);
 /** A man without any: fear: what is left of a fright; jumpy: how much small creatures coming near frighten him; hold: how many of them around him he bears; dare: how much danger he goes into for a wounded man; flee: how fast he runs away;

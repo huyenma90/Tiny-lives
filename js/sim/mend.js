@@ -2,6 +2,7 @@
 // out, and the engineers can bring either of them back, as long as they are done before the last stretcher team is home in the morning.
 // What is still broken then is lost for good. One car in ten goes up with all it carries (DOOM in data.js, v.blown): of that one nothing is left to mend. Nobody orders an engineer about: he weighs what a repair is worth against the way there, the
 // danger there, and what his own post would lose without him.
+import { gasAt } from './gas.js';
 import { clamp, turnTo } from './util.js';
 import { cellOf } from './nav.js';
 import { HQ } from './map.js';
@@ -60,7 +61,7 @@ export function worth(sim, m, q) {
 export function hold(sim, m) { if (sim.phase !== 'night') return 0; const foes = crowd(sim, m.x, m.z, 46); let mates = 1; sim.sb.each(m.x, m.z, 14, (o) => { if (o !== m && !(o.fall > 0) && o.k !== 'medic' && Math.hypot(o.x - m.x, o.z - m.z) < 14) mates++; }); return (m.at && m.post ? (m.post.crew >= 0 ? 1.3 : 0.25) : 0) + clamp((foes / mates) * 0.28, 0, 4); }
 /** An engineer looks for work. Returns the thing he goes to, or null, and says why he stays if that is worth a word. */
 export function pick(sim, m) {
-  const night = sim.phase === 'night', call = m.fixCall && !sim.cmd?.net.some((n) => n.x === m.fixCall.q.x && n.z === m.fixCall.q.z) /* not before it has come over the radio */ ? m.fixCall.q : null; let best = null, bs = 0, hot = 0; const look = (q) => { if (q.lost || (night && q !== call && q !== m.job && Math.hypot(q.x - m.x, q.z - m.z) > SEE)) return; const v = worth(sim, m, q); if (v <= bs) return; if (crowd(sim, q.x, q.z, 15) > 1.5) { hot = Math.max(hot, v); return; } bs = v; best = q; };
+  const night = sim.phase === 'night', call = m.fixCall && !sim.cmd?.net.some((n) => n.x === m.fixCall.q.x && n.z === m.fixCall.q.z) /* not before it has come over the radio */ ? m.fixCall.q : null; let best = null, bs = 0, hot = 0; const look = (q) => { if (q.lost || (sim.clouds.length && gasAt(sim, q.x, q.z)) || (night && q !== call && q !== m.job && Math.hypot(q.x - m.x, q.z - m.z) > SEE)) return; const v = worth(sim, m, q); if (v <= bs) return; if (crowd(sim, q.x, q.z, 15) > 1.5) { hot = Math.max(hot, v); return; } bs = v; best = q; };
   for (const q of sim.structs) if (q.built < 1 || q.hp < q.max * 0.995) look(q); for (const q of sim.broken) look(q); for (const q of sim.vehicles) if (!q.gone) look(q);
   const own = hold(sim, m); if (best && (bs > own || m.job === best)) { m.fixCall = null; if (isCar(best) && Math.hypot(best.x - m.x, best.z - m.z) < 14) best.stayT = sim.t + 1.3; /* its driver waits for him */ return best; } if (call || (best && bs > 1.4) || hot > 1.6) { if (best ? own > 0.6 : hot) speak(sim, m, 'later'); } if (call && !best) m.fixCall = null; else if (call && sim.t - m.fixCall.t > 16) m.fixCall = null; return null;
 }

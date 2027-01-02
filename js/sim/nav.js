@@ -101,6 +101,8 @@ export class Nav {
   /** A work has risen out of the ground far enough to be in the way. */
   rise(s) { this.feet.add(s); this._fray(s); }
   _fray(s) { const [hw, hd] = s.def.box || [1, 1], r = s.k === 'hq' ? 16 : 4; this._stamp({ x: s.x, z: s.z, yaw: s.yaw, hw, hd }, r, (c) => { this.edge[c] = 0; }); }
+  /** Where gas lies: a man without a mask goes round it if that is not far. foul: { square: what it costs him }, or null. */
+  taint(L, cost) { this.foul = new Map(); for (const c of L) this._stamp({ x: c.x, z: c.z, yaw: 0, hw: c.r * 0.8, hd: c.r * 0.8 }, 0, (q) => { this.foul.set(q, cost * C); }); }
   /** Does something stand between the middle of this square and that of its neighbour in direction k? Looked up once, until the works there change. */
   _bars(c, k) { let e = this.edge[c]; if (!e) { e = 256; const x = cx(c), z = cz(c); for (let q = 0; q < 8; q++) if (!this.feet.clear(x, z, x + DI[q] * C, z + DJ[q] * C)) e |= 1 << q; this.edge[c] = e; } return (e >> k) & 1; }
   /**
@@ -108,17 +110,18 @@ export class Nav {
    * `over` holds the points on it to which he has to climb (js/sim/feet.js).
    */
   foot(x0, z0, x1, z1, squeeze = false) {
+    const foul = this.mask ? null : this.foul;
     let a = cellOf(x0, z0), b = cellOf(x1, z1), ex = x1, ez = z1; if (this.solid[b]) { b = this._open(b, x0, z0); if (b < 0) return null; ex = cx(b); ez = cz(b); } const { g, from, seen, heap, base, pen, solid, feet } = this, men = (c) => this.men[c] - this.low[c]; if (a === b) return feet.weave([ex, ez], x0, z0);
     const s = ++this.stamp, ai = a % NX, aj = (a / NX) | 0, bi = b % NX, bj = (b / NX) | 0, shut = (c) => men(c) >= 50 || pen[c], A = shut(a), B = shut(b), by = (i, j) => (A && Math.abs(i - ai) < 3 && Math.abs(j - aj) < 3) || (B && Math.abs(i - bi) < 3 && Math.abs(j - bj) < 3); heap.n = 0; g[a] = 0; from[a] = -1; seen[a] = s; heap.push(a, 0); let ok = false;
     while (heap.n) {
       const c = heap.pop(); if (c === b) { ok = true; break; } const i = c % NX, j = (c / NX) | 0; for (let k = 0; k < 8; k++) {
-        const p = i + DI[k], q = j + DJ[k]; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const m = q * NX + p; if (m !== b && solid[m]) continue; if (k > 3 && (solid[j * NX + p] || solid[q * NX + i])) continue; let w = (k > 3 ? 1.414 : 1) * C * base[m]; if (shut(m)) { if (m !== b && !squeeze && !by(p, q)) continue; w += squeeze ? 30 : 5; } else w += men(m); if (this._bars(c, k)) w += feet.laden ? 120 : 14;
+        const p = i + DI[k], q = j + DJ[k]; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; const m = q * NX + p; if (m !== b && solid[m]) continue; if (k > 3 && (solid[j * NX + p] || solid[q * NX + i])) continue; let w = (k > 3 ? 1.414 : 1) * C * base[m]; if (shut(m)) { if (m !== b && !squeeze && !by(p, q)) continue; w += squeeze ? 30 : 5; } else w += men(m); if (foul) w += foul.get(m) || 0; if (this._bars(c, k)) w += feet.laden ? 120 : 14;
         const d = g[c] + w; if (seen[m] !== s || d < g[m] - 1e-3) { g[m] = d; seen[m] = s; from[m] = c; heap.push(m, d + Math.hypot(p - bi, q - bj) * C * 0.82); }
       }
     }
     if (!ok) return squeeze ? null : this.foot(x0, z0, x1, z1, true); // works built side by side all round him
     const L = []; for (let c = b; c >= 0; c = from[c]) L.push([cx(c), cz(c)]); L.reverse(); L[0] = [x0, z0]; L[L.length - 1] = [ex, ez];
-    const even = (p, q) => { const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])); let h = 0; for (let i = 1; i < n; i++) { const c = cellOf(p[0] + ((q[0] - p[0]) * i) / n, p[1] + ((q[1] - p[1]) * i) / n); if (solid[c] || men(c) > 2 || pen[c]) return false; h = Math.max(h, base[c]); } return h < 1.9 && feet.clear(...p, ...q); };
+    const even = (p, q) => { const n = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1])); let h = 0; for (let i = 1; i < n; i++) { const c = cellOf(p[0] + ((q[0] - p[0]) * i) / n, p[1] + ((q[1] - p[1]) * i) / n); if (solid[c] || men(c) > 2 || pen[c] || foul?.has(c)) return false; h = Math.max(h, base[c]); } return h < 1.9 && feet.clear(...p, ...q); };
     const out = []; for (let k = 0; k < L.length - 1; ) { let m = Math.min(L.length - 1, k + 14); while (m > k + 1 && !even(L[k], L[m])) m--; k = m; out.push(...L[k]); } return feet.weave(out, x0, z0);
   }
   /** A* over the wide squares, for vehicles (`wide`) and creatures, over the whole map if need be. Returns way points [x, z, x, z, ...] or null. A vehicle

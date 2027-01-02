@@ -22,6 +22,7 @@ export function scatter(sim, x, z, r, last) {
 /** True for as long as he is busy getting out of the way. */
 export function dodge(sim, m, dt) {
   const g = m.dodge; if ((g.t -= dt) <= 0) { m.dodge = null; m.goal = null; m.path = null; m.thinkT = 0; return false; }
+  if (g.gas && g.off && !m.goal) { m.dodge = null; m.thinkT = 0; return false; } // out of it: back to work
   if (!g.stay && !g.off) { goTo(sim, m, g.x, g.z, 1); g.off = !!m.goal; }
   if (m.goal) { m.slow = 1; walk(sim, m, dt); m.anim = 'run'; m.phase += m.speed * dt; } else { m.speed = 0; m.anim = 'duck'; } m.y = m.at && m.post?.h ? m.post.y : sim.map.height(m.x, m.z); return true;
 }

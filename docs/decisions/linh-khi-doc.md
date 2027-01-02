@@ -1,0 +1,14 @@
+# Lính phun khí độc
+- Mở khóa sau khi giữ được đêm 20, tốn 3 chiến công. Mỗi người giá 90 vàng, lính phun lửa là 60.
+- Cầm vòi và đeo bình như lính phun lửa, nên nhìn từ xa vẫn biết là lính phun. Khác ở chỗ bình sơn xanh vàng có hai vạch vàng, mặt đeo mặt nạ M30 với hai tròng kính và hộp lọc.
+- **Hại quái nhiều hơn lửa, theo hai cách.** Khí làm mất 62 máu mỗi giây, bỏ qua giáp, và còn ngấm thêm 3,5 giây sau khi ra khỏi đám khí. Trong lúc đó mọi thứ khác bắn trúng nó đau hơn 25%. Một bình khí gây sát thương gấp khoảng hai lần một bình lửa nếu quái còn đứng trong đó.
+- **Đám khí ở lại khoảng 25 giây**, trời mưa còn khoảng 17 giây. Nó rộng 4,4 mét, cao 3 mét, và gió biển đẩy nó chậm chậm về phía quân ta.
+- **Lính không có mặt nạ đi vào thì mất 9 máu mỗi giây**, hô "Khó thở quá!" rồi tự chạy ra. Ở trong lô cốt hay trong xe thì chỉ còn một phần năm. Đứng trên tháp canh thì không sao.
+- **Lính phun khí độc không bị gì**, dù đi qua hay đứng lại trong đám khí.
+- Lính tự tránh: tìm đường vòng quanh đám khí, không chọn chỗ nấp trong đó, và nếu bạn ra lệnh vào đúng chỗ có khí thì họ chờ ở mép cho tới khi khí tan. Lính phun khí không phun khi có đồng đội không mặt nạ ở chỗ đám khí sẽ nằm lại. Khi bạn nhập vai thì bạn tự quyết, game chỉ cảnh báo.
+- Người phun khí ngã xuống thì đôi khi bình thủng và xì ra một đám khí, giống bình lửa phát nổ.
+- Nhiều nhất 40 đám khí cùng lúc. Khí phun vào gần một đám có sẵn thì làm đầy đám đó chứ không tạo đám mới.
+- Đo một trận đêm 21 do máy chơi, cùng số vàng: không có ba nâng cấp mới thì mất 286 lính, có thì mất 190. 37 lính khí hạ 186 quái. Lính ta mất tổng cộng khoảng 1.000 máu vì khí, 2 người chết. Mỗi cấu hình mới đo một trận nên con số chỉ để tham khảo.
+- Luật ở `js/sim/gas.js`, phần nhìn ở `js/view/gas.js`, kiểm thử ở `test/gas.test.mjs`.
+- *Đã cân nhắc:* cho lính phát hiện khí mà đeo mặt nạ. Bỏ, vì khi đó khí không còn nhược điểm nào.
+- *Đã cân nhắc:* để lính đi thẳng qua khí như không thấy. Bỏ, vì người chơi sẽ mất lính mà không kịp làm gì.

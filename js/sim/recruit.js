@@ -8,7 +8,7 @@ import { speak } from './speak.js';
 import { own } from './traits.js';
 
 /** Who comes to the beach straight from the depot. Mortar men, marksmen, engineers, medics and officers have learnt their trade. */
-const RAW = new Set(['rifle', 'smg', 'mg', 'flamer']);
+const RAW = new Set(['rifle', 'smg', 'mg', 'flamer', 'gasser']);
 export const recruit = (m) => RAW.has(m.k) && !(m.rank > 0);
 /** The officer who keeps an eye on him: his own, or any other on his feet close enough. */
 export const officerBy = (sim, m) => m.led || sim.squads.find(({ o }) => !o.dead && !o.down && !(o.fall > 0) && Math.hypot(o.x - m.x, o.z - m.z) < GREEN.near)?.o || null;

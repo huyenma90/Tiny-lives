@@ -2,7 +2,7 @@
 
 Normandie, tháng 6 năm 1944. Một đơn vị Đức bị cắt liên lạc chờ quân Đồng minh đổ bộ, nhưng thứ bước lên từ biển không phải là người. Mỗi đêm bạn có một phút chuẩn bị, rồi phải giữ sở chỉ huy cho tới khi trời sáng. Chiến dịch dài 20 đêm. Giữ được tới sáng đêm 20 thì quân Đồng minh mới thật sự tới. Họ ném bom cả bãi biển, không phân biệt quái vật hay lính Đức, rồi vây kín những người còn sống.
 
-*Normandy, June 1944. A German unit cut off from its command waits for the Allied landing, but what walks out of the sea is not human. Each night you get one minute to prepare, then hold the command post until daylight. The campaign lasts twenty nights; hold until the last morning and the Allies really do come. They bomb the whole beach, monsters and Germans alike, and then close in on whoever is still alive. Whoever plays on meets four creatures nobody has seen before, one each night, and after them the nights only grow. In Vietnamese and English.*
+*Normandy, June 1944. A German unit cut off from its command waits for the Allied landing, but what walks out of the sea is not human. Each night you get one minute to prepare, then hold the command post until daylight. The campaign lasts twenty nights; hold until the last morning and the Allies really do come. They bomb the whole beach, monsters and Germans alike, and then close in on whoever is still alive. Whoever plays on meets four creatures nobody has seen before, one each night, and after them the nights only grow. He also gets a fourth extension of the command post, a third level of paratroopers and the gas troopers. In Vietnamese and English.*
 
 **Chơi / Play:** https://huyenma90.github.io/not-the-allies/
 
@@ -21,7 +21,7 @@ Bạn là một sĩ quan trẻ vừa được phân về phòng tuyến này. Đ
 | Mua lính, công sự, chi viện | Bấm thẻ rồi bấm lên bản đồ. Thẻ vẫn được chọn để bấm tiếp, chuột phải hoặc Esc để thôi | Chạm thẻ, chạm bản đồ. Thẻ vẫn được chọn để chạm tiếp, nút Thôi để bỏ |
 | Ra lệnh cho lính | Chọn lính, bấm chuột phải | Chọn lính, chạm chỗ đến |
 | Ra lệnh cho tiểu đội | Chọn sĩ quan, bấm nút lệnh. Bấm chuột phải vào một con quái: cả đội dồn bắn con đó | Chọn sĩ quan, chạm nút lệnh hoặc chạm con quái |
-| Nhập vai lính súng trường, tiểu liên, phun lửa, bắn tỉa hoặc sĩ quan | Bấm F: vào vai người đang chọn, hoặc người gần giữa màn hình nhất | Chọn lính rồi bấm nút Nhập vai |
+| Nhập vai lính súng trường, tiểu liên, phun lửa, khí độc, bắn tỉa hoặc sĩ quan | Bấm F: vào vai người đang chọn, hoặc người gần giữa màn hình nhất | Chọn lính rồi bấm nút Nhập vai |
 | Khi nhập vai | Nhìn bằng mắt người lính, chỉ thấy hai tay cầm súng. Chuột trái bắn, giữ chuột phải để ngắm (lính bắn tỉa nhìn qua ống kính), R thay băng đạn, F lấy thêm đạn ở điểm nạp, V đổi sang góc nhìn sau lưng | Nút Bắn, nút Ngắm, kéo trên màn hình hoặc ngay trên nút Bắn để xoay |
 | Khi đứng cạnh ổ súng máy, hoặc trong lô cốt cạnh khẩu súng | F để cầm súng máy, F lần nữa để rời súng. Chuột trái bắn, chuột phải ngắm, R thay băng đạn | Nút Súng máy, nút Rời súng |
 | Khi nhập vai sĩ quan | Số 1 tới 7 ra lệnh, giữ chuột phải nhìn ống nhòm rồi bấm chuột trái để chỉ con quái cho cả đội, Q bom khói, G bom choáng, V đổi góc nhìn | Hàng nút lệnh ở trên, nút Ống nhòm, Khói, Choáng |
@@ -29,6 +29,8 @@ Bạn là một sĩ quan trẻ vừa được phân về phòng tuyến này. Đ
 Có ba ô lưu, mỗi ô một chiến dịch riêng, nằm trong "Ô lưu và chiến dịch mới" ở màn hình chính. Game tự lưu vào ô đang chơi ở đầu mỗi đêm. Bản lưu nằm trong trình duyệt, nên xóa dữ liệu trình duyệt thì mất cả ba ô.
 
 Giữ được một đêm thì sáng ra có thể được trao huy chương, ví dụ khi không mất một người lính nào. Có 18 huy chương, xem ở "Huy chương" trên màn hình chính, cùng với kỷ lục: giữ được tới đêm mấy, hạ nhiều quái nhất trong một đêm, người lính hạ nhiều nhất. Sau đêm 20 vẫn chơi tiếp được, và mỗi đêm giữ thêm là một kỷ lục mới. Huy chương và kỷ lục tính chung cho cả ba ô, bắt đầu ván mới không mất.
+
+Giữ được đêm 20 thì ba nâng cấp mới mở ra: sở chỉ huy cấp 4 (tối đa 320 lính), lính dù cấp 3 (ba lượt, mỗi lượt 12 lính) và lính phun khí độc. Khí độc mạnh hơn lửa, nhưng lính không đeo mặt nạ đi vào đám khí thì mất máu và kêu khó thở.
 
 Lính tự tìm việc: xây công sự đang dở, tìm chỗ nấp hoặc chỗ cao để bắn, hết đạn thì tự chạy tới điểm nạp gần nhất. Ba căn nhà đá trước sở chỉ huy có cửa và cầu thang: lính vào nấp và bắn từ cửa sổ ở tầng trệt, lầu 1 và lầu 2, người nhập vai cũng đi lên được. Khi nhập vai, bạn còn vào được sáu căn nhà và ba nhà kho của làng, và vào trong sở chỉ huy. Mỗi căn có đồ đạc riêng, không đi xuyên qua được, và quái muốn bắt bạn thì phải phá sập nhà trước. Quái càng to và càng trâu thì lính đứng gần càng dễ hoảng và lùi ra xa. Bạn thua khi sở chỉ huy thất thủ, không phải khi hết lính. Trời sáng thì quái ngừng lên bờ, nhưng bạn chỉ thắng khi lính đã dọn sạch những con còn lại. Mưa làm lính bắn trượt nhiều hơn, sương mù làm họ nhìn gần hơn. Đêm nào cũng có sương nằm trên mặt biển, nhưng chỉ đêm sương biển nó mới tràn lên bãi cát. Quái phải phá lô cốt hoặc ổ súng mới chạm được lính bên trong. Lô cốt có một cửa sắt phía sau và một khe bắn phía trước, nhập vai thì bạn đi lại được trong phòng. Hố cá nhân và chiến hào né đòn từ phía trước nhưng hở lưng. Súng máy trên xe bán xích chỉ bắn khi có một lính trèo lên thùng xe. Lính đứng gần đồng đội thì vững tinh thần, lính ở một mình dễ hoảng và bỏ chạy. Càng sợ thì bắn càng kém chính xác, tới 40% khi hoảng loạn. Lính mới (súng trường, tiểu liên, súng máy, phun lửa chưa lên bậc nào) thì chỉ thấy quái tới gần đã sợ: họ co người không bắn, trúng đòn thì hay chạy về sở chỉ huy băng bó rồi mới ra lại. Có sĩ quan trong vòng 22 mét thì họ ở lại đánh. Đêm nào mất từ 30% số lính trở lên thì cả đêm sau tinh thần suy sụp: lính dễ hoảng, dễ bỏ chạy và bắn kém chính xác hơn. Trang đầu đêm báo trước điều đó.
 
@@ -41,6 +43,7 @@ Sau phần lớn các đêm giữ vững, lính nhặt được một manh mối
 | Súng máy | 2 băng, mỗi băng 150 viên, làm choáng nhẹ quái quanh chỗ bắn |
 | Bắn tỉa | 10 băng, mỗi băng 5 viên, bắn rất xa và ngắm con nguy hiểm trước |
 | Phun lửa | Một bình phun được khoảng 10 giây, đốt cả bầy trong tầm 17 mét |
+| Khí độc (sau đêm 20) | Một bình phun được khoảng 12 giây, tầm 16 mét. Đám khí ở lại khoảng 25 giây, hại quái và cả lính không đeo mặt nạ |
 | Quân y | Mỗi người một súng lục với một băng 20 viên và một quả bom khói |
 | Sĩ quan | Súng lục 2 băng, mỗi băng 20 viên, chỉ bắn khi quái áp sát. Một bom khói và một bom choáng. Gom tối đa 8 lính thành tiểu đội |
 | Súng cối | Tổ 2 người, đạn nổ để lại hố trên cát và đất |
@@ -77,6 +80,7 @@ npm run balance    # a simple bot plays the campaign and prints the result of ea
 | `js/sim/muzzle.js`, `js/view/muzzle.js` | Where a shot leaves the weapon. The first has the measures of every weapon for the rules; the second follows the weapon in his hands as it is drawn. |
 | `js/sim/hatch.js` | The man in the hatch of a tank: he fights with the gun he carries and goes down for more rounds. |
 | `js/sim/morale.js` | Fear and courage: what frightens a man, who steadies him, when he runs, and how low everybody is after a night that cost too many of them (`GLOOM` in `data.js`). |
+| `js/sim/gas.js`, `js/view/gas.js` | Poison gas: how long a cloud hangs, what it does to creatures and to men without a mask, who keeps out of it. And how the mask, the tank and the cloud are drawn. |
 | `js/sim/officer.js`, `orders.js`, `platoon.js` | The officer and his squad: whom he leads, the seven orders, and what changes when he commands from the hatch of a tank. |
 | `js/sim/armour.js`, `traffic.js`, `hull.js`, `clear.js` | The tanks: who holds which stretch and when a crew goes forward or backs off, vehicles giving way to one another, and hulls against walls and men. |
 | `js/sim/urchin.js`, `eel.js`, `jelly.js`, `mound.js`, `js/view/deep.js` | The four creatures of the nights after the twentieth (`AFTER` in `data.js`): one that rolls and sticks on steel, one that throws lightning from man to man, one that heals the pack from above, one that eats the dead. The last file draws what they do to the air around them. Their models are made by the scripts of the same names in `tools/bake/beasts/`. |
