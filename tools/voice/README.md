@@ -51,6 +51,18 @@ The call at the beginning of every morning report ("Báo cáo thiếu úy!") can
    npm test      # says so if a line has no voice
    ```
 
+## Other words for lines that exist
+
+Change them in `js/lines.js`. `reword.py` names the clips whose words are new, and keeps every other clip as it is. `HEAD` is the commit before the change.
+
+```
+AGAIN=$(python reword.py vi HEAD) python shout_vi.py /tmp/vi && cp /tmp/jobs-vi.json /tmp/vi/jobs.json
+python hear.py vi /tmp/vi       # and better.py, as above
+python pack.py vi /tmp/vi /tmp/vi.bin && python reword.py vi HEAD /tmp/vi.bin ../../assets/voice/vi.bin
+```
+
+Do not listen while `shout_vi.py` is still running: together they need more than 15 GB.
+
 If `en.bin` or `vi.bin` is in conflict when merging: take the one from `main`, then run `add.py` once more with your small file.
 
 Both voice programs need about 12 GB of memory, so run one after the other. A handful of lines takes a few minutes without a graphics card.

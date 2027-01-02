@@ -173,7 +173,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - *Đã cân nhắc:* đọc sẵn cả đoạn thành một tệp dài. Bỏ, vì khi máy chậm hoặc người chơi tạm dừng thì tiếng sẽ lệch với hình.
 
 ## 32. Lính chỉ hô hành động
-- Tiếng hô của lính không có "tôi", "mình" hay "I": "Hết đạn rồi! Quay về lấy đạn!", không phải "Tôi hết đạn rồi, tôi quay về". Có bài kiểm tra giữ luật này cho cả hai thứ tiếng. Lời dẫn trong phim vẫn xưng "chúng tôi".
+- Tiếng hô của lính không có "tôi", "mình" hay "I": "Hết đạn! Quay về lấy đạn!", không phải "Tôi hết đạn rồi, tôi quay về". Câu ngắn và không có chữ "rồi": `docs/decisions/cau-ho-ngan-hon.md`. Có bài kiểm tra giữ luật này cho cả hai thứ tiếng. Lời dẫn trong phim vẫn xưng "chúng tôi".
 
 ## 33. Quân y băng bó tại chỗ
 - Không có ai ngã xuống thì tổ quân y tìm người còn đứng được mà máu dưới 65%. Một người băng bó, người kia đứng canh, mất tối đa 7 giây và người bị thương hồi gần đầy máu. Có người ngã thì họ bỏ dở để đi cứu người ngã trước.
