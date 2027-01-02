@@ -8,7 +8,7 @@ Normandie, tháng 6 năm 1944. Một đơn vị Đức bị cắt liên lạc ch
 
 ## Cách chơi
 
-Bạn là một sĩ quan trẻ vừa được phân về phòng tuyến này. Đầu đêm 1, thượng sĩ Weber ra đón, hỏi thăm vài câu rồi hỏi bạn có cần chỉ dẫn không. Cần thì ông chỉ từng bước ngay trong đêm đó, thôi lúc nào cũng được. Khỏi thì chơi luôn. Chiến dịch mới nào ông cũng hỏi.
+Bạn là một sĩ quan trẻ vừa được phân về phòng tuyến này. Đầu đêm 1, thượng sĩ Weber ra đón, chào vài câu rồi hỏi bạn có cần chỉ dẫn không. Cần thì ông chỉ từng bước ngay trong đêm đó, thôi lúc nào cũng được. Khỏi thì chơi luôn. Chiến dịch mới nào ông cũng hỏi.
 
 | | Chuột và bàn phím | Màn hình cảm ứng |
 |---|---|---|

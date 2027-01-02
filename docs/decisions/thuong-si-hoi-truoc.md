@@ -1,6 +1,6 @@
 # Thượng sĩ hỏi trước rồi mới chỉ dẫn, ngay trong đêm 1
 - Màn hình chính không còn nút "Hướng dẫn chơi", và không còn đêm tập riêng. Mục "Cách chơi" ở hàng dưới vẫn giữ, để tra lại phím và luật.
-- Người chơi là một sĩ quan trẻ, hàm thiếu úy, vừa được phân về phòng tuyến này. Vào đêm 1, Weber đứng đón trước sở chỉ huy, hỏi thăm đường xa, mời cà phê, rồi mới hỏi có cần chỉ dẫn không. Ba câu ngắn bằng giọng thật, câu đang nói thì sáng lên.
+- Người chơi là một sĩ quan trẻ, hàm thiếu úy, vừa được phân về phòng tuyến này. Vào đêm 1, Weber đứng đón trước sở chỉ huy, chào và tự giới thiệu, rồi mới hỏi có cần chỉ dẫn không. Hai đoạn ngắn bằng giọng thật, đoạn đang nói thì sáng lên. Trước đây có thêm đoạn giữa (con trai ở nhà, đường xa, cà phê nóng), Chip đã cho bỏ.
 - Lời chào khớp với phần mở đầu (ba ngày không ai trả lời điện đài) và với hồ sơ chỉ huy (người viết từng đi học, hay cãi nhau với Weber). Weber chưa nhắc gì tới quái, vì lúc đó chưa ai biết.
 - Ai cũng gọi người chơi là "thiếu úy" ("lieutenant"), từ lời chào, qua 22 bước chỉ dẫn, tới câu hô "Báo cáo thiếu úy!" mỗi sáng. Không gọi là "chỉ huy": Chip thấy lạ khi vừa được đón như một thiếu úy trẻ mà ngay câu sau đã bị "thưa chỉ huy". Câu ông nói buổi sáng đầu tiên khép lại lời chào: qua được đêm đầu tiên rồi, nghỉ một chút đi.
 - Weber trong cảnh này chỉ là hình vẽ (`battle.guest`), không tính vào quân số và không đánh trận. Máy quay đứng ngang tầm mắt như người đối diện. Trả lời xong thì về lại góc nhìn từ trên xuống.
