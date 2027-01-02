@@ -6,6 +6,7 @@ import { inBox } from './nav.js';
 import { spawnMonster } from './monsters.js';
 import { scare } from './morale.js';
 import { nearest } from './speak.js';
+import { behind } from './wall.js';
 
 /** seek: how far off it finds a wounded man; tent: and how far off a tent with wounded in it; time: how long the whole thing takes, and when in it the needle goes in and when the man is lost (the
  *  clip `inject` in the picture keeps the same times); nerve: what share of its strength it may lose before it lets go; rest: how long it then waits;
@@ -19,11 +20,11 @@ const kneelAt = (c) => { const d = NECK[c.side ? 1 : 0], e = d + Math.sign(d) * 
 const lies = (c) => c.down && !c.bed && !c.litter?.on && !c.turned;
 const open = (sim, x, z, r) => !sim.map.blocks.some((b) => inBox(b, x, z, r)) && !sim.nav.near(x, z)?.some((s) => !s.dead && s.def.box && !s.def.pass && !s.def.dig && inBox({ x: s.x, z: s.z, yaw: s.yaw, hw: s.def.box[0], hd: s.def.box[1] }, x, z, r));
 
-/** The wounded man it goes for: the nearest that no other is after. Smoke hides him. */
+/** The wounded man it goes for: the nearest that no other is after. Smoke hides him, and it does not reach through the sea wall. */
 export function patient(sim, m) {
   let best = null, bd = NEEDLE.seek; for (const c of sim.wounded) {
     if (!lies(c) || (c.prick && c.prick !== m && !c.prick.dead && c.prick.sick === c) || (m.shun === c && sim.t < m.shunT)) continue; const d = Math.hypot(c.x - m.x, c.z - m.z) - (m.sick === c ? 6 : 0);
-    if (d < bd && !(sim.smokes.length && d > 2.6 && sim.smoked(m.x, m.z, c.x, c.z) > 0.45)) { const [x, z] = kneelAt(c); if (open(sim, x, z, 0.3)) { bd = d; best = c; } }
+    if (d < bd && !(sim.smokes.length && d > 2.6 && sim.smoked(m.x, m.z, c.x, c.z) > 0.45)) { const [x, z] = kneelAt(c); if (open(sim, x, z, 0.3) && !behind(sim.map, c, x, z)) { bd = d; best = c; } }
   }
   return best;
 }

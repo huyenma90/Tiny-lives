@@ -1,6 +1,6 @@
 // The White Coat (js/sim/coat.js): it goes to the wounded first and turns them, and when nobody is wounded it hunts men.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { Sim, DT } from '../js/sim/sim.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { NIGHTS } from '../js/sim/data.js'; import { NEEDLE, napeOf } from '../js/sim/coat.js'; import { angDiff } from '../js/sim/util.js';
+import { Sim, DT } from '../js/sim/sim.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { NIGHTS } from '../js/sim/data.js'; import { NEEDLE, napeOf } from '../js/sim/coat.js'; import { angDiff } from '../js/sim/util.js'; import { behind } from '../js/sim/wall.js';
 const quiet = () => { const sim = new Sim({ seed: 7 }); sim.doom.man = sim.doom.car = 0; sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.vehicles.length = 0; return sim; };
 const run = (sim, s, each) => { for (let t = 0; t < s; t += DT) { sim.step(DT); each?.(sim.events); sim.events.length = 0; } };
 const X = -60, hold = (m) => { m.order = { x: m.x, z: m.z }; m.arm.mag = m.arm.mags = 0; m.hp = m.max = 1e6; return m; };
@@ -32,4 +32,9 @@ test('it comes from the fourteenth night on, and the clip keeps the times of the
 });
 test('they come in numbers, and from every side', () => {
   for (const [i, q] of NIGHTS.entries()) { const L = q.w.filter((w) => w[0] === 'coat'); if (i < 13) continue; const n = L.reduce((a, w) => a + w[1], 0); assert.ok(n >= 18 && n <= 36, `night ${i + 1}: ${n}`); assert.deepEqual(L.map((w) => w[4]).sort(), ['c', 'n', 's'], `night ${i + 1}`); }
+});
+test('a man who falls at the sea wall lies on his own side of it, and there it kneels', () => {
+  const sim = quiet(), W = sim.map.walls.filter((_, i) => i % 5 === 2); let n = 0; assert.ok(W.length > 5);
+  for (const k of ['rifle', 'flamer']) for (const [i, w] of W.entries()) for (const from of [1, -1]) for (const off of [-0.9, 0.9]) { const m = sim._soldier(k, 0, 0); m.x = w.x + off * Math.cos(w.yaw); m.z = w.z - off * Math.sin(w.yaw); sim.hitMan(m, 9999, { x: m.x + from * 2, z: m.z + (i % 3) - 1 }); const [x, z] = napeOf(m), o = [m.x + (x - m.x) * 1.9, m.z + (z - m.z) * 1.9]; assert.ok(!behind(sim.map, m, x, z, 0.2) && !behind(sim.map, m, ...o), `${k} at ${m.x.toFixed(1)},${m.z.toFixed(1)}, side ${m.side}`); n++; } assert.ok(n > 40);
+  const w = W[2], m = sim._soldier('rifle', w.x - 0.9, w.z); sim.soldiers = [m]; sim.wounded.length = 0; sim.step(DT); m.x = w.x - 0.9; m.z = w.z; sim.hitMan(m, 9999, { x: m.x + 2, z: m.z }); const c = coatAt(sim, w.x + 9, w.z); let at = null; run(sim, 40, (L) => { for (const v of L) if (v.t === 'prick') at = [c.x, c.z]; }); assert.ok(at, 'it finds its way to him'); assert.ok(!behind(sim.map, m, ...at), 'and round the wall or over it');
 });
