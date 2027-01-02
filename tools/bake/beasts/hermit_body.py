@@ -54,7 +54,7 @@ def hands(c):
     sh = V[:, 2] < 1.18; keep = sel & sh; idx = -np.ones(len(V), int); idx[keep] = np.arange(keep.sum()); g = f[keep[f].all(1)]; W = V[keep]; W = W-[W[:, 0].mean(), W[:, 1].mean(), W[:, 2].max()]; U = np.c_[uv[keep, 0], 1-uv[keep, 1]]
     for x, y, z, rx, ry, rz, s in [(1.28, -2.05, 2.62, -52, 16, 10, 1.5), (1.78, -2.02, 2.60, -50, -18, -16, 1.5), (1.40, -2.1, 2.38, -28, 10, 60, 1.35), (1.68, -2.1, 2.36, -30, -12, -70, 1.35)]: o = obj('hand', W*s, idx[g], mt, uv=U); o.location = (x, y, z); o.rotation_euler = [math.radians(a) for a in (rx, ry, rz)]
 def tank(hi):
-    L, R = 7.4, 1.95; A = np.array([-2.1, .9, 3.75]); ax = rot(0, 9, -6)@np.array([1., 0, 0]); n = 400 if hi else 160; seg = 260 if hi else 120; x = np.linspace(-L/2, L/2, n); r = np.full(n, R)
+    L, R = 7.4, 1.95; A = np.array([-2.1, .9, 3.75]); ax = rot(0, 9, -6)@np.array([1., 0, 0]); n = 400 if hi else 160; seg = 260 if hi else 120; x = np.r_[-L/2+.75*np.linspace(0, 1, n//6, endpoint=False)**2, np.linspace(-L/2+.75, L/2, n-n//6)]; r = np.full(n, R)
     cap = np.clip((-x-(L/2-.75))/.75, 0, 1); r = R*np.sqrt(np.clip(1-cap**2.2, 0, 1)) # the closed end is domed
     for q in (-2.1, -.35, 1.4): r += .07*np.exp(-np.abs((x-q)/.10)**8)*(cap < .5)
     r += .12*np.exp(-np.abs((x-L/2+.14)/.14)**8); r = np.maximum(r, .002); a = np.linspace(0, 2*np.pi, seg, endpoint=False); X, T = np.meshgrid(x, a, indexing='ij'); P = np.stack([X, np.cos(T)*r[:, None], np.sin(T)*r[:, None]], -1).reshape(-1, 3); i = np.arange(n-1)[:, None]*seg; j = np.arange(seg)[None]; k = (j+1) % seg; F = np.r_[np.c_[(i+j).ravel(), (i+k).ravel(), (i+seg+k).ravel()], np.c_[(i+j).ravel(), (i+seg+k).ravel(), (i+seg+j).ravel()]]
