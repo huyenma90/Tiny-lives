@@ -13,10 +13,10 @@ import { speak, toward } from './speak.js';
 import { stepClimb, upThere } from './climb.js';
 import { NEAR, outlook, shut, spies, vista } from './sight.js';
 import { disband, stepPlatoon, strength, volunteer } from './platoon.js';
-import { arrive, goPost, goTo, nearestAmmo, rearward, refill, shoot, take, walk } from './soldiers.js';
+import { arrive, aside, goPost, goTo, nearestAmmo, rearward, refill, shoot, take, walk } from './soldiers.js';
 
 /** Who can be led. Medics, mortars and the crews of vehicles have their own work. */
-const LED = new Set(['rifle', 'smg', 'mg', 'flamer', 'sniper', 'engineer']);
+const LED = new Set(['rifle', 'smg', 'mg', 'flamer', 'gasser', 'sniper', 'engineer']);
 /** From how far off he draws his pistol, how far his glasses reach, and how close to the command post a squad may be pushed back. Metres. */
 export const PISTOL = 13; const GLASS = 125, LAST = 70;
 /** For how long he keeps the squad on a beast that has gone out of his sight, and how much open ground he needs before him to be of use. Seconds, metres. */
@@ -128,12 +128,12 @@ function ponder(sim, o) {
   const dry = a.mag + a.mags <= 0, want = !(o.smoke > 0 && o.bang > 0) && o.near > 45 && !crowd(sim, S.x, S.z, 40); if (o.want !== 'ammo' && (dry || want) && o.near > 9 && !(sim.t < (o.shopT || 0))) { const p = nearestAmmo(sim, o); if (p && (dry || far(p, o) < 90)) { sim._release(o); o.spot = null; o.want = 'ammo'; o.depot = p; goTo(sim, o, p.x, p.z, p.r); } o.shopT = sim.t + 6; }
   if (o.want === 'ammo') { if (!o.depot || o.depot.s?.dead) o.want = 'fight'; else { if (!o.goal && !o.fetchT) { if (far(o, o.depot) < o.depot.r + 1.5) o.fetchT = 1.7; else goTo(sim, o, o.depot.x, o.depot.z, o.depot.r); } return; } }
   o.want = 'fight'; if (o.moving) o.viewT = o.blind = 0; else if (sim.t > (o.viewT || 0)) { o.viewT = sim.t + 3; o.view = outlook(sim, o.x, o.y + 1.65, o.z); o.blind = o.view.every((v) => v.far < OPEN) ? (o.blind || 0) + 1 : 0; }
-  if (o.order) { const c = o.order, up = sim.posts.find((p) => upThere(p) && (!p.by || p.by === o.id) && Math.hypot(p.s.x - c.cx, p.s.z - c.cz) < 3); if (up) { o.spot = null; S.ready = true; if (o.post !== up) take(sim, o, up); else if (!o.at) goPost(sim, o); return; } if (Math.hypot(o.x - c.x, o.z - c.z) > 1.1) { if (!o.goal || Math.hypot(o.goal.x - c.x, o.goal.z - c.z) > 0.6) { sim._release(o); goTo(sim, o, c.x, c.z); } } else { o.goal = null; S.ready = true; } o.spot = null; return; }
+  if (o.order) { const c = o.order, up = sim.posts.find((p) => upThere(p) && (!p.by || p.by === o.id) && Math.hypot(p.s.x - c.cx, p.s.z - c.cz) < 3); if (up) { o.spot = null; S.ready = true; if (o.post !== up) take(sim, o, up); else if (!o.at) goPost(sim, o); return; } if (aside(sim, o, c)) { o.spot = null; S.ready = true; return; } if (Math.hypot(o.x - c.x, o.z - c.z) > 1.1) { if (!o.goal || Math.hypot(o.goal.x - c.x, o.goal.z - c.z) > 0.6) { sim._release(o); goTo(sim, o, c.x, c.z); } } else { o.goal = null; S.ready = true; } o.spot = null; return; }
   if (volunteer(sim, o)) return;
   // his place: behind the men he leads, or where there are some to be led
   if (S.men.length < 3 && !S.told.move && sim.t > (o.lookT || 0)) { o.lookT = sim.t + (S.men.length ? 12 : 5); scout(sim, o, S); } if (far(o, S) < SQUAD.back + 8) S.ready = true;
   if (!o.spot || (o.post && o.post.by !== o.id) || (o.blind > 1 && sim.t > (o.moveAt || 0)) || (sim.t > (o.moveAt || 0) && Math.hypot(o.spot.x - S.x + SQUAD.back, o.spot.z - S.z) > 15)) { o.moveAt = sim.t + 5; o.blind = 0; const p = stand(sim, o, S); if (p !== o.spot) { sim._release(o); o.goal = null; o.spot = p; if (p.key) { o.post = p; p.by = o.id; } } }
-  if (o.at || o.goal || far(o, o.spot) < 0.8) return; if (o.post) { goPost(sim, o); if (!o.post) o.spot = null; } else goTo(sim, o, o.spot.x, o.spot.z, 0.5);
+  if (!o.spot.s?.def.roof && aside(sim, o, o.spot)) return; if (o.at || o.goal || far(o, o.spot) < 0.8) return; if (o.post) { goPost(sim, o); if (!o.post) o.spot = null; } else goTo(sim, o, o.spot.x, o.spot.z, 0.5);
 }
 
 export function stepOfficer(sim, o, dt) {

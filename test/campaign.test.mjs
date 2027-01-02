@@ -119,7 +119,7 @@ test('a campaign put aside in the evening comes back with what had been chosen, 
   const sim = new Sim({ seed: 3 }); sim.night = 2; sim.merit = 30; sim.beginPrep(); sim.learn('walls'); sim.phase = 'won'; sim.reward = { gold: 0, merit: 0 }; sim.nextNight(); const full = sim.merit; for (const k of ['halftrack', 'panzer', 'walls', 'hq', 'hq']) assert.equal(sim.learn(k), '', k);
   const put = (picks) => new Sim({ seed: 3, save: JSON.parse(JSON.stringify({ ...sim.save(), picks })) }), back = put({ panzer: 1, ...sim.fresh }); assert.deepEqual(back.tech, sim.tech, 'whatever order they are noted in'); assert.equal(back.merit, sim.merit); assert.deepEqual({ ...back.fresh }, { ...sim.fresh });
   assert.equal(back.undo('panzer'), ''); for (const k of ['halftrack', 'walls', 'hq', 'hq']) assert.equal(back.undo(k), '', k); assert.equal(back.merit, full, 'not a point lost or won'); assert.equal(back.canUndo('walls'), 'old');
-  const odd = put({ hq: 99, gone: 1 }); assert.ok(odd.merit >= 0); assert.equal(odd.lvl('hq'), TECH.hq.cost.length, 'never more than there is');
+  const odd = put({ hq: 99, gone: 1 }); assert.ok(odd.merit >= 0); assert.equal(odd.lvl('hq'), TECH.hq.late, 'never more than is open that night');
 });
 
 test('a campaign kept by an older version may change upgrades worth one night, since it does not know which are the newest', () => {

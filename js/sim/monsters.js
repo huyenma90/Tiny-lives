@@ -1,5 +1,6 @@
 // What comes out of the sea. They follow one shared flow towards the command post and turn on whatever lives or stands in reach.
 import { smoulder } from './flame.js';
+import { choke } from './gas.js';
 import { clamp, angDiff, smooth, turnTo, TAU } from './util.js';
 import { HQ, coast, X1 } from './map.js';
 import { inBox, cellOf } from './nav.js';
@@ -81,7 +82,7 @@ function heading(m, ux, uz, vx, vz, dt) {
 
 function stepOne(sim, m, dt) {
   const d = m.def, R = sim.R; if (d.limb) return; /* the body moves it */ m.flash = Math.max(0, m.flash - dt * 6); if (m.pain > 0) m.pain = Math.max(0, m.pain - dt * 3); m.animT += dt; if (m.stun > 0) m.stun -= dt; m.cd -= dt; if (d.regen && m.hp < m.max) m.hp = Math.min(m.max, m.hp + d.regen * dt);
-  if (m.burn > 0) { smoulder(sim, m, dt); if (m.dead) return; }
+  if (m.burn > 0) { smoulder(sim, m, dt); if (m.dead) return; } if (m.gas > 0) { choke(sim, m, dt); if (m.dead) return; }
   if (m.vault) { vault(sim, m, dt); return; }
   if (m.numb > 0) { m.numb -= dt; m.speed = 0; m.charge = Math.min(m.charge, 0); if (m.rise < 0) m.anim = 'idle'; m.y = sim.map.height(m.x, m.z); return; } // a stun grenade: it stands there and knows nothing
   if (d.burrow && worm(sim, m, dt)) return; if (d.needle && coat(sim, m, dt)) return; if (d.shell) stand(m, dt); if (d.arms && kraken(sim, m, dt, spawnMonster)) return; if (d.roll && roll(sim, m, dt)) return; if (d.arc && eel(sim, m, dt)) return; if (d.maw && mound(sim, m, dt)) return; if (d.veil) jelly(sim, m, dt); if (m.rise >= 0) { m.rise += dt; m.anim = 'rise'; m.speed = 0; if (m.rise > 1.55) { m.rise = -1; m.out = true; } m.y = sim.map.height(m.x, m.z); return; }

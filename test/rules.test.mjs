@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Sim, DT } from '../js/sim/sim.js';
 import { HQ, coast } from '../js/sim/map.js';
 import { spawnMonster } from '../js/sim/monsters.js';
-import { WEAPONS, UNITS, SUPPORT, PREP, NIGHTS, AFTER, MONSTERS, nightPlan, ROOM, TECH } from '../js/sim/data.js';
+import { WEAPONS, UNITS, SUPPORT, PREP, NIGHTS, AFTER, MONSTERS, nightPlan, ROOM, TECH, LAST } from '../js/sim/data.js';
 import { STRIP } from '../js/sim/map.js';
 
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); each?.(sim); sim.events.length = 0; } };
@@ -84,7 +84,7 @@ test('only what is unlocked can be bought, and unlocking works', () => {
 
 test('a stronger command post has room for more men, and each step brings more than the last', () => {
   assert.equal(ROOM.length, TECH.hq.cost.length + 1); for (let i = 2; i < ROOM.length; i++) assert.ok(ROOM[i] - ROOM[i - 1] > ROOM[i - 1] - ROOM[i - 2], `level ${i}`);
-  const sim = new Sim({ seed: 3 }); sim.merit = 9; sim.gold = 1e5; for (const n of ROOM) { assert.equal(sim.cap(), n); while (!sim.canHire('rifle')) sim.hire('rifle'); assert.equal(sim.canHire('rifle'), 'cap'); assert.equal(sim.men(), n); if (n < ROOM.at(-1)) { assert.equal(sim.learn('hq'), ''); assert.equal(sim.canUndo('hq'), '', 'nobody has moved in yet'); } } assert.equal(sim.canUndo('hq'), 'used', 'there would be no room for them');
+  const sim = new Sim({ seed: 3 }); sim.night = LAST + 1; sim.merit = 99; sim.gold = 1e6; for (const n of ROOM) { assert.equal(sim.cap(), n); while (!sim.canHire('rifle')) sim.hire('rifle'); assert.equal(sim.canHire('rifle'), 'cap'); assert.equal(sim.men(), n); if (n < ROOM.at(-1)) { assert.equal(sim.learn('hq'), ''); assert.equal(sim.canUndo('hq'), '', 'nobody has moved in yet'); } } assert.equal(sim.canUndo('hq'), 'used', 'there would be no room for them');
 });
 
 test('paratroopers land and fight', () => {

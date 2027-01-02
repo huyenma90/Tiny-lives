@@ -11,6 +11,7 @@ import { heroClimb, heroMounts } from './climb.js';
 import { across, vault } from './vault.js';
 import { armNow, fullMags, leaveCar, refill } from './soldiers.js';
 import { gets, jet, tank } from './flame.js';
+import { masked } from './gas.js';
 import { throwIt } from './officer.js';
 import { tell } from './orders.js';
 import { spies } from './sight.js';
@@ -29,6 +30,7 @@ export const HERO = {
   rifle: { per: 0.2, kick: 0.45, calm: 5, reach: 150, still: 0.006, walk: 0.022, sight: 0.45, fov: 34 },
   smg: { per: 0.12, kick: 0.3, calm: 1.9, reach: 120, full: 45, still: 0.01, walk: 0.024, sight: 0.6, fov: 42 },
   flamer: { fuel: 1, fov: 46 },
+  gasser: { fuel: 1, fov: 46 },
   officer: { per: 0.15, kick: 0.5, calm: 3.4, reach: 90, full: 30, still: 0.011, walk: 0.024, sight: 1, fov: 34, glass: 6 },
   sniper: { per: 1.5, kick: 1.7, calm: 2.3, reach: 330, still: 0.03, walk: 0.06, sight: 0.012, fov: 40, zoom: 4, bolt: 1 },
 };
@@ -125,4 +127,4 @@ function heroJet(sim, m, a, I, dt) {
   jet(sim, m, a.d, { x: nx, y: ny, z: nz, yaw: near ? m.yaw : Math.atan2(dx, dz), rise: near ? Math.tan(m.pitch) : (at.y - ny) / flat, len: Math.min(a.d.range, stop ? Math.max(0.3, flat * k) : flat + 1.5), stop: stop && flat * k < a.d.range ? 1 : 0 });
 }
 /** One of ours in the way of the jet. */
-export function mateAhead(sim, m) { let hit = false; sim.sb.each(m.x + Math.sin(m.yaw) * 7, m.z + Math.cos(m.yaw) * 7, 9, (o) => { if (hit || o === m || o.dead || o.inside || o.fall > 0) return; const dx = o.x - m.x, dz = o.z - m.z, e = Math.hypot(dx, dz); if (e < 16 && Math.abs(angDiff(m.yaw, Math.atan2(dx, dz))) < 0.09 + 0.4 / Math.max(0.6, e)) hit = true; }); return hit; }
+export function mateAhead(sim, m) { let hit = false; sim.sb.each(m.x + Math.sin(m.yaw) * 7, m.z + Math.cos(m.yaw) * 7, 9, (o) => { if (hit || o === m || o.dead || o.inside || o.fall > 0 || (o.k === m.k && masked(o))) return; const dx = o.x - m.x, dz = o.z - m.z, e = Math.hypot(dx, dz); if (e < 16 && Math.abs(angDiff(m.yaw, Math.atan2(dx, dz))) < 0.09 + 0.4 / Math.max(0.6, e)) hit = true; }); return hit; }

@@ -3,6 +3,7 @@
 // it, and make no difference between what crawled out of the sea and the men who have been holding it back. Then the parachutes come down on all that.
 import { coast, FLAG } from '../sim/map.js';
 import { cellOf } from '../sim/nav.js';
+import { packs } from '../sim/data.js';
 import { clamp, lerp, rng } from '../sim/util.js';
 import { spawnMonster } from '../sim/monsters.js';
 
@@ -42,7 +43,7 @@ export function hit(sim, b, safe, crater = 0) {
 }
 /** The smoke has not lifted yet: nothing that came out of the sea is alive, the men who are sit where they threw themselves down, and if the night had left too few of them there are a few more. */
 export function settle(sim, { least = 30 } = {}) {
-  const R = rng(71); for (const m of sim.monsters) if (!m.dead && !m.under && !m.def.burst) { sim.kill(m); m.animT = 6; } sim.monsters.length = sim.shells.length = sim.gas.length = 0; if (sim.pending) { sim.pending = false; sim._restruct(); }
+  const R = rng(71); for (const m of sim.monsters) if (!m.dead && !m.under && !m.def.burst) { sim.kill(m); m.animT = 6; } sim.monsters.length = sim.shells.length = sim.gas.length = sim.clouds.length = 0; if (sim.pending) { sim.pending = false; sim._restruct(); }
   const near = sim.soldiers.filter((m) => afoot(m) && Math.abs(m.z) < 70 && m.x > coast(m.z) - 46); for (let i = near.length, n = 0; i < least && n < 400; n++) { const z = R.range(-44, 44), x = coast(z) - R.range(5, 30); if (!open(sim, x, z) || sim.soldiers.some((m) => flat(m, { x, z }) < 1.4)) continue; const m = sim._soldier('rifle', x, z); m.hp = m.max * 0.4; i++; }
   for (const m of sim.soldiers) if (afoot(m)) { m.daze = 1e6; m.path = m.goal = m.target = null; }
 }
@@ -68,7 +69,7 @@ export function hang(m, t, o = {}) { const rest = Math.max(0, m.tl - t), u = Mat
 
 /** How the men who are left meet them: a few take up their rifles once more, the others do not get up again. Each keeps his place. */
 export function planPins(sim, men) {
-  const R = rng(46), pins = new Map(); for (const m of sim.soldiers) { if (!afoot(m)) continue; let b = null, bd = 1e9; for (const q of men) { const d = Math.hypot(q.gx - m.x, q.gz - m.z); if (d < bd) { bd = d; b = q; } } if (!b || bd > 60) continue; const u = R(), fights = m.k !== 'medic' && m.k !== 'officer' && m.k !== 'mortar' && m.k !== 'flamer';
+  const R = rng(46), pins = new Map(); for (const m of sim.soldiers) { if (!afoot(m)) continue; let b = null, bd = 1e9; for (const q of men) { const d = Math.hypot(q.gx - m.x, q.gz - m.z); if (d < bd) { bd = d; b = q; } } if (!b || bd > 60) continue; const u = R(), fights = m.k !== 'medic' && m.k !== 'officer' && m.k !== 'mortar' && !packs(m.k);
     pins.set(m, { x: m.x, z: m.z, yaw: Math.atan2(b.gx - m.x, b.gz - m.z) + R.range(-0.1, 0.1), from: b.tl + R.range(-1.5, 1.5), name: fights && u < 0.5 ? (u < 0.15 ? 'aim' : 'kneel') : u < 0.8 ? 'squat' : 'cower', up: R.range(0, 5), rest: R() < 0.5 ? 'squat' : 'stand' }); }
   return pins;
 }

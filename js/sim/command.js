@@ -11,7 +11,7 @@ import { speak } from './speak.js';
 export const WINGS = ['left', 'centre', 'right'], wingOf = (z) => (z < -45 ? 0 : z > 45 ? 2 : 1);
 /** How far a man sees, how often the post thinks, how long word takes to go out, how fast men run. Metres and seconds. */
 const SIGHT = 60, WORD = 2.4, RUN = 4.3, PACK = 5, LEAD = 20, G = 12, GX = Math.ceil((X1 - X0) / G), GZ = Math.ceil((Z1 - Z0) / G);
-const FORCE = { rifle: 1, smg: 1.2, mg: 1.8, sniper: 1, flamer: 1.8, mortar: 0.5, engineer: 0.7, medic: 0.2, officer: 0.3 }, force = (m) => (FORCE[m.k] || 1) * (m.post?.crew === 0 && m.at ? 1.5 : 1), weight = (q) => clamp(q.def.hp / 150, 0.5, 14);
+const FORCE = { rifle: 1, smg: 1.2, mg: 1.8, sniper: 1, flamer: 1.8, gasser: 2, mortar: 0.5, engineer: 0.7, medic: 0.2, officer: 0.3 }, force = (m) => (FORCE[m.k] || 1) * (m.post?.crew === 0 && m.at ? 1.5 : 1), weight = (q) => clamp(q.def.hp / 150, 0.5, 14);
 const fresh = () => ({ wings: WINGS.map((k) => ({ k, men: [], force: 0, start: 0, foes: 0, tide: 0, head: null, last: null, bad: 0, askT: -99, held: false })), rest: [], holes: [], posts: [], net: [], told: {}, netT: 0, id: 0 });
 
 /** Puts a message on the air. from: 'hq' or the wing that speaks; w: the wing it is about. */

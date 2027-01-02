@@ -8,8 +8,8 @@ const foe = (s, k, x, z) => { const q = spawnMonster(s, k, x, z); Object.assign(
 /** Points him at a creature: his eye is where the camera would be. */
 const aim = (s, m, q, h = 0.6) => { const I = s.input, dx = q.x - m.x, dz = q.z - m.z; I.ox = m.x; I.oy = m.y + 1.6; I.oz = m.z; I.yaw = Math.atan2(dx, dz); I.pitch = Math.atan2(q.y + q.def.h * h - I.oy, Math.hypot(dx, dz)); };
 
-test('five kinds of men can be taken over, the others not', () => {
-  const [s] = be('rifle'); for (const k of ['rifle', 'smg', 'flamer', 'sniper', 'officer']) assert.ok(canPlay(s._soldier(k, -80, 9)), k); for (const k of ['mg', 'engineer', 'medic']) assert.ok(!canPlay(s._soldier(k, -80, 9)), k); assert.deepEqual(Object.keys(HERO).length, 5);
+test('six kinds of men can be taken over, the others not', () => {
+  const [s] = be('rifle'); for (const k of ['rifle', 'smg', 'flamer', 'gasser', 'sniper', 'officer']) assert.ok(canPlay(s._soldier(k, -80, 9)), k); for (const k of ['mg', 'engineer', 'medic']) assert.ok(!canPlay(s._soldier(k, -80, 9)), k); assert.deepEqual(Object.keys(HERO).length, 6);
 });
 test('the submachine gun fires for as long as the trigger is held, about eight rounds a second, and strays more and more', () => {
   const [s, m] = be('smg'); run(s, 0.3); const calm = strays(s, m, false); s.input.fire = true; run(s, 2); const shot = 50 - m.arm.mag; assert.ok(shot >= 15 && shot <= 18, `${shot} rounds`); assert.ok(strays(s, m, false) > calm * 1.6); s.input.fire = false; run(s, 1.2); assert.ok(strays(s, m, false) < calm * 1.05);

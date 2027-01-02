@@ -9,7 +9,7 @@ const EYE = V(0, 171.4, 10.6), HALF = 5.7; // where the eyepieces are; how far t
 const GREY = [0.16, 0.185, 0.14], DARK = [0.022, 0.034, 0.026], BLACK = [0.012, 0.012, 0.013], LEATHER = [0.05, 0.026, 0.014], SILVER = [0.5, 0.51, 0.5], WHITE = [0.5, 0.5, 0.46], GLASS = [0.05, 0.09, 0.14];
 
 /** Collects pieces of one mesh. Every piece hangs on one bone. */
-class Piece {
+export class Piece {
   constructor() { this.p = []; this.n = []; this.u = []; this.si = []; this.sw = []; this.m = []; this.c = []; this.i = []; }
   add(g, bone, col, { rough = 0.9, metal = 0, tint = 0, at = null, turn = null, frame = null } = {}) {
     const m = new M4(); if (turn) m.makeRotationFromEuler(new THREE.Euler(...turn, 'YXZ')); if (at) m.setPosition(...at); if (frame) m.premultiply(frame); g.applyMatrix4(m); const P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, base = this.p.length / 3, n = g.index ? g.index.count : P.count;

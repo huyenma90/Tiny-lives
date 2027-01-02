@@ -107,7 +107,7 @@ function stepArm(sim, m, a, dt) {
 export function kraken(sim, m, dt, spawn) {
   if (!m.arms) grow(sim, m, spawn); const P = m.plan ||= { t: 0, n: 0 }; if (m.feed > 0) m.feed -= dt;
   if (m.y < -1.2 && m.x > coast(m.z) + 2) { m.under = !m.wake; } else if (m.under || !m.wake) { m.under = false; m.wake = true; if (m.x > coast(m.z) - 12) sim.emit('emerge', { x: m.x, z: m.z, r: m.r * 1.6 }); } // nobody sees it before it leaves the water
-  for (const a of m.arms) { a.burn = 0; a.pain = 0; if (!a.dead) { if (m.burn > 0 && a.st !== 'rest' && !a.scorch) { a.scorch = true; back(sim, a); a.wait = 2.5; } if (!(m.burn > 0)) a.scorch = false; stepArm(sim, m, a, dt); } }
+  for (const a of m.arms) { a.burn = a.gas = 0; a.pain = 0; if (!a.dead) { if (m.burn > 0 && a.st !== 'rest' && !a.scorch) { a.scorch = true; back(sim, a); a.wait = 2.5; } if (!(m.burn > 0)) a.scorch = false; stepArm(sim, m, a, dt); } }
   const gone = m.arms.filter((a) => a.dead).length; if (gone > (m.shorn || 0)) { m.hp -= m.max * ARM.blood * (gone - (m.shorn || 0)); m.shorn = gone; m.pain = 1; if (gone >= ARM.lose || m.hp <= 0) { sim.kill(m, m.last); return true; } }
   P.t -= dt; if (P.t <= 0) { P.t = CROWD.every; const c = crowdOf(sim, m); let now = 0; if (P.at) sim.sb.each(P.at[0], P.at[1], CROWD.r, (s) => { if (free(s) && Math.hypot(s.x - P.at[0], s.z - P.at[1]) < CROWD.r) now++; }); if (c && (now < 2 || c[2] > now * CROWD.stay)) P.at = c; else if (!c) P.at = null; P.n = now; }
   const grip = m.arms.some((a) => !a.dead && a.T && a.tk !== 's' && a.st !== 'rest'), beat = m.arms.some((a) => !a.dead && a.T && a.tk === 's'), busy = grip || beat; m.drag = grip ? DRAG.grip : beat ? DRAG.beat : 1; const d = P.at ? Math.hypot(P.at[0] - m.x, P.at[1] - m.z) : 1e9;
