@@ -1,6 +1,7 @@
-// A quiet night: the surf, light rain when it rains, the guns, the shells, and the men calling to one another. Nothing else.
+// A quiet night: the surf, rain when it rains, the guns, the shells, and the men calling to one another. Nothing else.
 // Surf and rain are recorded (assets/sound), the voices are spoken ahead of time (assets/voice, tools/voice), the weapons are made here.
 // Music belongs to the title screen and to the map of Europe. The other films have a narrator, who speaks over the same surf and rain, and a night has no music at all.
+import { GROUNDS } from './rainfall.js';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 /** How far a shout carries, in metres, and how much of it is left at a distance: all of it within a few steps, none beyond. */
 export const EARSHOT = 65;
@@ -11,6 +12,10 @@ const TUNES = { title: { v: 0.8, slow: 1.4, loop: true }, map: { v: 0.28, slow: 
 const VOICES = 48, BOOMS = [0.35, 0.65, 1, 1.5, 2.2];
 /** How near the surf sounds behind the title. */
 export const SHORE = 0.62;
+/** How loud the rain is: all of it from far off, and the drops right in front of the lens. The surf lies over those that fall into the sea, so they are a little louder. Under a roof they all come through the wall, dull and softer. */
+export const RAIN = { sky: 0.2, sea: 1.2, sand: 0.95, soil: 0.95, open: 14000, roof: 650, indoors: 0.5 };
+/** How many seconds each recording of rain goes on before it begins again (tools/voice/rain.py). */
+const WET = { sky: 34, sea: 29, sand: 27, soil: 31 };
 /** From the lens itself, height and all, so drawing back for the whole beach leaves the men behind. */
 const away = (at, cam) => Math.hypot(at.x - cam.x, at.z - cam.z, cam.y - (at.y ?? cam.gy ?? 0) - 1.6);
 export class Sound {
@@ -35,7 +40,7 @@ export class Sound {
     const n = c.sampleRate * 3, b = this.noise = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; const br = this.brown = c.createBuffer(1, n, c.sampleRate), e = br.getChannelData(0); let l = 0; for (let i = 0; i < n; i++) { l = (l + 0.02 * d[i]) / 1.02; e[i] = l * 3.5; } for (let i = 0; i < 4000; i++) { const f = i / 4000; e[n - 4000 + i] = e[n - 4000 + i] * (1 - f) + e[i] * f; }
     // an echo rolling along the bluff
     const ir = c.createBuffer(2, c.sampleRate * 2.4, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const q = ir.getChannelData(ch); for (let i = 0; i < q.length; i++) q[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / q.length, 3.2) * (i < 600 ? i / 600 : 1); } this.rev = c.createConvolver(); this.rev.buffer = ir; const rg = c.createGain(); rg.gain.value = 0.22; this.rev.connect(rg).connect(this.out); this.send = c.createGain(); this.send.gain.value = 0.5; this.send.connect(this.rev); this.ear = c.createAnalyser(); this.ear.fftSize = 256; this.out.connect(this.ear);
-    this.sea = c.createGain(); this.sea.gain.value = 0; this.far = c.createBiquadFilter(); this.far.type = 'lowpass'; this.far.frequency.value = 6000; this.far.connect(this.sea).connect(this.amb); this.rain = c.createGain(); this.rain.gain.value = 0; this.rain.connect(this.amb); this.duck = c.createGain(); this.duck.connect(this.fx); this.mouths = c.createGain(); this.mouths.connect(this.out); this.under = c.createGain(); this.under.connect(this.out); this._loop('sea', this.far, 46); this._loop('rain', this.rain, 40); if (!this.lib) this._bake();
+    this.sea = c.createGain(); this.sea.gain.value = 0; this.far = c.createBiquadFilter(); this.far.type = 'lowpass'; this.far.frequency.value = 6000; this.far.connect(this.sea).connect(this.amb); this.wall = c.createBiquadFilter(); this.wall.type = 'lowpass'; this.wall.frequency.value = RAIN.open; this.wall.connect(this.amb); this.rain = {}; for (const k of ['sky', ...GROUNDS]) { const g = this.rain[k] = c.createGain(); g.gain.value = 0; g.connect(k === 'sky' ? this.amb : this.wall); this._loop(`rain-${k}`, g, WET[k]); } this.duck = c.createGain(); this.duck.connect(this.fx); this.mouths = c.createGain(); this.mouths.connect(this.out); this.under = c.createGain(); this.under.connect(this.out); this._loop('sea', this.far, 46); if (!this.lib) this._bake();
   }
   /** Sound is lost for good if the browser's own sound output breaks down, or if a number that is none gets into it. Once a second this is looked at, and if need be everything is set up anew. */
   _pulse() {
@@ -55,10 +60,13 @@ export class Sound {
     const q = c.createBufferSource(), g = c.createGain(), f = c.createBiquadFilter(), s = c.createStereoPanner(), t = T + p.late; q.buffer = L[Math.floor(Math.random() * L.length)]; q.playbackRate.value = 0.96 + Math.random() * 0.08; g.gain.value = loud; f.type = 'lowpass'; f.frequency.value = dull; s.pan.value = p.pan; q.connect(g).connect(f).connect(s); s.connect(this.duck); s.connect(this.send); q.onended = () => { for (const n of [q, g, f, s]) n.disconnect(); }; q.start(t); this.live.push({ q, g, loud, end: t + q.buffer.duration }); return true;
   }
   setVolume(v) { this.vol = v; if (this.out) this.out.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05); }
-  /** A recording that joins up without a seam: the surf, and rain put together from single drops. */
+  /** A recording that joins up without a seam: the surf, and the rains put together from single drops. */
   async _loop(name, to, len) { try { const b = await this.ctx.decodeAudioData(await (await fetch(new URL(`../assets/sound/${name}.mp3`, import.meta.url))).arrayBuffer()), q = this.ctx.createBufferSource(); q.buffer = b; q.loop = true; q.loopStart = 0.5; q.loopEnd = len + 0.5; q.connect(to); q.start(0, 0.5 + Math.random() * (len - 1)); } catch (e) { console.warn(`no ${name}`, e); } }
-  /** How near the water is and how hard it rains, a few times a second. */
-  mood({ sea = 0.4, rain = 0 }) { this.now = { sea, rain }; if (!this.ctx) return; const T = this.ctx.currentTime; this.sea.gain.setTargetAtTime(0.3 + 0.7 * sea, T, 0.6); this.far.frequency.setTargetAtTime(900 + 9000 * sea * sea, T, 0.6); this.rain.gain.setTargetAtTime(0.55 * Math.min(1.2, rain), T, 1.5); }
+  /** A few times a second: how near the water is, how hard it rains, what the rain falls on and how near that is (`on`, from js/rainfall.js), and whether the listener has a roof over him. Without `on` only the sky is heard. */
+  mood({ sea = 0.4, rain = 0, on = null, roof = false }) {
+    this.now = { sea, rain, on, roof }; if (!this.ctx) return; const T = this.ctx.currentTime, hard = Math.min(1.2, rain), near = on?.near || 0; this.sea.gain.setTargetAtTime(0.3 + 0.7 * sea, T, 0.6); this.far.frequency.setTargetAtTime(900 + 9000 * sea * sea, T, 0.6);
+    this.rain.sky.gain.setTargetAtTime(RAIN.sky * hard * (1 - 0.5 * near), T, 0.6); for (const k of GROUNDS) this.rain[k].gain.setTargetAtTime(RAIN[k] * hard * near * Math.sqrt(on?.[k] || 0) * (roof ? RAIN.indoors : 1), T, 0.35); this.wall.frequency.setTargetAtTime(roof ? RAIN.roof : RAIN.open, T, 0.15);
+  }
 
   // --- voices -----------------------------------------------------------------------------------------------------------
   /** Fetches the spoken lines of one language. Without them the men's words are only written. */
