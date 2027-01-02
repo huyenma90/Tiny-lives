@@ -11,6 +11,8 @@ export const WAY = {
   flaktower: { pts: [[-1.475, 0, -4.3, 'w'], [-1.475, 0, -3.66, 'l'], [-1.475, 3.42, -3.32, 'w'], [-1.475, 3.4, -2.35]], deck: (i) => (i === 2 ? [[0.9, -1.95]] : []) },
   hq: { pts: [[7.2, 0, -8.6, 'w'], [7.2, 0, -7.72, 'l'], [7.2, 4.07, -7.32, 'w'], [7.2, 4.05, -6.2]], deck: () => [[7.2, -0.6], [5.0, 0.3]] },
 };
+/** The rungs of a ladder, in the frame of its work: the middle of the lowest one, how far one is above and behind the one below it, and how many there are; the rails go on for two more. They stand where kit.js and post.js build them. */
+export const RUNGS = { flaktower: { at: [-1.475, 0.3, -3.32], up: [0.33, 0.03], n: 11 }, hq: { at: [7.2, 0.33, -7.388], up: [0.33, 0.0285], n: 13 } };
 /** Metres in a second. */
 const PACE = { w: 1.7, s: 1.25, l: 0.95 }, APART = 1.0;
 /** Up here nothing from the ground reaches him any more. */

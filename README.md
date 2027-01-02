@@ -22,7 +22,7 @@ Bạn là một sĩ quan trẻ vừa được phân về phòng tuyến này. Đ
 | Ra lệnh cho lính | Chọn lính, bấm chuột phải | Chọn lính, chạm chỗ đến |
 | Ra lệnh cho tiểu đội | Chọn sĩ quan, bấm nút lệnh. Bấm chuột phải vào một con quái: cả đội dồn bắn con đó | Chọn sĩ quan, chạm nút lệnh hoặc chạm con quái |
 | Nhập vai lính súng trường, tiểu liên, phun lửa, bắn tỉa hoặc sĩ quan | Bấm F: vào vai người đang chọn, hoặc người gần giữa màn hình nhất | Chọn lính rồi bấm nút Nhập vai |
-| Khi nhập vai | Chuột trái bắn, giữ chuột phải để ngắm (lính bắn tỉa nhìn qua ống kính), R thay băng đạn, F lấy thêm đạn ở điểm nạp | Nút Bắn, nút Ngắm, kéo trên màn hình hoặc ngay trên nút Bắn để xoay |
+| Khi nhập vai | Nhìn bằng mắt người lính, chỉ thấy hai tay cầm súng. Chuột trái bắn, giữ chuột phải để ngắm (lính bắn tỉa nhìn qua ống kính), R thay băng đạn, F lấy thêm đạn ở điểm nạp, V đổi sang góc nhìn sau lưng | Nút Bắn, nút Ngắm, kéo trên màn hình hoặc ngay trên nút Bắn để xoay |
 | Khi đứng cạnh ổ súng máy, hoặc trong lô cốt cạnh khẩu súng | F để cầm súng máy, F lần nữa để rời súng. Chuột trái bắn, chuột phải ngắm, R thay băng đạn | Nút Súng máy, nút Rời súng |
 | Khi nhập vai sĩ quan | Số 1 tới 7 ra lệnh, giữ chuột phải nhìn ống nhòm rồi bấm chuột trái để chỉ con quái cho cả đội, Q bom khói, G bom choáng, V đổi góc nhìn | Hàng nút lệnh ở trên, nút Ống nhòm, Khói, Choáng |
 
@@ -73,6 +73,7 @@ npm run balance    # a simple bot plays the campaign and prints the result of ea
 | `js/view/serve.js`, `pose.js` | The men at a gun: who sits, kneels or stands where, and what he does there. Their pose is worked out anew in every picture, so that their hands are on the handwheels, shells and magazines wherever the gun points. `tools/crews.mjs` photographs them. |
 | `js/sim/feet.js`, `vault.js` | Where a man can put his feet, on squares of 25 cm taken from the shapes of `solid.js`: he goes round every work, slides along what he bumps into, and climbs over walls where the way round is too long. The second says how he is carried over; the model baker reads it too. |
 | `js/sim/gunner.js` | The player at a fixed machine gun, in a nest or a bunker: who makes room for him, how far the gun swings and how low it can point, and where his eye is behind it. |
+| `js/view/hands.js` | What the player sees of himself through the man's own eyes: two arms and the weapon, laid anew in every picture. Where each weapon is held, its sights, and what he does to reload it. |
 | `js/sim/muzzle.js`, `js/view/muzzle.js` | Where a shot leaves the weapon. The first has the measures of every weapon for the rules; the second follows the weapon in his hands as it is drawn. |
 | `js/sim/hatch.js` | The man in the hatch of a tank: he fights with the gun he carries and goes down for more rounds. |
 | `js/sim/morale.js` | Fear and courage: what frightens a man, who steadies him, when he runs, and how low everybody is after a night that cost too many of them (`GLOOM` in `data.js`). |

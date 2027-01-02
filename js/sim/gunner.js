@@ -14,7 +14,7 @@ export const MOUNT = { per: 1 / 12, kick: 0.26, calm: 2.2, reach: 190, full: 90,
 /** How high the barrel lies on the tripod when it is level, and where it passes over the tripod when it points down: it is tipped at the cradle, behind that. */
 const HIGH = 1.15, DIP = 1.11;
 /** His eye: metres above the barrel, behind the pivot and to the right, with his head up and with his cheek on the stock, where the sights line up. */
-export const EYE = [[0.19, 0.47, 0], [0.098, 0.48, -0.012]];
+export const EYE = [[0.23, 0.72, 0], [0.098, 0.48, -0.012]];
 /** How far it swings to either side and up, in radians. In a bunker the gap in the concrete is the limit, and below it the sill. */
 const ARC = { nest: 2, casemate: 0.86 }, TOP = { nest: 0.9, casemate: 0.4 };
 const NEAR = { nest: 1.9, casemate: 1.7 };
