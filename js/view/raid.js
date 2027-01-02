@@ -14,7 +14,7 @@ import * as THREE from 'three';
 const PI = Math.PI, WEST = -PI / 2, NEAR = 13; // NEAR: no parachute comes this close to the camera
 const out = [0, 0, 0, 0], at = {}, q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Euler(), ax = new THREE.Vector3(), Z = new THREE.Vector3(0, 0, 1), UP = new THREE.Vector3(0, 1, 0);
 export class Raid {
-  constructor(battle, sim, { low = false } = {}) { this.b = battle; this.sim = sim; this.low = low; Object.assign(this, planRaid(sim, { rows: low ? 5 : 6 })); this.men = []; this.safe = new Set(); this.jolt = 0; this.t = RAID.from; this.at = 0; this.far = Math.max(...this.bombs.map((b) => b.T)); this.holes = 0; this.hums = []; this.pyres = []; this.sea = new Fleet(this, { low }); this.kept = { gold: sim.gold, stats: structuredClone(sim.stats), total: { ...sim.total } }; Raid.load(battle).catch(() => {}); }
+  constructor(battle, sim, { low = false } = {}) { this.b = battle; this.sim = sim; this.low = low; Object.assign(this, planRaid(sim, { rows: low ? 5 : 6 })); this.men = []; this.safe = new Set(); this.jolt = 0; this.t = RAID.from; this.at = 0; this.far = Math.max(...this.bombs.map((b) => b.T)); this.holes = 0; this.hums = []; this.pyres = []; this.sea = new Fleet(this, { low }); this.kept = { gold: sim.gold, stats: structuredClone(sim.stats), total: { ...sim.total }, fallen: [...sim.fallen], born: sim.born }; Raid.load(battle).catch(() => {}); }
   /** Fetches the models ahead of time. */
   static async load(B) {
     if (B.raidKit) return B.raidKit; return (B.raidKit = (async () => {
@@ -40,7 +40,7 @@ export class Raid {
   /** How loud the engines are, 0 to 1. */
   get hum() { const t = this.t; return Math.max(smooth(-19, -1, t) * (1 - smooth(12, 19, t)), smooth(14, DROP, t) * (1 - smooth(DROP + 5, DROP + 16, t)) * 0.7); }
   /** Puts the books back the way the night left them and clears what is left of the last wave. */
-  finish() { if (this.done) return; this.done = true; for (const g of this.hums) this.b.sound?.hush(g, 2.5); const S = this.sim, K = this.kept; S.bombed = true; if (this.t < RAID.end - 8) this.cut(RAID.end - 8); this.sea.meet(); S.monsters.length = 0; S.gold = K.gold; S.stats = K.stats; S.total = K.total; }
+  finish() { if (this.done) return; this.done = true; for (const g of this.hums) this.b.sound?.hush(g, 2.5); const S = this.sim, K = this.kept; S.bombed = true; if (this.t < RAID.end - 8) this.cut(RAID.end - 8); this.sea.meet(); S.monsters.length = 0; S.gold = K.gold; S.stats = K.stats; S.total = K.total; S.fallen = K.fallen; S.born = K.born; }
 
   _bomb(b) {
     const S = this.sim, soft = b.x < coast(b.z) + 90; S.bombed = true; /* from here on nothing more comes out of the sea */ const hole = this.holes < (b.sea ? 40 : 170) && soft && Math.random() < 0.34; if (hole) this.holes++; if (this.pyres.length < 30 && Math.random() < 0.07 && soft) this.pyres.push({ x: b.x, z: b.z, t: 0, k: 0.7 + Math.random() * 0.8 });

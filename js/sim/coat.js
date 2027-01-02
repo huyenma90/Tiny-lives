@@ -7,6 +7,7 @@ import { spawnMonster } from './monsters.js';
 import { scare } from './morale.js';
 import { nearest } from './speak.js';
 import { behind } from './wall.js';
+import { bury } from './roster.js';
 
 /** seek: how far off it finds a wounded man; tent: and how far off a tent with wounded in it; time: how long the whole thing takes, and when in it the needle goes in and when the man is lost (the
  *  clip `inject` in the picture keeps the same times); nerve: what share of its strength it may lose before it lets go; rest: how long it then waits;
@@ -53,7 +54,7 @@ export function seek(sim, m) {
 }
 /** He gets up again, and not as one of ours. */
 function turn(sim, m, c) {
-  c.turned = true; c.down = false; c.gone = true; c.litter = null; const i = sim.wounded.indexOf(c); if (i >= 0) sim.wounded.splice(i, 1); sim.stats.lost++; sim.total.lost++; sim.stats.turned = (sim.stats.turned || 0) + 1;
+  c.turned = true; c.down = false; c.gone = true; c.litter = null; const i = sim.wounded.indexOf(c); if (i >= 0) sim.wounded.splice(i, 1); sim.stats.lost++; sim.total.lost++; c.foe = m.k; bury(sim, c, 'turned'); sim.stats.turned = (sim.stats.turned || 0) + 1;
   const q = spawnMonster(sim, 'drowned', c.x, c.z, m.hard, m.grit); q.look = 'drowned'; q.out = true; q.rise = 0; q.born = 1; q.yaw = c.yaw; q.was = c.k; sim.emit('turned', { m: q, c, x: c.x, y: c.y, z: c.z });
   sim.sb.each(c.x, c.z, 14, (s) => { const d = Math.hypot(s.x - c.x, s.z - c.z); if (d < 14 && !s.hero && !(s.fall > 0)) scare(sim, s, 0.3 * (1 - d / 16)); }); nearest(sim, c.x, c.z, 'turned', 30);
 }

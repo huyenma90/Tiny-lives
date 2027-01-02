@@ -35,8 +35,8 @@ import { carried, hoisted } from './kraken.js';
 import { FUSE, beside, bolt, burn, isCar, mend, pick } from './mend.js';
 import { DRIVE, FAST, GUN, enlist, fillCrew, leaveTruck, manned, seated, shipped, stepCrew, stepRider, tailOf } from './truck.js';
 import { BESIDE, calm, company, nerves, shake, shun, swamped } from './morale.js';
+import { enrol } from './roster.js';
 
-const FIRST = ['Hans', 'Karl', 'Otto', 'Franz', 'Emil', 'Werner', 'Paul', 'Kurt', 'Heinz', 'Josef', 'Georg', 'Walter', 'Fritz', 'Ernst', 'Anton', 'Willi', 'Rolf', 'Bruno', 'Erich', 'Max'], LAST = ['Keller', 'Brandt', 'Vogel', 'Schuster', 'Lang', 'Weber', 'Kraus', 'Berger', 'Huber', 'Seidel', 'Richter', 'Franke', 'Lorenz', 'Winter', 'Sommer', 'Beck', 'Pohl', 'Ritter', 'Haas', 'Jung'];
 /** How far a man knows what is going on, in metres. Beyond that he only has the radio. */
 const SIGHT = 60, REAR = 62;
 /** Creatures with a warning of their own. */
@@ -45,8 +45,8 @@ export const armOf = (sim, w) => { const d = WEAPONS[w]; return { w, d, mag: d.f
 export const fullMags = (sim, a) => a.d.mags - 1 + (a.more || 0) + (a.d.shell || a.d.flame ? 0 : sim.lvl('mags'));
 
 export function newSoldier(sim, k, x, z, { team = 0, role = 0 } = {}) {
-  const u = UNITS[k], R = sim.R, id = sim.id++, max = sim.manHp(k), doc = k === 'medic', boss = k === 'officer'; const pistol = k === 'mortar' && role === 1;
-  return { id, k, u, team, role, x, z, y: sim.map.height(x, z), yaw: Math.PI / 2, hp: max, max, arm: doc ? { ...armOf(sim, u.w), mags: 0 } : boss ? { ...armOf(sim, u.w), more: 1, mags: 1 + sim.lvl('mags') } : armOf(sim, pistol ? 'g43' : u.w), smoke: doc || boss ? 1 : 0, bang: boss ? 1 : 0, led: null, name: `${R.pick(FIRST)} ${R.pick(LAST)}`, kills: 0, anim: 'idle', animT: R() * 3, phase: R() * 3, speed: 0, pitch: 0, post: null, at: false, job: null, order: null, path: null, pi: 0, fear: 0, target: null, thinkT: R() * 0.4, fireT: 0, burst: 0, reloadT: 0, meleeT: 0, want: 'idle', busy: 0, fall: 0, dead: false, flash: 0, hero: false, shade: R(), moveT: 0, stuck: 0 };
+  const u = UNITS[k], R = sim.R, id = sim.id++, max = sim.manHp(k), doc = k === 'medic', boss = k === 'officer'; R(); R(); /* his name was drawn here once, and every seeded battle still counts on it */ const pistol = k === 'mortar' && role === 1;
+  return { id, k, u, team, role, x, z, y: sim.map.height(x, z), yaw: Math.PI / 2, hp: max, max, arm: doc ? { ...armOf(sim, u.w), mags: 0 } : boss ? { ...armOf(sim, u.w), more: 1, mags: 1 + sim.lvl('mags') } : armOf(sim, pistol ? 'g43' : u.w), smoke: doc || boss ? 1 : 0, bang: boss ? 1 : 0, led: null, name: enrol(sim), since: sim.night, foe: null, kills: 0, anim: 'idle', animT: R() * 3, phase: R() * 3, speed: 0, pitch: 0, post: null, at: false, job: null, order: null, path: null, pi: 0, fear: 0, target: null, thinkT: R() * 0.4, fireT: 0, burst: 0, reloadT: 0, meleeT: 0, want: 'idle', busy: 0, fall: 0, dead: false, flash: 0, hero: false, shade: R(), moveT: 0, stuck: 0 };
 }
 
 const gunHere = (m) => (m.at && m.post && m.post.crew === 0 && m.post.s?.def.gun ? m.post.s : null);

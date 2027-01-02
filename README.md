@@ -47,6 +47,8 @@ Súng, pháo, xe và quân phục đều theo mẫu của quân đội Đức n�
 
 Lính hết máu thì thường ngã xuống chứ chưa chết. Có trạm quân y thì mua được lính quân y, hai người một cáng ra đưa họ về lều. Ai chưa được đưa về lúc trận kết thúc thì chết. Cứ 10 người ngã thì khoảng 1 người chết ngay tại chỗ, có dấu thánh giá trên nền đen, không ai cứu được. Quân y cũng tự tìm đến người bị thương còn đứng được để băng bó. Mọi vụ nổ, kể cả đạn của mình, đều làm bị thương quân ta đứng gần. Xe tăng phải có đủ năm lính trèo lên mới chạy và bắn được. Các xe tự chia nhau giữ cánh trái, tuyến giữa và cánh phải, ra sát mép nước đánh, quái tới gần thì vừa lùi vừa bắn, và nhường đường cho nhau. Xe bán xích cần một người lái và một người giữ súng máy, chở thêm bảy lính ra trận rồi quay về đón tốp sau, và đưa cáng thương về trạm quân y. Xe nào cũng vừa chạy vừa bắn. Xe bị hạ thì công binh sửa lại được, trừ khoảng 1 trong 10 xe nổ tung: tháp pháo văng khỏi thân, có dấu cờ lê gạch đỏ, xe đó mất hẳn.
 
+Mỗi người lính có tên riêng, không ai trùng ai trong một chiến dịch. Game nhớ người đó tới từ đêm nào và đã hạ bao nhiêu quái. Ai qua được 5 đêm thì thành cựu binh, có dấu chữ V cạnh tên và trên đầu khi nhìn gần. Mỗi sáng có tên những người không trở về. Nút "Danh sách đơn vị" dưới bảng quân số mở ra tất cả: ai còn sống, ai hy sinh đêm nào và vì sao. Trang cuối của câu chuyện ghi tên những người còn sống của chính ván đó, nên mỗi ván kết thúc một khác.
+
 ## For developers
 
 No build step. The site is plain ES modules with three.js in `vendor/`.
@@ -70,6 +72,7 @@ npm run balance    # a simple bot plays the campaign and prints the result of ea
 | `js/sim/officer.js`, `orders.js`, `platoon.js` | The officer and his squad: whom he leads, the seven orders, and what changes when he commands from the hatch of a tank. |
 | `js/sim/armour.js`, `traffic.js`, `hull.js`, `clear.js` | The tanks: who holds which stretch and when a crew goes forward or backs off, vehicles giving way to one another, and hulls against walls and men. |
 | `js/sim/wall.js` | The sea wall, for what comes out of the sea: who goes round it, who climbs it and how. `tools/bake/climb.mjs` makes the clips for it out of the same curves. |
+| `js/sim/roster.js`, `js/muster.js` | The men by name. The first gives every man a name nobody else has, counts his nights and writes down how he died, which goes into the save. The second shows it: the morning after, the page with the whole unit, and the last page of the story. |
 | `js/sim/homes.js`, `js/view/home.js`, `cottage.js` | The furnished houses: one plan of walls, doors and furniture that stops the player, is drawn, and is lit by `tools/bake/rooms.py`. After changing a plan its light has to be baked again. |
 | `js/rainfall.js` | What the rain falls on where the picture is, and how near that is. `audio.js` mixes the four recordings of rain by it, which `tools/voice/rain.py` puts together. |
 | `js/atlas.js`, `js/view/atlas.js` | The map of Europe before the prologue. The first says what is told, where every arrow runs and where the camera looks, and knows nothing of graphics; the second draws it. The outlines are made by `tools/bake/atlas.py`, and `tools/atlas.html` shows any second of the film without the game. |
