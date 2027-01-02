@@ -12,7 +12,7 @@ import { bolt } from './mend.js';
 const bench = (x, z) => ({ k: 'bench', x, y: 0.73, z, yaw: x > 0 ? -Math.PI / 2 : Math.PI / 2, clip: 'bench' });
 /** Every place on board, in the car's own space: x to its left, y above the tracks, z forward. The first two are the crew's. */
 export const SEATS = [
-  { k: 'drive', x: 0.38, y: 0.45, z: 0.08, yaw: 0, clip: 'drive' }, { k: 'gun', x: -0.02, y: 0.86, z: -0.2, yaw: 0, clip: 'gunner' }, { k: 'front', x: -0.38, y: 0.45, z: 0.08, yaw: 0, clip: 'beside' },
+  { k: 'drive', x: 0.38, y: 0.45, z: 0.08, yaw: 0, clip: 'drive' }, { k: 'gun', x: 0.06, y: 0.73, z: -0.59, yaw: 0, clip: 'gunner' }, { k: 'front', x: -0.38, y: 0.45, z: 0.08, yaw: 0, clip: 'beside' },
   bench(0.44, -1.07), bench(-0.44, -1.3), bench(0.44, -1.54), bench(-0.44, -1.77), bench(0.44, -2.01), bench(-0.44, -2.22),
 ];
 export const DRIVE = 0, GUN = 1, HANDS = 2, LOAD = SEATS.length - 2;
@@ -43,7 +43,7 @@ export const seated = (v) => (v.men || []).filter((m) => m.up).length + (v.team 
 /** A point `u` of the way along a line of points, by length. */
 function along(P, u) { let len = 0; const D = []; for (let i = 1; i < P.length; i++) { const d = Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]); D.push(d); len += d; } let at = clamp(u) * len; for (let i = 0; i < D.length; i++) { if (at <= D[i] || i === D.length - 1) { const k = D[i] ? clamp(at / D[i]) : 1; return [0, 1, 2].map((q) => lerp(P[i][q], P[i + 1][q], k)); } at -= D[i]; } return P[P.length - 1]; }
 /** The way in: up over the tail, through the doors, along the aisle, and into the seat. */
-const wayUp = (from, S, g) => [from, [0, g, -3.45], [0, 0.34, -3.1], [0, 0.73, -2.62], ...(S.k === 'bench' ? [[0, 0.73, S.z]] : S.k === 'gun' ? [[0, 0.86, -0.9]] : [[S.x * 0.5, 0.73, -2.2], [S.x * 1.25, 0.9, -1.1], [S.x * 1.25, 0.8, -0.45]]), [S.x, S.y, S.z]];
+const wayUp = (from, S, g) => [from, [0, g, -3.45], [0, 0.34, -3.1], [0, 0.73, -2.62], ...(S.k === 'bench' ? [[0, 0.73, S.z]] : S.k === 'gun' ? [[0, 0.73, -0.9]] : [[S.x * 0.5, 0.73, -2.2], [S.x * 1.25, 0.9, -1.1], [S.x * 1.25, 0.8, -0.45]]), [S.x, S.y, S.z]];
 /** Puts him there and returns how far he went. loc0 is where he was a step ago, for the picture. */
 function set(v, m, L, yaw) { const o = m.loc || [L[0], L[1], L[2], yaw]; m.loc0 = o; m.loc = [L[0], L[1], L[2], yaw]; [m.x, m.y, m.z] = shipped(v, L); m.yaw = v.yaw + yaw; return Math.hypot(L[0] - o[0], L[1] - o[1], L[2] - o[2]); }
 

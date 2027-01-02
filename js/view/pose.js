@@ -40,6 +40,10 @@ export class Figure {
     let left = most; for (let i = 0; i < 8 && left > 0; i++) { let s = 0, need = 0.002, to = null; for (const [n, w] of L) { const d = this.at(n > 0 ? 6 : 27, JJ[n].up, b).distanceTo(w) - REACH * 0.98; if (d > need) { need = d; s = n; to = w; } } if (!s) break;
       const h = this.at(HIPS, SPINE[0][0]), sh = this.at(s > 0 ? 6 : 27, JJ[s].up), arm = sh.clone().sub(h), ax = arm.clone().cross(to.clone().sub(sh)); if (ax.lengthSq() < 1e-8) break; const g = Math.min(left, (need / arm.length()) * 1.1); left -= g; const t = new THREE.Quaternion().setFromAxisAngle(ax.normalize(), g / 3); for (const [p, n, to1] of SPINE) this._about(this.at(n, p, a), t, to1, 47, [60, 61]); } return this;
   }
+  /** Leans from the hips, and no further than `most`, until a point of his upper body comes as near to a place as it gets. */
+  lean(n, p, to, most = 0.5) {
+    let left = most; for (let i = 0; i < 6 && left > 0.002; i++) { const h = this.at(HIPS, SPINE[0][0]), at = this.at(n, p), arm = at.clone().sub(h), ax = arm.clone().cross(to.clone().sub(at)), g = Math.min(left, ax.length() / arm.lengthSq()); if (g < 0.004) break; left -= g; const t = new THREE.Quaternion().setFromAxisAngle(ax.normalize(), g / 3); for (const [q0, m, to1] of SPINE) this._about(this.at(m, q0, a), t, to1, 47, [60, 61]); } return this;
+  }
   /** Turns the face towards a place; neck and head share it, and neither goes further than it can. */
   look(p, most = 1.1) { const h = this.at(SKULL[1], SKULL[0]), d = p.clone().sub(h).normalize(), f = V(0, 0, 1).transformDirection(this.M[HEAD]), w = f.angleTo(d); q.setFromUnitVectors(f, d); if (w > most) q.slerp(ONE, 1 - most / w); const half = ONE.clone().slerp(q, 0.5), rest = half.clone(); this._about(this.at(NECK[1], NECK[0], a), half, 4, 5); this._about(this.at(SKULL[1], SKULL[0], a), rest, 5, 5); return this; }
   /** Two bones between a place that is given and one that is wanted, the joint between them on the side of `pole`. Returns both joints. */
@@ -56,6 +60,8 @@ export class Figure {
   }
   /** The fingers of a clip, as they lie in their hand. */
   _fist(grip, s) { const k = `${grip}${s}`; let F = this.fists.get(k); if (!F) { const row = this.meta.clips[GRIP[grip].from].start, h = THREE.DataUtils.fromHalfFloat, A = this.meta.anim, read = (n) => new M4().set(...Array.from({ length: 12 }, (_, i) => h(A[row * this.W + n * 12 + i])), 0, 0, 0, 1), un = read(ARM[s].hand).invert(); F = Array.from({ length: 15 }, (_, i) => un.clone().multiply(read(ARM[s].hand + 1 + i))); this.fists.set(k, F); } return F; }
+  /** How far his hips have to come down for that leg to get there. */
+  short(s, ankle) { const j = LL[s], h = this.at(HIPS, j.hip), l = (j.hip.distanceTo(j.knee) + j.knee.distanceTo(j.ankle)) * S * 0.995; return Math.max(0, h.y - ankle.y - Math.sqrt(Math.max(0, l * l - (h.x - ankle.x) ** 2 - (h.z - ankle.z) ** 2))); }
   /** One leg: the ankle at a place, the toes pointing along f, the knee on the side of `pole`. */
   leg(s, ankle, f, pole) {
     const n = LEG[s], j = LL[s], h = this.at(HIPS, j.hip), l1 = j.hip.distanceTo(j.knee) * S, l2 = j.knee.distanceTo(j.ankle) * S, [kn, an] = this._two(h, ankle, l1, l2, pole), X = V(1, 0, 0), u0 = j.knee.clone().sub(j.hip), v0 = j.ankle.clone().sub(j.knee), u1 = kn.clone().sub(h), v1 = an.clone().sub(kn), h1 = V().crossVectors(u1, v1); if (h1.lengthSq() < 1e-5) h1.crossVectors(pole, u1);

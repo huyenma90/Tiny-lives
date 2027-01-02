@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { register } from 'node:module';
 register('data:text/javascript,' + encodeURIComponent(`export const resolve = (s, c, next) => (s === 'three' ? { url: ${JSON.stringify(new URL('../vendor/three/three.module.js', import.meta.url).href)}, shortCircuit: true } : next(s, c));`));
-const { Sim, DT, place } = await import('../js/sim/sim.js'), { spawnMonster } = await import('../js/sim/monsters.js'), { unpack } = await import('../js/view/crowd.js'), { poses } = await import('../js/view/officer.js'), { Serve, CREWS } = await import('../js/view/serve.js'), { V } = await import('../js/view/pose.js');
+const { Sim, DT, place } = await import('../js/sim/sim.js'), { spawnMonster } = await import('../js/sim/monsters.js'), { unpack } = await import('../js/view/crowd.js'), { poses } = await import('../js/view/officer.js'), { Serve, CREWS, behindShield } = await import('../js/view/serve.js'), { V } = await import('../js/view/pose.js');
 
 const { onQuad } = await import('../js/sim/muzzle.js'), { Quaternion, Euler } = await import('../vendor/three/three.module.js');
 const load = (id) => { const b = readFileSync(new URL(`../assets/models/${id}.bin`, import.meta.url)); return unpack(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
@@ -41,6 +41,16 @@ test('a gunner keeps his hands on his MG 42, also while he changes the drum', ()
   const S = stage('flak88'); S.run(0.2); const Q = (w, p) => new Quaternion().setFromEuler(new Euler(-p, w, 0, 'YXZ')), m = { shade: 0.3, reloadT: 0, x: 5, y: 3, z: 7 }, drums = S.props['@drum'], at = (w, p) => S.serve.gunner(m, 4.6, 5, 3, 7, w, null, V(5 + Math.sin(w) * 0.12, 4.1, 7 + Math.cos(w) * 0.12), Q(w, p), 5); S.serve.miss = {};
   for (const p of [-0.5, -0.2, 0, 0.3, 0.6]) { drums.n = 0; assert.match(at(1, p), /^live/); assert.equal(drums.n, 2, 'one on the gun, one on his hip'); } const where = new Set(); for (let t = 4.6; t > 0; t -= DT) { m.reloadT = t; at(1, 0.1); where.add(m._gun.hand); } assert.deepEqual([...where].sort(), ['gun', 'hand', 'hip']); for (const [k, v] of Object.entries(S.serve.miss)) assert.ok(v < 0.01, `${k}: ${(v * 1000).toFixed(0)} mm short`);
   for (let i = 0; i < 60; i++) S.serve.end(S.sim); assert.ok(S.serve.free.length >= 50, 'who has gone gives his place back');
+});
+test('the gunner of a half-track stays inside the hull wherever his gun points, his hands on it and his feet where they are', () => {
+  const S = stage('flak88'); S.run(0.2); S.serve.miss = {}; const F = S.serve.F, L = soldier.lods[0], [lo, hi] = soldier.bbox, m = { shade: 0.3, reloadT: 0, ride: {} }, feet = [[], []], skin = []; for (let i = 0; i < L.count; i += 5) skin.push([V(...[0, 1, 2].map((c) => lo[c] + (L.pos[i * 4 + c] / 65535) * (hi[c] - lo[c]))), [0, 1, 2, 3].map((k) => [L.si[i * 4 + k], L.sw[i * 4 + k] / 255]).filter((q) => q[1] > 0.02)]);
+  const wall = (y) => (y < 1.4 ? 0.55 + (y - 0.8) * 0.6 : 0.91 - (y - 1.4) * 0.8), p = V(), q = V(); let out = 0, where = ''; /* half the width inside the hull: 1.1 m at the floor, 1.8 m where it is widest, 1.2 m at its rim, which is 1.8 m above the tracks */
+  for (let w = -1.7; w < 1.75; w += 0.17) for (const up of [-0.2, 0.1, 0.35]) {
+    const A = behindShield(w, up), c = Math.cos(A.yaw), s = Math.sin(A.yaw), car = (v) => v.set(A.x + v.x * c + v.z * s, 0.73 + v.y, A.z - v.x * s + v.z * c); assert.match(S.serve.gunner(m, 4.6, A.x, 0.73, A.z, A.yaw, [0, 0], V(-0.02 - Math.sin(w) * 0.12, 1.96, 0.065 - Math.cos(w) * 0.12), new Quaternion().setFromEuler(new Euler(-up, w, 0, 'YXZ')), 5, false, A), /^live/);
+    for (const [v, W] of skin) { p.set(0, 0, 0); let n = 0; for (const [b, k] of W) { p.addScaledVector(F.at(b, v, q), k); n += k; } car(p.multiplyScalar(1 / n)); const d = p.y > 0.8 && p.y < 1.8 ? Math.abs(p.x + 0.01) - wall(p.y) : 0; if (d > out) { out = d; where = `gun ${w.toFixed(2)} to the left, ${up} up: ${p.toArray().map((x) => x.toFixed(2))}`; } }
+    [[58, 17.99], [52, -17.99]].forEach(([b, x], i) => feet[i].push(car(F.at(b, [x, 13.51, -8.11])).clone()));
+  }
+  assert.ok(out < 0.02, `${(out * 100).toFixed(0)} cm through the side of the car, ${where}`); for (const [k, v] of Object.entries(S.serve.miss)) assert.ok(v < 0.01, `${k}: ${(v * 1000).toFixed(0)} mm short`); for (const P of feet) for (const f of P) assert.ok(f.distanceTo(P[0]) < 0.03, `a foot slides ${(f.distanceTo(P[0]) * 100).toFixed(0)} cm`);
 });
 test('the rules know where the four barrels of the flak tower end', () => {
   const S = stage('flaktower'); S.run(2); const g = S.gun, s = S.s, [, hi] = MODELS.flak38.bbox; for (const [turret, pitch] of [[0, 0], [0.7, 0.4], [-1.2, 0.9]]) for (const n of [0, 1, 2, 3]) { Object.assign(s, { turret, pitch }); g.T = g.tu = turret; g.P = g.pi = pitch; const p = onQuad(s.x, s.y + s.def.gunAt[1], s.z, s.yaw + s.turret, s.pitch, n), q = g.at(n & 1 ? 0.44 : -0.44, n & 2 ? 1.439 : 1.046, hi[2], true), d = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z); assert.ok(d < 0.05, `barrel ${n}: ${(d * 100).toFixed(1)} cm`); }
