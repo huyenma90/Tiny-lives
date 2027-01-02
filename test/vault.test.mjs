@@ -1,6 +1,6 @@
 // Climbing over a wall: the poses, how he is carried along, and who does it (js/sim/vault.js).
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
-import { Sim, DT } from '../js/sim/sim.js'; import { goTo } from '../js/sim/soldiers.js'; import { across, rides, SPAN, vault, WAYS } from '../js/sim/vault.js'; import { HQ } from '../js/sim/map.js';
+import { Sim, DT } from '../js/sim/sim.js'; import { goTo } from '../js/sim/soldiers.js'; import { across, rides, SPAN, vault, WAYS } from '../js/sim/vault.js'; import { HQ } from '../js/sim/map.js'; import { lineOf } from '../js/sim/wall.js';
 const X = -60, Z = -40;
 const quiet = (seed = 5) => { const s = new Sim({ seed, plain: true }); s.soldiers.length = 0; s.vehicles.length = 0; s.queue.length = 0; s.structs = s.structs.filter((o) => o.k === 'hq' || Math.hypot(o.x - X, o.z - Z) > 40); s._restruct(); s.posts = []; return s; };
 const row = (s) => { const L = []; for (let i = -6; i <= 6; i++) L.push(s._put('bags', X, Z + i * 4, Math.PI / 2, 1)); s._restruct(); s.posts = []; return L; };
@@ -33,6 +33,17 @@ test('where there is a gap a few steps away he goes through it instead', () => {
 });
 test('two men with a stretcher do not climb: they go round, however far it is', () => {
   const s = quiet(); s.tech.aid = 1; row(s); s._put('aid', X - 24, Z, 0, 1); s._restruct(); s.posts = []; for (const j of [0, 1]) s._soldier('medic', X - 14, Z + j, { team: 900 }); run(s, 0.2); const hurt = s._soldier('rifle', X + 8, Z); s.hitMan(hurt, 9999, { open: 1 }); hurt.slain = false; let n = 0, pairs = 0; const M = s.soldiers.filter((m) => m.k === 'medic'); run(s, 60, () => { for (const m of M) if (m.vault) n++; if (M[0].crew) pairs++; return !!s.wounded[0]?.bed; }); assert.ok(pairs > 10); assert.equal(n, 0);
+});
+/** Wire laid right up to both ends of every stretch of the sea wall, and men on the beach beside them who want to go inland. */
+const wired = (kinds, from, along) => {
+  const s = quiet(1944), men = [], ends = lineOf(s.map).runs.flatMap((r) => r.ends), at = (e, d, o) => [e.x + e.w.s * d * e.dir + e.w.c * o, e.z + e.w.c * d * e.dir - e.w.s * o]; s.structs = s.structs.filter((o) => !o.def.box || o.k === 'hq' || o.k === 'hedgehog' || ends.every((e) => Math.hypot(o.x - e.x, o.z - e.z) > 20)); s.hold = true;
+  for (const e of ends) kinds.forEach((k, i) => s._put(k, ...at(e, from + i * 3.6, along), Math.PI / 2, 1)); s._restruct(); s.posts = []; for (const e of ends) for (const [d, o, q] of [[-2.8, 2.6, -2.8], [-1.4, 2.5, -0.1], [1.1, 2.4, 1.3], [-3.2, 4.8, -5.1]]) { const A = at(e, d, o), B = at(e, q, -5); if (s.nav.feet.at(...A) || s.nav.feet.at(...B)) continue; const m = s._soldier('rifle', ...A); m.to = B; m.e = e; m.over = []; sent(s, m, ...B); men.push(m); }
+  return { s, men };
+};
+for (const [name, kinds, from, along] of [['a little behind it', ['wire', 'wire', 'wire'], 1.9, -1.15], ['right against it', ['wire', 'wire', 'wire'], 1.4, -0.7], ['with sandbags next to it', ['wire', 'bags', 'wire'], 1.3, 0.3]]) test(`where wire ends at the sea wall, ${name}, nobody climbs up only to drop back on the side he came from`, () => {
+  const { s, men } = wired(kinds, from, along), side = (m, x, z) => (x - m.e.x) * m.e.w.c - (z - m.e.z) * m.e.w.s; assert.ok(men.length > 20); let n = 0;
+  run(s, 30, () => { for (const m of men) { m.thinkT = 1e9; if (!m.goal && !m.vault && Math.hypot(m.x - m.to[0], m.z - m.to[1]) > 1) goTo(s, m, ...m.to); if (m.vault && m.vault !== m.was) { const V = m.vault, P = m.path, to = [P[m.pi], P[m.pi + 1]]; n++; m.over.push([side(m, V.x0, V.z0), side(m, V.x1, V.z1)].map((v) => +v.toFixed(2))); if (Math.hypot(to[0] - V.x0, to[1] - V.z0) < 4) assert.ok(s.nav.feet.at(...to) || [0, 0.35].some((d) => s.nav.feet.clear(V.x1 + Math.sin(V.yaw) * d, V.z1 + Math.cos(V.yaw) * d, ...to)), `he comes down where he cannot go on: ${m.over.at(-1)}`); } m.was = m.vault; } return men.every((m) => !m.vault && Math.hypot(m.x - m.to[0], m.z - m.to[1]) < 1); });
+  assert.ok(n > 8, `${n} climbed`); for (const m of men) { assert.ok(Math.hypot(m.x - m.to[0], m.z - m.to[1]) < 1.2, `he is still ${Math.hypot(m.x - m.to[0], m.z - m.to[1]).toFixed(1)} m away, after ${JSON.stringify(m.over)}`); assert.ok(m.over.filter(([a, b]) => a * b < 0).length < 2, JSON.stringify(m.over)); }
 });
 test('hit on top of the wall he falls to the ground beside it, not into the air', () => {
   const s = quiet(), w = sea(s), m = s._soldier('rifle', w.x - 4, w.z); sent(s, m, w.x + 4, w.z); run(s, 20, () => { m.thinkT = 1e9; return m.vault?.u > 0.5; }); assert.ok(m.vault); s.hitMan(m, 9999, { open: 1 }); assert.ok(!m.vault); assert.ok(Math.abs(m.y - s.map.height(m.x, m.z)) < 0.01); assert.ok(!s.nav.feet.at(m.x, m.z));

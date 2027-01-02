@@ -8,7 +8,7 @@ import { ROOM, inWall } from './room.js';
 import { stands } from './homes.js';
 import { place } from './sim.js';
 import { afoot } from './clear.js';
-import { across, vault } from './vault.js';
+import { across, open, vault } from './vault.js';
 import { goTo } from './soldiers.js';
 
 /** The side of a square, in metres, and how many there are. */
@@ -19,6 +19,8 @@ const UNIT = 0.04, LOW = 36, TALL = 100, HOUSE = 128;
 const PAD = 0.3, DOOR = 0.2;
 /** What a square costs him beyond its length, in metres: to climb there, to climb there with a stretcher in his hands, or to force his way where it cannot be climbed. */
 const CLIMB = 4, LADEN = 24, FORCE = 40;
+/** To climb right beside what cannot be climbed, as where wire ends at the sea wall: there is no room to swing his legs over. And how far off it has to be, in squares. */
+const TIGHT = 30, ROOMY = [2, 4];
 /** How far round an obstacle he looks for a way, and the most squares he looks at. */
 const MARGIN = 5, MOST = 9000;
 /** The sandbags before the command post, in its frame (js/view/post.js lays them), and the pile of boxes between them and the door. */
@@ -98,10 +100,12 @@ export class Feet {
   _round(x0, z0, x1, z1) {
     const i0 = Math.max(0, Math.floor((Math.min(x0, x1) - MARGIN - X0) / F)), j0 = Math.max(0, Math.floor((Math.min(z0, z1) - MARGIN - Z0) / F)), w = Math.min(SIDE, NX - i0, Math.ceil((Math.abs(x1 - x0) + 2 * MARGIN) / F)), h = Math.min(SIDE, NZ - j0, Math.ceil((Math.abs(z1 - z0) + 2 * MARGIN) / F)), cell = (x, z) => Math.max(0, Math.min(h - 1, Math.floor((z - Z0) / F) - j0)) * w + Math.max(0, Math.min(w - 1, Math.floor((x - X0) / F) - i0));
     const { g, q, cost, from, seen } = this, climb = this.laden ? LADEN : CLIMB, s = ++this.stamp, a = cell(x0, z0), b = cell(x1, z1), bi = b % w, bj = (b / w) | 0, far = (i, j) => { const p = Math.abs(i - bi), r = Math.abs(j - bj); return Math.max(p, r) + 0.414 * Math.min(p, r); }; q.n = 0; cost[a] = 0; from[a] = -1; seen[a] = s; q.push(a, 0); let ok = false, n = 0;
-    while (q.n) { const c = q.pop(); if (c === b) { ok = true; break; } if (++n > MOST) break; const i = c % w, j = (c / w) | 0; for (let k = 0; k < 8; k++) { const p = i + DI[k], r = j + DJ[k]; if (p < 0 || r < 0 || p >= w || r >= h) continue; const m = r * w + p, v = g[(j0 + r) * NX + i0 + p]; if (k > 3 && !v && (g[(j0 + j) * NX + i0 + p] || g[(j0 + r) * NX + i0 + i])) continue; /* not across a corner */ const e = cost[c] + (k > 3 ? 1.414 : 1) * F + (v ? (v <= LOW ? climb : FORCE) * (k > 3 ? 1.414 : 1) : 0); if (seen[m] !== s || e < cost[m] - 1e-4) { cost[m] = e; seen[m] = s; from[m] = c; q.push(m, e + far(p, r) * F); } } }
+    while (q.n) { const c = q.pop(); if (c === b) { ok = true; break; } if (++n > MOST) break; const i = c % w, j = (c / w) | 0; for (let k = 0; k < 8; k++) { const p = i + DI[k], r = j + DJ[k]; if (p < 0 || r < 0 || p >= w || r >= h) continue; const m = r * w + p, v = g[(j0 + r) * NX + i0 + p]; if (k > 3 && !v && (g[(j0 + j) * NX + i0 + p] || g[(j0 + r) * NX + i0 + i])) continue; /* not across a corner */ const e = cost[c] + (k > 3 ? 1.414 : 1) * F + (v ? (v > LOW ? FORCE : this._tight(i0 + p, j0 + r) ? Math.max(climb, TIGHT) : climb) * (k > 3 ? 1.414 : 1) : 0); if (seen[m] !== s || e < cost[m] - 1e-4) { cost[m] = e; seen[m] = s; from[m] = c; q.push(m, e + far(p, r) * F); } } }
     if (!ok) return [[x1, z1, true]]; const L = []; for (let c = b; c >= 0; c = from[c]) L.push([X0 + (i0 + (c % w) + 0.5) * F, Z0 + (j0 + ((c / w) | 0) + 0.5) * F]); L.reverse(); L[0] = [x0, z0]; L[L.length - 1] = [x1, z1];
     const out = []; for (let k = 0; k < L.length - 1; ) { let m = Math.min(L.length - 1, k + 50), up = false; while (m > k + 1 && !this.clear(...L[k], ...L[m])) m--; if (m === k + 1 && this.at(...L[m])) { up = true; while (m < L.length - 1 && this.at(...L[m])) m++; } out.push([...L[m], up]); k = m; } return out;
   }
+  /** Does something that cannot be climbed stand close to this square? */
+  _tight(i, j) { const g = this.g; for (const r of ROOMY) for (let k = 0; k < 4; k++) { const p = i + DI[k] * r, q = j + DJ[k] * r; if (p >= 0 && q >= 0 && p < NX && q < NZ && g[q * NX + p] > LOW) return true; } return false; }
   /** The nearest free place to one where something stands, within three metres. */
   free(x, z) { let best = null, bd = 3; const i = Math.floor((x - X0) / F), j = Math.floor((z - Z0) / F); for (let r = 1; r <= 12 && !(best && r * F > bd + F); r++) for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a += Math.abs(b) === r ? 1 : 2 * r) { const p = i + a, q = j + b; if (p < 0 || q < 0 || p >= NX || q >= NZ || this.g[q * NX + p]) continue; const e = [X0 + (p + 0.5) * F, Z0 + (q + 0.5) * F], d = Math.hypot(e[0] - x, e[1] - z); if (d < bd) { bd = d; best = e; } } return best; }
 }
@@ -109,14 +113,23 @@ export class Feet {
 export const RISEN = 0.3;
 
 /** Is the next point on his way one that he has to climb to? */
-const climbs = (m) => { const P = m.goal && m.path, L = P?.over; return !!L && L.some((q) => q[0] === P[m.pi] && q[1] === P[m.pi + 1]); };
+export const climbs = (m) => { const P = m.goal && m.path, L = P?.over; return !!L && L.some((q) => q[0] === P[m.pi] && q[1] === P[m.pi + 1]); };
 /** How fast he pulls himself up, comes down again, and is put out of a wall, metres in a second. */
 const UP = 1.5, DOWN = 3.5, OUT = 2.5;
+/** How far he goes along a wall for a better place to climb it, in metres. */
+const ASIDE = 3;
 /** Is somebody else climbing at this place? */
 const taken = (sim, m, A) => sim.alive.some((o) => { const V = o.vault; return V && o !== m && (Math.hypot(V.x0 - A.x0, V.z0 - A.z0) < 0.8 || Math.hypot(V.x1 - A.x0, V.z1 - A.z0) < 0.8); });
 /** Then he takes the next place along the wall. False when there is none: he waits for his turn. */
 function beside(sim, m, A) {
-  const f = sim.nav.feet, P = m.path, s = Math.sin(A.yaw), c = Math.cos(A.yaw); for (const k of [0.95, -0.95, 1.9, -1.9]) { const x = A.x0 + c * k - s * 0.3, z = A.z0 - s * k - c * 0.3; if (f.at(x, z) || !f.clear(m.feetX, m.feetZ, x, z)) continue; const B = across(f, x, z, s, c); if (!B || Math.abs(B.yaw - A.yaw) > 0.3 || taken(sim, m, B)) continue; const Q = [x, z, B.x1, B.z1, ...P.slice(m.pi + 2)]; Q.over = [[B.x1, B.z1], ...(P.over || [])]; if (P.doors) Q.doors = P.doors; m.path = Q; m.pi = 0; return true; } return false;
+  const f = sim.nav.feet, P = m.path, s = Math.sin(A.yaw), c = Math.cos(A.yaw); for (const k of [0.95, -0.95, 1.9, -1.9]) { const x = A.x0 + c * k - s * 0.3, z = A.z0 - s * k - c * 0.3; if (f.at(x, z) || !f.clear(m.feetX, m.feetZ, x, z)) continue; const B = across(f, x, z, s, c); if (!B || Math.abs(B.yaw - A.yaw) > 0.3 || !open(f, B, A.x1 + s * 0.35, A.z1 + c * 0.35) || taken(sim, m, B)) continue; const Q = [x, z, B.x1, B.z1, ...P.slice(m.pi + 2)]; Q.over = [[B.x1, B.z1], ...(P.over || [])]; if (P.doors) Q.doors = P.doors; m.path = Q; m.pi = 0; return true; } return false;
+}
+/** From where he stands he would come down on the wrong side, or not at all. Looks for the nearest place a few steps along from which he gets across, and goes there first. */
+function sidestep(sim, m) {
+  const f = sim.nav.feet, P = m.path, to = [P[m.pi], P[m.pi + 1]]; if (sim.t < (m.sideT || 0)) return false; for (let r = 0.5; r <= ASIDE; r += 0.5) for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6, x = m.feetX + Math.sin(a) * r, z = m.feetZ + Math.cos(a) * r; if (f.at(x, z) || !f.clear(m.feetX, m.feetZ, x, z)) continue; const dx = to[0] - x, dz = to[1] - z, l = Math.hypot(dx, dz) || 1, B = across(f, x, z, dx / l, dz / l, to); if (!B || taken(sim, m, B)) continue;
+    const Q = [x, z, ...P.slice(m.pi)]; Q.over = P.over; if (P.doors) Q.doors = P.doors; m.path = Q; m.pi = 0; m.sideT = sim.t + 4; return true;
+  } m.sideT = sim.t + 4; return false;
 }
 /** Once a step, after everybody has moved: whoever has stepped into something slides along it instead, and looks for another way if that does not help. */
 export function keepOff(sim, dt) {
@@ -124,7 +137,7 @@ export function keepOff(sim, dt) {
     if (m.hero || m.at || m.seized || !afoot(m)) { m.feetX = null; m.clamber = 0; continue; } const v = f.at(m.x, m.z);
     if (!v) { m.feetX = m.x; m.feetZ = m.z; if (m.clamber > 0) m.y += m.clamber = Math.max(0, m.clamber - DOWN * dt); continue; }
     if (climbs(m)) {
-      const P = m.path, dx = P[m.pi] - m.x, dz = P[m.pi + 1] - m.z, l = Math.hypot(dx, dz) || 1; if (m.feetX != null && !m.bear) { const A = across(f, m.feetX, m.feetZ, dx / l, dz / l, [P[m.pi], P[m.pi + 1]]); if (A) { if (!taken(sim, m, A)) vault(m, A); else if (!beside(sim, m, A)) { m.x = m.feetX; m.z = m.feetZ; m.speed = 0; m.moving = false; m.anim = 'idle'; } continue; } }
+      const P = m.path, dx = P[m.pi] - m.x, dz = P[m.pi + 1] - m.z, l = Math.hypot(dx, dz) || 1; if (m.feetX != null && !m.bear) { const A = across(f, m.feetX, m.feetZ, dx / l, dz / l, [P[m.pi], P[m.pi + 1]]); if (A) { if (!taken(sim, m, A)) vault(m, A); else if (!beside(sim, m, A)) { m.x = m.feetX; m.z = m.feetZ; m.speed = 0; m.moving = false; m.anim = 'idle'; } continue; } if (sidestep(sim, m)) { m.x = m.feetX; m.z = m.feetZ; continue; } }
       const h = f.height(m.x, m.z), low = (m.clamber || 0) < h * 0.75, k = low ? 0.06 : 0.5; if (m.feetX != null) { m.x = m.feetX + (m.x - m.feetX) * k; m.z = m.feetZ + (m.z - m.feetZ) * k; } m.clamber = Math.min(Math.max(h, (m.clamber || 0) - DOWN * dt), (m.clamber || 0) + UP * dt); m.y += m.clamber; m.moveT = 0; m.feetX = m.x; m.feetZ = m.z; continue; // with a stretcher, or where there is no other way: first up, then across
     }
     if (m.feetX != null && !f.at(m.feetX, m.feetZ)) slide(f, m); else { const p = f.free(m.x, m.z); if (p) { const dx = p[0] - m.x, dz = p[1] - m.z, d = Math.hypot(dx, dz), k = Math.min(1, (OUT * dt) / (d || 1)); m.x += dx * k; m.z += dz * k; } } /* it was built where he stands, or he has been pushed in */ m.feetX = m.x; m.feetZ = m.z;

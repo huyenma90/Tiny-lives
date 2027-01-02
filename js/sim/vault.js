@@ -14,12 +14,16 @@ export const rides = (k, u) => [SPAN * smooth(0.1, 0.86, u), (WAYS[k].top - (k =
 const onTop = (u) => smooth(0.04, 0.2, u) - smooth(0.62, 0.86, u);
 /** Directions he tries besides the one he is going, in radians: a wall is climbed square on. */
 const ASIDE = [0, -0.26, 0.26, -0.52, 0.52, -0.79, 0.79, -1.05, 1.05], FAR = 3.2, FREE = 0.9;
+/** Where he wants to get is right behind it: then he comes down where he can walk there, or he has climbed along the wall and stands on the side he came from. In metres. */
+const NEAR = 4;
 
+/** Can he walk on from where he comes down to this place? Right at the foot of the wall he first takes half a step away from it. */
+export const open = (f, A, x, z) => [0, 0.35].some((d) => f.clear(A.x1 + Math.sin(A.yaw) * d, A.z1 + Math.cos(A.yaw) * d, x, z));
 /** Where he could cross what stands before him, when he wants to go in the direction (ux, uz): null when it is too high or too wide. f: js/sim/feet.js. to: where he wants to get in the end. He does not climb where that brings him no farther. */
 export function across(f, x, z, ux, uz, to = null) {
   const way = Math.atan2(ux, uz); let best = null, least = 1e9; for (const o of ASIDE) {
     const s = Math.sin(way + o), c = Math.cos(way + o); let a = -1, b = -1, h = 0; for (let d = 0; d <= FAR; d += 0.05) { const X = x + s * d, Z = z + c * d; if (f.at(X, Z)) { const t = f.height(X, Z); if (!t || (a < 0 && d > FREE)) break; if (a < 0) a = d; h = Math.max(h, t); } else if (a >= 0) { b = d; break; } }
-    if (b < 0) continue; let cost = b - a + a * 0.5 + Math.abs(o) * 0.35; const mid = (a + b) / 2, wide = (b - a) / 2 + 0.05, half = Math.max(SPAN / 2, wide), far = f.at(x + s * (mid + half), z + c * (mid + half)) ? wide : half, X = x + s * (mid + far), Z = z + c * (mid + far); if (to) { const p = to[0] - x, q = to[1] - z, l = Math.hypot(p, q) || 1; if (((X - x) * p + (Z - z) * q) / l < Math.min(0.75, l * 0.6)) continue; if (!f.at(...to) && !f.clear(X, Z, ...to)) cost += 3; } if (cost >= least) continue; least = cost; best = { x0: x + s * (mid - half), z0: z + c * (mid - half), x1: X, z1: Z, yaw: way + o, h };
+    if (b < 0) continue; let cost = b - a + a * 0.5 + Math.abs(o) * 0.35; const mid = (a + b) / 2, wide = (b - a) / 2 + 0.05, half = Math.max(SPAN / 2, wide), far = f.at(x + s * (mid + half), z + c * (mid + half)) ? wide : half, X = x + s * (mid + far), Z = z + c * (mid + far); if (to) { const p = to[0] - x, q = to[1] - z, l = Math.hypot(p, q) || 1; if (((X - x) * p + (Z - z) * q) / l < Math.min(0.75, l * 0.6)) continue; if (!f.at(...to) && !open(f, { x1: X, z1: Z, yaw: way + o }, ...to)) { if (l < NEAR) continue; cost += 3; } } if (cost >= least) continue; least = cost; best = { x0: x + s * (mid - half), z0: z + c * (mid - half), x1: X, z1: Z, yaw: way + o, h };
   } return best;
 }
 /** He begins to climb over it. */
