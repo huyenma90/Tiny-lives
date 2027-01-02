@@ -1,0 +1,8 @@
+# Sáng 20: biển không bao giờ cạn quái cho tới khi bom rơi
+- Trong phần cầm cự sau khi trời sáng đêm 20 (`dem-20-cam-cu-hai-phut.md`), quái lên liên tục, không có lúc nào ngừng. Nửa sau đông dần và có cả con to: đồ tể, ốc mượn hồn, khổng lồ, và một Leviathan trồi lên ở phía bắc bãi khoảng nửa phút trước khi máy bay tới. Trước đây con cuối cùng lên khi còn 24 giây, nên lúc hết giờ dưới biển chỉ còn vài chục con nhỏ, rồi phim kết lại hiện ra cả một đàn.
+- Hết phần cầm cự là thắng, nhưng quái vẫn lên (khoảng 10 con mỗi giây) cho tới khi quả bom đầu tiên của Đồng Minh rơi xuống. Lúc đó `Sim.bombed` bật lên và không con nào lên nữa. Bỏ qua phim thì cũng vậy. Bom của Stuka phe mình không tính.
+- Số con nằm ở `STAND` trong `data.js`: `w` là trong lúc cầm cự, `over` là số con mỗi giây sau đó, `most` là số con tối đa trên bãi trong phim.
+- Nửa đầu giữ nguyên như cũ. Những con thêm vào đều lên muộn tới mức không con nào kịp tới sở chỉ huy trước khi hết giờ: chúng làm biển đầy quái chứ không quyết định thắng thua. `test/campaign.test.mjs` kiểm tra điều này.
+- Leviathan không có trong luật cũ "sau khi trời sáng không có con khổng lồ nào". Bỏ luật đó, vì phim kết vốn mở ra với một con Leviathan, và con đó phải là con người chơi đã thấy.
+- *Đã cân nhắc:* chỉ kéo dài đều các đợt cũ tới hết giờ. Bỏ, vì khi đó lúc máy bay tới dưới biển chỉ có khoảng 130 con nhỏ, còn phim cần cả một đàn.
+- Đo bằng người chơi máy và bản lưu đêm 20 có 239 lính, trước và sau thay đổi, cùng xúc xắc: 4 lượt không thẻ thắng 1, 4 lượt có một thẻ vàng thắng 2, cả hai bản y hệt nhau và thua ở cùng một giây (lệch nhiều nhất 3 giây). Lượt thắng không thẻ: lúc hết giờ dưới biển có 496 con thay vì 56.

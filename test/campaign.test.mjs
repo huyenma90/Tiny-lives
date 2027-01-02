@@ -7,6 +7,7 @@ import { spawnMonster } from '../js/sim/monsters.js';
 import { NIGHTS, LAST, STAND, TECH, MONSTERS, AID, CARDS, helped, nightPlan } from '../js/sim/data.js';
 import { nerves, scare, swamped } from '../js/sim/morale.js';
 import { RADIO } from '../js/lines.js';
+import { HQ, coast } from '../js/sim/map.js';
 
 const HQ_YAW = Math.PI / 2;
 const quiet = (seed = 3) => { const sim = new Sim({ seed }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; sim.doom.man = sim.doom.car = 0; return sim; };
@@ -80,8 +81,18 @@ test('on every other night daybreak is the end of it, and the wounded still have
   const sim = before(4), m = sim._soldier('rifle', -20, 0); sim.hitMan(m, 1e6); for (let i = 0; i < 4; i++) sim.step(DT); assert.equal(sim.phase, 'dawn'); assert.ok(!sim.stand); const n = sim.monsters.length; run(sim, 5); assert.ok(sim.monsters.length <= n, 'no more of them');
 });
 
-test('those who come after daybreak are known by then: nothing new, no giant', () => {
-  const met = new Set(NIGHTS.flatMap((q) => q.new)); for (const [k, n, a, b] of STAND.w) { assert.ok(met.has(k), k); assert.ok(!MONSTERS[k].boss, k); assert.ok(n > 0 && a < b && b <= 0.8, `${k}: the last of them has time to arrive`); }
+test('those who come after daybreak are known by then, and those who rise late fill the sea without getting as far as the command post', () => {
+  const met = new Set(NIGHTS.flatMap((q) => q.new)); for (const [k, n, a, b] of STAND.w) { assert.ok(met.has(k), k); assert.ok(n > 0 && a < b && b <= 1, k); } for (const [k, n] of STAND.over) { assert.ok(met.has(k) && n > 0, k); assert.ok(!MONSTERS[k].boss, k); }
+  for (const [k, , a] of STAND.w.filter((w) => w[2] >= 0.5)) assert.ok((1 - a) * STAND.len * MONSTERS[k].speed * 1.14 < coast(0) + 124 - HQ.x, `${k}: the fight is decided by those before it`);
+});
+
+test('on the last morning they never stop coming out of the sea, more and bigger ones towards the end, until the first bomb falls', () => {
+  const sim = before(LAST); sim.step(DT); sim.step(DT); assert.ok(sim.stand); let last = sim.id; const count = (t) => { let n = 0, big = 0; for (let i = 0; i < t / DT; i++) { sim.step(DT); for (const m of sim.monsters) if (m.id >= last) { n++; if (m.def.hp > 1000) big++; } last = sim.id; sim.monsters.length = 0; } return [n, big]; };
+  const L = []; for (let i = 0; i < 29; i++) L.push(count(4)); assert.equal(sim.phase, 'night'); for (const [i, [n]] of L.entries()) assert.ok(n >= 6, `${n} in the four seconds from ${i * 4}`); const sum = (a, b, k) => L.slice(a, b).reduce((n, w) => n + w[k], 0);
+  assert.ok(sum(22, 29, 0) > 2 * sum(0, 7, 0), `${sum(0, 7, 0)} at first, ${sum(22, 29, 0)} at last`); assert.ok(sum(20, 29, 1) >= 10, `${sum(20, 29, 1)} big ones`);
+  count(4.5); assert.equal(sim.phase, 'won'); for (let i = 0; i < 10; i++) { const [n] = count(3); assert.ok(n >= 20, `${n} while the bombers are on their way`); }
+  sim.blast(40, 0, 0, 5, 10, { k: 'bomb', from: [-100, 0] }); assert.ok(count(2)[0] > 10, 'a bomb of our own plane changes nothing'); sim.blast(40, 0, 0, 5, 10, { k: 'bomb' }); assert.equal(count(5)[0], 0, 'now it is over');
+  sim.nextNight(); assert.equal(sim.bombed, false); assert.equal(sim.tide, null);
 });
 
 test('an upgrade bought in the evening, with the creatures of the night known, counts for that night', () => {
