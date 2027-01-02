@@ -5,6 +5,7 @@ import { h } from './ui.js';
 import { UNITS, STRUCTS, SUPPORT } from './sim/data.js';
 import { HQ } from './sim/map.js';
 import { canPlay } from './sim/hero.js';
+import { armNow } from './sim/soldiers.js';
 import { clamp } from './sim/util.js';
 
 /** Where the first works go: on the edge of the bluff, before the men who are already there. */
@@ -38,7 +39,7 @@ const LESSONS = [
   { id: 'come', phase: 'night', read: 16, start: (c) => c.view(-35, 0, 150), now: (c) => ({ say: 'come', ring: c.g.ui.hud.bar.querySelector('.when') }) },
   { id: 'flare', phase: 'night', when: (c) => c.ashore().length > 7, start(c) { const m = c.herd(); c.view(m.x - 12, m.z, 110); c.fired = c.g.sim.flares.length; }, now: buy('help', 'flare', (c) => ({ say: 'flare', at: { ...c.herd(), r: SUPPORT.flare.r * 0.3 } })), done: (c) => c.g.sim.flares.length > c.fired, broke: (c) => c.g.sim.gold < SUPPORT.flare.gold, end: (c) => c.g._cancel() },
   { id: 'hero', phase: 'night', when: (c) => c.ashore().length > 3, start(c) { c.g.drop(); const m = c.shooter(); c.who = m; if (m) c.view(m.x + 4, m.z, 38); }, now(c) { const m = c.who && !c.who.dead && !c.who.inside ? c.who : c.who = c.shooter(), one = c.g.sel.men.find(canPlay); return one ? { say: 'become', ring: c.g.ui.hud.sel.querySelector('.hot') } : { say: 'hero', at: m ? { x: m.x, z: m.z, r: 1.4, y: m.y } : null }; }, done: (c) => !!c.g.sim.hero },
-  { id: 'shoot', phase: 'night', start(c) { c.n = 0; c.mag = c.g.sim.hero?.arm.mag ?? 0; }, get(c) { const m = c.g.sim.hero; if (m) { if (m.arm.mag < c.mag) c.n += c.mag - m.arm.mag; c.mag = m.arm.mag; } return c.n; }, now: (c) => ({ say: 'shoot', o: { a: Math.min(SHOTS, Math.floor(c.count)), n: SHOTS } }), done: (c) => c.count >= SHOTS || !c.g.sim.hero },
+  { id: 'shoot', phase: 'night', start(c) { c.n = 0; c.arm = null; }, get(c) { const m = c.g.sim.hero, a = m && armNow(c.g.sim, m); if (a) { if (a === c.arm && a.mag < c.mag) c.n += c.mag - a.mag; c.arm = a; c.mag = a.mag; } return c.n; }, now: (c) => ({ say: 'shoot', o: { a: Math.min(SHOTS, Math.floor(c.count)), n: SHOTS } }), done: (c) => c.count >= SHOTS || !c.g.sim.hero },
   { id: 'leave', phase: 'night', now: (c) => ({ say: 'leave', ring: c.small ? c.g.ui.he?.el.querySelector('.exit') : null }), done: (c) => !c.g.sim.hero },
   { id: 'hold', phase: 'night', read: 16, now: (c) => ({ say: 'hold', ring: c.g.ui.hud.gold.parentElement }) },
   { id: 'dawn', phase: 'dawn', read: 16, start: (c) => { if (!c.g.sim.hero) c.view(-40, 0, 150); }, now: () => ({ say: 'dawn' }) },

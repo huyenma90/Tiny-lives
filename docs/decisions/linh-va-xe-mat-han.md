@@ -4,7 +4,7 @@
 - Công trình không bị luật này: đổ rồi vẫn dựng lại được.
 - Vụ nổ to hơn để nhìn và nghe, nhưng **không làm đau người đứng gần hơn trước**. Xe nào bị hạ cũng đã gây sát thương trong 6,5 mét từ trước, và mức đó giữ nguyên.
 - Người chơi nhận ra bằng dấu hiệu: thánh giá trên nền đen cho người đã chết (chữ thập đỏ trên nền trắng là còn cứu được), cờ lê gạch đỏ cho xe mất hẳn (cờ lê thường là sửa được). Hai dấu này đứng yên và mờ bớt sau vài giây, để những ca còn cứu được nổi hơn. Xe tăng nổ tung thì tháp pháo bay lên rồi rơi xuống nằm lệch trên thân xe, cháy lâu và khói dày hơn.
-- Có dòng tin riêng, câu hô riêng của lính đứng gần ("Mất một người rồi!", "Xe nổ tung rồi, hết sửa được!") và số riêng ở trang kết quả. Câu "Mất một người rồi!" trước đây dùng cho cả người còn thở, nay chỉ dùng cho người đã chết.
+- Có dòng tin riêng, câu hô riêng của lính đứng gần ("Mất một người!", "Xe nổ tung, hết sửa được!") và số riêng ở trang kết quả. Câu "Mất một người rồi!" trước đây dùng cho cả người còn thở, nay chỉ dùng cho người đã chết.
 - Số nằm ở `DOOM` trong `data.js`. Xúc xắc này dùng dãy ngẫu nhiên riêng (`sim.fate`), nên không làm đổi những thứ may rủi khác của trận. Bài kiểm tra nào cần chắc chắn thì đặt `sim.doom.man` và `sim.doom.car` bằng 0 hoặc 1.
 - Đo có luật và không có luật, cùng bản lưu và cùng hạt giống, trên bản đã có PR 71 (hạ độ khó đêm 11 đến 20). **Không thấy game khó lên rõ rệt.** Người chơi máy giỏi chơi từ đầu, 3 ván, thua ở đêm 8 đến 10: có luật thắng 25 trên 28 đêm, không có luật 24 trên 27. Đêm 19 và 20, 3 ván: có hay không có luật đều thắng 2 trên 5 đêm, và số lính mất gần như bằng nhau (1.361 và 1.370).
 - Trong các ván có luật đó, 246 trên 2.420 người ngã chết ngay (10%), và 5 trên 68 xe bị hạ nổ tung (7%).

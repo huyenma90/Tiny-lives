@@ -23,6 +23,7 @@ Bạn là một sĩ quan trẻ vừa được phân về phòng tuyến này. Đ
 | Ra lệnh cho tiểu đội | Chọn sĩ quan, bấm nút lệnh. Bấm chuột phải vào một con quái: cả đội dồn bắn con đó | Chọn sĩ quan, chạm nút lệnh hoặc chạm con quái |
 | Nhập vai lính súng trường, tiểu liên, phun lửa, bắn tỉa hoặc sĩ quan | Bấm F: vào vai người đang chọn, hoặc người gần giữa màn hình nhất | Chọn lính rồi bấm nút Nhập vai |
 | Khi nhập vai | Chuột trái bắn, giữ chuột phải để ngắm (lính bắn tỉa nhìn qua ống kính), R thay băng đạn, F lấy thêm đạn ở điểm nạp | Nút Bắn, nút Ngắm, kéo trên màn hình hoặc ngay trên nút Bắn để xoay |
+| Khi đứng cạnh ổ súng máy, hoặc trong lô cốt cạnh khẩu súng | F để cầm súng máy, F lần nữa để rời súng. Chuột trái bắn, chuột phải ngắm, R thay băng đạn | Nút Súng máy, nút Rời súng |
 | Khi nhập vai sĩ quan | Số 1 tới 7 ra lệnh, giữ chuột phải nhìn ống nhòm rồi bấm chuột trái để chỉ con quái cho cả đội, Q bom khói, G bom choáng, V đổi góc nhìn | Hàng nút lệnh ở trên, nút Ống nhòm, Khói, Choáng |
 
 Có ba ô lưu, mỗi ô một chiến dịch riêng, nằm trong "Ô lưu và chiến dịch mới" ở màn hình chính. Game tự lưu vào ô đang chơi ở đầu mỗi đêm. Bản lưu nằm trong trình duyệt, nên xóa dữ liệu trình duyệt thì mất cả ba ô.
@@ -62,6 +63,7 @@ npm run balance    # a simple bot plays the campaign and prints the result of ea
 | `js/view/` | Drawing: crowds, scenery, lamps and beams, craters, particles, rain. Reads the battle and never changes it. |
 | `js/view/heap.js` | How broken things come to rest: every board and stone is let down until three points hold it up, on the ground or on what lies there already. |
 | `js/sim/feet.js`, `vault.js` | Where a man can put his feet, on squares of 25 cm taken from the shapes of `solid.js`: he goes round every work, slides along what he bumps into, and climbs over walls where the way round is too long. The second says how he is carried over; the model baker reads it too. |
+| `js/sim/gunner.js` | The player at a fixed machine gun, in a nest or a bunker: who makes room for him, how far the gun swings and how low it can point, and where his eye is behind it. |
 | `js/sim/muzzle.js`, `js/view/muzzle.js` | Where a shot leaves the weapon. The first has the measures of every weapon for the rules; the second follows the weapon in his hands as it is drawn. |
 | `js/sim/hatch.js` | The man in the hatch of a tank: he fights with the gun he carries and goes down for more rounds. |
 | `js/sim/officer.js`, `orders.js`, `platoon.js` | The officer and his squad: whom he leads, the seven orders, and what changes when he commands from the hatch of a tank. |

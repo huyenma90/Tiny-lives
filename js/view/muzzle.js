@@ -6,6 +6,10 @@ const half = (h) => { const e = (h >> 10) & 31, f = h & 1023, v = e ? 2 ** (e - 
 /** Point p of one bone in one row of the clips. */
 function posed(meta, row, bone, p) { const A = meta.anim, o = (row * meta.bones + bone) * 12, r = [0, 0, 0]; for (let j = 0; j < 3; j++) { const q = o + j * 4; r[j] = half(A[q]) * p[0] + half(A[q + 1]) * p[1] + half(A[q + 2]) * p[2] + half(A[q + 3]); } return r; }
 
+const BELT = 0.053;
+/** The height at which a soldier bends in one row of the clips. */
+export const beltOf = (meta, row) => { const [b, ...p] = meta.bend.waist; return posed(meta, row, b, p)[1] + BELT; };
+
 /** The middle of the foremost ring of a weapon, in its own space. */
 export function mouthOf(meta) {
   const { pos, count } = meta.lods[0], [lo, hi] = meta.bbox, at = (i, k) => lo[k] + (pos[i * 4 + k] / 65535) * (hi[k] - lo[k]), a = [1e9, 1e9], b = [-1e9, -1e9];
@@ -16,7 +20,7 @@ export function mouthOf(meta) {
 export function carried(meta, I, p) {
   const [x, y, z, yaw, row, next, between, prev, mix, size, , , pitch, pivot, tx, tz] = I, [wb, ...wp] = meta.bend.waist;
   const blend = (bone, q) => { const a = posed(meta, row, bone, q), b = between ? posed(meta, next, bone, q) : a, c = mix > 0 ? posed(meta, prev, bone, q) : a; return a.map((v, k) => lerp(lerp(v, b[k], between), c[k], mix)); };
-  const v = blend(meta.weapon, p), bends = pivot < 50 || (pivot > 110 && pivot < 149), belt = bends ? blend(wb, wp)[1] + 0.053 : 0, a = bends ? pitch : 0, c = Math.cos(a), s = Math.sin(a), h = v[1] - belt;
+  const v = blend(meta.weapon, p), bends = pivot < 50 || (pivot > 110 && pivot < 149), belt = bends ? blend(wb, wp)[1] + BELT : 0, a = bends ? pitch : 0, c = Math.cos(a), s = Math.sin(a), h = v[1] - belt;
   let q = [v[0], h * c - v[2] * s + belt, h * s + v[2] * c].map((k) => k * size); const cy = Math.cos(yaw), sy = Math.sin(yaw); q = [q[0] * cy + q[2] * sy, q[1], q[2] * cy - q[0] * sy];
   if (pivot > 110 && pivot < 149) { // he leans over with what he stands on
     const l = Math.hypot(tx, 1, tz), n = [-tx / l, 1 / l, -tz / l], k = [n[2], 0, -n[0]], d = (k[0] * q[0] + k[2] * q[2]) / (1 + n[1]); q = [q[0] * n[1] + k[1] * q[2] - k[2] * q[1] + k[0] * d, q[1] * n[1] + k[2] * q[0] - k[0] * q[2] + k[1] * d, q[2] * n[1] + k[0] * q[1] - k[1] * q[0] + k[2] * d];

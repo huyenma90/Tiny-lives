@@ -173,7 +173,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - *Đã cân nhắc:* đọc sẵn cả đoạn thành một tệp dài. Bỏ, vì khi máy chậm hoặc người chơi tạm dừng thì tiếng sẽ lệch với hình.
 
 ## 32. Lính chỉ hô hành động
-- Tiếng hô của lính không có "tôi", "mình" hay "I": "Hết đạn rồi! Quay về lấy đạn!", không phải "Tôi hết đạn rồi, tôi quay về". Có bài kiểm tra giữ luật này cho cả hai thứ tiếng. Lời dẫn trong phim vẫn xưng "chúng tôi".
+- Tiếng hô của lính không có "tôi", "mình" hay "I": "Hết đạn! Quay về lấy đạn!", không phải "Tôi hết đạn rồi, tôi quay về". Câu ngắn và không có chữ "rồi": `docs/decisions/cau-ho-ngan-hon.md`. Có bài kiểm tra giữ luật này cho cả hai thứ tiếng. Lời dẫn trong phim vẫn xưng "chúng tôi".
 
 ## 33. Quân y băng bó tại chỗ
 - Không có ai ngã xuống thì tổ quân y tìm người còn đứng được mà máu dưới 65%. Một người băng bó, người kia đứng canh, mất tối đa 7 giây và người bị thương hồi gần đầy máu. Có người ngã thì họ bỏ dở để đi cứu người ngã trước.
@@ -327,11 +327,12 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Trên điện thoại có nút "Ngắm" bấm một lần để bật, bấm lần nữa để tắt, và kéo ngón tay ngay trên nút bắn thì vừa bắn vừa xoay được.
 - Lính AI vẫn bắn như cũ nên độ khó không đổi. Riêng động tác thì cả họ cũng được sửa: tay trái nắm băng đạn tiểu liên, lính bắn tỉa kéo khóa nòng sau mỗi phát.
 - *Đã cân nhắc:* tự động bám mục tiêu cho điện thoại. Chưa làm, vì khi đó người chơi không còn thật sự ngắm. Cũng cân nhắc cho lửa bỏ qua đồng đội khi người chơi cầm súng, nhưng như vậy sẽ khác luật của cả trận.
+- Người nhập vai cầm được ổ súng máy và súng máy trong lô cốt: nhấn F khi đứng cạnh, xem `docs/decisions/nhap-vai-dung-sung-may.md`.
 
 ## 60. Quái văng máu và đau khi trúng đạn
 - Viên đạn trúng quái thì máu bắn ra ở phía viên đạn bay tới, một ít văng ngược lại, rồi rơi xuống để lại vết trên đất. Nhìn gần thì thấy nhiều giọt nhỏ, nhìn từ trên cao thì ít giọt hơn nhưng to hơn, để người điều quân cũng thấy phát nào trúng.
 - Quái giật người ra sau theo hướng viên đạn, tay chân co lại, rồi đứng thẳng lại trong khoảng một phần ba giây. Con càng to thì càng ít giật: chó biển ngả hẳn người, tên khổng lồ chỉ hơi rung.
-- Mất máu càng nhiều thì người càng loang vết thương. Con đã mất hơn bốn phần mười máu thì nhỏ máu dọc đường đi.
+- Mất máu càng nhiều thì người càng loang vết thương. Con đã mất hơn bốn phần mười máu thì nhỏ máu dọc đường đi. Đây là cách duy nhất để biết nó còn khỏe hay không, vì quái không có thanh máu, xem `docs/decisions/quai-khong-co-thanh-mau.md`.
 - Đau chỉ là hình ảnh. Quái không đi chậm lại và không bị ngắt đòn, nên độ khó giữ nguyên: đánh lại cùng một đêm thì kết quả giống hệt bản trước. Khựng thật thì vẫn chỉ có súng máy và lựu đạn mới làm được.
 - Máu của quái đổi từ đen xanh sang đỏ sẫm, cả trên đất. Trước đây nó khác màu máu người để dễ phân biệt, nhưng khi văng ra thì màu xanh không ai nhận ra là máu. Máu lính vẫn đỏ tươi hơn.
 - *Đã cân nhắc:* cho quái khựng lại thật khi trúng đạn. Bỏ, vì vài khẩu tiểu liên sẽ giữ chân được cả bầy và game dễ đi nhiều.
