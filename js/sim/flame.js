@@ -3,6 +3,7 @@ import { clamp, angDiff, lerp } from './util.js';
 import { coast } from './map.js';
 import { speak } from './speak.js';
 import { strike, THIN } from './solid.js';
+import { MAW } from './mound.js';
 
 /** Metres it reaches, half the width of the cone in radians, seconds a creature goes on burning and what that costs it each second. */
 export const FLAME = { reach: 17, wide: 0.19, last: 4, dps: 42 };
@@ -15,7 +16,7 @@ export function flameLight(sim, L) {
   let n = 0; for (const q of sim.monsters) if (q.burn > 0 && !q.dead && (q.id + sim.tick) % 3 && n++ < 24) L.pool(q.x, q.z, 9, 0.6);
 }
 /** One creature on fire. */
-export function smoulder(sim, m, dt) { m.burn -= dt; if (m.y < -0.35 && !m.air) { m.burn = 0; return; } sim.hurt(m, FLAME.dps * (m.def.armour ? 0.6 : 1) * (1 + 0.3 * Math.max(0, sim.lvl('flamer') - 1)) * dt, { quiet: 1, by: m.burnBy }); }
+export function smoulder(sim, m, dt) { m.burn -= dt; if (m.y < -0.35 && !m.air) { m.burn = 0; return; } sim.hurt(m, FLAME.dps * (m.def.maw ? MAW.fire : m.def.armour ? 0.6 : 1) * (1 + 0.3 * Math.max(0, sim.lvl('flamer') - 1)) * dt, { quiet: 1, by: m.burnBy }); }
 
 /** Where the nozzle is when he holds it level: low at the hip, or raised to the shoulder to get over a wall. Height of the waist he bends at, then above it, ahead of him, to his right. */
 const GRIP = { low: [1.01, 0.11, 0.86, 0.23], high: [1.05, 0.395, 0.95, 0.115] };

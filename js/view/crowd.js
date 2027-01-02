@@ -12,7 +12,7 @@ import { Z0 } from '../sim/map.js';
 const LINES = { worm: { n: LINE, step: 1, axis: 1.6 }, krakenarm: { n: ARM, step: STEP, axis: 0, free: true } };
 
 /** Those who are too big to climb the sea wall: whatever of their legs comes over it is lifted on top of it. */
-const TALL = new Set(['leviathan', 'matron', 'hermit']), SILL = { value: null };
+const TALL = new Set(['leviathan', 'matron', 'hermit', 'mound']), SILL = { value: null };
 /** Tells them where it stands. */
 export function wallOf(map) { const d = profile(map); SILL.value?.dispose(); SILL.value = new THREE.DataTexture(d, d.length / 4, 1, THREE.RGBAFormat, THREE.FloatType); SILL.value.needsUpdate = true; }
 

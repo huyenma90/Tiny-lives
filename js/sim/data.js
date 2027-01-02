@@ -99,7 +99,9 @@ export const flightOf = (t) => { const d = SUPPORT.para; return (t - d.lead - ((
  * arms: reaches for men, vehicles and works with ten of them, each a creature of its own (`limb`, kraken.js),
  * shell: turns away what comes from ahead, and the small ones walk behind it (hermit.js),
  * needle: seeks out the wounded and turns them (coat.js),
- * hover: flies and spits from this far off, brood: what it brings forth, how many, and how often.
+ * hover: flies and spits from this far off, brood: what it brings forth, how many, and how often,
+ * roll: rolls over men and wire and sticks on steel, and its spines fly when it dies (urchin.js), arc: throws lightning that jumps from man to man (eel.js),
+ * veil: drifts over the others and heals them, sink: how fast it comes down when it is dead (jelly.js), maw: eats the dead and grows by it (mound.js).
  */
 export const MONSTERS = {
   drowned: { hp: 84, speed: 2.05, r: 0.42, h: 1.78, reach: 1.35, dmg: 13, cd: 1.5, hit: 0.5, aggro: 14, gold: 1, look: ['drowned', 'husk'] },
@@ -121,9 +123,15 @@ export const MONSTERS = {
   ray: { hp: 170, speed: 6.4, r: 0.85, h: 1.6, reach: 0.4, dmg: 0, cd: 2, hit: 0.5, aggro: 200, gold: 9, fly: 11, hover: 22, spit: { range: 36, dmg: 46, blast: 2.6, cd: 6 }, danger: 2.6, look: ['ray'] },
   matron: { hp: 15000, speed: 2.3, r: 3, h: 6.2, reach: 6, dmg: 170, cd: 2.8, hit: 0.5, aggro: 13, gold: 300, armour: 0.4, crush: 3, boss: 1, brood: { k: 'crawler', n: 5, cd: 9 }, danger: 1.5, look: ['matron'] },
   worm: { hp: 9000, speed: 6, r: 2.4, h: 3.4, reach: 7, dmg: 260, cd: 3.2, hit: 0.5, aggro: 60, gold: 80, armour: 0.45, burrow: 1, land: 3.2, crush: 1, boss: 1, look: ['worm'] },
+  urchin: { hp: 620, speed: 6.6, r: 1.1, h: 2.6, reach: 2.1, dmg: 44, cd: 1.9, hit: 0.5, aggro: 11, gold: 14, armour: 0.2, leap: 1, roll: 1, danger: 1.7, look: ['urchin'] },
+  eel: { hp: 1500, speed: 2.6, r: 0.9, h: 1.7, reach: 2.7, dmg: 52, cd: 1.6, hit: 0.5, aggro: 10, gold: 26, armour: 0.15, arc: 1, danger: 2.8, look: ['eel'] },
+  jelly: { hp: 2100, speed: 2.1, r: 2.6, h: 2.6, reach: 7, dmg: 120, cd: 3, hit: 0.52, aggro: 0, gold: 34, fly: 10, veil: 1, sink: 3.6, danger: 2.4, look: ['jelly'] },
+  mound: { hp: 11000, speed: 1.85, r: 3, h: 5.2, reach: 5.2, dmg: 190, cd: 2.8, hit: 0.5, aggro: 11, gold: 220, armour: 0.35, crush: 3, boss: 1, maw: 1, danger: 1.5, look: ['mound'] },
   leviathan: { hp: 42000, speed: 1.9, r: 5.5, h: 13, reach: 11, dmg: 420, cd: 3.4, hit: 0.5, aggro: 14, gold: 1500, armour: 0.55, crush: 5, spit: { range: 95, dmg: 150, blast: 7, cd: 7, n: 3 }, brood: { k: 'drowned', n: 9, cd: 14 }, boss: 1, look: ['leviathan'] },
 };
 
+/** So many coats from every side. */
+const coats = (n) => ['n', 'c', 's'].map((e) => ['coat', n, 0.3, 0.8, e]);
 /** Each night: length, sky, and what comes out of the water. [type, count, from, to, lanes] with times as shares of the night.
  * grit: how much more killing they take that night. It is their flesh alone and not their blows: late in the campaign a handful of them
  * can pull down a sound command post in half a minute as it is, while the army still stands. The first three nights are for learning,
@@ -153,6 +161,14 @@ export const NIGHTS = [
 ];
 /** The campaign is won on the morning after this night, counted from 0. */
 export const LAST = NIGHTS.length - 1;
+/** For those who play on after it. What the bombs broke open on the sea bed went on growing: a new creature each of the next four nights, all of them together in the fifth, and then these five again, each time with more. */
+export const AFTER = [
+  { len: 300, sky: 'clear', grit: 1.08, new: ['urchin'], w: [['drowned', 700, 0, 0.36, 'a'], ['urchin', 22, 0.1, 0.3, 's'], ['runner', 420, 0.24, 0.55, 'a'], ['mantis', 190, 0.3, 0.6, 'a'], ['urchin', 34, 0.44, 0.64, 'a'], ['brute', 18, 0.45, 0.78, 'a'], ['bloater', 100, 0.45, 0.8, 'a'], ['ray', 130, 0.5, 0.78, 'a'], ['urchin', 30, 0.68, 0.82, 'n'], ['drowned', 760, 0.5, 0.83, 'a'], ...coats(8)] },
+  { len: 305, sky: 'storm', grit: 1.04, new: ['eel'], w: [['drowned', 720, 0, 0.36, 'a'], ['eel', 5, 0.12, 0.34, 'n'], ['hound', 420, 0.16, 0.42, 'a'], ['stalker', 260, 0.28, 0.58, 'a'], ['eel', 9, 0.42, 0.66, 'a'], ['howler', 60, 0.35, 0.8, 'a'], ['worm', 4, 0.4, 0.5, 'a'], ['urchin', 36, 0.5, 0.78, 'a'], ['ripper', 290, 0.45, 0.8, 'a'], ['eel', 8, 0.68, 0.82, 's'], ['drowned', 760, 0.5, 0.83, 'a'], ...coats(8)] },
+  { len: 310, sky: 'seafog', grit: 1.02, new: ['jelly'], w: [['drowned', 760, 0, 0.36, 'a'], ['jelly', 5, 0.1, 0.3, 'c'], ['brute', 20, 0.14, 0.42, 'a'], ['ripper', 240, 0.25, 0.58, 'a'], ['butcher', 36, 0.3, 0.6, 'a'], ['jelly', 10, 0.38, 0.62, 'a'], ['hermit', 4, 0.42, 0.66, 'a'], ['goonch', 26, 0.45, 0.78, 'a'], ['crawler', 520, 0.4, 0.76, 'a'], ['eel', 8, 0.5, 0.78, 'a'], ['jelly', 9, 0.66, 0.8, 'a'], ['drowned', 780, 0.5, 0.83, 'a'], ...coats(8)] },
+  { len: 320, sky: 'clear', grit: 1.14, new: ['mound'], w: [['drowned', 900, 0, 0.36, 'a'], ['runner', 360, 0.12, 0.4, 'a'], ['mound', 1, 0.14, 0.16, 'n'], ['butcher', 26, 0.2, 0.5, 'a'], ['hound', 480, 0.3, 0.6, 'a'], ['urchin', 50, 0.35, 0.7, 'a'], ['mound', 1, 0.3, 0.32, 's'], ['brute', 20, 0.4, 0.7, 'a'], ['mound', 1, 0.44, 0.46, 'c'], ['matron', 1, 0.5, 0.52, 'c'], ['mantis', 200, 0.45, 0.78, 'a'], ['ripper', 260, 0.48, 0.8, 'a'], ['howler', 60, 0.4, 0.8, 'a'], ['mound', 1, 0.6, 0.62, 'n'], ['drowned', 860, 0.5, 0.84, 'a'], ...coats(10)] },
+  { len: 330, sky: 'rain', grit: 1.1, new: [], w: [['drowned', 760, 0, 0.36, 'a'], ['urchin', 30, 0.06, 0.28, 'a'], ['hound', 320, 0.12, 0.4, 'a'], ['jelly', 8, 0.16, 0.4, 'a'], ['eel', 6, 0.2, 0.45, 'a'], ['mound', 1, 0.28, 0.3, 's'], ['stalker', 170, 0.3, 0.6, 'a'], ['butcher', 20, 0.35, 0.65, 'a'], ['hermit', 3, 0.35, 0.6, 'a'], ['ray', 110, 0.4, 0.74, 'a'], ['kraken', 2, 0.44, 0.56, 'a'], ['urchin', 36, 0.5, 0.76, 'a'], ['eel', 8, 0.52, 0.76, 'a'], ['jelly', 10, 0.52, 0.76, 'a'], ['mound', 1, 0.56, 0.58, 'n'], ['ripper', 190, 0.5, 0.8, 'a'], ['drowned', 760, 0.48, 0.84, 'a'], ...coats(9)] },
+];
 /** The morning after that night does not stop them: for so many seconds more they come in daylight, and the command post has to stand until these are over.
  * They never thin out. The first rows are the fight itself; what follows them rises late, so that the sea is full when the bombers come, and most of it is too slow to reach the wall before then.
  * over: how many of each come out every second once those seconds are over, until the first bomb falls (Sim.bombed), as long as there are fewer than `most`. */
@@ -168,7 +184,7 @@ export const HARDY = 1.4;
 const TOUGH = (n) => 1 + n * 0.05 + Math.max(0, n - 2) * 0.2 + Math.max(0, n - 9) * 0.05;
 export function nightPlan(n) {
   const hard = TOUGH(n); if (n <= LAST) return { ...NIGHTS[n], hard };
-  const over = n - LAST, k = 1 + over * 0.08, b = NIGHTS[LAST - 4 + (n % 5)]; return { ...b, new: [], hard, w: b.w.map(([t, c, a, e, l]) => [t, MONSTERS[t].boss ? c : Math.round(c * k), a, e, l]) }; // after the twentieth night it goes on, worse each time
+  const over = n - LAST, row = (over - 1) % AFTER.length, k = (1 + over * 0.08) / (1 + (row + 1) * 0.08), b = AFTER[row]; return { ...b, new: over > AFTER.length ? [] : b.new, hard, w: b.w.map(([t, c, a, e, l]) => [t, MONSTERS[t].boss ? c : Math.round(c * k), a, e, l]) }; // it goes on, worse each time
 }
 /**
  * The weather. aim: what is left of a man's chance to hit; see: how many metres off he can still make something out;
