@@ -4,8 +4,8 @@ import { cellOf } from '../sim/nav.js';
 import { lerp, rng } from '../sim/util.js';
 
 export const PI = Math.PI, WEST = -PI / 2, EAST = PI / 2;
-/** When: the boats leave the ships, the first of them touch the sand, the colours over the command post come down, both sides stand face to face, hands go up, it is over, the last ship drops anchor. */
-export const SEA = { from: 56, beach: 84, flag: 103.5, meet: 122, yield: 132.5, free: 146, stop: 160 };
+/** When: the boats leave the ships, the first of them touch the sand, the last of us stand surrounded and have to choose, the colours over the command post come down, both sides stand face to face, hands go up, it is over, the last ship drops anchor. */
+export const SEA = { from: 56, beach: 84, stand: 96, flag: 117.5, meet: 136, yield: 146.5, free: 160, stop: 160 };
 /** What flies over the command post: the colours come down, then a bed sheet goes up, as fast as one man can haul. Nothing before that. */
 export const colours = (t) => (t < SEA.flag ? null : t < SEA.flag + 6.8 ? { white: false, up: Math.max(0, 1 - (t - SEA.flag) / 6.5) } : { white: true, up: Math.min(1, (t - SEA.flag - 6.8) / 10) });
 /** How much farther out the whole fleet still is: at sunrise it is a line of shadows under the sky, and from cut to cut it has come nearer. Before
@@ -28,13 +28,13 @@ export function planFleet(sim, { low = false, seed = 606 } = {}) {
   const R = rng(seed), J = (k) => R.range(-k, k), ships = [], k = low ? 0.55 : 1, put = (kind, count, x0, x1, gap, yaw, o = {}) => { for (let i = 0, tries = 0; i < Math.round(count * k) && tries < count * 40; tries++) { const x = lerp(x0, x1, R() ** (o.near || 1)), z = J(150 + x * 0.78); const n = { kind, x, z, yaw: yaw() + J(o.sway ?? 0.1), v: o.v ?? 3.2, w: R() * 6.28, shade: R(), balloon: R() < (o.balloon || 0) ? R.range(75, 120) : 0 }; if (ships.some((s) => meets(s, n, gap))) continue; ships.push(n); i++; } };
   put('battleship', 4, 1050, 1500, 60, () => (R() < 0.5 ? 0 : PI), { v: 2 }); put('cruiser', 9, 620, 1400, 45, () => (R() < 0.5 ? 0 : PI), { v: 2.5 }); put('escort', 26, 490, 1500, 24, () => (R() < 0.4 ? WEST : R() < 0.5 ? 0 : PI), { v: 3.6, sway: 0.4 });
   put('lst', 66, 430, 1700, 20, () => WEST, { v: 3, balloon: 0.62, near: 1.3 }); put('liberty', 48, 760, 2100, 24, () => WEST, { v: 2.4, balloon: 0.45, sway: 0.3 }); for (let g = 0, tries = 0; g < Math.round(26 * k) && tries < 3000; tries++) { const x = lerp(230, 1300, R() ** 1.5), z = J(130 + x * 0.7), m = 4 + Math.floor(R() * 4), line = Array.from({ length: m }, (_, i) => ({ kind: 'lcvp', x: x + i * 19 + J(3), z: z + J(5) + i * 3, yaw: WEST + J(0.05), v: 4.4, stop: 150 + i * 17 + J(3), w: R() * 6.28, shade: R(), balloon: 0 })); if (line.some((b) => ships.some((s) => meets(s, b, s.kind === 'lcvp' ? 2 : 12)))) continue; ships.push(...line); g++; }
-  return sim ? { ships, ...planLanding(sim, R, low) } : { ships };
+  return sim ? { ships, ...planLanding(sim, { low }) } : { ships };
 }
 /** Half the room an obstacle on the beach takes up, towards the sea and along it. */
 export const HALF = { stake: [0.5, 0.35], ramp: [2.6, 1], gate: [1.9, 1.7] };
 /** The boats of the first waves, and for every man his place in the boat, his way over the ramp and where he goes on the sand. */
-function planLanding(sim, R, low) {
-  const J = (k) => R.range(-k, k), map = sim.map, nav = sim.nav, boats = [], men = [], taken = new Set(), key = (x, z) => `${Math.round(x / 2.1)},${Math.round(z / 2.1)}`, posts = map.statics.filter((p) => HALF[p.k]), clear = (x, z, r) => !posts.some((p) => Math.abs(p.x - x) < HALF[p.k][0] + r && Math.abs(p.z - z) < HALF[p.k][1] + r), free = (x, z) => clear(x, z, 0.35) && (map.height(x, z) < 0 || (map.slope(x, z) < 0.45 && !nav.solid[cellOf(x, z)] && !nav.near(x, z)));
+export function planLanding(sim, { low = false, seed = 607 } = {}) {
+  const R = rng(seed), J = (k) => R.range(-k, k), map = sim.map, nav = sim.nav, boats = [], men = [], taken = new Set(), key = (x, z) => `${Math.round(x / 2.1)},${Math.round(z / 2.1)}`, posts = map.statics.filter((p) => HALF[p.k]), clear = (x, z, r) => !posts.some((p) => Math.abs(p.x - x) < HALF[p.k][0] + r && Math.abs(p.z - z) < HALF[p.k][1] + r), cars = sim.vehicles, free = (x, z) => clear(x, z, 0.35) && !cars.some((v) => Math.abs(v.x - x) < 4.2 && Math.abs(v.z - z) < 4.2) && (map.height(x, z) < 0 || (map.slope(x, z) < 0.62 && !nav.solid[cellOf(x, z)] && !nav.near(x, z)));
   const lane = (x, z) => { for (let u = -9; u < 36; u += 1.5) if (!clear(x + u, z, u < -2 ? 1 : 2.1)) return false; return !boats.some((b) => Math.abs(b.z - z) < 5); }; // no stake in the way of a boat, from the open water to where its ramp comes down
   for (let w = 0; w < 2; w++) for (let i = -11; i <= 11; i++) { if (low && i % 2) continue; const z0 = i * 11.5 + (w ? 5.7 : 0), keel = (z) => { let x = coast(z) + 82; while (map.height(x, z) > -0.62 && x < coast(z) + 130) x += 0.5; return x; }; let z = z0, x = 0, ok = false; for (let t = 0; t < 24 && !ok; t++) { z = z0 + J(1 + t * 0.25); x = keel(z); ok = lane(x, z); } if (!ok) continue;
     const b = { x: x + 5.5, z, tl: SEA.beach + (w ? 9.5 : 0) + R.range(0, 4.5), yaw: WEST + J(0.05), shade: R(), w: R() * 6.28 }; b.y = map.height(x, z) - 0.72; boats.push(b); // his keel sits on the sand

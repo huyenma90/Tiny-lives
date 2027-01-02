@@ -9,7 +9,7 @@ export const NEAR = 18;
 
 /** The sea wall, hedges and trees of a map: round things, each with the heights between which it cannot be seen through. */
 const plants = new WeakMap();
-function screens(map) {
+export function screens(map) {
   let L = plants.get(map); if (L) return L; L = []; const put = (x, z, r, lo, hi) => L.push({ x, z, r, lo, hi });
   for (const h of map.hedges) { const y = map.height(h.x, h.z); put(h.x, h.z, h.r, y - 1, y + h.r * 1.15); }
   for (const w of map.walls) for (const d of [-1.5, -0.5, 0.5, 1.5]) put(w.x + Math.sin(w.yaw) * d, w.z + Math.cos(w.yaw) * d, 0.5, -9, map.height(w.x - 1.2, w.z) + 1.15);

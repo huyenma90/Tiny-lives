@@ -1,8 +1,8 @@
 # Không Phải Đồng Minh · Not the Allies
 
-Normandie, tháng 6 năm 1944. Một đơn vị Đức bị cắt liên lạc chờ quân Đồng minh đổ bộ, nhưng thứ bước lên từ biển không phải là người. Mỗi đêm bạn có một phút chuẩn bị, rồi phải giữ sở chỉ huy cho tới khi trời sáng. Chiến dịch dài 20 đêm. Giữ được tới sáng đêm 20 thì quân Đồng minh mới thật sự đổ bộ, và chính kẻ thù là người tới cứu.
+Normandie, tháng 6 năm 1944. Một đơn vị Đức bị cắt liên lạc chờ quân Đồng minh đổ bộ, nhưng thứ bước lên từ biển không phải là người. Mỗi đêm bạn có một phút chuẩn bị, rồi phải giữ sở chỉ huy cho tới khi trời sáng. Chiến dịch dài 20 đêm. Giữ được tới sáng đêm 20 thì quân Đồng minh mới thật sự tới. Họ ném bom cả bãi biển, không phân biệt quái vật hay lính Đức, rồi vây kín những người còn sống.
 
-*Normandy, June 1944. A German unit cut off from its command waits for the Allied landing, but what walks out of the sea is not human. Each night you get one minute to prepare, then hold the command post until daylight. The campaign lasts twenty nights; hold until the last morning and the Allies really do land, and it is the enemy who comes to the rescue. In Vietnamese and English.*
+*Normandy, June 1944. A German unit cut off from its command waits for the Allied landing, but what walks out of the sea is not human. Each night you get one minute to prepare, then hold the command post until daylight. The campaign lasts twenty nights; hold until the last morning and the Allies really do come. They bomb the whole beach, monsters and Germans alike, and then close in on whoever is still alive. In Vietnamese and English.*
 
 **Chơi / Play:** https://huyenma90.github.io/not-the-allies/
 

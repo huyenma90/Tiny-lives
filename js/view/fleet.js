@@ -5,7 +5,8 @@ import { build } from './kit.js';
 import { rowsAt } from './crowd.js';
 import { WAKE, plates } from './ships.js';
 import { model, texture } from './assets.js';
-import { PI, WEST, SEA, KIND, FLOOR, SILL, RAMP, SPEED, DOWN, planFleet, planShips, planMeeting, shipAt } from './landing.js';
+import { PI, WEST, SEA, KIND, FLOOR, SILL, RAMP, SPEED, DOWN, planShips, planLanding, planMeeting, shipAt } from './landing.js';
+import { planStand } from './bombing.js';
 import { Banner } from './flag.js';
 import { coast, FLAG } from '../sim/map.js';
 import { clamp, lerp, smooth } from '../sim/util.js';
@@ -15,7 +16,7 @@ const q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), e = new THREE.Eul
 /** How much of the ships and of the balloons over them the mist lets through, and which of them it covers. */
 const VEIL = { value: 1 }, HIGH = { value: 1 }, BIG = ['cruiser', 'battleship', 'lst', 'liberty', 'balloon'];
 export class Fleet {
-  constructor(raid, { low = false } = {}) { this.raid = raid; this._veil(raid.b, 1); this.b = raid.b; this.sim = raid.sim; Object.assign(this, planFleet(raid.sim, { low })); this.roles = new Map(); this.guns = []; this.guests = []; }
+  constructor(raid, { low = false } = {}) { this.raid = raid; this._veil(raid.b, 1); this.b = raid.b; this.sim = raid.sim; this.low = low; this.ships = planShips(low); this.boats = []; this.men = []; this.roles = new Map(); this.guns = []; this.guests = []; }
   /** The same ships before the film, while the last men hold on: nothing but shadows that the morning mist slowly gives up. Nobody says a word about them. */
   static afar(B, low) { return Object.assign(Object.create(Fleet.prototype), { b: B, ships: planShips(low) }); }
   /** What can be made out of them at moment `t` of the film's clock, when `k` of the two minutes is over: nothing at first, never more than a shape. */
@@ -26,6 +27,12 @@ export class Fleet {
     const [cruiser, battleship, boat, gewehr, mp40, kar98, kit] = await Promise.all([model('cruiser'), model('battleship'), model('lcvp'), model('gewehr'), model('mp40'), model('kar98'), texture('ground/kit.webp')]), P = (name, a, capacity, o = {}) => { const p = new Prop(a.meta, { map: a.map, normalMap: a.normalMap, capacity, ...o }); B.props[name] = p; B.group.add(p.group); }, made = (s) => ({ meta: build(s), map: kit });
     P('sea:cruiser', cruiser, 60, { shadow: false, veil: VEIL, emissive: plates(7, 15.6, 72) }); P('sea:battleship', battleship, 8, { shadow: false, veil: VEIL, emissive: plates(7.5, 14, 70) }); P('sea:lcvp', boat, 260); P('sea:lst', made('lst'), 90, { shadow: false, veil: VEIL, emissive: plates(0, 6.4) }); P('sea:liberty', made('liberty'), 64, { shadow: false, veil: VEIL, emissive: plates(0, 7) }); P('sea:balloon', made('balloon'), 90, { shadow: false, veil: HIGH }); P('sea:wake', made('wake'), 420, WAKE); B.props['sea:wake'].group.traverse((o) => { o.renderOrder = 3; }); /* over the sea, which is drawn second */ for (const [k, a] of Object.entries({ gewehr, mp40, kar98 })) P(`lay:${k}`, a, 24);
   }
+  /** Once the last bomb has fallen it is known where a boat can run up and where its men find room between the craters and the wrecks. */
+  land() { if (!this.boats.length) Object.assign(this, planLanding(this.sim, { low: this.low })); }
+  /** The last of us who still hold together, with the others all round them. */
+  stand() { if (this.site) return; const s = (this.site = planStand(this.sim)); this.sim.corpses = this.sim.corpses.filter((c) => Math.hypot(c.x - s.x, c.z - s.z) > 17); }
+  /** Is this place inside the ring? Then whoever stood there by chance makes room. */
+  ring(x, z) { const s = this.site; return !!s && this.raid.t < SEA.meet && Math.hypot(x - s.x, z - s.z) < 19; }
   /** Brings both sides together: from now on our men stand where planMeeting puts them, and whoever or whatever was there before makes room. */
   meet() { if (this.place) return; Object.assign(this, planMeeting(this.sim, this.yard?.map((r) => r.m))); for (const m of [...this.men, ...this.raid.men]) if (this._here(m.gx, m.gz)) m.gone = true; this.sim.corpses = this.sim.corpses.filter((c) => !this._here(c.x, c.z)); }
   /** Whoever is nearest to the mast takes the line, and a few come to watch. */
@@ -33,8 +40,10 @@ export class Fleet {
     if (this.yard) return; const map = this.sim.map, [fx, fz] = FLAG, men = this.sim.soldiers.filter((m) => !m.dead && !m.ride && !m.inside && !m.fall && ['rifle', 'smg', 'sniper'].includes(m.k)).sort((a, b) => Math.hypot(a.x - fx, a.z - fz) - Math.hypot(b.x - fx, b.z - fz)); while (men.length < 6) men.push(this.sim._soldier('rifle', fx, fz)); this.yard = [[0.12, 0.4], [-0.9, 3.6], [1.5, 4.3], [2.3, 3.9], [-2.2, 4.6], [3.5, 5]].map(([a, r], i) => { const x = fx + 0.02 + Math.sin(a) * r, z = fz + 0.17 + Math.cos(a) * r; return { m: men[i], x, z, y: map.height(x, z), yaw: Math.atan2(fx + 0.02 - x, fz + 0.17 - z), name: i ? 'stand' : 'haul' }; });
   }
   _here(x, z) { const p = this.place; return Math.abs(z - p.z) < 21 && x - p.x > -13 && x - p.x < 17; }
-  /** What one of our own men does in the meeting. Nothing if he is not in it, 'away' if he would stand in its way. */
-  role(m) { const y = this.yard?.find((r) => r.m === m), up = y && this.raid.t > SEA.flag + 17.5; if (y) return { ...y, name: up ? 'stand' : y.name }; if (this.yard && !m.ride && !m.inside && Math.hypot(m.x - FLAG[0], m.z - FLAG[1]) < 6.5) return 'away'; const r = this.roles.get(m); if (!r) return this.place && !m.ride && this._here(m.x, m.z) ? 'away' : null; const t = this.raid.t, name = r.flag ? 'banner' : t < r.up ? 'stand' : t < SEA.free ? 'yield' : r.rest; return { x: r.x, z: r.z, y: this.sim.map.height(r.x, r.z), yaw: r.yaw, name }; }
+  /** What one of our own men does once the film has taken him over: at the mast, in the meeting, in the ring, or wherever the parachutes have found him. Nothing if he is not in it, 'away' if he would stand in its way. `arm`: what he still holds in his hands. */
+  role(m) { const y = this.yard?.find((r) => r.m === m), up = y && this.raid.t > SEA.flag + 17.5; if (y) return { ...y, name: up ? 'stand' : y.name }; if (this.yard && !m.ride && !m.inside && Math.hypot(m.x - FLAG[0], m.z - FLAG[1]) < 6.5) return 'away'; const r = this.roles.get(m), t = this.raid.t, map = this.sim.map; if (r) return { x: r.x, z: r.z, y: map.height(r.x, r.z), yaw: r.yaw, name: r.flag ? 'banner' : t < r.up ? 'stand' : t < SEA.free ? 'yield' : r.rest };
+    if (this.place && !m.ride && this._here(m.x, m.z)) return 'away'; const h = t < SEA.meet && this.site?.ours.get(m); if (h) { const on = t < h.lay; return { ...h, y: map.height(h.x, h.z), name: on ? h.name : h.rest, arm: on ? m.arm.d.model : null }; } if (!m.ride && this.ring(m.x, m.z)) return 'away';
+    const p = this.raid.pins?.get(m); if (!p || t < p.from) return null; const over = t - SEA.flag - 14 - p.up; return { ...p, y: map.height(p.x, p.z), name: over < 0 ? p.name : over < 16 ? 'yield' : p.rest, arm: over < 0 && (p.name === 'aim' || p.name === 'kneel') ? m.arm.d.model : null }; }
   /** Where a ship is, for a camera that sails along. */
   ship(t, kind = 'cruiser') { const s = (this.pick ??= this.ships.filter((s) => s.kind === kind).sort((a, b) => a.x + Math.abs(a.z) * 0.7 - b.x - Math.abs(b.z) * 0.7)[0]), [x, z] = this._at(s, t); return { x, y: 0, z, yaw: s.yaw }; }
   /** The first boat to touch the sand near the middle: where its ramp comes down. */
@@ -42,8 +51,8 @@ export class Fleet {
   _at(s, t) { return shipAt(s, t); }
 
   frame(dt, cp) {
-    const t = this.raid.t, B = this.b, P = B.props; if (!P['sea:wake']) return; this._ships(t, cp); this._banner(dt); if (t < SEA.from) return; this._boats(t, cp); this._men(t, dt, cp); this._guests(t, dt, cp);
-    for (const g of this.guns) { const p = P[`lay:${g.k}`] || P['lay:gewehr'], y = this._ground(g.x, g.z); q2.setFromAxisAngle(UP, g.a); q.multiply(q2).multiply(q2.setFromAxisAngle(v.set(0, 0, 1), g.flip * PI * 0.47)); p.push(0, g.x, y + 0.035, g.z, 1, q.x, q.y, q.z, q.w, 0, 0, 0, 1, 0.5); }
+    const t = this.raid.t, B = this.b, P = B.props; if (!P['sea:wake']) return; this._ships(t, cp); this._banner(dt); if (t < SEA.from) return; this._boats(t, cp); this._men(t, dt, cp); this._guests(t, dt, cp); this._ring(t, dt, cp); const laid = this.site && t < SEA.meet ? [...this.site.ours.values()].filter((o) => t >= o.lay + 0.35).map((o) => o.gun) : [];
+    for (const g of [...this.guns, ...laid]) { const p = P[`lay:${g.k}`] || P['lay:gewehr'], y = this._ground(g.x, g.z); q2.setFromAxisAngle(UP, g.a); q.multiply(q2).multiply(q2.setFromAxisAngle(v.set(0, 0, 1), g.flip * PI * 0.47)); p.push(0, g.x, y + 0.035, g.z, 1, q.x, q.y, q.z, q.w, 0, 0, 0, 1, 0.5); }
   }
   /** The white sheet in front of our line. */
   _banner(dt) { const B = this.b, r = [...this.roles.values()].find((r) => r.flag); if (r && !B.banner) B.group.add((B.banner = new Banner()).group); if (B.banner) { B.banner.group.visible = !!r; if (r) B.banner.update(dt, r.x, this.sim.map.height(r.x, r.z), r.z, r.yaw, B.sky.wind, B.wet); } }
@@ -78,6 +87,7 @@ export class Fleet {
       this._put(m, x, y, z, yaw, name, c, dt, cp);
     }
   }
+  _ring(t, dt, cp) { const B = this.b; if (this.site && t < SEA.meet) for (const m of this.site.theirs) this._put(m, m.gx, this.sim.map.height(m.gx, m.gz), m.gz, m.yaw, m.end, B.time * (0.85 + m.shade * 0.3) + m.sway, dt, cp); }
   _guests(t, dt, cp) {
     const B = this.b, M = B.crowds['raid:men'].meta, W = M.clips.walk.speed; for (const m of this.guests) { const D = Math.hypot(m.gx - m.x, m.gz - m.z), r = Math.max(0, t - m.t0) * W * 1.06, f = Math.min(1, r / D), x = lerp(m.x, m.gx, f), z = lerp(m.z, m.gz, f); this._put(m, x, this.sim.map.height(x, z), z, f < 1 ? Math.atan2(m.gx - m.x, m.gz - m.z) : m.yaw, f < 1 ? 'walk' : t < SEA.free ? m.end : m.rest, f < 1 ? r / W : B.time * (0.85 + m.shade * 0.3) + m.sway, dt, cp); }
   }
