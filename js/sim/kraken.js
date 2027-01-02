@@ -18,15 +18,15 @@ export const MAW = [2.6, 3.1];
 export const ARM = { reach: 14, aim: 1, strike: 0.3, near: 1.7, wind: 0.45, lift: 1.7, eat: 3.6, busy: 6, rest: [1.2, 3], lose: 6, blood: 0.07 };
 /** hands: how many arms it takes to lift a vehicle; up: how high; rise: how long that takes; crush: what share of its strength a vehicle loses a second. */
 export const HOIST = { hands: 2, most: 3, up: 3.6, rise: 1.7, crush: 0.13, fall: 0.12 };
-/** How near together men must stand to be a crowd for it, and how long it keeps to one. */
-const CROWD = { r: 11, every: 2.5, stay: 1.35 };
+/** How near together men must stand to be a crowd for it, and how long it keeps to one; apart, share: what a crowd is still worth that another of them is after, and how near to it counts as the same. */
+const CROWD = { r: 11, every: 2.5, stay: 1.35, apart: 24, share: 0.4 };
 
 const free = (s) => !s.dead && !s.seized && !s.inside && !(s.fall > 0) && !s.gone && s.plunge == null;
 /** Where the most men stand together: [x, z, how many]. */
 export function crowdOf(sim, m) {
-  const L = sim.alive.filter(free), n = Math.min(70, L.length); let best = null, bs = 0; for (let i = 0; i < n; i++) {
+  const L = sim.alive.filter(free), n = Math.min(70, L.length), others = sim.monsters.filter((o) => o.def.arms && o !== m && !o.dead && o.plan?.at).map((o) => o.plan.at); let best = null, bs = 0; for (let i = 0; i < n; i++) {
     const a = L[Math.floor((i + sim.R()) * L.length / n)]; if (!a) continue; let k = 0, x = 0, z = 0; sim.sb.each(a.x, a.z, CROWD.r, (s) => { if (free(s) && Math.hypot(s.x - a.x, s.z - a.z) < CROWD.r) { k++; x += s.x; z += s.z; } }); if (!k) continue;
-    const v = k - Math.hypot(a.x - m.x, a.z - m.z) * 0.02; if (v > bs) { bs = v; best = [x / k, z / k, k]; }
+    const v = k * (others.some((p) => Math.hypot(p[0] - a.x, p[1] - a.z) < CROWD.apart) ? CROWD.share : 1) - Math.hypot(a.x - m.x, a.z - m.z) * 0.02; if (v > bs) { bs = v; best = [x / k, z / k, k]; }
   }
   for (const v of sim.vehicles) if (!v.dead && !v.gone && !(v.burn > 0)) { const q = 1.6 - Math.hypot(v.x - m.x, v.z - m.z) * 0.02; if (q > bs || !best) { bs = q; best = [v.x, v.z, 2]; } } // a vehicle is worth going for when there is no crowd
   return best;
