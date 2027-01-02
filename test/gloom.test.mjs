@@ -1,7 +1,7 @@
 // A night that costs too many men leaves the others low for the whole of the next one: they take fright sooner, run sooner and shoot worse.
 import test from 'node:test'; import assert from 'node:assert/strict';
 globalThis.document ??= { documentElement: {} };
-import { Sim, DT } from '../js/sim/sim.js'; import { buildMap } from '../js/sim/map.js'; import { GLOOM, few, gloomOf } from '../js/sim/data.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { calm, hands, mood, nerves, scare, swamped } from '../js/sim/morale.js';
+import { Sim, DT } from '../js/sim/sim.js'; import { buildMap } from '../js/sim/map.js'; import { GLOOM, TREMBLE, few, gloomOf } from '../js/sim/data.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { calm, hands, mood, nerves, scare, swamped } from '../js/sim/morale.js'; import { shoot } from '../js/sim/soldiers.js';
 const { KEYS, how, setLang } = await import('../js/i18n.js');
 
 const map = buildMap(1944), near = (a, b, what) => assert.ok(Math.abs(a - b) < 1e-9, `${what}: ${a}, not ${b}`);
@@ -29,9 +29,13 @@ test('a man runs sooner, even among friends', () => {
   const holds = (g, n) => { const s = field(g), set = []; for (let i = 0; i < n; i++) set.push(Object.assign(s._soldier('rifle', -60, i * 2.4), { rank: 1 })); beast(s, -54, 0); s.tick++; s.sb.fill(set); for (let t = 0; t < 60; t += 0.42) { scare(s, set[0], 0.05); if (nerves(s, set[0], 6)) return t; calm(s, set[0], 0.42); } return 60; };
   const a = holds(0, 1), b = holds(0.5, 1), c = holds(1, 1); assert.ok(a > b && b > c, `alone: ${a} ${b} ${c}`); const f = holds(0, 5), g = holds(1, 5); assert.ok(g < f, `among friends: ${f} ${g}`); assert.ok(g > c, 'who still help');
 });
-test('they hit less often', () => {
-  const share = (g) => { const s = field(g), m = s._soldier('rifle', -60, 0); m.rank = 1; m.order = { x: -60, z: 0, cx: -60, cz: 0 }; const q = beast(s, -22, 0); let shots = 0, hits = 0; for (let t = 0; t < 400; t += DT) { m.fear = 0; m.hp = m.max; m.arm.mag = m.arm.d.mag; q.x = -22; q.z = 0; q.stun = 1e9; s.step(DT); for (const e of s.events) if (e.t === 'shot') { shots++; if (e.q) hits++; } s.events.length = 0; } assert.ok(shots > 150, `${shots} shots`); return hits / shots; };
-  const a = share(0), b = share(1); assert.ok(b < a * 0.92 && b > a * 0.6, `${a.toFixed(2)} and ${b.toFixed(2)} of all shots hit`); near(hands({ gloom: 0 }, {}), 1, 'steady'); near(hands({ gloom: 1 }, {}), 1 - GLOOM.aim, 'at the worst'); near(hands({ gloom: 1 }, { skill: 1.25 }), 1.25 * (1 - GLOOM.aim), 'a better shot is still the better one');
+test('a mortar man who is afraid drops his shells farther from the mark', () => {
+  const wide = (fear) => { const s = field(0), m = s._soldier('mortar', -100, 0), q = beast(s, -20, 0); let sum = 0; q.speed = 0; for (let i = 0; i < 300; i++) { m.fear = fear; m.arm.mag = 1; s.shells.length = 0; shoot(s, m, m.arm, q, 80, null, false); const e = s.shells[0]; sum += Math.hypot(e.x - q.x, e.z - q.z); } return sum / 300; }, a = wide(0), b = wide(1);
+  assert.ok(Math.abs(b / a - 1 / (1 - TREMBLE)) < 0.12, `${a.toFixed(2)} m and ${b.toFixed(2)} m`);
+});
+test('they hit less often, and so does a man who is afraid', () => {
+  const share = (g, fear = 0) => { const s = field(g), m = s._soldier('rifle', -60, 0); m.rank = 1; m.order = { x: -60, z: 0, cx: -60, cz: 0 }; const q = beast(s, -22, 0); let shots = 0, hits = 0; for (let t = 0; t < 400; t += DT) { m.fear = fear; m.back = 0; m.hp = m.max; m.arm.mag = m.arm.d.mag; q.x = -22; q.z = 0; q.stun = 1e9; s.step(DT); for (const e of s.events) if (e.t === 'shot') { shots++; if (e.q) hits++; } s.events.length = 0; } assert.ok(shots > 150, `${shots} shots`); return hits / shots; };
+  const a = share(0), b = share(1); assert.ok(b < a * 0.92 && b > a * 0.6, `${a.toFixed(2)} and ${b.toFixed(2)} of all shots hit`); const c = share(0, 0.9); assert.ok(c < a * 0.78 && c > a * 0.5, `${a.toFixed(2)} and ${c.toFixed(2)} of all shots hit`); near(hands({ gloom: 0 }, {}), 1, 'steady'); near(hands({ gloom: 0 }, { fear: 1 }), 1 - TREMBLE, 'terrified'); near(hands({ gloom: 1 }, { fear: 0.5 }), (1 - GLOOM.aim) * (1 - TREMBLE / 2), 'both at once'); near(hands({ gloom: 1 }, {}), 1 - GLOOM.aim, 'at the worst'); near(hands({ gloom: 1 }, { skill: 1.25 }), 1.25 * (1 - GLOOM.aim), 'a better shot is still the better one');
 });
 test('the player reads how they feel, and the page of rules names the right share', () => {
   assert.equal(mood({ fear: 0, bond: 1 }, 0), 'steady'); assert.equal(mood({ fear: 0, bond: 1 }, 0.5), 'low'); assert.equal(mood({ fear: 0.9, bond: 1 }, 0.5), 'panic'); assert.ok(KEYS['mood.low']); for (const l of ['vi', 'en']) { setLang(l); assert.ok(how().some(([, d]) => d.includes(`${GLOOM.from * 100}%`)), l); }
