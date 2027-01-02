@@ -37,7 +37,7 @@ export function forfeit(sim) {
 export function ignite(sim, v) { v.burn = v.fuse = v.u.tank ? FUSE.tank : FUSE.car; v.hp = Math.max(1, v.hp); v.path = v.order = v.aid = v.run = null; v.target = null; sim.emit('ablaze', { x: v.x, y: v.y, z: v.z, k: v.k }); }
 /** One step of the fire. */
 export function burn(sim, v, dt) {
-  v.burn -= dt; if (v.burn > 0) return; v.burn = 0; v.hp = 0; v.dead = true; v.deadT = 0; v.fix = 0; v.builders = 0; v.blown = v.lost = sim.fate() < sim.doom.car; if (v.blown) { sim.stats.blown++; nearest(sim, v.x, v.z, 'wrecked', 60); } sim.emit('wreck', { k: v.k, x: v.x, y: v.y, z: v.z, yaw: v.yaw, vehicle: 1, blown: v.blown }); sim.fires.push({ x: v.x, z: v.z, t: COOL }); sim.blast(v.x, v.y + 1, v.z, 6.5, 130, { k: 'shell', by: v });
+  v.burn -= dt; if (v.burn > 0) return; v.burn = 0; v.hp = 0; v.dead = true; if (v.u.tank) sim.stats.tanks++; v.deadT = 0; v.fix = 0; v.builders = 0; v.blown = v.lost = sim.fate() < sim.doom.car; if (v.blown) { sim.stats.blown++; nearest(sim, v.x, v.z, 'wrecked', 60); } sim.emit('wreck', { k: v.k, x: v.x, y: v.y, z: v.z, yaw: v.yaw, vehicle: 1, blown: v.blown }); sim.fires.push({ x: v.x, z: v.z, t: COOL }); sim.blast(v.x, v.y + 1, v.z, 6.5, 130, { k: 'shell', by: v });
 }
 /** He is out of it and runs: away from the car, and rather towards the rear than towards the beach. */
 export function bolt(sim, m, v) {

@@ -1,0 +1,12 @@
+# Huy chương và kỷ lục
+- Huy chương và kỷ lục thuộc về người chơi, không thuộc về một ván. Cả ba ô lưu cùng cộng vào một cuốn sổ (`tiny-lives-honours`), ván mới hay xóa ô đều không làm mất. Xóa dữ liệu trình duyệt thì mất, như các ô lưu.
+- Các mốc đo bằng hai lượt máy chơi thử (bot trong thư mục `dem20` của dự án). Ba đêm đầu máy mất 0 tới 2 người mỗi đêm, một lượt giữ đủ mặt cả ba đêm. Người lính giỏi nhất hạ 306 quái sau đêm 7. Bản lưu đầu đêm 19 đã mất 532 người, nên mốc "Đường về nhà" là dưới 400. Máy thua ở đêm 9 và đêm 10, nên các mốc từ đêm 10 trở đi là ước lượng, chưa đo được.
+- Chỉ trao vào buổi sáng, sau một đêm giữ được. Thua rồi thử lại thì đêm thua không tính, nên không thể cố tình thua để gom số.
+- Có 18 huy chương, ba hàng: giữ đêm, giữ người, đánh trận. Các mốc nằm ở `GOAL` trong `js/honours.js`.
+- Từ đêm 21, kỷ lục là "giữ được tới đêm mấy". Trang đầu đêm nhắc kỷ lục cũ hoặc báo đêm nay là lập kỷ lục mới, sáng ra thì báo, và trang thua cũng nhắc lại. Có huy chương ở đêm 21, 25 và 30.
+- Trong một chiến dịch, đêm sau gần như luôn nhiều quái hơn đêm trước, nên kỷ lục hạ quái chỉ được báo khi vượt một đêm ngang hoặc muộn hơn ở chiến dịch khác. Nếu không thì sáng nào cũng có "kỷ lục mới".
+- Lần đầu mở sổ, game gom từ các ô đang lưu và từ số đêm đã xem manh mối: đêm xa nhất, số quái, người lính hạ nhiều nhất. Những gì không thể biết lại, như đã từng thua chưa, thì không trao.
+- `sim.total` có thêm `falls` (số lần thất thủ) và `clean` (số đêm liền không mất ai), đi theo bản lưu. Bản lưu cũ không có `falls` nên không nhận được "Chưa từng thất thủ".
+- Huy chương không theo mẫu có thật của Đức. Hình nổi trên đó lấy từ chính mô hình trong game, ép dẹt thành phù điêu (`tools/medals.html`), dải băng cũng là màu tự chọn.
+- *Đã cân nhắc:* mỗi ô lưu có huy chương riêng. Bỏ, vì bắt đầu lại thì mất hết, trong khi huy chương là lý do để chơi lại.
+- *Đã cân nhắc:* báo huy chương ngay giữa trận. Bỏ, vì che mất bãi biển lúc đang cần nhìn.
