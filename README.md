@@ -41,7 +41,7 @@ Sau phần lớn các đêm giữ vững, lính nhặt được một manh mối
 | Súng trường | 3 băng, mỗi băng 25 viên |
 | Tiểu liên | 2 băng, mỗi băng 50 viên |
 | Súng máy | 2 băng, mỗi băng 150 viên, làm choáng nhẹ quái quanh chỗ bắn |
-| Bắn tỉa | 10 băng, mỗi băng 5 viên, bắn rất xa và ngắm con nguy hiểm trước |
+| Bắn tỉa | 10 băng, mỗi băng 5 viên, bắn rất xa và ngắm con nguy hiểm trước. Tự ra chỗ cao ở tiền tuyến: tháp canh hoặc mép vách dốc |
 | Phun lửa | Một bình phun được khoảng 10 giây, đốt cả bầy trong tầm 17 mét |
 | Khí độc (sau đêm 20) | Một bình phun được khoảng 12 giây, tầm 16 mét. Đám khí ở lại khoảng 25 giây, hại quái và cả lính không đeo mặt nạ |
 | Panzerschreck | Tổ 2 người, 7 quả rocket, tầm 88 mét, chỉ bắn quái lớn. Người bắn có thêm súng ngắn để tự vệ, người nạp đeo giá rocket và cầm súng trường |
