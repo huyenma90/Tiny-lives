@@ -1,5 +1,5 @@
 // Courage. A man with friends beside him keeps his head; a man alone loses it sooner; a friend who falls or runs shakes everyone near him.
-import { GLOOM, GREEN, SQUAD } from './data.js';
+import { GLOOM, GREEN, SQUAD, TREMBLE } from './data.js';
 import { clamp } from './util.js';
 import { shelterOf } from './shelter.js';
 import { speak } from './speak.js';
@@ -27,8 +27,10 @@ const grit = (m) => (!m.led ? 1 : SQUAD.nerve * (m.led.squad?.firm ? SQUAD.firm 
 const easily = (sim, m) => (1 - 0.3 * sim.lvl('nerve')) * grit(m) * (m.cool ?? 1) * (m.raw ? GREEN.fear : 1) * (1 + GLOOM.fear * sim.gloom);
 /** How much fear he bears before he runs: more among friends, less when spirits are low, and less again if he is a recruit with no officer near. */
 const bears = (sim, m, bond) => 0.7 + 0.27 * bond - GLOOM.hold * sim.gloom - (m.raw ? GREEN.hold : 0);
-/** How well he aims tonight, as a share of what his weapon allows. Hands shake after a night with too many dead. m.skill: his own part in it, 1 unless he has learnt something. The player's own hands are not asked. */
-export const hands = (sim, m) => (m.skill ?? 1) * (1 - GLOOM.aim * sim.gloom);
+/** What his spirits leave him of his aim: hands shake with fear, and all through the night after one with too many dead. */
+export const poise = (sim, m) => (1 - TREMBLE * (m.fear || 0)) * (1 - GLOOM.aim * sim.gloom);
+/** How well he aims right now, as a share of what his weapon allows. m.skill: his own part in it, 1 unless he has learnt something. The player's own hands are not asked. */
+export const hands = (sim, m) => (m.skill ?? 1) * poise(sim, m);
 /** Something frightening happens to him. Friends and training take part of the weight. */
 export function scare(sim, m, much) { if (m.hero) return; m.fear = Math.min(1, m.fear + much * (1.3 - 0.65 * (m.bond || 0)) * easily(sim, m)); }
 /** Fear wears off, faster in company, slower when spirits are low. */
