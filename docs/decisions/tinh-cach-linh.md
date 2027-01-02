@@ -43,7 +43,7 @@
 - Đo bằng người chơi máy, 24 đội quân từ đêm 5 đến đêm 8, mỗi đội đánh hai lần cùng một đêm, có và không có tính cách (trước khi gộp luật sợ thì bắn kém ở PR 114):
   - Cả hai bên đều thắng 24 trên 24, sở chỉ huy không mất máu.
   - Mỗi đêm mất trung bình 22 người khi có tính cách và 18 khi không có. Từng cặp lệch rất nhiều về cả hai phía, từ ít hơn 40 người tới nhiều hơn 36 người, nên chưa chắc độ khó có tăng. Nếu có thì tăng ít.
-  - Không tính cách nào làm một người dễ chết hơn hẳn: lệch nhiều nhất là Siêng năng, vì họ ra ngoài xây giữa trận.
+  - So với người cùng binh chủng, lính Siêng năng và Liều mạng dễ ngã hơn khoảng 10 đến 12 điểm phần trăm, vì họ ra ngoài xây hoặc lao lên giữa trận. Các tính cách khác lệch không quá 6 điểm.
 - *Đã cân nhắc:* chia thành 12 tính cách tốt và 12 tính cách xấu như lời nhờ đầu tiên. Bỏ sau khi Chip nói không cần phân biệt.
 - *Đã cân nhắc:* cho Sói đơn độc né người khác mạnh hơn. Bỏ, vì họ chạy hẳn sang cánh khác để được ở một mình.
 - *Đã cân nhắc:* cho Bồn chồn nhìn xa hơn cả trong sương mù. Bỏ, vì sương mù phải che mắt mọi người như nhau.
