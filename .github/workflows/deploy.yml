@@ -33,7 +33,7 @@ jobs:
       cancel-in-progress: false
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.first.outputs.page_url || steps.second.outputs.page_url }}
     steps:
       # Of two merges close together the older one may get here last. So whoever gets here publishes the newest commit that has passed the tests.
       - name: Find the newest tested commit on main
@@ -53,8 +53,21 @@ jobs:
       - name: Collect the site
         run: mkdir _site && cp -r index.html css js assets vendor _site/
       - uses: actions/configure-pages@v6
+      # Named after the attempt: with two of the same name in one run, which is what "Re-run failed jobs" leaves behind, GitHub refuses to publish either.
       - uses: actions/upload-pages-artifact@v5
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: _site
-      - id: deployment
+      # GitHub does not always find what was uploaded a moment ago. Then it is asked once more.
+      - id: first
+        continue-on-error: true
         uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      - if: steps.first.outcome == 'failure'
+        run: sleep 30
+      - id: second
+        if: steps.first.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
