@@ -43,11 +43,11 @@ Lính ghép từ một mô hình người mặc quân phục Thế chiến thứ
 - Băng 25 viên của súng trường theo đúng yêu cầu. Khẩu G43 thật dùng băng 10 viên.
 
 ## 11. Đêm yên lặng
-Trong trận chỉ còn tiếng sóng, tiếng súng, tiếng bom đạn và tiếng lính (màn hình chính và phim thì xem mục 31). Đã bỏ nhạc nền, tiếng gió, tiếng sấm, tiếng rè điện đài và tiếng gầm của quái. Đêm mưa có tiếng mưa nhẹ hạt.
+Trong trận chỉ còn tiếng sóng, tiếng súng, tiếng bom đạn và tiếng lính (màn hình chính và phim thì xem mục 31). Đã bỏ nhạc nền, tiếng gió, tiếng sấm, tiếng rè điện đài và tiếng gầm của quái. Đêm mưa có tiếng mưa.
 - **Quái không phát ra tiếng.** Bạn biết chúng tới nhờ nghe lính hô.
 - **Mỗi quyết định của lính đi kèm một câu nói:** hết đạn quay về, có đạn trở lại, đông quá rút lui, đi xây gì, giữ súng nào, sang cánh nào, bị vòng ra sau lưng. Chữ hiện trên đầu người nói. Danh sách câu nằm trong `js/lines.js`.
 - **Chỉ nghe và thấy lời nói khi ở gần.** Giọng to nhỏ theo khoảng cách từ ống kính tới người lính: nghe rõ trong vài mét, còn khoảng một phần năm ở 40 mét, im hẳn từ 65 mét. Chữ trên đầu chỉ hiện trong 48 mét. Lùi máy quay ra nhìn cả bãi biển thì chỉ còn tiếng sóng và tiếng súng. Lời của lính không còn hiện ở cột tin bên trái.
-- **Tiếng mưa** ghép từ hơn 400 giọt nước thu thật (CC0), rải thưa và bỏ dải âm cao, nên nghe là từng giọt chứ không phải tiếng xè xè liên tục.
+- **Tiếng mưa** khác nhau trên biển, trên cát và trên nền đất, zoom gần mới to. Xem `docs/decisions/tieng-mua-theo-mat-dat.md`.
 - **Giọng nói** được thu sẵn, năm giọng nam cho mỗi thứ tiếng. Cách làm: tiếng Anh xem `docs/decisions/giong-linh-tieng-anh.md`, tiếng Việt xem `docs/decisions/giong-linh-tieng-viet.md`. Mỗi người lính giữ một giọng. Tối đa hai người nói cùng lúc, câu báo động được chen ngang, và tiếng súng nhỏ đi một chút khi có người nói.
 - **Sóng biển** ghép từ bản thu thật dùng tự do (CC0). Súng và bom vẫn tạo trong trình duyệt.
 - *Đã cân nhắc:* cho lính nói tiếng Đức với phụ đề. Để sau, vì mục đích của lời nói là để người chơi hiểu ngay.
