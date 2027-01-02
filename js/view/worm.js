@@ -2,6 +2,7 @@
 // 27 points a metre apart, from the jaws to the tail. This works out that line; the shader in crowd.js bends the model along it.
 import { clamp, lerp, smooth, angDiff } from '../sim/util.js';
 import { LONG, JAWS, along } from '../sim/worm.js';
+import { sill } from '../sim/wall.js';
 
 export const N = LONG + 1;
 /** How high the middle of the body is above the ground it lies on. */
@@ -23,6 +24,7 @@ function trail(m, map, k, t) {
     X[i] = px; Z[i] = pz; Y[i] = map.height(px, pz) + up + AXIS - sink; T[i] = map.height(px, pz);
   }
   for (let n = 0; n < 3; n++) { let was = Y[0]; for (let i = 1; i < N - 1; i++) { const y = (was + Y[i] * 2 + Y[i + 1]) / 4; was = Y[i]; Y[i] = y; } } // it is too stout to dip into every hollow
+  for (let i = 0; i < N; i++) { const over = Y[i] - AXIS - T[i]; if (over > -1) Y[i] += sill(map, X[i], Z[i], 2.6) * clamp(1 - over / 2.5) * clamp(over + 1); } // and lies over the sea wall
 }
 /** Burst out of the sand under a work: the tail stays below, the rest stands bent over the hole, rears up, and throws itself down on what is near. */
 function arc(m, map, k, t) {

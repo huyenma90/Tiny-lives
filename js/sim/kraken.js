@@ -5,6 +5,7 @@ import { angDiff, clamp, lerp, turnTo } from './util.js';
 import { coast } from './map.js';
 import { nearest } from './speak.js';
 import { scare } from './morale.js';
+import { sill } from './wall.js';
 
 /** Where the arms leave the body, and which way: to its left, up, ahead. The model is made to the same numbers (tools/bake/beasts/kraken_rig.py). */
 const SIDE = [[1.45, 2.95, 1.05, 0.86, 0.22, 0.4], [1.2, 2.3, 1.5, 0.62, 0.1, 0.76], [0.5, 1.85, 1.7, 0.34, -0.1, 0.92], [1.5, 2.3, 0.55, 0.97, 0.05, 0.1], [1.2, 2.2, -0.45, 0.8, 0, -0.6]];
@@ -86,7 +87,7 @@ export function kraken(sim, m, dt, spawn) {
   const gone = m.arms.filter((a) => a.dead).length; if (gone > (m.shorn || 0)) { m.hp -= m.max * ARM.blood * (gone - (m.shorn || 0)); m.shorn = gone; m.pain = 1; if (gone >= ARM.lose || m.hp <= 0) { sim.kill(m, m.last); return true; } }
   P.t -= dt; if (P.t <= 0) { P.t = CROWD.every; const c = crowdOf(sim, m); let now = 0; if (P.at) sim.sb.each(P.at[0], P.at[1], CROWD.r, (s) => { if (free(s) && Math.hypot(s.x - P.at[0], s.z - P.at[1]) < CROWD.r) now++; }); if (c && (now < 2 || c[2] > now * CROWD.stay)) P.at = c; else if (!c) P.at = null; P.n = now; }
   const busy = m.arms.some((a) => !a.dead && a.st !== 'rest'), d = P.at ? Math.hypot(P.at[0] - m.x, P.at[1] - m.z) : 1e9;
-  if (d < 8 || (busy && d < ARM.reach) || held(m, 'v').some((a) => a.st === 'hold')) { m.speed *= 1 - Math.min(1, dt * 5); m.y = sim.map.height(m.x, m.z); if (m.feed > 0) { if (m.anim !== 'attack') m.animT = 0; m.anim = 'attack'; } else m.anim = 'idle'; if (P.at && d > 2.5) m.yaw = turnTo(m.yaw, Math.atan2(P.at[0] - m.x, P.at[1] - m.z), dt * 0.9); m.atk = 0; return true; }
+  if (d < 8 || (busy && d < ARM.reach) || held(m, 'v').some((a) => a.st === 'hold')) { m.speed *= 1 - Math.min(1, dt * 5); m.y += (sim.map.height(m.x, m.z) + sill(sim.map, m.x, m.z, 3) - m.y) * Math.min(1, dt * 7); if (m.feed > 0) { if (m.anim !== 'attack') m.animT = 0; m.anim = 'attack'; } else m.anim = 'idle'; if (P.at && d > 2.5) m.yaw = turnTo(m.yaw, Math.atan2(P.at[0] - m.x, P.at[1] - m.z), dt * 0.9); m.atk = 0; return true; }
   return false;
 }
 /** What it heads for, for the common rules. */

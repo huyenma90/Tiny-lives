@@ -25,14 +25,14 @@ export function cut(crowd, row) {
   });
 }
 
-/** Throws a dead body away from an explosion {x, z, r, near: 0..1}. `wall(x0, y0, z0, x1, y1, z1)` says how far along the way something solid stands. */
-export function toss(m, e, map, { wall = null, turns = true, lying = false } = {}) {
+/** Throws a dead body away from an explosion {x, z, r, near: 0..1}. `wall(x0, y0, z0, x1, y1, z1)` says how far along the way something solid stands; `off([x, z, ...])` how far he has to be moved so as not to lie in the sea wall. */
+export function toss(m, e, map, { wall = null, off = null, turns = true, lying = false } = {}) {
   let dx = m.x - e.x, dz = m.z - e.z; const l = Math.hypot(dx, dz); if (l < 0.25) { const f = R() * 6.28; dx = Math.sin(f); dz = Math.cos(f); } else { dx /= l; dz /= l; } const f = (R() - 0.5) * 0.7, c = Math.cos(f), s = Math.sin(f); [dx, dz] = [dx * c - dz * s, dx * s + dz * c];
   const heavy = Math.min(1, 0.52 / m.r), k = Math.min(1.35, Math.max(0.75, e.r / 5.5)) * heavy * (lying ? 0.7 : 1), up = (3.4 + 4.6 * e.near) * k * (0.85 + R() * 0.3), out = (2.4 + 5.2 * e.near) * k * (0.8 + R() * 0.4), y0 = (m.lie ?? m.y) + (m.air || 0);
   const fall = (o) => { let t = 0, y = y0; for (; t < 6; t += 0.02) { y = y0 + up * t - (G * t * t) / 2; if (t > 0.05 && y <= ground(map, m.x + dx * o * t, m.z + dz * o * t)) break; } return t; };
   let v = out, T = fall(v); if (wall) { const w = wall(m.x, y0 + 1, m.z, m.x + dx * v * T, y0 + 1, m.z + dz * v * T); if (w < 1.05) { v *= Math.max(0, w - 0.12); T = fall(v); } } // a house stops him
-  const x1 = m.x + dx * v * T, z1 = m.z + dz * v * T, side = R() < 0.72 ? 1 : -1, j = (R() - 0.5) * 0.9; // mostly over backwards, never quite straight
-  m.fling = { t: 0, T: Math.max(0.12, T), x: m.x, y: y0, z: m.z, vx: dx * v, vy: up, vz: dz * v, x1, z1, y1: ground(map, x1, z1), axis: new THREE.Vector3(dz * side + dx * j, 0, -dx * side + dz * j).normalize(), turn: turns ? 6.283 * (T > 1.35 && R() < 0.4 ? 2 : 1) : 0, lying }; m.air = 0; m.hopY = 0;
+  let x1 = m.x + dx * v * T, z1 = m.z + dz * v * T, vx = dx * v, vz = dz * v; const o = off?.([x1, z1, x1 + 0.3, z1, x1 - 0.3, z1]); if (o) { x1 += o[0]; z1 += o[1]; vx = (x1 - m.x) / T; vz = (z1 - m.z) / T; } const side = R() < 0.72 ? 1 : -1, j = (R() - 0.5) * 0.9; // mostly over backwards, never quite straight
+  m.fling = { t: 0, T: Math.max(0.12, T), x: m.x, y: y0, z: m.z, vx, vy: up, vz, x1, z1, y1: ground(map, x1, z1), axis: new THREE.Vector3(dz * side + dx * j, 0, -dx * side + dz * j).normalize(), turn: turns ? 6.283 * (T > 1.35 && R() < 0.4 ? 2 : 1) : 0, lying }; m.air = 0; m.hopY = 0;
 }
 
 /** Tears it apart where it stands. `row` is the pose it dies in. */
@@ -44,16 +44,16 @@ export function burst(m, e, crowd, row) {
   });
 }
 
-/** Moves one piece on. Returns 'hit' when it strikes the ground, 'still' when it has just come to lie. */
-export function fly(o, S, map, dt) {
-  if (o.rest === 2 || !dt) return ''; let say = ''; const low = () => { let y = 0; for (const p of o.p.rim) y = Math.min(y, a.copy(p).applyQuaternion(o.q).y); return -y * S; };
+/** Moves one piece on. `sill(x, z)`: how high the sea wall stands there; a piece may come to lie on top of it. Returns 'hit' when it strikes the ground, 'still' when it has just come to lie. */
+export function fly(o, S, map, dt, sill = () => 0) {
+  if (o.rest === 2 || !dt) return ''; const bed = (x, z) => ground(map, x, z) + sill(x, z); let say = ''; const low = () => { let y = 0; for (const p of o.p.rim) y = Math.min(y, a.copy(p).applyQuaternion(o.q).y); return -y * S; };
   if (!o.rest) {
-    o.vy -= G * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; const w = o.w.length(); if (w > 1e-3) o.q.premultiply(q.setFromAxisAngle(a.copy(o.w).divideScalar(w), w * dt)); const g = ground(map, o.x, o.z), h = low();
+    o.vy -= G * dt; o.x += o.vx * dt; o.y += o.vy * dt; o.z += o.vz * dt; if (sill(o.x, o.z) > 0.2 && o.y < bed(o.x, o.z) - 0.25) { o.x -= o.vx * dt; o.z -= o.vz * dt; o.vx *= -0.3; o.vz *= 0.5; } /* it strikes the side of the wall */ const w = o.w.length(); if (w > 1e-3) o.q.premultiply(q.setFromAxisAngle(a.copy(o.w).divideScalar(w), w * dt)); const g = bed(o.x, o.z), h = low();
     if (o.y < g + h) { o.y = g + h; if (o.vy < -1) say = 'hit'; o.vy *= -0.24; o.vx *= 0.5; o.vz *= 0.5; o.w.multiplyScalar(0.5); if (++o.hits > 2 || o.vy < 0.7) { o.rest = 1; o.t = 0; } } return say;
   }
   o.t += dt; const s = Math.exp(-dt * 7); o.x += o.vx * dt; o.z += o.vz * dt; o.vx *= s; o.vz *= s; const N = normal(map, o.x, o.z); // and now it falls over onto its flat side
   a.copy(o.p.flat).applyQuaternion(o.q); if (a.dot(N) < 0) a.negate(); q2.setFromUnitVectors(a, N); q.identity().slerp(q2, Math.min(1, dt * 8)); o.q.premultiply(q);
-  const y = ground(map, o.x, o.z) + low() - 0.02, d = y - o.y; o.y += d > 0 ? d : Math.max(d, -4 * dt); if (o.t > 0.9) { o.rest = 2; say = 'still'; } return say;
+  const y = bed(o.x, o.z) + low() - 0.02, d = y - o.y; o.y += d > 0 ? d : Math.max(d, -4 * dt); if (o.t > 0.9) { o.rest = 2; say = 'still'; } return say;
 }
 
 /** Where a thrown body is now: fills `o` with its place and its turn, and gives how far along its way it is (1 and more: it has landed). */
