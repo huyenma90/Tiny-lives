@@ -15,7 +15,7 @@ for (const k of ['halftrack', 'panzer', 'tiger']) test(`a round does not go thro
 });
 test('over a vehicle the round flies on', () => { const s = field(); const v = car(s, 'halftrack', X, Z), q = strike(s, X - 9, v.y + 2.7, Z, 1, 0, 0, 60); assert.equal(q, null); });
 test('every work of ours that is not a plain box has its shape, and stops a round that is aimed at it', () => {
-  const at = { bags: 0.5, hedgehog: 0.6, teeth: 0.4, foxhole: 0.15, trench: 0.15, nest: 0.5, mortarpit: 0.35, pak40: 0.8, flak88: 1, flaktower: 2, tower: 0.4, searchlight: 1, lamp: 1.5, dump: 0.5, aid: 1.2, workshop: 1, hangar: 1.5 };
+  const at = { bags: 0.5, hedgehog: 0.6, teeth: 0.4, foxhole: 0.15, trench: 0.15, nest: 0.5, mortarpit: 0.35, nebel: 0.35, pak40: 0.8, flak88: 1, flaktower: 2, tower: 0.4, searchlight: 1, lamp: 1.5, dump: 0.5, aid: 1.2, workshop: 1, hangar: 1.5 };
   for (const k in STRUCTS) { const d = STRUCTS[k]; if (['hq', 'villa', 'rubble', 'casemate', 'wire', 'mines'].includes(k)) { assert.ok(!shaped(k), k); continue; } assert.ok(shaped(k), k); let hits = 0; const s = field(), w = work(s, k, X, Z, 0.3); s._tall();
     for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.283, lx = ((i % 5) - 2) * 0.2 * d.box[0] * (k === 'lamp' ? 0.1 : 1), [tx, tz] = place(w, k === 'lamp' ? 0 : lx, 0), ox = tx + Math.sin(a) * 14, oz = tz + Math.cos(a) * 14; if (strike(s, ox, w.y + at[k], oz, -Math.sin(a), 0, -Math.cos(a), 26)) hits++; } assert.ok(hits >= (k === 'tower' || k === 'hedgehog' || k === 'lamp' ? 8 : k === 'pak40' || k === 'flak88' || k === 'searchlight' || k === 'workshop' ? 14 : 18), `${k}: ${hits} of 24`); }
 });

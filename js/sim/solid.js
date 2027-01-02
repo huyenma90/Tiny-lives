@@ -7,7 +7,7 @@ import { rise } from './lay.js';
 /** What each work is put together from: a shape and where it stands in the work. Barbed wire is not here: a round flies through it. */
 const MADE = {
   bags: [['bags', 0, 0, 0]], hedgehog: [['hedgehog', 0, 0, 0]], teeth: [['teeth', 0, 0, 0]], foxhole: [['@foxhole', 0, 0, 0]], trench: [['@trench', 0, 0, 0]], nest: [['@nest', 0, 0, 0]],
-  mortarpit: [['@pit', 0, 0, 0], ['mortar', 0, 0.04, 0.12]], pak40: [['pak40', 0, 0, 0.3], ['@bagline', 0, 0, 2.6]], flak88: [['@gunpit', 0, 0, 0], ['flak88', 0, 0, 0]], flaktower: [['@flaktower', 0, 0, 0], ['flak38', 0, 3.76, 0.14]],
+  mortarpit: [['@pit', 0, 0, 0], ['mortar', 0, 0.04, 0.12]], pak40: [['pak40', 0, 0, 0.3], ['@bagline', 0, 0, 2.6]], flak88: [['@gunpit', 0, 0, 0], ['flak88', 0, 0, 0]], flaktower: [['@flaktower', 0, 0, 0], ['flak38', 0, 3.76, 0.14]], nebel: [['@nebelpit', 0, 0, 0], ['@nebel', 0, 0, 0.35]],
   tower: [['tower', 0, 0, 0]], searchlight: [['searchlight', 0, 0, 0.4]], lamp: [['lamp', 0, 0, 0]], dump: [['@dump', 0, 0, 0]], aid: [['@aid', 0, 0, 0]], workshop: [['@workshop', 0, 0, 0]], hangar: [['@hangar', 0, 0, 0]],
 };
 /** What stands on the map from the start: the sea wall, the obstacles on the beach, stores. */
@@ -15,7 +15,7 @@ const STAND = { wall: '@wall', stake: '@stake', ramp: '@ramp', gate: '@gate', ba
 /** Too thin to stop a jet of burning fuel, which closes again behind them. */
 export const THIN = new Set(['hedgehog', 'lamp', 'searchlight', 'tower', 'stake', 'ramp', 'gate']);
 /** Of these, what follows every bump of the ground it lies on, as HUGS in js/view/battle.js. */
-const HUGS = new Set(['bags', '@bagline', '@gunpit', '@dump', 'teeth']);
+const HUGS = new Set(['bags', '@bagline', '@gunpit', '@nebelpit', '@dump', 'teeth']);
 /** Is this kind of work told by its shape, and not by a plain box? */
 export const shaped = (k) => !!MADE[k];
 
