@@ -201,5 +201,13 @@ export const AID = { gold: (n) => 300 + n * 200, merit: 1 };
 /** The evening as it was kept, with the card that was taken. What came for an earlier try is still in it. `due`: a card is still to be taken. */
 export const helped = ({ due, ...save }, card) => (!due || !CARDS.includes(card) || card === 'skip' ? save : { ...save, [card]: save[card] + (card === 'gold' ? AID.gold(save.night) : AID.merit) });
 export const PREP = 60;
+/** So many dead are few for night n: it earns a point of merit, and nobody loses heart over it. */
+export const few = (n) => 4 + n * 0.5;
+/** What a night that cost too many men does to those who are left, for the whole of the next one. from: the share of all who stood there that night, lost for good, at which it begins,
+ *  and with half its weight at once; full: the share at which it is worst. At its worst: fear: how much faster they take fright; rest: how much slower it leaves them; hold: how much less of it
+ *  they bear before they run; crowd: how many fewer creatures around them they stand up to; aim: what is gone from every shot. */
+export const GLOOM = { from: 0.3, full: 0.6, fear: 0.6, rest: 0.35, hold: 0.16, crowd: 0.25, aim: 0.2 };
+/** How low their spirits are after such a night, from 0 to 1. toll: how many were lost, and out of how many. */
+export const gloomOf = (toll, n) => { if (!toll || toll[0] <= few(n) || toll[0] < toll[1] * GLOOM.from) return 0; return Math.min(1, 0.5 + 0.5 * (toll[0] / toll[1] - GLOOM.from) / (GLOOM.full - GLOOM.from)); };
 /** How often there is nothing left to save: of the men who fall, and of the vehicles that are destroyed. Everybody else can be brought home, everything else mended. */
 export const DOOM = { man: 0.1, car: 0.1 };
