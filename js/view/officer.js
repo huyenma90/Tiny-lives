@@ -2,8 +2,8 @@
 // shoulder boards, map case, holster and field glasses, and the pose in which he looks through them.
 // Lengths are those of the model as it is bound: 1 is 0.98 cm, he faces +z and his left is +x. No badge of any kind is on the cap.
 import * as THREE from 'three';
+import { V, M4, S, HEAD, CHEST, HIPS, J, ARM, GRIP, carry } from './pose.js';
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), M4 = THREE.Matrix4, S = 0.0098356, HEAD = 5, CHEST = 3, HIPS = 0;
 const NECK = [[0, 151.5, -4], [0, 160.5, -1.5]]; // where the neck begins and where the head sits on it
 const EYE = V(0, 171.4, 10.6), HALF = 5.7; // where the eyepieces are; how far to the side the hands find the barrels
 const GREY = [0.16, 0.185, 0.14], DARK = [0.022, 0.034, 0.026], BLACK = [0.012, 0.012, 0.013], LEATHER = [0.05, 0.026, 0.014], SILVER = [0.5, 0.51, 0.5], WHITE = [0.5, 0.5, 0.46], GLASS = [0.05, 0.09, 0.14];
@@ -64,13 +64,7 @@ export function outfit(meta) {
 export function weave() { const n = 64, d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) { const x = i % n, y = (i / n) | 0, v = 205 + ((x + y) % 4 < 2 ? 22 : 0) + ((Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1) * 24; d.set([v, v, v, 255], i * 4); } const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; }
 
 // --- the pose -------------------------------------------------------------------------------------------------------
-/** The joints of the left arm as the model is bound, and those of the hand that say which way it points; the right arm is its mirror. Bones: collarbone, upper arm (two), forearm (two), hand, and fifteen of the fingers after it. */
-const J = { up: [17.66, 149.6, -9.77], fore: [37.33, 126.47, -12.01], hand: [56.6, 111.68, -0.28], mid: [64.5, 103.4, 4.3], first: [63.1, 103.8, 6.7], last: [64, 103, -0.1] }, ARM = { 1: { up: [7, 8], fore: [9, 10], hand: 11 }, [-1]: { up: [28, 29], fore: [30, 31], hand: 32 } };
-/** How a hand lies round a pole along z with a radius of 2.1 cm (tools/bake/grips.json): wrist, fingers, palm. */
-const POLE = { 1: { p: [0.0296, 0.0974, -0.0111], f: [0.0906, -0.9729, 0.2128], n: [-0.988, -0.061, 0.1415] }, [-1]: { p: [-0.0408, 0.0896, -0.0129], f: [0.0378, -0.9586, 0.2822], n: [0.9803, 0.0904, 0.1759] } };
-const basis = (d, h) => { const y = d.clone().normalize(), x = h.clone().addScaledVector(y, -h.dot(y)).normalize(); return new M4().makeBasis(x, y, V(0, 0, 0).crossVectors(x, y)); };
-/** The turn that takes direction d0 and side h0 to d1 and h1, about a joint that lies at j0 in the bound model and at j1 now. */
-const carry = (d0, h0, d1, h1, j0, j1) => { const m = basis(d1, h1).multiply(basis(d0, h0).transpose()); m.scale(V(S, S, S)); return m.setPosition(j1.clone().sub(j0.clone().applyMatrix4(m))); };
+const POLE = GRIP.pole;
 /** Adds four clips to the soldier. `glass`: he stands as in `stand`, both hands at the glasses before his eyes, the fingers those of a man who carries a stretcher.
  *  `signal`: his right arm goes up, comes down once and points ahead. `pwalk`: the legs of `stroll` under the arms of `paim`. `face`: as in `stand`, but he looks straight at whoever is before him. */
 export function poses(meta) {

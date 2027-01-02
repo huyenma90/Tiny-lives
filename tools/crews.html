@@ -1,0 +1,25 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000"><canvas id="c" style="width:1280px;height:800px"></canvas><script type="importmap">{"imports":{"three":"/vendor/three/three.module.js"}}</script>
+<script type="module">
+// Every gun with its men at it, close up and as bright as in the evening, to see whether hands and seats meet the metal.  Used by tools/crews.mjs.
+import * as THREE from 'three'; import { Stage } from '/js/view/stage.js'; import { Ground } from '/js/view/ground.js'; import { Scenery } from '/js/view/scenery.js'; import { Lights } from '/js/view/lights.js'; import { Battle } from '/js/view/battle.js'; import { Sim, DT, place } from '/js/sim/sim.js'; import { spawnMonster } from '/js/sim/monsters.js'; import { newVehicle } from '/js/sim/soldiers.js';
+const st = new Stage(document.getElementById('c'), { preserve: true, quality: 0.5 }); st.auto = false;
+const WHERE = { flak88: [-88, 2], pak40: [-84, 20], flaktower: [-110, -16], nest: [-92, 28], casemate: [-92, -32], mortarpit: [-110, 34] };
+window.start = async (kinds) => {
+  const sim = window.sim = new Sim({ seed: 11 }); sim.night = 6; Object.assign(sim.tech, { mortar: 1, pak40: 1, flak88: 1, flak38: 1, concrete: 1, halftrack: 1, panzer: 1 }); sim.beginPrep(); for (const L of [sim.soldiers, sim.vehicles, sim.waves]) L.length = 0;
+  const g = await new Ground().init(sim.map), sc = await new Scenery(sim.map, g).init(), li = new Lights(), b = window.b = new Battle(st, g, li, sc); b.fine = 1; st.scene.add(g.group, sc.group); await b.prepare(sim); sim.phase = 'night'; sim.phaseT = sim.len = 1e5; sim.waves = []; window.guns = {}; window.men = [];
+  for (const k of kinds) { if (!WHERE[k]) continue; guns[k] = sim._put(k, ...WHERE[k], Math.PI / 2, 1); } sim._restruct(); sim.step(DT);
+  for (const s of Object.values(guns)) for (const p of sim.posts.filter((p) => p.s === s && p.crew >= 0)) { const m = sim._soldier(s.def.gun === 'mortar' ? 'mortar' : s.def.gun === 'mg42' ? 'mg' : 'rifle', p.x, p.z, {}); m.post = p; p.by = m.id; m.at = true; m.y = p.y; m.yaw = p.yaw; men.push([m, p]); if (m.k === 'mortar') { m.team = 9; m.role = p.crew; } }
+  for (const k of kinds) if (k === 'halftrack' || k === 'panzer' || k === 'tiger') { const x = k === 'halftrack' ? -84 : -76, z = -14, v = guns[k] = newVehicle(sim, k, x, z); sim.vehicles.push(v); for (let i = 0; i < 6; i++) sim._soldier('rifle', x - 4 + (i % 3), z + 4 + (i > 2) * 1.5, {}); for (let i = 0; i < 500; i++) sim.step(DT); }
+  sim.events.length = 0; st.resize(1280, 800, 1); return Object.keys(guns);
+};
+/** Something to shoot at: so far ahead of a gun, so far to its left, so high up. It cannot be killed and does not come nearer. */
+window.foe = (k, ahead, left, up = 0) => { const s = guns[k], [x, z] = place(s, left, ahead), q = spawnMonster(sim, up ? 'ray' : 'brute', x, z); Object.assign(q, { rise: -1, out: true, hp: 1e9, max: 1e9, fixed: [x, z, up] }); return q.id; };
+/** They stay where they are put: left to themselves they would go where they are needed more. */
+const stay = () => { for (const [m, p] of men) if (!m.dead && m.post !== p) { sim._release(m); Object.assign(m, { post: p, at: true, goal: null, path: null, x: p.x, y: p.y, z: p.z }); p.by = m.id; } };
+window.run = (sec, cam = st.camera.position) => { for (let t = 0; t < sec; t += DT) { stay(); for (const q of sim.monsters) if (q.fixed) { [q.x, q.z] = q.fixed; if (q.fixed[2]) q.air = q.fixed[2]; } sim.step(DT); b.events(sim, sim.events, cam); sim.events.length = 0; b.frame(sim, DT, 1, { day: window.day ?? 0.55 }); } };
+/** The picture from a place beside the gun, both places in its own space; `turn`: that space goes round with the barrel. */
+window.view = (k, from, to, { fov = 40, turn = true, w = 1280, h = 800 } = {}) => { const s = guns[k], y = turn ? { ...s, yaw: s.yaw + (s.turret || 0) } : s, P = ([a, u, c]) => { const [x, z] = place(y, a, c); return new THREE.Vector3(x, s.y + u, z); }, c = st.camera; st.resize(w, h, devicePixelRatio); c.fov = fov; c.near = 0.05; c.updateProjectionMatrix(); c.position.copy(P(from)); c.up.set(0, 1, 0); c.lookAt(P(to)); c.updateMatrixWorld(); st.aim(P(to), 14); b.frame(sim, 1e-4, 1, { day: window.day ?? 0.55 }); st.render(0); };
+/** Lets the gun fire, and stops so many seconds after the shot. */
+window.after = (k, sec) => { const g = b.serve.of(guns[k]), was = g.shot; for (let i = 0; i < 300 && g.shot === was; i++) run(DT); if (g.shot === was) return 'no shot'; run(sec); return +(sim.t - g.shot).toFixed(2); };
+window.THREE = THREE; window.st = st; window.place = place; window.DT = DT; window.ready = true;
+</script></body>
