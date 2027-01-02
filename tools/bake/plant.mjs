@@ -8,7 +8,7 @@ const dir = new URL('../../assets/models/', import.meta.url).pathname, args = pr
 const ALL = ['drowned', 'husk', 'stalker', 'crawler', 'bloater', 'brute', 'ripper', 'mantis', 'goonch', 'leviathan', 'hound', 'howler', 'butcher', 'matron', 'ray', 'soldier', 'trooper'];
 const SEATED = ['drive', 'sit', ...['', '.kar98', '.mp40', '.mg42', '.flamer'].flatMap((w) => ['bench' + w, 'beside' + w])];
 /** Clips that are meant to leave the ground, and bodies that touch it with more than their feet. */
-const FREE = { drowned: ['rise'], mantis: ['fly'], ray: ['idle', 'fly', 'attack'], soldier: ['hang', ...SEATED], trooper: ['hang', ...SEATED] }, BELLY = new Set(['crawler']), MEN = new Set(['soldier', 'trooper']), AIRBORNE = 0.25;
+const FREE = { drowned: ['rise'], mantis: ['fly'], ray: ['idle', 'fly', 'attack'], soldier: ['hang', 'vault', 'hurdle', 'stile', ...SEATED], trooper: ['hang', ...SEATED] }, BELLY = new Set(['crawler']), MEN = new Set(['soldier', 'trooper']), AIRBORNE = 0.25;
 const f2 = new Float32Array(1), u2 = new Uint32Array(f2.buffer);
 const toF = (h) => { const s = h & 0x8000 ? -1 : 1, e = (h >> 10) & 31, f = h & 1023; return e ? s * 2 ** (e - 15) * (1 + f / 1024) : s * 2 ** -14 * (f / 1024); };
 const toH = (v) => { f2[0] = v; const x = u2[0], s = (x >>> 16) & 0x8000, e = ((x >>> 23) & 255) - 112, m = x & 0x7fffff; if (e <= 0) { if (e < -10) return s; const k = (m | 0x800000) >> (1 - e); return s | ((k + 0x1000) >> 13); } return s | (((e << 10) | (m >> 13)) + ((m >> 12) & 1)); };

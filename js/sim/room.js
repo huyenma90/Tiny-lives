@@ -71,8 +71,6 @@ function outOfHouse(s, R, a, b, h, u, v, w) {
 }
 /** In through the door of a house and up the stairs, flight by flight, to the floor with this number. */
 function wayUp(s, n) { const R = ROOM[s.k], D = R.door, m = (D.x0 + D.x1) / 2, S = R.stairs, zs = (R.back + S.z) / 2, x0 = (S.x0 - R.x) / 2 - 0.02, P = [...out(s, m, R.outBack - 1.2), ...out(s, m, -2.1)]; for (let i = 0; i < n; i++) P.push(...out(s, i ? S.x1 + 0.4 : 1.2, S.z + 0.65), ...out(s, x0, S.z + 0.6), ...out(s, x0, zs), ...out(s, S.x1 + 0.4, zs)); if (n) P.push(...out(s, S.x1 + 0.4, S.z + 0.65)); return P; }
-/** Between the door and a place beside or before the house he goes round the corner, not through it. */
-export function corner(s, x, z) { const R = ROOM[s.k], [a, b] = into(s, x, z), u = R.outX + 0.7; return b > R.outBack - 0.7 && Math.abs(a) > R.outX - 0.6 && Math.abs(a) < R.outX + 9 ? out(s, a < 0 ? -u : u, R.outBack - 0.75) : []; }
 /** From where he is in a house to one of its floors. Somebody on the stairs first goes to the end of the flight that lies his way. */
 export function wayTo(s, x, z, y, to) {
   const R = ROOM[s.k]; if (!R.levels) return []; const S = R.stairs, [a, b] = into(s, x, z), h = y - s.y; if (!(b < S.z && a > S.x0 && a < S.x1)) return wayBetween(s, levelOf(s, y), to);

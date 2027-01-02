@@ -53,6 +53,13 @@ export function strike(sim, ox, oy, oz, dx, dy, dz, far, past = 0, thin = null, 
   for (const s of sim.structs) { const L = MADE[s.k]; if (!L || s.dead || !(s.built > 0.1) || thin?.has(s.k)) continue; const from = past + (s.def.posts && Math.hypot(s.x - mx, s.z - mz) < Math.hypot(...s.def.box) ? NEAR : 0); for (const [n, lx, ly, lz] of L) { const [x, z] = place(s, lx, lz); test(n, x, s.y + ly + rise(s, lx, lz), z, frame(s.yaw), s.turret || 0, s, { s, lx, lz, tall: s.built, from }); } }
   return hit;
 }
+/** What stands in the way of a man on foot: from the knee, over which he steps, to above his head. */
+const KNEE = 0.45, HEAD = 1.7;
+const column = (P, c, x, z) => { if (!P) return 0; const i = Math.floor(x / c) - P.lo[0], k = Math.floor(z / c) - P.lo[2]; if (i < 0 || k < 0 || i >= P.n[0] || k >= P.n[2]) return 0; for (let j = Math.min(P.n[1], Math.ceil(HEAD / c) - P.lo[1]) - 1; j >= 0; j--) if (P.g[(j * P.n[2] + k) * P.n[0] + i]) { const y = (P.lo[1] + j + 1) * c; return y > KNEE ? y : 0; } return 0; };
+/** How high a work stands at a place in its own frame, as far as it is in a man's way; `r` is how far it reaches. The barrel of the anti-tank gun hardly turns and counts as well. */
+export function bars(k) { const L = (MADE[k] || []).filter(([n]) => n !== 'mortar' && n !== 'flak38').map(([n, x, , z]) => [shape(n), x, z]), f = (x, z) => { let h = 0; for (const [S, a, b] of L) { h = Math.max(h, column(S.B, S.cell, x - a, z - b)); if (k === 'pak40') h = Math.max(h, S.T ? column(S.T, S.cell, x - a - S.piv[0], z - b - S.piv[1]) : 0); } return h; }; f.r = Math.max(0, ...L.map(([S, a, b]) => S.r + Math.hypot(a, b))); return f; }
+/** The same for what stands on the map from the start, seen from above with its turn and its lean: [{ s, r, top(x, z) }]. */
+export const stays = (map) => standing(map).map(({ s, name, turn }) => { const S = shape(name), big = s.s || 1, low = map.height(s.x, s.z) - s.y; return { s, r: S.r * big + 0.3, top: (x, z) => { for (let y = HEAD - 0.1; y > KNEE; y -= 0.12) { const [a, b, c] = turn(x, y + low, z); if (within(S, a / big, b / big, c / big, 0)) return y; } return 0; } }; });
 /** Does a man of half-width r at this place stand in a vehicle? */
 export const inCar = (sim, x, z, r) => sim.vehicles.some((v) => { if (v.gone || !v.u?.box || Math.abs(v.x - x) > 6 || Math.abs(v.z - z) > 6) return false; const c = Math.cos(v.yaw), s = Math.sin(v.yaw), a = x - v.x, b = z - v.z; return Math.abs(a * c - b * s) < v.u.box[0] + r && Math.abs(a * s + b * c) < v.u.box[1] + r; });
 

@@ -13,7 +13,7 @@ const PATIENCE = 5;
 /** What a stretcher team may leave for a moment: nobody lies on the stretcher and nobody is being bandaged. */
 const LIGHT = new Set(['wait', 'home', 'go', 'see']);
 /** On his own feet and on the ground? */
-const afoot = (m) => !m.dead && !m.down && !m.inside && !m.ride && !m.up && !m.bail && !(m.fall > 0) && !m.stair && !m.room && m.plunge == null && !(m.crew && ABOARD.has(m.crew.st)) && !(m.at && m.post && (m.post.h > 0.5 || m.post.s?.def.dig != null));
+export const afoot = (m) => !m.dead && !m.down && !m.inside && !m.ride && !m.up && !m.bail && !(m.fall > 0) && !m.stair && !m.room && !m.vault && m.plunge == null && !(m.crew && ABOARD.has(m.crew.st)) && !(m.at && m.post && (m.post.h > 0.5 || m.post.s?.def.dig != null));
 /** Seen from the vehicle: to its left, and forward. */
 const rel = (v, x, z) => { const s = Math.sin(v.yaw), c = Math.cos(v.yaw), dx = x - v.x, dz = z - v.z; return [dx * c - dz * s, dx * s + dz * c]; };
 const within = (a, w, h) => Math.abs(a[0]) < w && Math.abs(a[1]) < h;

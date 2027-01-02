@@ -66,7 +66,7 @@ export function pick(sim, m) {
 /** Where he stands while he works on it: on the near side, but with room between him and the others. */
 export function beside(sim, q, m) {
   const [hw, hd] = isCar(q) ? q.u.box : q.def.box || [1.4, 1.4], out = 0.58, X = hw + out, Z = hd + out, round = 4 * (X + Z), n = Math.max(6, Math.floor(round / 1.7)), s = Math.sin(q.yaw), c = Math.cos(q.yaw), taken = sim.alive.filter((o) => o !== m && o.job === q && o.spot).map((o) => o.spot); let best = null, bd = 1e9;
-  for (let i = 0; i < n; i++) { let u = ((i + 0.5) / n) * round, a, b; if (u < 2 * X) { a = u - X; b = -Z; } else if ((u -= 2 * X) < 2 * Z) { a = X; b = u - Z; } else if ((u -= 2 * Z) < 2 * X) { a = X - u; b = Z; } else { a = -X; b = Z - (u - 2 * X); } const x = q.x + a * c + b * s, z = q.z - a * s + b * c; let d = Math.hypot(x - m.x, z - m.z); if (!sim.nav.walkable(cellOf(x, z))) d += 40; for (const t of taken) if (Math.hypot(t[0] - x, t[1] - z) < 1.6) d += 25; if (d < bd) { bd = d; best = [x, z]; } } return (m.spot = best);
+  for (let i = 0; i < n; i++) { let u = ((i + 0.5) / n) * round, a, b; if (u < 2 * X) { a = u - X; b = -Z; } else if ((u -= 2 * X) < 2 * Z) { a = X; b = u - Z; } else if ((u -= 2 * Z) < 2 * X) { a = X - u; b = Z; } else { a = -X; b = Z - (u - 2 * X); } const x = q.x + a * c + b * s, z = q.z - a * s + b * c; let d = Math.hypot(x - m.x, z - m.z); if (!sim.nav.walkable(cellOf(x, z)) || sim.nav.feet.at(x, z)) d += 40; for (const t of taken) if (Math.hypot(t[0] - x, t[1] - z) < 1.6) d += 25; if (d < bd) { bd = d; best = [x, z]; } } return (m.spot = best);
 }
 
 /** The nearest place on the outside of it: what he works on, and looks at. */
