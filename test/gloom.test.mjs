@@ -8,7 +8,7 @@ const map = buildMap(1944), near = (a, b, what) => assert.ok(Math.abs(a - b) < 1
 /** An evening after a night that cost so many of so many. */
 const after = (toll, night = 5) => new Sim({ map, save: { ...new Sim({ map }).save(), night, toll } });
 /** A bare field at night with the men's spirits at g. */
-const field = (g, seed = 5) => { const s = new Sim({ map, seed }); s.waves = []; s.phase = 'night'; s.phaseT = s.len = 1e4; s.soldiers.length = 0; s.structs = s.structs.filter((q) => q.k === 'hq'); s._restruct(); s.lightAt = () => 1; s.doom.man = 0; s.gloom = g; return s; };
+const field = (g, seed = 5) => { const s = new Sim({ map, seed, plain: true }); s.waves = []; s.phase = 'night'; s.phaseT = s.len = 1e4; s.soldiers.length = 0; s.structs = s.structs.filter((q) => q.k === 'hq'); s._restruct(); s.lightAt = () => 1; s.doom.man = 0; s.gloom = g; return s; };
 const beast = (s, x, z) => Object.assign(spawnMonster(s, 'drowned', 20, z), { x, z, out: true, rise: -1, under: false, hp: 1e9, max: 1e9, stun: 1e9 });
 
 test('three men in ten are too many, and the more were lost the worse it is', () => {

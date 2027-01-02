@@ -6,7 +6,7 @@ import { newVehicle, CREW } from '../js/sim/soldiers.js';
 import { spawnMonster } from '../js/sim/monsters.js';
 import { ABLAZE } from '../js/sim/mend.js';
 
-const quiet = (len = 1e4) => { const s = new Sim({ seed: 3 }); s.waves = []; s.soldiers.length = 0; s.vehicles.length = 0; s.phase = 'night'; s.phaseT = s.len = len; s.doom.man = s.doom.car = 0; return s; };
+const quiet = (len = 1e4) => { const s = new Sim({ seed: 3, plain: true }); s.waves = []; s.soldiers.length = 0; s.vehicles.length = 0; s.phase = 'night'; s.phaseT = s.len = len; s.doom.man = s.doom.car = 0; return s; };
 const run = (s, sec, fn) => { const E = []; for (let i = 0; i < sec / DT; i++) { s.step(DT); E.push(...s.events); s.events.length = 0; if (fn?.()) break; } return E; };
 const foe = (s, x, z) => { const m = spawnMonster(s, 'drowned', x, z); m.rise = -1; m.out = true; m.hp = m.max = 1e7; m.def = { ...m.def, speed: 0.001, dmg: 0 }; return m; };
 const tank = (s, x = -90, z = 14) => { const v = newVehicle(s, 'panzer', x, z); v.home = [x, z]; s.vehicles.push(v); return v; };

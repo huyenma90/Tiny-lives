@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Sim, DT } from '../js/sim/sim.js'; import { spawnMonster } from '../js/sim/monsters.js';
 
-const field = () => { const s = new Sim({ seed: 3 }); s.waves = []; s.phase = 'night'; s.phaseT = s.len = 1e4; s.soldiers.length = 0; s.plan = () => ({ sky: 'clear', w: [] }); return s; };
+const field = () => { const s = new Sim({ seed: 3, plain: true }); s.waves = []; s.phase = 'night'; s.phaseT = s.len = 1e4; s.soldiers.length = 0; s.plan = () => ({ sky: 'clear', w: [] }); return s; };
 const foe = (s, k, x, z) => { const q = spawnMonster(s, k, x, z); Object.assign(q, { rise: -1, out: true, y: s.map.height(x, z) }); return q; };
 
 test('a hit is noted with the side it came from, and the pain is gone within half a second', () => {

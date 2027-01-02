@@ -7,7 +7,7 @@ Object.assign(globalThis, { document: { getElementById: () => ({ getContext: () 
 const { Overlay } = await import('../js/view/overlay.js'), { Sim } = await import('../js/sim/sim.js'), { spawnMonster } = await import('../js/sim/monsters.js'), { MONSTERS } = await import('../js/sim/data.js');
 
 /** A quiet night, looked at from close by: nobody on the field but those the test puts there. */
-const field = () => { const sim = new Sim({ seed: 3 }); sim.waves = []; sim.phase = 'night'; sim.soldiers.length = 0; sim.structs = sim.structs.filter((s) => s.k === 'hq'); sim.fogAt = () => 0; const g = { sim, mode: 'play', rig: { dist: 60 }, sel: { men: [], s: null }, marks: [], map: sim.map, stage: { camera: { position: { x: 0, y: 40, z: 0 } } }, screen: (x, y, z) => [640 + x, 360 + z] }; return [sim, g, new Overlay(g)]; };
+const field = () => { const sim = new Sim({ seed: 3, plain: true }); sim.waves = []; sim.phase = 'night'; sim.soldiers.length = 0; sim.structs = sim.structs.filter((s) => s.k === 'hq'); sim.fogAt = () => 0; const g = { sim, mode: 'play', rig: { dist: 60 }, sel: { men: [], s: null }, marks: [], map: sim.map, stage: { camera: { position: { x: 0, y: 40, z: 0 } } }, screen: (x, y, z) => [640 + x, 360 + z] }; return [sim, g, new Overlay(g)]; };
 const marks = (o) => { drawn = []; o.draw(0.016, 1); return drawn.filter((d) => d !== 'setTransform' && d !== 'clearRect'); };
 
 test('nothing over a creature shows how much it has left, however big it is and however hurt', () => {

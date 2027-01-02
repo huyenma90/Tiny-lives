@@ -1,7 +1,7 @@
 // The White Coat (js/sim/coat.js): it goes to the wounded first and turns them, and when nobody is wounded it hunts men.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { Sim, DT } from '../js/sim/sim.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { NIGHTS } from '../js/sim/data.js'; import { NEEDLE, napeOf } from '../js/sim/coat.js'; import { angDiff } from '../js/sim/util.js'; import { behind } from '../js/sim/wall.js';
-const quiet = () => { const sim = new Sim({ seed: 7 }); sim.doom.man = sim.doom.car = 0; sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.vehicles.length = 0; return sim; };
+const quiet = () => { const sim = new Sim({ seed: 7, plain: true }); sim.doom.man = sim.doom.car = 0; sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.vehicles.length = 0; return sim; };
 const run = (sim, s, each) => { for (let t = 0; t < s; t += DT) { sim.step(DT); each?.(sim.events); sim.events.length = 0; } };
 const X = -60, hold = (m) => { m.order = { x: m.x, z: m.z }; m.arm.mag = m.arm.mags = 0; m.hp = m.max = 1e6; return m; };
 const fallen = (sim, x, z, side = 0) => { const m = sim._soldier('rifle', x, z); sim.step(DT); sim.hitMan(m, 9999, { x: m.x + 2, z: m.z }); m.side = side; return m; };

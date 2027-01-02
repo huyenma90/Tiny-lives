@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { Sim, DT } from '../js/sim/sim.js'; import { MONSTERS } from '../js/sim/data.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { WALL, lineOf, pieceAt, parted, sill, beside, wayOver, over } from '../js/sim/wall.js';
 
-const field = () => { const sim = new Sim({ seed: 1944 }); sim.soldiers.length = sim.queue.length = 0; sim.phase = 'night'; sim.len = sim.phaseT = 1e4; sim.waves = []; return sim; };
+const field = () => { const sim = new Sim({ seed: 1944, plain: true }); sim.soldiers.length = sim.queue.length = 0; sim.phase = 'night'; sim.len = sim.phaseT = 1e4; sim.waves = []; return sim; };
 const put = (sim, k, x, z) => { const m = spawnMonster(sim, k, x, z); m.out = true; m.rise = -1; m.shade = 0.5; m.y = sim.map.height(x, z); return m; };
 /** Metres in front of the wall, more than 0 towards the sea; null beside an opening. */
 const before = (sim, m) => { const w = pieceAt(sim.map, m.x, m.z); return w ? (m.x - w.x) * w.c - (m.z - w.z) * w.s : null; };

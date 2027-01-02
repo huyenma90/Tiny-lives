@@ -11,7 +11,7 @@ import { doing } from '../js/sim/armour.js';
 import { hatchOf } from '../js/sim/hatch.js';
 import { angDiff } from '../js/sim/util.js';
 
-const quiet = (phase = 'night') => { const s = new Sim({ seed: 3 }); s.waves = []; s.phase = phase; s.phaseT = s.len = 1e4; s.soldiers.length = 0; s.lightAt = () => 1; s.doom.man = s.doom.car = 0; return s; };
+const quiet = (phase = 'night') => { const s = new Sim({ seed: 3, plain: true }); s.waves = []; s.phase = phase; s.phaseT = s.len = 1e4; s.soldiers.length = 0; s.lightAt = () => 1; s.doom.man = s.doom.car = 0; return s; };
 const run = (s, t, each) => { for (let i = 0; i < t / DT; i++) { s.step(DT); if (each?.()) return true; s.events.length = 0; } return false; };
 const tank = (s, k, x, z) => { const v = newVehicle(s, k, x, z); s.vehicles.push(v); for (let i = 0; i < CREW; i++) { const m = s._soldier('rifle', x, z); m.ride = v; m.up = m.inside = true; v.crew.push(m); } return v; };
 const platoon = (s, n, x = -130) => Array.from({ length: n }, (_, i) => tank(s, i % 3 === 2 ? 'tiger' : 'panzer', x - (i % 2) * 12, -24 + Math.floor(i / 2) * 12));

@@ -9,7 +9,7 @@ import { poseAt, standOf, clearance } from '../js/sim/flight.js';
 import { carry, EARSHOT } from '../js/audio.js';
 
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); each?.(sim); sim.events.length = 0; } };
-const under = (sky, seed = 3) => { const sim = new Sim({ seed }), plan = sim.plan(); sim.plan = () => ({ ...plan, sky }); sim.beginPrep(); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 300; return sim; };
+const under = (sky, seed = 3) => { const sim = new Sim({ seed, plain: true }), plan = sim.plan(); sim.plan = () => ({ ...plan, sky }); sim.beginPrep(); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 300; return sim; };
 /** How often a steady group hits something that never dies, at one distance and in good light. */
 function hits(sky, dist) {
   const sim = under(sky); sim.phaseT = 299; sim.gold = 900; for (let i = 0; i < 8; i++) sim.hire('rifle'); run(sim, 5); sim.light.ambient = 1; const men = sim.soldiers.filter((s) => s.k === 'rifle'); let shots = 0, hit = 0; const q = spawnMonster(sim, 'brute', -60 + dist, 0); q.hp = q.max = 1e9; const hurt = sim.hurt.bind(sim); sim.hurt = (...a) => { hit++; return hurt(...a); };
@@ -40,7 +40,7 @@ test('a plane takes off, bombs the place it was sent to, lands again and is load
 });
 
 /** A night without creatures, with a plane in every hangar. */
-function field() { const sim = new Sim({ seed: 3 }); sim.tech.stuka = 2; for (const q of STRIP.slots) sim._put('hangar', q.x, q.z, Math.PI / 2, 1); sim.pending = true; run(sim, 0.5); sim.startNight(); sim.waves = []; sim.phaseT = sim.len = 1e4; return sim; }
+function field() { const sim = new Sim({ seed: 3, plain: true }); sim.tech.stuka = 2; for (const q of STRIP.slots) sim._put('hangar', q.x, q.z, Math.PI / 2, 1); sim.pending = true; run(sim, 0.5); sim.startNight(); sim.waves = []; sim.phaseT = sim.len = 1e4; return sim; }
 const where = (sim, p) => (p.state === 'fly' ? { ...poseAt(p.plan, p.t) } : { ...standOf(sim.map, p.slot), y: sim.map.strip.y }), away = (p) => p.state === 'fly' && p.t > 0 && p.t < p.plan.T;
 
 test('planes called as fast as one can click never touch, share the strip or wait for ever', () => {
