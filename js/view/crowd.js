@@ -47,13 +47,22 @@ attribute vec4 aSI, aSW;
 #endif
 varying vec4 vMat; varying vec4 vI; varying vec3 vRaw;
 vec4 qR0, qR1, qR2;
-/** A flash of -2 and below: he wears no helmet. It shrinks to a point inside his head. The helmet has a quarter of the texture to itself. */
+/** A flash of -1: he has no head. -1.2: nothing is seen of him but his arms, -1.4: nothing at all. His shadow stays whole.
+ *  -2 and below: he wears no helmet. It shrinks to a point inside his head. The helmet has a quarter of the texture to itself. */
 vec3 qCap(vec3 p) {
   #if defined(BEND) && !defined(RIGID)
     if (iC.w < -1.5 && uHead > 0. && uv.x < .5 && uv.y > .5) return vec3(0., uLo.y + uSpan.y * .92, 0.);
   #endif
   return p;
 }
+/** What the player sees through a man's own eyes (hands.js): uLens enlarges it, uAway is where its shadow is looked up, out of reach of his own. */
+#ifdef OWN
+uniform float uLens; uniform vec3 uAway;
+#endif
+#ifndef RIGID
+/** How much of this corner belongs to an arm of the soldier, from below the shoulder (6.5) or the middle of the upper arm (7.5) to the tips of the fingers: the bones of ARM in pose.js. */
+float qArms(float from) { vec4 b = aSI; return dot(step(from, b) * step(b, vec4(47.5)) * (1. - step(26.5, b) * step(b, vec4(from + 21.))), aSW); }
+#endif
 void addBone(float row, float bone, float w) { if (w < 0.004) return; int x = int(bone + 0.5) * 3, y = int(row + 0.5); qR0 += texelFetch(uBones, ivec2(x, y), 0) * w; qR1 += texelFetch(uBones, ivec2(x + 1, y), 0) * w; qR2 += texelFetch(uBones, ivec2(x + 2, y), 0) * w; }
 void addRow(float row, float w) {
   #ifdef RIGID
@@ -166,9 +175,24 @@ function patchVertex(s) {
       objectNormal = vec3(objectNormal.x * cos(iA.w) + objectNormal.z * sin(iA.w), objectNormal.y, -objectNormal.x * sin(iA.w) + objectNormal.z * cos(iA.w)); if (LEANS) objectNormal = qLean(objectNormal); }`)
     .replace('#include <begin_vertex>', `vec3 transformed = qPlace(posed, 1.); vMat = aMat; vI = vec4(iC.z + .002, iC.w < -1.5 ? -2. - iC.w : max(0., iC.w), 0., torn); vRaw = position.xyz * uSpan * 2.2 / max(uSpan.x, max(uSpan.y, uSpan.z)); /* models are made in different units */
       #ifndef RIGID
-      if (iC.w < -.5 && iC.w > -1.5 && dot(vec4(equal(ivec4(aSI + .5), ivec4(int(uHead)))), aSW) > .1) vI.z = 1.;
+        #ifdef OWN
+          if (uHead > 0. && qArms(6.5) < .5) vI.z = 1.;
+        #else
+          if (iC.w < -1.1 && iC.w > -1.3) { if (uHead > 0. && qArms(7.5) < .5) vI.z = 1.; } else if (iC.w < -.5 && iC.w > -1.1 && dot(vec4(equal(ivec4(aSI + .5), ivec4(int(uHead)))), aSW) > .1) vI.z = 1.;
+        #endif
       #endif
-`);
+`)
+    .replace('#include <project_vertex>', `#include <project_vertex>
+      #ifdef OWN
+        gl_Position.xy *= uLens; gl_Position.z = (gl_Position.z + gl_Position.w) * .08 - gl_Position.w; // before everything else, so that no wall cuts into it
+      #else
+        if (iC.w < -1.3 && iC.w > -1.5) gl_Position = vec4(0., 0., -2., 1.);
+      #endif`)
+    .replace('#include <shadowmap_vertex>', `
+      #if defined(OWN) && defined(USE_SHADOWMAP)
+        worldPosition.xyz += uAway;
+      #endif
+      #include <shadowmap_vertex>`);
 }
 function patchDepth(s) {
   s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${PARS}`)
@@ -191,14 +215,14 @@ function pieces(mat, l, P) { if (P) for (let i = 0; i < l.count; i++) { let b = 
 /** The same byte, for a soldier: how far it goes along when he aims up or down. */
 function lean(mat, l, B, rigidTo) { for (let i = 0; i < l.count; i++) { let t = 0, a = 0; if (rigidTo >= 0) { a = B.of[rigidTo]; t = 1; } else for (let k = 0; k < 4; k++) { t += l.sw[i * 4 + k]; a += l.sw[i * 4 + k] * B.of[l.si[i * 4 + k]]; } mat[i * 4 + 3] = Math.round(a / (t || 1) * 255); } return mat; }
 
-/** `bend`: how a soldier bends at the waist, from his own file; also for what he carries. `rigidTo`: draw a stiff model (a weapon) carried by that bone of another crowd's bone texture. */
+/** `own`: what the player sees of himself through the man's eyes, with its two uniforms (hands.js). `bend`: how a soldier bends at the waist, from his own file; also for what he carries. `rigidTo`: draw a stiff model (a weapon) carried by that bone of another crowd's bone texture. */
 export class Crowd {
-  constructor(meta, { map, normalMap = null, bones = null, rigidTo = -1, bend = meta.bend || null, capacity = 256, shadow = true, params = {}, emissive = null }) {
+  constructor(meta, { map, normalMap = null, bones = null, rigidTo = -1, bend = meta.bend || null, capacity = 256, shadow = true, params = {}, emissive = null, own = null }) {
     this.meta = meta; this.group = new THREE.Group(); this.lods = [];
     const rigid = rigidTo >= 0, uniforms = { uBones: { value: bones || boneTexture(meta) }, uLo: { value: new THREE.Vector3(...meta.bbox[0]) }, uSpan: { value: new THREE.Vector3(...meta.bbox[1]).sub(new THREE.Vector3(...meta.bbox[0])) }, uRigid: { value: rigidTo }, uHead: { value: meta.head ?? -9 }, uLeg: { value: (meta.height || 1.8) * 0.5 } };
-    this.bones = uniforms.uBones.value; const P = this.parts = !rigid && PARTS[meta.name] || null; if (P) { uniforms.uJoint = { value: P.joints.map((j) => new THREE.Vector4(...j)) }; uniforms.uUp = { value: P.up }; } const line = (!rigid && LINES[meta.name]) || null; if (line) { this.line = new THREE.DataTexture(new Float32Array(line.n * capacity * 4), line.n, capacity, THREE.RGBAFormat, THREE.FloatType); this.line.needsUpdate = true; uniforms.uLine = { value: this.line }; } const tall = !rigid && TALL.has(meta.name); if (tall) uniforms.uSill = SILL; if (bend) uniforms.uWaist = { value: new THREE.Vector4(...bend.waist) }; const defs = { ...(rigid && { RIGID: '' }), ...(bend && { BEND: '' }), ...(P && { PARTS: P.up.length }), ...(tall && { SILL: Z0.toFixed(1) }), ...(line && { THREAD: line.n, THREAD_STEP: line.step.toFixed(4), THREAD_AXIS: line.axis.toFixed(2), ...(line.free && { THREAD_FREE: '' }) }) };
+    this.bones = uniforms.uBones.value; const P = this.parts = !rigid && PARTS[meta.name] || null; if (P) { uniforms.uJoint = { value: P.joints.map((j) => new THREE.Vector4(...j)) }; uniforms.uUp = { value: P.up }; } const line = (!rigid && LINES[meta.name]) || null; if (line) { this.line = new THREE.DataTexture(new Float32Array(line.n * capacity * 4), line.n, capacity, THREE.RGBAFormat, THREE.FloatType); this.line.needsUpdate = true; uniforms.uLine = { value: this.line }; } const tall = !rigid && TALL.has(meta.name); if (tall) uniforms.uSill = SILL; if (bend) uniforms.uWaist = { value: new THREE.Vector4(...bend.waist) }; if (own) Object.assign(uniforms, own); const defs = { ...(own && { OWN: '' }), ...(rigid && { RIGID: '' }), ...(bend && { BEND: '' }), ...(P && { PARTS: P.up.length }), ...(tall && { SILL: Z0.toFixed(1) }), ...(line && { THREAD: line.n, THREAD_STEP: line.step.toFixed(4), THREAD_AXIS: line.axis.toFixed(2), ...(line.free && { THREAD_FREE: '' }) }) };
     const mat = new THREE.MeshStandardMaterial({ map, normalMap, side: rigid ? THREE.DoubleSide : THREE.FrontSide, ...params }); mat.defines = { ...mat.defines, ...defs };
-    dress(mat, { uniforms, key: `crowd${rigid ? 'r' : ''}${bend ? 'b' : ''}${emissive ? `e${emissive.length}` : ''}${P ? 'p' + P.up.length : ''}${line ? `l${line.n}` : ''}${tall ? 'w' : ''}`, vertex: patchVertex, fragment: (s) => {
+    dress(mat, { uniforms, key: `crowd${own ? 'o' : ''}${rigid ? 'r' : ''}${bend ? 'b' : ''}${emissive ? `e${emissive.length}` : ''}${P ? 'p' + P.up.length : ''}${line ? `l${line.n}` : ''}${tall ? 'w' : ''}`, vertex: patchVertex, fragment: (s) => {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMat; varying vec4 vI; varying vec3 vRaw; float whs(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float wnz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(whs(i), whs(i + vec2(1., 0.)), f.x), mix(whs(i + vec2(0., 1.)), whs(i + vec2(1.)), f.x), f.y); }')
         .replace('#include <map_fragment>', '#include <map_fragment>\n if (vI.z > .001) discard; float qS = fract(vI.x), qW = floor(vI.x) / 7., qB = 0.; if (qW > .05) { vec3 wr = vRaw + qS * 11.; float wn = (wnz(wr.xy * vec2(6., 3.)) + wnz(wr.zy * vec2(6., 3.) + 5.)) * .3 + (wnz(wr.xy * vec2(21., 8.)) + wnz(wr.zy * vec2(21., 8.) + 3.)) * .13 + wnz(wr.xy * 60. + wr.z * 40.) * .14; qB = smoothstep(.665 - .19 * qW, .79 - .19 * qW, wn) * .92; /* it has run down from where it was hit */ } diffuseColor.rgb *= mix(vec3(1.), vec3(0.74 + 0.5 * fract(qS * 7.13), 0.76 + 0.46 * fract(qS * 7.13) + 0.04 * fract(qS * 3.7), 0.72 + 0.5 * fract(qS * 7.13) + 0.06 * fract(qS * 5.1)), vMat.z); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .006, .007), smoothstep(.02, .3, vI.w)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.18, .008, .006), qB);')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(vMat.x, vMat.x * 0.55, uWet), .35, max(qB * .8, smoothstep(.02, .3, vI.w)));').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;')

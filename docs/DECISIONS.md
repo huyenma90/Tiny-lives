@@ -32,7 +32,7 @@ Một người chơi máy chơi trọn mười đêm nhiều lần. Sau khi có 
 - Thua thì chơi lại đúng đêm đó, không mất cả chiến dịch. Sau đêm 10 game vẫn đi tiếp và khó dần.
 
 ## 8. Nhập vai chỉ dành cho lính súng trường
-Có góc nhìn sau lưng và góc nhìn thứ nhất. Cùng số đạn, cùng điểm nạp như lính máy. Nếu người bạn nhập vai ngã xuống, bạn quay về góc nhìn trên cao.
+Nhập vai là vào thẳng góc nhìn thứ nhất, chỉ thấy hai tay cầm súng, xem `docs/decisions/goc-nhin-thu-nhat.md`. Phím V đổi sang góc nhìn sau lưng. Cùng số đạn, cùng điểm nạp như lính máy. Nếu người bạn nhập vai ngã xuống, bạn quay về góc nhìn trên cao.
 
 ## 9. Không có biểu tượng Đức Quốc xã
 Câu chuyện kể về lính Đức năm 1944 đúng như yêu cầu, nhưng không có chữ vạn hay phù hiệu của đảng Quốc xã ở bất cứ đâu, kể cả trên mũ và đuôi máy bay. Chữ thập đen Balkenkreuz trên xe được giữ vì đó là dấu quân sự thông thường. Lời kể nghiêm và buồn, không ca ngợi phe nào.
