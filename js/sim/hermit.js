@@ -4,7 +4,7 @@ import { angDiff, clamp } from './util.js';
 
 /** front: up to what angle from straight ahead the steel is in the way; steel: what is left of a rifle or machine gun round that hits it, of a shell
  *  that flies flat, and of a round on the soft flank; heavy: the guns that go through it all the same; keep: how often it stops a shot at one behind it. */
-export const SHELL = { front: 1.05, round: 0.06, shell: 0.35, soft: 1.25, heavy: new Set(['flak88', 'kwk36']), keep: 0.8 };
+export const SHELL = { front: 1.05, round: 0.06, shell: 0.35, soft: 1.25, heavy: new Set(['flak', 'flak88', 'kwk36', 'schreck']), keep: 0.8 };
 /** How many walk behind one of them, from how far they come, in rows of how many, and how far apart. */
 export const TRAIN = { most: 28, near: 17, row: 7, gap: 1.15, back: 3.4, aside: -1.3, rest: 12 };
 /** Is a place before its shield? */

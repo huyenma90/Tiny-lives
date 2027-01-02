@@ -13,6 +13,8 @@ export const WEAPONS = {
   pak: { shell: 1, direct: 1, sight: 2.6, dmg: 620, blast: 3.2, rate: 0.27, mag: 1, mags: 40, range: 190, crater: 1.6, snd: 'pak' },
   flak: { shell: 1, direct: 1, sight: 2.6, dmg: 900, blast: 5.2, rate: 0.24, mag: 1, mags: 40, range: 190, crater: 2.4, snd: 'flak' },
   tank: { shell: 1, direct: 1, dmg: 460, blast: 4.2, rate: 0.2, mag: 1, mags: 999, range: 120, crater: 1.9, snd: 'pak' },
+  nebel: { shell: 1, salvo: 6, gap: 0.45, dmg: 380, blast: 8, scatter: 7, rate: 0.048, mag: 1, mags: 40, range: 200, min: 46, least: 5, crater: 2.5, snd: 'nebel' }, // six rockets at a time, spread over a circle that wide (rockets.js). Below `least` the crowd is not worth them
+  schreck: { shell: 1, direct: 1, carry: 1, sight: 1.7, big: 600, dmg: 1150, blast: 2.4, rate: 1, reload: 7, mag: 1, mags: 6, range: 88, crater: 1.3, snd: 'schreck', model: 'schreck' }, // carried: when all six are gone he has to fetch new ones. big: what has less strength than this is not worth a rocket
   kwk36: { shell: 1, direct: 1, dmg: 900, blast: 4.8, rate: 0.17, mag: 1, mags: 999, range: 150, crater: 2.2, snd: 'pak' }, // the 88 of the Tiger
 };
 
@@ -27,10 +29,13 @@ export const UNITS = {
   engineer: { gold: 35, hp: 100, w: 'mp40', n: 1, speed: 4.7, build: 2.6 },
   officer: { gold: 120, hp: 130, w: 'm712', n: 1, speed: 4.9 },
   mortar: { gold: 110, hp: 95, w: 'mortar', n: 2, speed: 4.0, tech: 'mortar' },
+  schreck: { gold: 160, hp: 110, w: 'schreck', n: 2, speed: 4.3, tech: 'schreck' },
   medic: { gold: 70, hp: 120, w: 'm712', n: 2, speed: 5, tech: 'aid' },
   halftrack: { gold: 420, hp: 1500, vehicle: 'halftrack', w: 'mg42', speed: 5.2, tech: 'halftrack', box: [1.3, 3.1] },
   // tank: where its turret turns (metres before the middle of the hull), how far the muzzle is from there and from the trunnions, how high it lies, how fast the turret goes round, the commander's hatch in the turret (to the left, up, before the ring), and where the machine gun beside the gun fires (before the ring, up)
   panzer: { gold: 780, hp: 4200, vehicle: 'panzer', w: 'tank', speed: 4.2, tech: 'panzer', box: [1.6, 3.4], tank: { ring: -0.55, tube: 4.15, arm: 3.22, high: 2.12, turn: 1.3, hatch: [0, 1.62, -0.53], coax: [2, 2.02] } },
+  // quad: four barrels that also fire steeply upwards (muzzle.js), lay: how fast they go up and down. The turret is open at the top, and the armour of it is thin
+  wirbel: { gold: 690, hp: 2700, vehicle: 'wirbel', w: 'flak38', speed: 4.6, tech: 'wirbel', box: [1.6, 3.4], tank: { ring: -0.55, tube: 1.55, arm: 1.5, high: 2.43, turn: 2.1, lay: 1.7, quad: 1, hatch: [0.55, 1.77, -0.62] } },
   tiger: { gold: 1450, hp: 7600, vehicle: 'tiger', w: 'kwk36', speed: 3.4, tech: 'tiger', box: [1.8, 3.3], tank: { ring: 0.15, tube: 5.65, arm: 4.62, high: 2.28, turn: 0.8, hatch: [0.47, 1.8, -0.62], coax: [1.75, 2.3] } },
 };
 
@@ -67,7 +72,8 @@ export const STRUCTS = {
   pak40: { gold: 300, hp: 900, box: [1.9, 2.2], build: 14, detour: 10, men: 1, h: 1.4, cat: 'gun', gun: 'pak', crew: 2, tech: 'pak40', posts: [[-0.75, -0.75, 'crew', 0.6, 0, 0.1], [0.8, -1.2, 'crew', 0.6, 0, -0.3]], gunAt: [0, 0, 0], tip: [1.15, 3.35], ward: 'shut' },
   flak88: { gold: 560, hp: 1600, box: [3.4, 3.4], build: 24, detour: 14, men: 1, h: 2.2, cat: 'gun', gun: 'flak', crew: 3, tech: 'flak88', posts: [[-1.35, -1.6, 'crew', 0.55, 0, 0.2], [1.35, -1.8, 'crew', 0.55, 0, -0.2], [0.3, -3, 'crew', 0.5, 0, 0]], gunAt: [0, 0, 0], tip: [1.92, 3.95], ward: 'shut' },
   flaktower: { gold: 320, hp: 1900, box: [2.95, 2.95], build: 20, detour: 12, men: 60, h: 4.2, cat: 'gun', gun: 'flak38', crew: 3, tech: 'flak38', posts: [[0, -1.85, 'crew', 0.6, 3.4, 0], [-1.75, -0.7, 'crew', 0.6, 3.4, 0.5], [1.75, 0.3, 'crew', 0.6, 3.4, -0.6]], gunAt: [0, 3.76, 0.1], quad: 1, ward: 'shut', guard: 17 },
-  tower: { gold: 160, hp: 700, box: [1.9, 1.9], build: 14, detour: 8, men: 60, h: 10, cat: 'gun', tech: 'tower', posts: [[-1.05, 0.78, 'aim', 0.5, 8.6], [0.35, 0.95, 'aim', 0.5, 8.6]], perch: 1, far: 1.35, aim: 1.3, bar: ['mortar', 'medic', 'flamer', 'gasser'], light: { len: 70, wide: 0.16, power: 0.9, y: 9.74 }, ward: 'shut' },
+  nebel: { gold: 300, hp: 640, box: [2.7, 2.6], build: 14, detour: 9, men: 1, h: 0.9, cat: 'gun', gun: 'nebel', crew: 3, tech: 'nebel', posts: [[-1.02, -0.95, 'crew', 0.55, 0, 0.2], [0.95, -1.15, 'crew', 0.55, 0, -0.3], [-0.35, -1.75, 'crew', 0.5, 0, 0]], gunAt: [0, 0, 0.35], ward: 'shut' },
+  tower: { gold: 160, hp: 700, box: [1.9, 1.9], build: 14, detour: 8, men: 60, h: 10, cat: 'gun', tech: 'tower', posts: [[-1.05, 0.78, 'aim', 0.5, 8.6], [0.35, 0.95, 'aim', 0.5, 8.6]], perch: 1, far: 1.35, aim: 1.3, bar: ['mortar', 'medic', 'flamer', 'gasser', 'schreck'], light: { len: 70, wide: 0.16, power: 0.9, y: 9.74 }, ward: 'shut' },
   searchlight: { gold: 110, hp: 420, box: [1.4, 1.7], build: 9, detour: 6, men: 60, h: 2.6, cat: 'sup', light: { len: 135, wide: 0.105, power: 1.5, y: 2.2 } },
   lamp: { gold: 25, hp: 120, box: [0.3, 0.3], build: 3, detour: 1, men: 60, h: 5, cat: 'sup', pool: 15 },
   dump: { gold: 80, hp: 520, box: [2.0, 1.3], build: 8, detour: 8, men: 60, h: 1.7, cat: 'sup', ammo: 1 },
@@ -80,10 +86,12 @@ export const STRUCTS = {
 export const seats = (k) => (UNITS[k].vehicle ? 0 : UNITS[k].n);
 /** Does he carry a tank on his back, with fire or with gas? */
 export const packs = (k) => !!WEAPONS[UNITS[k]?.w]?.flame;
+/** Has he a weapon of his own that is worth more in his hands than any gun he could serve? He neither mans a fixed gun nor a vehicle. */
+export const keeps = (k) => k === 'sniper' || k === 'schreck' || packs(k);
 /** The men and vehicles on the field, counted by kind. */
 export const head = (sim) => { const n = {}; for (const m of [...sim.soldiers, ...sim.vehicles]) if (!m.dead) n[m.k] = (n[m.k] || 0) + 1; return n; };
-export const BUILD_MENU = ['dump', 'bags', 'wire', 'hedgehog', 'mines', 'foxhole', 'trench', 'teeth', 'nest', 'casemate', 'mortarpit', 'pak40', 'flak88', 'flaktower', 'tower', 'searchlight', 'lamp', 'aid', 'workshop', 'hangar'];
-export const HIRE_MENU = ['rifle', 'smg', 'mg', 'officer', 'flamer', 'gasser', 'sniper', 'engineer', 'medic', 'mortar', 'halftrack', 'panzer', 'tiger'];
+export const BUILD_MENU = ['dump', 'bags', 'wire', 'hedgehog', 'mines', 'foxhole', 'trench', 'teeth', 'nest', 'casemate', 'mortarpit', 'nebel', 'pak40', 'flak88', 'flaktower', 'tower', 'searchlight', 'lamp', 'aid', 'workshop', 'hangar'];
+export const HIRE_MENU = ['rifle', 'smg', 'mg', 'officer', 'flamer', 'gasser', 'sniper', 'engineer', 'medic', 'mortar', 'schreck', 'halftrack', 'wirbel', 'panzer', 'tiger'];
 
 /** Calls for help from outside. Each has a number of uses per night. */
 export const SUPPORT = {
@@ -210,10 +218,10 @@ export const SKIES = {
 /** Improvements bought with merit, on the evening of each night, once it is known what is coming. late: from this level on (counted from 0) only for those who play on
  *  after the last night. */
 export const TECH = {
-  aim: { cat: 'men', cost: [1, 2, 3] }, vigor: { cat: 'men', cost: [1, 2, 3] }, boots: { cat: 'men', cost: [1, 2] }, nerve: { cat: 'men', cost: [1, 2] }, sniper: { cat: 'men', cost: [1] }, optics: { cat: 'men', cost: [2, 2], need: 'sniper' }, flamer: { cat: 'men', cost: [2, 2] }, gasser: { cat: 'men', cost: [3], late: 0 }, nades: { cat: 'men', cost: [2, 2] }, aid: { cat: 'men', cost: [1, 2] },
-  mags: { cat: 'arms', cost: [1, 2] }, ap: { cat: 'arms', cost: [2, 3] }, mgtech: { cat: 'arms', cost: [2, 3] }, mortar: { cat: 'arms', cost: [1] }, shells: { cat: 'arms', cost: [2, 3], need: 'mortar' }, pak40: { cat: 'arms', cost: [2] }, flak88: { cat: 'arms', cost: [3], need: 'pak40' }, flak38: { cat: 'arms', cost: [2] }, fuse: { cat: 'arms', cost: [2], need: 'flak38' }, loaders: { cat: 'arms', cost: [2, 2] },
+  aim: { cat: 'men', cost: [1, 2, 3] }, vigor: { cat: 'men', cost: [1, 2, 3] }, boots: { cat: 'men', cost: [1, 2] }, nerve: { cat: 'men', cost: [1, 2] }, sniper: { cat: 'men', cost: [1] }, optics: { cat: 'men', cost: [2, 2], need: 'sniper' }, flamer: { cat: 'men', cost: [2, 2] }, schreck: { cat: 'men', cost: [2] }, gasser: { cat: 'men', cost: [3], late: 0 }, nades: { cat: 'men', cost: [2, 2] }, aid: { cat: 'men', cost: [1, 2] },
+  mags: { cat: 'arms', cost: [1, 2] }, ap: { cat: 'arms', cost: [2, 3] }, mgtech: { cat: 'arms', cost: [2, 3] }, mortar: { cat: 'arms', cost: [1] }, shells: { cat: 'arms', cost: [2, 3], need: 'mortar' }, nebel: { cat: 'arms', cost: [2], need: 'mortar' }, pak40: { cat: 'arms', cost: [2] }, flak88: { cat: 'arms', cost: [3], need: 'pak40' }, flak38: { cat: 'arms', cost: [2] }, fuse: { cat: 'arms', cost: [2], need: 'flak38' }, loaders: { cat: 'arms', cost: [2, 2] },
   concrete: { cat: 'works', cost: [1] }, walls: { cat: 'works', cost: [1, 2, 3] }, tools: { cat: 'works', cost: [1, 2] }, barbs: { cat: 'works', cost: [1] }, sappers: { cat: 'works', cost: [1, 2] }, camo: { cat: 'works', cost: [1, 2] }, tower: { cat: 'works', cost: [1] }, lens: { cat: 'works', cost: [1] }, power: { cat: 'works', cost: [1] }, workshop: { cat: 'works', cost: [1] },
-  halftrack: { cat: 'heavy', cost: [2] }, panzer: { cat: 'heavy', cost: [3], need: 'halftrack' }, tiger: { cat: 'heavy', cost: [4], need: 'panzer' }, plate: { cat: 'heavy', cost: [2], need: 'halftrack' }, barrage: { cat: 'heavy', cost: [2, 2, 3] }, para: { cat: 'heavy', cost: [2, 2, 3], late: 2 }, stuka: { cat: 'heavy', cost: [3, 2, 3] }, bright: { cat: 'heavy', cost: [1] },
+  halftrack: { cat: 'heavy', cost: [2] }, wirbel: { cat: 'heavy', cost: [3], need: 'halftrack' }, panzer: { cat: 'heavy', cost: [3], need: 'halftrack' }, tiger: { cat: 'heavy', cost: [4], need: 'panzer' }, plate: { cat: 'heavy', cost: [2], need: 'halftrack' }, barrage: { cat: 'heavy', cost: [2, 2, 3] }, para: { cat: 'heavy', cost: [2, 2, 3], late: 2 }, stuka: { cat: 'heavy', cost: [3, 2, 3] }, bright: { cat: 'heavy', cost: [1] },
   hq: { cat: 'hq', cost: [2, 3, 4, 5], late: 3 }, supply: { cat: 'hq', cost: [2, 2] }, radio: { cat: 'hq', cost: [2] },
 };
 /** How many men the command post can feed: at first, and after each of its improvements. Every one of them makes room for more than the last. */

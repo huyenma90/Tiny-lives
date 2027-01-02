@@ -87,6 +87,12 @@ export const LINES = {
   jelly: [['Sứa bay kìa! Nó chữa lành cả bầy!', "Jellyfish above! It's healing them all!"]], mound: [['Cả một núi xác đang bò tới!', "A whole heap of dead! And it's moving!"]], feast: [['Nó đang ăn xác! Đốt nó đi!', "It's eating the dead! Burn it!"]],
   gasout: [['Xả khí độc! Tránh ra xa!', 'Gas going out! Stay well clear!'], ['Ai không có mặt nạ thì lùi lại!', 'No mask? Then get back!']], gassed: [['Khó thở quá!', "Can't breathe!"], ['Khí độc! Khó thở quá!', "Gas! Can't breathe!"]],
   gasdry: [['Bình cạn rồi, quay về nạp khí!', 'Tank is empty! Going back to fill it!']],
+  // the rocket launcher and the Panzerschreck
+  salvo: [['Bắn cả loạt! Cúi xuống!', 'Full salvo! Heads down!'], ['Giàn rocket, bắn!', 'Rockets, fire!']],
+  rocket: [['Bắn! Tránh sau lưng ra!', 'Firing! Clear behind!'], ['Nhắm con to! Bắn!', 'Aim for the big one! Fire!']],
+  loadtube: [['Nạp quả nữa, nhanh lên!', 'Load another one, quick!']],
+  taketube: [['Cầm lấy ống phóng, bắn tiếp!', 'Grab the tube! Keep firing!']],
+  norockets: [['Hết rocket! Quay về lấy thêm!', 'Out of rockets! Going back for more!']],
 };
 
 /** What the recorded soldiers of the Army Voice Pack shout, in English only: { line: { clip of the pack: the words } }. Where there are three or more of them they have the line to themselves; where there are fewer, the English wordings above are heard as well. tools/voice/army.py cuts the clips. */

@@ -7,12 +7,14 @@ import { cast, hqleafl, hqleafr, hqfit, hqglow, hq2fit, hqruin, radar, freya } f
 import { fold } from './fold.js';
 import { board, Pile } from './heap.js';
 import { lst, liberty, balloon, wake, radial } from './ships.js';
+import { PIVOTS, wirbel, nebel, nebelpit, rocket } from './arsenal.js';
+import { dart } from './schreck.js';
 
 const CELL = { concrete: [0, 0, 0.92, 0], wood: [1, 0, 0.9, 0], steel: [0, 1, 0.6, 0.55], burlap: [1, 1, 0.97, 0],
   sign: [0, 0, 0.9, 0], // painted boards, on the sheet of the command post only
   stone: [0, 0, 0.94, 0], slate: [0, 1, 0.62, 0], plaster: [1, 1, 0.95, 0] }; // these three lie in the same places of a second texture, for the houses
-/** Which of the two textures a thing is painted with. */
-export const SKIN = (name) => (name.startsWith('villa') || name === 'rubble' ? 'ground/house.webp' : 'ground/kit.webp');
+/** Which texture a thing is painted with. The turret of the Wirbelwind and the rocket launcher wear the paint of our tanks. */
+export const SKIN = (name) => (name === 'wirbel' || name === 'nebel' ? 'models/panzer.webp' : name.startsWith('villa') || name === 'rubble' ? 'ground/house.webp' : 'ground/kit.webp');
 const clamp01 = (x) => Math.max(0, Math.min(1, x)), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = new THREE.Vector3(), S1 = new THREE.Vector3(1, 1, 1);
 
 /** The shape of a broken stone. */
@@ -85,7 +87,8 @@ const PI = Math.PI;
 
 /** Every builder returns a Kit. Front is +z, ground is y = 0. */
 export const BUILDS = {
-  villa, villadoor, rubble, hqleafl, hqleafr, hqfit, hqglow, hq2fit, hqruin, radar, freya, lst, liberty, balloon, wake, radial,
+  villa, villadoor, rubble, hqleafl, hqleafr, hqfit, hqglow, hq2fit, hqruin, radar, freya, lst, liberty, balloon, wake, radial, wirbel, nebel, nebelpit,
+  rocket(k) { rocket(k); }, dart,
   // --- on the beach ---
   stake(k) { k.beam([0, -0.5, 0.7], [0, 2.5, -0.35], 0.24, 'wood', { round: 1, seg: 8, col: [0.62, 0.6, 0.55] }); k.cyl(0.16, 0.16, 0.09, 'steel', { at: [0, 2.56, -0.36], rot: [-0.3, 0, 0], col: 0.7, seg: 12 }); k.cyl(0.05, 0.05, 0.06, 'steel', { at: [0, 2.63, -0.39], rot: [-0.3, 0, 0] }); },
   ramp(k) { const c = [0.6, 0.58, 0.54]; k.beam([0, 0.1, 2.6], [0, 2.3, -1.6], 0.26, 'wood', { round: 1, seg: 8, col: c }); for (const s of [-1, 1]) { k.beam([s * 0.95, -0.3, -2.1], [s * 0.05, 2.25, -1.5], 0.2, 'wood', { round: 1, col: c }); k.beam([s * 0.6, -0.3, 0.4], [s * 0.05, 1.25, 0.4], 0.18, 'wood', { round: 1, col: c }); } k.beam([-0.8, 0.5, -1.95], [0.8, 0.5, -1.95], 0.14, 'wood', { round: 1, col: c }); k.cyl(0.16, 0.16, 0.09, 'steel', { at: [0, 2.42, -1.66], rot: [-0.5, 0, 0], col: 0.7, seg: 12 }); },
@@ -224,4 +227,4 @@ const FAR = new Set(['hqfit', 'hq2fit']);
 /** Pictures that go with a thing besides the one of SKIN: its own photograph, the way it is bumped, and its sheet of stains. */
 export const COAT = { hqwall: ['post-wall', 'post-a'], hqtop: ['post-slab', 'post-a'], hq2wall: ['post-wall', 'post-b'], hq2top: ['post-slab', 'post-b'], hqrwall: ['post-wall', 'post-c'], hqrtop: ['post-slab', 'post-c'], hqfit: ['post'], hqleafl: ['post'], hqleafr: ['post'], hqglow: ['post'], hq2fit: ['post'], hqruin: ['post'], radar: ['post'], freya: ['post'] };
 /** A shared model in the shape Prop expects. */
-export function build(name) { let m = made.get(name); if (!m) { const k = new Kit(), c = POURED[name]; if (!c) BUILDS[name](k); const g = c ? cast(c[0]).geometry(c[1]) : k.build(), b = g.boundingBox, lods = [g]; if (FAR.has(name)) { const f = new Kit(); f.far = true; BUILDS[name](f); lods.push(f.build()); } made.set(name, (m = { name, lods, bbox: [b.min.toArray(), b.max.toArray()], size: b.max.clone().sub(b.min).toArray() })); } return m; }
+export function build(name) { let m = made.get(name); if (!m) { const k = new Kit(), c = POURED[name]; if (!c) BUILDS[name](k); const g = c ? cast(c[0]).geometry(c[1]) : k.build(), b = g.boundingBox, lods = [g]; if (FAR.has(name)) { const f = new Kit(); f.far = true; BUILDS[name](f); lods.push(f.build()); } made.set(name, (m = { name, lods, bbox: [b.min.toArray(), b.max.toArray()], size: b.max.clone().sub(b.min).toArray(), ...(PIVOTS[name] && { pivots: PIVOTS[name] }) })); } return m; }
