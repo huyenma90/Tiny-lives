@@ -6,6 +6,7 @@ import { Sim, DT, place } from '../js/sim/sim.js';
 const HQ_YAW = Math.PI / 2;
 import { spawnMonster } from '../js/sim/monsters.js';
 import { SUPPORT, STRUCTS, flightOf } from '../js/sim/data.js';
+import { coast } from '../js/sim/map.js';
 import { inFront } from '../js/sim/shelter.js';
 
 const quiet = (seed = 3) => { const sim = new Sim({ seed, plain: true }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; return sim; };
@@ -59,4 +60,20 @@ test('works lie on the slope: bags and pits bend to it, bunkers and towers get a
 
 test('a game taken up again finds its works lying as they were', () => {
   const sim = quiet(5); const a = sim._put('nest', -50, 20, 1.7, 1), b = sim._put('casemate', -56, -30, 1.5, 1), again = new Sim({ seed: 5, save: JSON.parse(JSON.stringify(sim.save())) }), like = (s) => again.structs.find((q) => q.k === s.k && Math.hypot(q.x - s.x, q.z - s.z) < 0.1); for (const s of [a, b]) assert.ok(Math.abs(like(s).y - s.y) < 0.05, `${s.k}: ${s.y} then ${like(s).y}`);
+});
+
+/** The minute before a night, with `n` men in their places behind the beach and nothing on the way. */
+const garrison = (n, seed = 2) => { const sim = new Sim({ seed, plain: true }); sim.gold = 1e5; sim.hold = true; for (let i = 0; i < n; i++) sim._soldier(i % 40 ? 'rifle' : 'engineer', -100 + (i % 12) * 2, -20 + (i % 17) * 3); return sim; };
+const order = (sim, ks) => ks.map((k, i) => { for (let t = 0; t < 80; t++) if (!sim.build(k, coast(-90 + i * 14 + t) - 10 + (t % 20), -90 + i * 14 + t)) return sim.structs.at(-1); return assert.fail(`no room for ${k}`); });
+/** Metres from the edge of a work to a man. */
+const from = (s, m) => { const [hw, hd] = s.def.box || [2, 2], c = Math.cos(s.yaw), n = Math.sin(s.yaw), x = m.x - s.x, z = m.z - s.z; return Math.hypot(Math.max(0, Math.abs(x * c - z * n) - hw), Math.max(0, Math.abs(x * n + z * c) - hd)); };
+
+test('nothing is built before somebody stands beside it, however many men are about', () => {
+  const sim = garrison(100), W = order(sim, ['mines', 'mines', 'mines', 'bags', 'trench', 'nest']); let was = W.map(() => 0), grew = 0;
+  run(sim, 45, () => { W.forEach((s, i) => { if (s.built > was[i]) { grew++; const d = Math.min(...sim.alive.map((m) => from(s, m))); assert.ok(d < 4.5, `${s.k} grows while the nearest man is ${d.toFixed(1)} m away`); } }); was = W.map((s) => s.built); });
+  assert.ok(grew > 50); assert.ok(W.every((s) => s.built >= 1), 'and then they are finished');
+});
+
+test('one row of sandbags does not call the whole garrison away', () => {
+  const sim = garrison(100); run(sim, 15); const [s] = order(sim, ['bags']), went = new Set(); run(sim, 30, () => { for (const m of sim.alive) if (m.job === s) went.add(m.id); }); assert.ok(s.built >= 1); assert.ok(went.size < 25, `${went.size} men left their places for it`);
 });
