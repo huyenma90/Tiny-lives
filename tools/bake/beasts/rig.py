@@ -127,7 +127,8 @@ def skinned(o, parts, rig):
         else: si[k], sw[k] = rig.weights(o['pos'][k], p.get('only'), p.get('soft', .35))
     o['si'] = si; o['sw'] = sw; return o
 def lod(o, n):
-    P = o['pos'].astype(np.float32); I = o['idx'].astype(np.uint32).ravel()
+    """n triangles of it. o['shape']: where its corners are for this, if what is straight as it was made will bend later."""
+    P = o.get('shape', o['pos']).astype(np.float32).copy(order='C'); I = o['idx'].astype(np.uint32).ravel()
     if n and len(I)//3 > n*1.05:
         A = np.c_[o['nor'], o['uv']].astype(np.float32).copy(order='C'); dst = np.zeros_like(I)
         for w, err in ((np.array([.25]*3+[.6, .6], np.float32), .05), (np.array([.05]*3+[.1, .1], np.float32), 1.)):

@@ -31,6 +31,9 @@ import { PLATE, scatter } from './ownfire.js';
 import { shaped } from './solid.js';
 import { glance } from './hermit.js';
 import { slump, sever } from './kraken.js';
+import { ROLL, spines } from './urchin.js';
+import { veilLight } from './jelly.js';
+import { spill } from './mound.js';
 import { TEAMS, fall, tents, stepCrews, reckon, veil } from './medic.js';
 import { band, stepSquads, stunAt } from './officer.js';
 import { enter, heads, wants } from './platoon.js';
@@ -248,7 +251,7 @@ export class Sim {
   _lights() {
     const L = this.light; L.clear(); for (const l of this.map.lamps) if (!l.out) L.pool(l.x, l.z, l.r * 1.25, 0.95 * l.power); L.pool(HQ.x, HQ.z, 26, 0.4);
     for (const s of this.structs) { if (s.dead || s.built < 1 || s.out > 0) continue; const d = s.def; if (d.pool) L.pool(s.x, s.z, d.pool * 1.25, 0.95); if (d.light) L.beam(s.x, s.z, s.beam, d.light.len * (1 + 0.3 * this.lvl('lens')), d.light.wide, d.light.power); }
-    for (const f of this.flares) if (f.t > 0) L.pool(f.x, f.z, f.r, 1.0); for (const f of this.fires) L.pool(f.x, f.z, 10, 0.7); flameLight(this, L); for (const v of this.vehicles) if (!v.dead && !v.u.tank) L.beam(v.x, v.z, v.yaw, 34, 0.2, 0.7); /* tanks fight with their headlamps stowed */ if (this.hero && !this.hero.dead) L.beam(this.hero.x, this.hero.z, this.hero.yaw, 26, 0.22, 0.6);
+    for (const f of this.flares) if (f.t > 0) L.pool(f.x, f.z, f.r, 1.0); for (const f of this.fires) L.pool(f.x, f.z, 10, 0.7); flameLight(this, L); veilLight(this, L); for (const v of this.vehicles) if (!v.dead && !v.u.tank) L.beam(v.x, v.z, v.yaw, 34, 0.2, 0.7); /* tanks fight with their headlamps stowed */ if (this.hero && !this.hero.dead) L.beam(this.hero.x, this.hero.z, this.hero.yaw, 26, 0.22, 0.6);
   }
   // --- the airstrip -------------------------------------------------------------------------------------------------
   /** Every finished hangar has one plane. */
@@ -281,11 +284,11 @@ export class Sim {
 
   // --- harm ---------------------------------------------------------------------------------------------------------
   hurt(m, dmg, { quiet = 0, x = null, z = null, by = null, small = 0, from = null, w = null } = {}) {
-    if (m.dead || m.under) return; if (m.def.shell) dmg *= glance(this, m, { x, z, small, from, w }); if (small && m.def.armour) dmg *= 1 - m.def.armour * small; m.hp -= dmg; if (!quiet) m.flash = 1; if (x != null) { m.kx = (m.x - x); m.kz = (m.z - z); if (!quiet) { m.hits = (m.hits || 0) + 1; m.pain = Math.min(1, (m.pain || 0) * 0.6 + 0.5 + (2 * dmg) / m.max); } } /* pain is only shown: it neither slows it nor stops a blow */ if (m.hp <= 0) this.kill(m, by);
+    if (m.dead || m.under) return; if (m.stuck > 0) dmg *= ROLL.bare; if (m.def.shell) dmg *= glance(this, m, { x, z, small, from, w }); if (small && m.def.armour) dmg *= 1 - m.def.armour * small; m.hp -= dmg; if (!quiet) m.flash = 1; if (x != null) { m.kx = (m.x - x); m.kz = (m.z - z); if (!quiet) { m.hits = (m.hits || 0) + 1; m.pain = Math.min(1, (m.pain || 0) * 0.6 + 0.5 + (2 * dmg) / m.max); } } /* pain is only shown: it neither slows it nor stops a blow */ if (m.hp <= 0) this.kill(m, by);
   }
   kill(m, by = null) {
-    if (m.dead) return; m.dead = true; m.anim = 'die'; m.animT = 0; if (m.arms) slump(this, m); else if (m.def.limb) sever(this, m); const g = Math.round(m.def.gold * (by?.hero ? 1.5 : 1)); this.gold += g; this.stats.gold += g; this.stats.kills++; this.total.kills++; this.stats.by[m.k] = (this.stats.by[m.k] || 0) + 1; if (by) { by.kills = (by.kills || 0) + 1; credit(this, by, m); } if (by?.hero) this.stats.hero++; this.emit('die', { m, x: m.x, y: m.y, z: m.z, k: m.k }); if (by?.hero) this.emit('herohit', { dead: true });
-    if (m.def.burst) { this.blast(m.x, m.y + 0.6, m.z, m.def.blast, m.def.burst, { k: 'gas', hurtsAll: 1, by: m }); this.gas.push({ x: m.x, z: m.z, r: 5, t: 6 }); m.gone = true; } else { this.corpses.push(m); if (this.corpses.length > 420) this.corpses.shift(); }
+    if (m.dead) return; m.dead = true; m.anim = 'die'; m.animT = 0; if (m.arms) slump(this, m); else if (m.def.limb) sever(this, m); else if (m.def.maw) spill(this, m); const g = Math.round(m.def.gold * (by?.hero ? 1.5 : 1)); this.gold += g; this.stats.gold += g; this.stats.kills++; this.total.kills++; this.stats.by[m.k] = (this.stats.by[m.k] || 0) + 1; if (by) { by.kills = (by.kills || 0) + 1; credit(this, by, m); } if (by?.hero) this.stats.hero++; this.emit('die', { m, x: m.x, y: m.y, z: m.z, k: m.k }); if (by?.hero) this.emit('herohit', { dead: true });
+    if (m.def.burst) { this.blast(m.x, m.y + 0.6, m.z, m.def.blast, m.def.burst, { k: 'gas', hurtsAll: 1, by: m }); this.gas.push({ x: m.x, z: m.z, r: 5, t: 6 }); m.gone = true; } else { this.corpses.push(m); if (this.corpses.length > 420) this.corpses.shift(); } if (m.def.roll) spines(this, m, by);
   }
   hitMan(s, dmg, { x = null, z = null, blast = 0, open = 0, by = null } = {}) { if (s.dead || s.fall > 0 || s.inside) return; const cov = open ? 0 : s.at && s.post ? s.post.cover : s.room ? 0.92 : s.up ? 0.5 : 0; dmg *= 1 - cov * (blast ? 0.75 : 0.35); s.hp -= dmg; s.flash = 1; scare(this, s, dmg / 90); if (s.hp <= 0) { if (s.room && HALL[s.room.k]) putOut(this, s); /* they find him at the door */ tumble(this, s); s.dead = true; s.foe = foeOf(by); const from = x == null ? s.yaw : Math.atan2(x - s.x, z - s.z), hero = s === this.hero; fall(this, s, from); if (s.k === 'flamer' && s.arm.mag > 15 && this.R() < 0.4) burst(this, s); this.emit('mandown', { s, x: s.x, y: s.y, z: s.z, from, hero, slain: s.slain }); nearest(this, s.x, s.z, s.slain ? 'slain' : 'down', 22, s); shake(this, s, 11, 0.3); } else if (dmg > 6 || s.hp < s.max * 0.5) speak(this, s, 'hurt', 0.6); }
   hitStruct(s, dmg) { if (s.dead || (s.k === 'hq' && this.phase === 'won')) return; s.hp -= dmg; s.flash = 1; if (s.hp <= 0) this.wreck(s); }

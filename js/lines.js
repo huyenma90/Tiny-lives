@@ -83,6 +83,8 @@ export const LINES = {
   slain: [['Mất một người!', 'Lost a man!'], ['Cậu ấy đã chết, không cứu được nữa!', "He's dead! There's no saving him!"]],
   wrecked: [['Xe nổ tung, hết sửa được!', 'She blew up! No fixing that one!'], ['Nổ cả xe! Tránh xa ra!', 'The whole thing went up! Stay clear!']],
   totrench: [['Rút về chiến hào! Mau lên!', 'Back to the trench! Quick!']], towall: [['Tiểu đội, ra tường chắn biển! Mau!', 'Squad, to the sea wall! Go!']],
+  urchin: [['Quả cầu gai! Nó lăn tới đây!', "Spine ball! It's rolling right at us!"]], snag: [['Nó mắc kẹt rồi! Bắn vào ruột nó!', "It's stuck! Shoot the soft part!"]], eel: [['Lươn điện! Tản ra, đừng đứng gần nhau!', 'Electric eel! Spread out! Spread out!']], shock: [['Điện giật! Tránh xa nhau ra!', 'Lightning! Keep apart!']],
+  jelly: [['Sứa bay kìa! Nó chữa lành cả bầy!', "Jellyfish above! It's healing them all!"]], mound: [['Cả một núi xác đang bò tới!', "A whole heap of dead! And it's moving!"]], feast: [['Nó đang ăn xác! Đốt nó đi!', "It's eating the dead! Burn it!"]],
 };
 
 /** What the recorded soldiers of the Army Voice Pack shout, in English only: { line: { clip of the pack: the words } }. Where there are three or more of them they have the line to themselves; where there are fewer, the English wordings above are heard as well. tools/voice/army.py cuts the clips. */

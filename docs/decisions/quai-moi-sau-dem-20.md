@@ -1,0 +1,18 @@
+# Bốn chủng quái mới sau đêm 20
+- Trước đây từ đêm 21 game chỉ lặp lại các đêm 16 đến 20 với quân số đông dần. Giờ có bốn chủng chưa từng gặp: mỗi đêm 21, 22, 23, 24 ra một chủng, đêm 25 có đủ cả bốn. Từ đêm 26, năm đêm đó lặp lại và đông dần với tốc độ như cũ.
+- Hai mươi đêm đầu không đổi. Các chủng mới không có trong đêm 20 vì người chơi chưa gặp chúng.
+- Cớ trong truyện: bom của Đồng Minh làm vỡ những bồn nuôi dưới đáy biển, huyết thanh tràn ra, thứ gì ngâm trong đó cũng lớn lên. Vì vậy chúng không có tên trong bản danh sách của Berlin.
+- Mỗi chủng bắt người chơi đổi một thói quen, và đều có cách trị rõ ràng ghi trên thẻ:
+  - **Cầu gai** (đêm 21) lăn nhanh hơn người chạy, cán qua bao cát và kẽm gai. Chông sắt và răng rồng giữ nó lại 5 giây, lúc đó nó phải mở ra và ăn đạn đau hơn 60%. Khi chết nó nổ, gai bay xa 6,5 mét, trúng cả lính đứng ngoài trống lẫn quái nhỏ quanh nó. Chông sắt rẻ tiền nhờ vậy lại có giá trị ở cuối game.
+  - **Lươn điện** (đêm 22) dừng lại sạc 1,3 giây, sườn sáng xanh dần, rồi phóng tia sét nhảy qua mọi người đứng cách nhau dưới 5,5 mét (trời mưa là 7,7 mét), tối đa 9 người. Xe trúng điện chết máy 5 giây, đèn quanh đó tắt. Bắn nó mất 10% máu trong lúc sạc là nó mất điện. Lính trong lô cốt an toàn.
+  - **Sứa mây** (đêm 23) bay cao 10 mét trên đầu bầy quái và chữa lành cho mọi con đi dưới nó. Lính đứng dưới bị chích tê tay. Hai con sứa chồng lên nhau không chữa gấp đôi. Nó chờ bầy chứ không bay trước một mình. Tháp pháo phòng không là khắc tinh của nó.
+  - **Núi xác** (đêm 24) là trùm. Nó dừng ở chỗ có từ 4 xác trở lên, nuốt tối đa 14 xác mỗi lần để hồi máu và to ra (không quá 150% máu gốc). Xác nằm quá 40 giây đã lún xuống đất thì nó không lấy được, nên giết bầy quái ngay trước mặt nó mới là tiếp sức cho nó. Mỗi khi mất một phần tư máu thì rơi ra 7 Kẻ chết đuối, khi sụp xuống thì thêm 14. Lửa đốt nó nhanh gấp 2,4 lần và đang cháy thì nó không ăn được.
+- Lươn phải báo trước bằng ánh sáng và tiếng rè, vì một đòn trúng chín người mà không thấy trước thì người chơi chỉ thấy bất công.
+- Tia sét rẽ nhánh: người kế tiếp luôn là người đứng gần nhất với một người đã trúng. Bản đầu nhảy theo một đường thẳng, gặp người đứng ở đầu hàng là tắt dù sau lưng vẫn còn người.
+- Núi xác nặn từ chính mô hình Kẻ chết đuối, Kẻ săn và lính trong game, nên nhìn gần vẫn nhận ra từng người. Nó lê xác về phía mình trước khi nuốt.
+- Chuông của sứa là thứ trong suốt đầu tiên trên một con quái. Bên trong thấy rõ bốn người chết đuối.
+- Quái vẫn không có tiếng kêu. Chỉ tia điện, tiếng rè khi sạc và tiếng gai rơi là nghe được, vì đó là tiếng của đồ vật.
+- Điểm cấp bậc tính theo vàng như mọi con khác: cầu gai 5, lươn điện 9, sứa mây 11, núi xác 73.
+- Hình và chuyển động nặn bằng mã: `tools/bake/beasts/urchin.py`, `eel.py`, `jelly.py`, `mound.py`. Luật nằm trong các tệp cùng tên ở `js/sim/`, phần nhìn ở `js/view/deep.js`, kiểm thử ở `test/deep.test.mjs`.
+- *Đã cân nhắc:* cho sứa mây tấn công như Bọ ngựa. Bỏ, vì nó đáng sợ nhờ bầy quái bên dưới, và người chơi cần một lý do để chọn bắn nó trước.
+- *Đã cân nhắc:* cho núi xác nuốt cả lính còn sống. Bỏ, vì bạch tuộc đã làm việc đó.

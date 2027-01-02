@@ -12,7 +12,7 @@ export const WALL = { hw: 0.46, top: 1.22, half: 2.15 };
 /** From how far a creature takes notice of it. */
 const NOTICE = 7;
 /** How a creature gets over it. tread: it is so big that it walks over it without noticing. */
-export const wayOver = (d) => (d.boss || d.shell ? 'tread' : d.leap ? 'leap' : d.low ? 'crawl' : d.h > 2.6 ? 'step' : 'climb');
+export const wayOver = (d) => (d.boss || d.shell ? 'tread' : d.leap ? 'leap' : d.low || d.arc ? 'crawl' : d.h > 2.6 ? 'step' : 'climb');
 /** How far in front of the middle of the wall it begins. */
 const FROM = { climb: (d) => WALL.hw + Math.max(0.42, d.r * 0.9), crawl: () => 1.3, step: (d) => WALL.hw + d.r * 0.9, leap: () => 2.3 };
 /** Share of the time, metres beyond the middle of the wall, and how high it is off the ground. For those who step over it the second number is in parts of where they began. */
