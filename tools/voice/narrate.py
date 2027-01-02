@@ -9,7 +9,7 @@ S = json.loads(subprocess.check_output(['node', '--input-type=module', '-e', "gl
 # what a voice should say where the subtitle is written another way
 SAID = {'Normandie, tháng 6 năm 1944.': 'Noóc-măng-đi, tháng sáu, năm một nghìn chín trăm bốn mươi bốn.', 'Berlin': 'Béc-lin', 'năm 1942': 'năm một nghìn chín trăm bốn mươi hai', 'Tháng 3,': 'Tháng ba,', 'Tháng 11 ': 'Tháng mười một ', 'Tên tôi là Anselm Vogt': 'Tên tôi là An-xem Phốc', 'đổi gen': 'đổi gien', 'winter of 1942': 'winter of nineteen forty-two', 'Normandy, June 1944.': 'Normandy. June, nineteen forty-four.'}
 # names and years only the Vietnamese voice stumbles over, and a name only the English one does
-SAID_VI = {'Weber': 'Vê-bơ', 'năm 1939': 'năm một nghìn chín trăm ba mươi chín', 'Năm 1941': 'Năm một nghìn chín trăm bốn mươi mốt', 'Năm 1944': 'Năm một nghìn chín trăm bốn mươi bốn', 'Ngày 1 tháng 9': 'Ngày một tháng chín', 'Hitler': 'Hít-le', 'Moskva': 'Mát-xơ-cơ-va', 'Canada': 'Ca-na-đa'}
+SAID_VI = {'Weber': 'Vê-bơ', 'năm 1939': 'năm một nghìn chín trăm ba mươi chín', 'Năm 1941': 'Năm một nghìn chín trăm bốn mươi mốt', 'Năm 1944': 'Năm một nghìn chín trăm bốn mươi bốn', 'Ngày 1 tháng 9': 'Ngày một tháng chín', 'Hitler': 'Hít-le', 'Moskva': 'Mát-xơ-cơ-va', 'Mỹ và Canada tập trung': 'Mỹ và Ca-na-đa, tập trung', 'Canada': 'Ca-na-đa'} # without the comma he rests inside the name and runs its end into the next word: "Ca-na, đa tập trung"
 SAID_EN = {'Weber': 'Vayber'}
 jobs = []; FILM, _, ONE = sys.argv[4].partition(':') if len(sys.argv) > 4 else ('', '', '')
 for film, ls in S.items():
