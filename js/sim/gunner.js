@@ -7,11 +7,12 @@ import { rise } from './lay.js';
 import { rim } from './solid.js';
 import { ROOM, into } from './room.js';
 import { armNow, fullMags, take } from './soldiers.js';
+import { CRADLE, onTripod } from './muzzle.js';
 
 /** How the gun behaves in his hands: the same words as HERO in hero.js. It stands on a tripod, so it hardly strays and comes back quickly. */
 export const MOUNT = { per: 1 / 12, kick: 0.26, calm: 2.2, reach: 190, full: 90, still: 0.007, walk: 0.007, sight: 0.6, fov: 40 };
-/** Where the gun turns: metres above the floor it stands on, and from there to the muzzle. */
-const HIGH = 1.15, TUBE = 0.76;
+/** How high the barrel lies on the tripod when it is level, and where it passes over the tripod when it points down: it is tipped at the cradle, behind that. */
+const HIGH = 1.15, DIP = 1.11;
 /** His eye: metres above the barrel, behind the pivot and to the right, with his head up and with his cheek on the stock, where the sights line up. */
 export const EYE = [[0.19, 0.47, 0], [0.098, 0.48, -0.012]];
 /** How far it swings to either side and up, in radians. In a bunker the gap in the concrete is the limit, and below it the sill. */
@@ -46,10 +47,10 @@ export const short = (sim, s) => !!s && !s.dead && !!s.arm && (s.arm.mag < s.arm
 /** Has it nothing left at all? */
 export const empty = (s) => !!s?.arm && !s.dead && s.arm.mag <= 0 && s.arm.mags <= 0;
 
-const N = 72, rims = new Map(), rimOf = (k) => { let L = rims.get(k); if (!L) rims.set(k, (L = rim(k, HIGH, 0.22, N, 0.55))); return L; };
+const N = 72, rims = new Map(), rimOf = (k) => { let L = rims.get(k); if (!L) rims.set(k, (L = rim(k, DIP, 0.22, N, 0.55))); return L; };
 /** The lowest it can point in a direction counted from straight ahead: over the bags, which lean with the slope they lie on, or over the sill of the gap. */
 function low(s, w) {
-  const R = ROOM[s.k], [, , on] = s.def.gunAt; if (R) return Math.atan(((R.gap.sill + 0.05 - s.def.gunAt[1] - HIGH) / (R.front - on)) * Math.cos(w));
+  const R = ROOM[s.k], [, , on] = s.def.gunAt; if (R) return Math.atan(((R.gap.sill + 0.05 - s.def.gunAt[1] - DIP) / (R.front - on)) * Math.cos(w));
   const L = rimOf(s.k), i = (w / (2 * Math.PI)) * N - 0.5, a = Math.floor(i), at = (k) => L[((k % N) + N) % N], t = at(a) + (at(a + 1) - at(a)) * (i - a), out = 1.6; return Math.max(-0.6, Math.atan(t + 0.03 + (rise(s, Math.sin(w) * out, on + Math.cos(w) * out) - rise(s, 0, on)) / out));
 }
 /** The nearest to this direction that the gun can really be pointed: [yaw, pitch] on the map. */
@@ -57,8 +58,9 @@ export function layGun(s, yaw, pitch) { const w = clamp(angDiff(s.yaw, yaw), -AR
 /** Points it there. The picture does this as well between two steps, so that the barrel does not lag behind his eye. */
 export function pointGun(s, yaw, pitch) { const [a, b] = layGun(s, yaw, pitch); s.turret = angDiff(s.yaw, a); s.pitch = b; return [a, b]; }
 
-/** A point that turns with the gun: metres ahead of the pivot and above the barrel. */
-function onGun(s, yaw, pitch, on, up, side = 0) { const [lx, ly, lz] = s.def.gunAt, [x, z] = place(s, lx, lz), c = Math.cos(pitch), n = Math.sin(pitch), h = on * c - up * n; return { x: x + Math.sin(yaw) * h - Math.cos(yaw) * side, y: s.y + rise(s, lx, lz) + ly + HIGH + on * n + up * c, z: z + Math.cos(yaw) * h + Math.sin(yaw) * side }; }
+/** A point that is tipped and turned with the gun: metres ahead of the tripod and above the barrel when it is level. */
+function onGun(s, yaw, pitch, on, up, side = 0) { const [lx, ly, lz] = s.def.gunAt, [x, z] = place(s, lx, lz), c = Math.cos(pitch), n = Math.sin(pitch), far = on + CRADLE.back, top = up + HIGH - CRADLE.high, h = far * c - top * n - CRADLE.back; return { x: x + Math.sin(yaw) * h - Math.cos(yaw) * side, y: s.y + rise(s, lx, lz) + ly + CRADLE.high + far * n + top * c, z: z + Math.cos(yaw) * h + Math.sin(yaw) * side }; }
 /** Where his eye is, for the picture and for the round. aim: 0 with his head up, 1 with his cheek on the stock. */
 export const eyeAt = (s, yaw, pitch, aim = 0) => { const k = aim, [a, b] = EYE; const at = (i) => a[i] + (b[i] - a[i]) * k; return onGun(s, yaw, pitch, -at(1), at(0), at(2)); };
-export const muzzleAt = (s, yaw, pitch) => onGun(s, yaw, pitch, TUBE, 0);
+/** The mouth of its barrel, where it is drawn on the tripod. */
+export const muzzleAt = (s, yaw, pitch) => { const [lx, ly, lz] = s.def.gunAt, [x, z] = place(s, lx, lz); return onTripod(x, s.y + rise(s, lx, lz) + ly, z, yaw, pitch); };

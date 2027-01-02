@@ -30,6 +30,10 @@ for (const k of ['nest', 'casemate']) {
   });
 }
 
+test('his eye is tipped with the gun, so that the sights stay in line however low or high it points', () => {
+  const [, , s] = field('nest'), far = (p) => { const e = eyeAt(s, s.yaw, p, 1), b = muzzleAt(s, s.yaw, p), d = [b.x - e.x, b.y - e.y, b.z - e.z], on = (d[0] * Math.sin(s.yaw) + d[2] * Math.cos(s.yaw)) * Math.cos(p) + d[1] * Math.sin(p); return [Math.hypot(...d), on]; }, [a, b] = far(0); for (const p of [-0.6, -0.3, 0.4, 0.9]) { const [c, d] = far(p); assert.ok(Math.abs(a - c) < 0.002 && Math.abs(b - d) < 0.002, `${p}`); }
+});
+
 test('the gun does not turn round on its own crew', () => {
   const [sim, m, s] = field('casemate'); press(sim); sim.input.yaw = s.yaw + 3; sim.input.pitch = 1; run(sim, 0.1); assert.ok(Math.abs(angDiff(s.yaw, m.yaw)) < 1); assert.ok(m.pitch < 0.5); assert.ok(Math.abs(s.turret - angDiff(s.yaw, m.yaw)) < 1e-6);
 });

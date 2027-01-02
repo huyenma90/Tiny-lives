@@ -46,8 +46,8 @@ export class FX {
   /** A rifle or a machine gun going off: a small star at the mouth, a short tongue out of it, two or three sparks. (dx, dy, dz) is where the barrel
    *  points. From far away it is drawn larger, or it would be lost between two pixels: far is 1 up close. */
   muzzle(x, y, z, dx, dy, dz, k = 1, far = 1) {
-    const R = Math.random, K = k * far, len = K * (0.11 + R() * 0.09); this.add(x + dx * 0.02, y + dy * 0.02, z + dz * 0.02, 0, 0, 0, { s: K * (0.07 + R() * 0.035), life: 0.04, c: [3.4, 1.9, 0.8], a: 0.8, k: SPR.flash, add: 1 });
-    this.add(x + dx * len, y + dy * len, z + dz * len, dx, dy, dz, { s: 0.03 * K, life: 0.045, c: [4.2, 2.1, 0.7], k: SPR.dot, add: 1, len: len * 1.25 }); this.add(x + dx * len * 0.5, y + dy * len * 0.5, z + dz * len * 0.5, dx, dy, dz, { s: 0.055 * K, life: 0.05, c: [1.3, 0.5, 0.13], k: SPR.dot, add: 1, len });
+    const R = Math.random, K = k * far, len = K * (0.11 + R() * 0.09); this.add(x + dx * 0.085 * K, y + dy * 0.085 * K, z + dz * 0.085 * K, 0, 0, 0, { s: K * (0.07 + R() * 0.035), life: 0.04, c: [3.4, 1.9, 0.8], a: 0.8, k: SPR.flash, add: 1 });
+    this.add(x + dx * len, y + dy * len, z + dz * len, dx, dy, dz, { s: 0.03 * K, life: 0.045, c: [4.2, 2.1, 0.7], k: SPR.dot, add: 1, len: len * 1.25 }); this.add(x + dx * len * 0.5, y + dy * len * 0.5, z + dz * len * 0.5, dx, dy, dz, { s: 0.085 * K, life: 0.05, c: [1.3, 0.5, 0.13], k: SPR.dot, add: 1, len });
     if (far < 1.6) for (let i = 0; i < 2; i++) this.add(x, y, z, dx * (7 + R() * 9) + (R() - 0.5) * 3, dy * 9 + (R() - 0.4) * 2.4, dz * (7 + R() * 9) + (R() - 0.5) * 3, { s: 0.006, life: 0.05 + R() * 0.09, c: [6, 3, 0.9], k: SPR.dot, add: 1, len: 0.05, drag: 3 }); if (Math.random() < 0.4) this.add(x + dx * 0.3, y + dy * 0.3, z + dz * 0.3, dx * 1.5, 0.35, dz * 1.5, { s: 0.12 * k, g: 0.7 * k, life: 0.8, c: [0.75, 0.75, 0.78], a: 0.16, lit: 1, drag: 2 });
   }
   /** A big gun going off: a tongue of fire along the barrel, sparks, a cloud that is blown out and stays hanging, and what the blast

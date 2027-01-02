@@ -64,6 +64,7 @@ npm run balance    # a simple bot plays the campaign and prints the result of ea
 | `js/view/heap.js` | How broken things come to rest: every board and stone is let down until three points hold it up, on the ground or on what lies there already. |
 | `js/sim/feet.js`, `vault.js` | Where a man can put his feet, on squares of 25 cm taken from the shapes of `solid.js`: he goes round every work, slides along what he bumps into, and climbs over walls where the way round is too long. The second says how he is carried over; the model baker reads it too. |
 | `js/sim/gunner.js` | The player at a fixed machine gun, in a nest or a bunker: who makes room for him, how far the gun swings and how low it can point, and where his eye is behind it. |
+| `js/sim/muzzle.js`, `js/view/muzzle.js` | Where a shot leaves the weapon. The first has the measures of every weapon for the rules; the second follows the weapon in his hands as it is drawn. |
 | `js/sim/hatch.js` | The man in the hatch of a tank: he fights with the gun he carries and goes down for more rounds. |
 | `js/sim/officer.js`, `orders.js`, `platoon.js` | The officer and his squad: whom he leads, the seven orders, and what changes when he commands from the hatch of a tank. |
 | `js/sim/armour.js`, `traffic.js`, `hull.js`, `clear.js` | The tanks: who holds which stretch and when a crew goes forward or backs off, vehicles giving way to one another, and hulls against walls and men. |

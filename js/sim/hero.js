@@ -18,6 +18,7 @@ import { climbIn, commands, steer, wants } from './platoon.js';
 import { SMOKE } from './medic.js';
 import { body } from './worm.js';
 import { MOUNT, dropGun, empty, eyeAt, gunBy, muzzleAt, pointGun, short, stay, takeGun } from './gunner.js';
+import { muzzle as mouth } from './muzzle.js';
 
 /** Who can be taken over, and how his weapon behaves in the player's hands. per: seconds between rounds, kick: how far one round throws the muzzle,
  *  calm: how fast it comes back, reach: metres, still / walk: how far a round strays, in radians, sight: what is left of that when he aims,
@@ -109,14 +110,12 @@ function trace(sim, m, [ox, oy, oz, dx, dy, dz], far, lob = false, thin = null) 
   for (let t = 1; t < best; t += t < 30 ? 0.5 : 1.5) { const y = oy + dy * t; if (y < Math.max(sim.map.height(ox + dx * t, oz + dz * t), y < 0 ? 0 : -9)) { best = t; T = null; break; } }
   const w = sim.wallAt(ox, oy, oz, ox + dx * best, oy + dy * best, oz + dz * best, !lob); if (w < 1) { best *= w; T = null; brick = true; of = 'stone'; } const own = lob ? null : strike(sim, ox, oy, oz, dx, dy, dz, best, Math.max(0, (m.x - ox) * dx + (m.y + 1.5 - oy) * dy + (m.z - oz) * dz), thin, m.ride); if (own) { best = own.d; T = null; brick = true; of = own.of; } return { d: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, T, head, brick, of };
 }
-/** Where the muzzle is: height, metres ahead and to the right when he aims level. Looking up or down he bends at the chest and the weapon goes along. */
-const MUZZLE = { m712: [1.5, 0.82, 0.03], g43: [1.51, 1.16, 0.115], mp40: [1.56, 0.92, 0.115], kar98: [1.54, 1.16, 0.115], flame: [1.445, 0.95, 0.115], low: [1.12, 0.95, 0.235] };
-const muzzle = (m, I, k) => { const [h, on, side] = MUZZLE[k], at = k === 'low' ? 1.01 : 1.05, down = I.crouch && !m.moving && k !== 'low' ? 0.435 : 0, y = h - at, s = Math.sin(m.pitch), c = Math.cos(m.pitch), f = on * c - y * s, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw); return { x: m.x + fx * f - fz * side, y: m.y + at - down + y * c + on * s, z: m.z + fz * f + fx * side }; };
+const muzzle = (m, I, k) => mouth(m, k, I.crouch && !m.moving);
 function heroShot(sim, m, a, I, H, dt) {
   const d = a.d, R = sim.R, G = m.gun, sp = strays(sim, m, I.crouch), yaw = m.yaw + R.range(-sp, sp), pit = m.pitch + R.range(-sp, sp), from = G && eyeAt(G, m.yaw, m.pitch, m.sight), E = eye(m, G ? { ox: from.x, oy: from.y, oz: from.z } : I, yaw, pit); m.fireT = Math.max(m.fireT, -dt) + H.per; m.shotT = sim.t; m.animT = 0; a.mag--; m.recoil = Math.min(H.zoom ? H.kick : 1.6, (m.recoil || 0) + H.kick); sim.stats.shots++;
   const { d: far, x, y, z, T, head, brick, of } = trace(sim, m, E, H.reach); if (T) { const up = (d.scope ? 1 + 0.35 * sim.lvl('optics') : a.w === 'mg42' ? 1 + 0.22 * sim.lvl('mgtech') : 1 + 0.2 * sim.lvl('ap')) * (G?.def.punch || 1), weak = H.full ? clamp(1 - (far - H.full) / (H.reach - H.full) * 0.65, 0.35) : 1; sim.hurt(T, d.dmg * up * weak * (head ? 2.4 : 1.15), { x: m.x, z: m.z, by: m, small: 1 - (d.pierce || 0) }); if (!T.dead) sim.emit('herohit', { head }); }
   if (d.stun && R() < 0.4) sim.stun(x, z, d.stun * (1 + 0.25 * sim.lvl('mgtech')), 0.8); /* what stands where the burst goes in is checked for a moment, as under any machine gun */
-  sim.emit('shot', { ...(G ? muzzleAt(G, m.yaw, m.pitch) : muzzle(m, I, a.w)), tx: x, ty: y, tz: z, w: a.w, q: T, surf: T ? 'flesh' : brick ? of : far >= H.reach - 1 ? 'none' : y < 0.02 ? 'water' : sim.map.surface(x, z), hero: 1, fp: !!(G || I.fp), n: a.mag }); if (H.bolt && a.mag > 0) sim.emit('bolt', { x: m.x, y: m.y, z: m.z });
+  sim.emit('shot', { m, ...(G ? muzzleAt(G, m.yaw, m.pitch) : muzzle(m, I, a.w)), tx: x, ty: y, tz: z, w: a.w, q: T, surf: T ? 'flesh' : brick ? of : far >= H.reach - 1 ? 'none' : y < 0.02 ? 'water' : sim.map.surface(x, z), hero: 1, fp: !!(G || I.fp), n: a.mag }); if (H.bolt && a.mag > 0) sim.emit('bolt', { x: m.x, y: m.y, z: m.z });
 }
 /** The jet leaves the nozzle and goes to where he is looking, as far as it carries. */
 function heroJet(sim, m, a, I, dt) {
