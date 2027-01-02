@@ -50,6 +50,11 @@ test('a man without ammunition runs to the nearest supply and comes back loaded'
   const sim = new Sim({ seed: 3 }); sim.gold = 900; run(sim, 40); const m = sim.soldiers.find((s) => s.k === 'rifle' && !(s.post?.crew >= 0)); /* not one who fires a gun of the works */ m.arm.mag = 0; m.arm.mags = 0; m.thinkT = 0; sim.startNight(); sim.waves = []; let went = false; run(sim, 90, () => { went ||= m.want === 'ammo' || m.fetchT > 0; }); assert.ok(went); assert.equal(m.arm.mags + (m.arm.mag > 0 ? 1 : 0), 3);
 });
 
+test('nobody fills up anywhere but at a supply, even when half the garrison runs dry at once', () => {
+  const sim = new Sim({ seed: 2, plain: true }); sim.hold = true; for (let i = 0; i < 90; i++) sim._soldier('rifle', -100 + (i % 12) * 2, -20 + (i % 17) * 3); run(sim, 12); const dry = sim.soldiers.filter((m) => m.k === 'rifle' && !(m.post?.crew >= 0) && m.id % 2); for (const m of dry) m.arm.mag = m.arm.mags = m.thinkT = 0;
+  const had = new Set(), D = sim.structs.filter((s) => s.def.ammo); run(sim, 60, () => { for (const m of dry) if (m.fetchT > 0 && !had.has(m)) { had.add(m); const d = Math.min(...D.map((s) => Math.hypot(s.x - m.x, s.z - m.z) - (s.k === 'hq' ? 11.5 : 3.2))); assert.ok(d < 2, `he fills up ${d.toFixed(1)} m from the nearest supply`); } }); assert.equal(had.size, dry.length, 'all of them got there'); assert.ok(dry.every((m) => m.arm.mag > 0));
+});
+
 test('a machine gun staggers what is near its target', () => {
   const sim = new Sim({ seed: 3 }), a = spawnMonster(sim, 'drowned', -20, 0), b = spawnMonster(sim, 'drowned', -20, 1.5), far = spawnMonster(sim, 'drowned', -20, 20); sim.mb.fill(sim.monsters); sim.stun(-20, 0, WEAPONS.mg42.stun, 0.5); assert.ok(a.stun > 0 && b.stun > 0); assert.equal(far.stun, 0);
 });
