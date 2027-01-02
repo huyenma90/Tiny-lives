@@ -332,7 +332,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 ## 60. Quái văng máu và đau khi trúng đạn
 - Viên đạn trúng quái thì máu bắn ra ở phía viên đạn bay tới, một ít văng ngược lại, rồi rơi xuống để lại vết trên đất. Nhìn gần thì thấy nhiều giọt nhỏ, nhìn từ trên cao thì ít giọt hơn nhưng to hơn, để người điều quân cũng thấy phát nào trúng.
 - Quái giật người ra sau theo hướng viên đạn, tay chân co lại, rồi đứng thẳng lại trong khoảng một phần ba giây. Con càng to thì càng ít giật: chó biển ngả hẳn người, tên khổng lồ chỉ hơi rung.
-- Mất máu càng nhiều thì người càng loang vết thương. Con đã mất hơn bốn phần mười máu thì nhỏ máu dọc đường đi.
+- Mất máu càng nhiều thì người càng loang vết thương. Con đã mất hơn bốn phần mười máu thì nhỏ máu dọc đường đi. Đây là cách duy nhất để biết nó còn khỏe hay không, vì quái không có thanh máu, xem `docs/decisions/quai-khong-co-thanh-mau.md`.
 - Đau chỉ là hình ảnh. Quái không đi chậm lại và không bị ngắt đòn, nên độ khó giữ nguyên: đánh lại cùng một đêm thì kết quả giống hệt bản trước. Khựng thật thì vẫn chỉ có súng máy và lựu đạn mới làm được.
 - Máu của quái đổi từ đen xanh sang đỏ sẫm, cả trên đất. Trước đây nó khác màu máu người để dễ phân biệt, nhưng khi văng ra thì màu xanh không ai nhận ra là máu. Máu lính vẫn đỏ tươi hơn.
 - *Đã cân nhắc:* cho quái khựng lại thật khi trúng đạn. Bỏ, vì vài khẩu tiểu liên sẽ giữ chân được cả bầy và game dễ đi nhiều.
