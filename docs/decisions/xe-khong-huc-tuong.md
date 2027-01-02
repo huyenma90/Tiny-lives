@@ -1,0 +1,11 @@
+# Xe không húc đầu vào tường chắn biển
+- Trước đây xe coi tường chắn biển là chỗ khó đi chứ không phải chỗ không đi được. Khi người chơi xếp bao cát bịt các lối mở, đường vòng dài hơn "giá" của bức tường nên xe chọn đi thẳng qua tường. Nó húc ba lần, mỗi lần lùi một đoạn, rồi chạy xuyên qua khối bê tông. Ngay cả khi lối mở còn trống, lỗi này vẫn xảy ra ở giữa đoạn tường dài 100 mét, ví dụ lúc trời sáng xe đuổi theo con quái cuối cùng dưới bãi.
+- Giờ không đường đi nào của xe cắt qua tường. Xe vòng qua lối mở gần nhất còn trống, hoặc vòng hẳn qua đầu tường dưới chân vách đá.
+- Công sự cứng cũng vậy: xe đi vòng chứ không tính đường xuyên qua. Hàng bao cát để hở một bao (4 mét) thì xe vẫn lọt.
+- Bị bịt kín mọi lối thì xe dừng ở chỗ gần nhất tới được. Lính trên xe xuống và tự trèo tường. Xe tăng tự quyết định thì ở lại mép đồi. Chiếc nào đang ở ngoài bãi mà bị bịt mất đường về thì cán qua công sự thấp để về, không đi xuyên tường.
+- Xe chở quân y luôn dừng cùng bên tường với thương binh, ở chỗ cáng đi thẳng tới được, và không dừng đè lên người đang nằm. Trước đây nó hay chọn chỗ ở phía biển trong khi người bị thương nằm ở phía đất liền.
+- Trước khi quay đầu, xe xem mũi và đuôi quét qua đâu. Vướng bên này thì quay bên kia, vướng cả hai bên thì lùi thẳng ra một đoạn rồi mới quay. Xe đỗ sát tường không tự xoay mũi vào tường để nhìn ra biển nữa.
+- Áp dụng cho xe bán xích, Panzer IV và Tiger. Đường đi nằm trong `js/sim/nav.js`, cách quay đầu trong `js/sim/hull.js`.
+- Đo khi các lối mở bị bịt bằng bao cát: 105 lệnh đi lại gần tường cho ba loại xe, trước có 96 lần húc, sau không còn lần nào. Với 30 vị trí thương binh nằm gần tường, trước có 4 người không bao giờ được đưa về, sau đều về tới trạm.
+- *Đã cân nhắc:* cho xe cán qua bao cát ngay từ đầu để khỏi đi vòng. Bỏ, vì người chơi xếp bao cát ở đó để chặn quái.
+- *Đã cân nhắc:* chỉ tăng "giá" của bức tường lên. Bỏ, vì khi mọi lối đều bị bịt thì xe vẫn sẽ chọn đi xuyên qua.
