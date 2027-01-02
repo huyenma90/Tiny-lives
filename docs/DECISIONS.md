@@ -170,6 +170,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Vào trang là có tiếng sóng và một bản piano chậm, buồn. Nhạc tắt dần khi vào trận, vì trong trận chỉ có tiếng sóng, tiếng súng và tiếng người.
 - Nhiều trình duyệt không cho trang phát tiếng khi người chơi chưa bấm gì. Game thử phát ngay khi mở; nếu bị chặn thì tiếng bắt đầu ở lần bấm chuột, chạm hoặc gõ phím đầu tiên, ở bất cứ chỗ nào trên trang.
 - Đoạn mở đầu, đoạn thất thủ và cảnh kết có một giọng nam trầm đọc từng câu, tiếng Việt và tiếng Anh. Mỗi cảnh dài theo câu đọc, nên chữ và tiếng luôn khớp nhau.
+- Phim kết sau đêm 20 có nhạc nằm dưới giọng kể: `docs/decisions/nhac-phim-ket.md`.
 - *Đã cân nhắc:* đọc sẵn cả đoạn thành một tệp dài. Bỏ, vì khi máy chậm hoặc người chơi tạm dừng thì tiếng sẽ lệch với hình.
 
 ## 32. Lính chỉ hô hành động

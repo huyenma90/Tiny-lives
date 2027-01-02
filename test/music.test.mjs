@@ -1,9 +1,11 @@
-// Music: on the title and under the map, one piece at a time, and nothing anywhere else.
+// Music: on the title, under the map and under the last film, one piece at a time, and nothing anywhere else.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { CREDITS } from '../js/credits.js';
 import { Sound } from '../js/audio.js';
+import { register } from 'node:module';
+register('data:text/javascript,' + encodeURIComponent(`export const resolve = (s, c, next) => (s === 'three' ? { url: ${JSON.stringify(new URL('../vendor/three/three.module.js', import.meta.url).href)}, shortCircuit: true } : next(s, c));`));
 
 /** A browser's sound, as far as music needs it: what is asked of a volume is there at once. */
 const made = []; globalThis.Audio = class { constructor(src) { this.src = src; this.paused = true; this.currentTime = 0; made.push(this); } play() { this.paused = false; return Promise.resolve(); } pause() { this.paused = true; } };
@@ -26,4 +28,11 @@ test('the music under the map waits while nobody is looking, the title does not'
   const s = open(); s.music('title'); s.rest(true); assert.ok(!s.tunes.title.el.paused); s.music('map'); s.rest(true); assert.ok(s.tunes.map.el.paused); s.rest(false); assert.ok(!s.tunes.map.el.paused); s.music(null); s.rest(false);
 });
 
-test('both pieces are there, and their makers are named', () => { for (const a of made) assert.ok(existsSync(new URL(a.src)), a.src); for (const k of ['title music', 'map of Europe, shortened']) assert.ok(CREDITS.some((c) => c[0].includes(k)), k); });
+test('the last film has its own piece from its first picture to its last, the other two have none', async () => {
+  const { Film } = await import('../js/story.js'), heard = (kind, end) => { const asked = [], film = Object.create(Film.prototype); Object.assign(film, { g: { sound: { music: (...a) => asked.push(a), quiet() {} }, rig: {}, battle: {}, stage: { final: { uniforms: { uBlack: {} } } } }, kind, shots: [1, 2, 3], i: end, onEnd() {} }); film.stop(); return asked; };
+  assert.deepEqual(heard('pro', 3), []); assert.deepEqual(heard('end', 1), []); const [[over, slow]] = heard('win', 3), [[cut, quick]] = heard('win', 1); assert.equal(over, null); assert.equal(cut, null); assert.ok(quick < slow, 'whoever skips it is not kept waiting');
+});
+
+test('it lies under the narrator, and waits while nobody is looking', () => { const s = open(), to = []; s.ctx.createMediaElementSource = () => ({ connect: () => ({ connect: (o) => to.push(o) }) }); s.music('win'); assert.deepEqual(to, [s.under]); s.rest(true); assert.ok(s.tunes.win.el.paused); s.rest(false); assert.ok(!s.tunes.win.el.paused); });
+
+test('all three pieces are there, and their makers are named', () => { for (const a of made) assert.ok(existsSync(new URL(a.src)), a.src); for (const k of ['title music', 'map of Europe, shortened', 'last film, shortened']) assert.ok(CREDITS.some((c) => c[0].includes(k)), k); });
