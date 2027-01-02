@@ -20,3 +20,6 @@ export function muzzle(m, w, kneel = false, H = UP) {
 export const CRADLE = { back: 0.16, high: 1.07 }, MG = [0.012, 0.106, 0.88];
 /** The same for a machine gun whose tripod stands at x, y, z. */
 export function onTripod(x, y, z, yaw, pitch) { const s = Math.sin(pitch), c = Math.cos(pitch), fx = Math.sin(yaw), fz = Math.cos(yaw), f = MG[2] * c - MG[1] * s - CRADLE.back; return { x: x + fx * f + fz * MG[0], y: y + CRADLE.high + MG[1] * c + MG[2] * s, z: z + fz * f - fx * MG[0] }; }
+/** The four barrels of the gun on the flak tower: how far to the side, how high and how far forward each of them ends, and where they are tipped; the gun turns about the middle of the tower. `n`: the round, they fire in turn. */
+const QUAD = { x: 0.44, y: [1.046, 1.439], z: 1.79, tip: [1.24, 0.02] };
+export function onQuad(x, y, z, yaw, pitch, n) { const [h, b] = QUAD.tip, s = Math.sin(pitch), c = Math.cos(pitch), fx = Math.sin(yaw), fz = Math.cos(yaw), side = n & 1 ? QUAD.x : -QUAD.x, up = QUAD.y[n & 2 ? 1 : 0] - h, on = QUAD.z + 0.12, f = b + on * c - up * s; return { x: x + fx * f + fz * side, y: y + h + up * c + on * s, z: z + fz * f - fx * side }; }

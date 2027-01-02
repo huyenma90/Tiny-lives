@@ -332,7 +332,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 ## 60. Quái văng máu và đau khi trúng đạn
 - Viên đạn trúng quái thì máu bắn ra ở phía viên đạn bay tới, một ít văng ngược lại, rồi rơi xuống để lại vết trên đất. Nhìn gần thì thấy nhiều giọt nhỏ, nhìn từ trên cao thì ít giọt hơn nhưng to hơn, để người điều quân cũng thấy phát nào trúng.
 - Quái giật người ra sau theo hướng viên đạn, tay chân co lại, rồi đứng thẳng lại trong khoảng một phần ba giây. Con càng to thì càng ít giật: chó biển ngả hẳn người, tên khổng lồ chỉ hơi rung.
-- Mất máu càng nhiều thì người càng loang vết thương. Con đã mất hơn bốn phần mười máu thì nhỏ máu dọc đường đi.
+- Mất máu càng nhiều thì người càng loang vết thương. Con đã mất hơn bốn phần mười máu thì nhỏ máu dọc đường đi. Đây là cách duy nhất để biết nó còn khỏe hay không, vì quái không có thanh máu, xem `docs/decisions/quai-khong-co-thanh-mau.md`.
 - Đau chỉ là hình ảnh. Quái không đi chậm lại và không bị ngắt đòn, nên độ khó giữ nguyên: đánh lại cùng một đêm thì kết quả giống hệt bản trước. Khựng thật thì vẫn chỉ có súng máy và lựu đạn mới làm được.
 - Máu của quái đổi từ đen xanh sang đỏ sẫm, cả trên đất. Trước đây nó khác màu máu người để dễ phân biệt, nhưng khi văng ra thì màu xanh không ai nhận ra là máu. Máu lính vẫn đỏ tươi hơn.
 - *Đã cân nhắc:* cho quái khựng lại thật khi trúng đạn. Bỏ, vì vài khẩu tiểu liên sẽ giữ chân được cả bầy và game dễ đi nhiều.
@@ -720,7 +720,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 
 ## 119. Xe không đẩy được xe
 - Trước đây hai xe chạm nhau thì cùng trượt ra như hai hộp giấy, và khi đông thì lồng vào nhau tới 3,5 mét. Giờ xe nào chạm xe khác thì dừng tại chỗ. Xe kia không nhúc nhích, kể cả xe bán xích và xác xe cháy (`js/sim/traffic.js`).
-- Để không phải chạm nhau, lái xe nhìn trước 28 mét. Đi sau thì giữ khoảng cách. Hai đường cắt nhau thì một xe chờ: xe đang lùi trước quái được đi trước. Xe đậu chắn lối thì tránh sang bên nếu có chỗ, còn không thì xe kia đi vòng. Hai xe đi ngược chiều thì một xe tránh hoặc lùi lại, xem `docs/decisions/xe-nhuong-nhau.md`.
+- Để không phải chạm nhau, lái xe nhìn trước 28 mét. Đi sau thì giữ khoảng cách. Hai đường cắt nhau thì một xe chờ: xe đang lùi trước quái được đi trước. Xe đậu chắn lối thì tránh sang bên nếu có chỗ, còn không thì xe kia đi vòng. Hai xe đi ngược chiều thì một xe tránh hoặc lùi lại, xem `docs/decisions/xe-nhuong-nhau.md`. Gặp tường chắn biển thì xe vòng qua chứ không húc vào, xem `docs/decisions/xe-khong-huc-tuong.md`.
 - Chỗ đậu cách nhau ít nhất 8,6 mét. Trận đã lưu từ trước mà có xe lồng vào nhau thì được tách ra khi mở lại.
 - Đo ở đêm 8 với 9 xe tăng trong 4 phút: trước có 232 giây có xe lồng vào nhau, sau không còn giây nào. Ở đêm 11 xe phải đứng chờ nhau lâu nhất 6 giây.
 - *Đã cân nhắc:* cho xe nặng đẩy xe nhẹ. Bỏ, vì Panzer IV nặng 25 tấn, bánh xích bám đất, húc vào nhau thì hỏng chứ không trượt.

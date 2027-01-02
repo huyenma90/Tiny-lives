@@ -1,0 +1,14 @@
+# Lính thật sự cầm vào súng pháo
+- Trước đây kíp pháo quỳ ở chỗ đứng của mình, hai tay cầm vào khoảng không. Cả ba khẩu pháo dùng chung một dáng quỳ dựng sẵn, nên không khẩu nào khớp tay. Xạ thủ súng phòng không còn đứng cầm súng trường phía sau khẩu súng.
+- Giờ mỗi người có một chỗ và một việc ở khẩu pháo (`CREWS` trong `js/view/serve.js`):
+  - **Pháo 88**: hai pháo thủ ngồi ghế, hai tay ôm vành lái và quay theo nòng, tay nào đi quá xa thì buông ra nắm lại. Lính nạp đạn lấy đạn từ thùng, đưa vào máng, đẩy vào khóa nòng, rồi lấy viên kế tiếp.
+  - **Pak 40**: xạ thủ quỳ, mắt ở ống ngắm, mỗi tay một vành lái. Lính nạp đạn quỳ làm đủ vòng như trên.
+  - **Súng phòng không 4 nòng**: xạ thủ ngồi giữa quay hai tay quay. Hai người hai bên giữ băng đạn, hết đạn thì rút ra, đặt xuống, lắp băng mới.
+  - **MG 42**: tay bám theo súng khi súng ngẩng lên hay chúi xuống. Hết đạn thì kéo khóa nòng, tháo trống đạn cũ bỏ xuống đất, lấy trống mới ở hông lắp vào, đóng nắp. Người nhập vai cầm súng máy cũng nhìn thấy tay mình làm các động tác này.
+- Đã chụp kiểm tra và giữ nguyên: súng cối, người lái và xạ thủ xe bán xích, trưởng xe tăng, lính xây dựng. Tay họ vốn đã chạm đúng. Xạ thủ xe bán xích không có động tác thay đạn vì luật chơi cho khẩu đó bắn không hết đạn. Đèn pha không có ai điều khiển nên không có gì để sửa.
+- Tư thế được tính lại ở từng khung hình chứ không dựng sẵn (`js/view/pose.js`): biết vành lái, viên đạn đang ở đâu thì tính ngược ra vai, khuỷu, lưng. Vì vậy nòng chỉ đi đâu tay cũng tới. Tối đa 56 người cùng lúc; người thứ 57 dùng dáng dựng sẵn, người ở xa được tính thưa hơn.
+- Mô hình súng được sửa bằng `tools/bake/served.mjs`: pháo 88 có hai ghế trước hai vành lái (mô hình gốc chỉ có một ghế, đặt lệch), súng 4 nòng trước đây nghiêng cả bệ 34 độ nay nằm phẳng và chỉ nòng ngẩng lên, vành lái tách riêng để quay được.
+- Chỉ phần hình thay đổi. Luật chơi vẫn để lính ở chỗ đứng cũ, nên đường đạn, nhịp bắn và độ khó giữ nguyên. Khi quái tới sát, họ rời pháo cầm súng trường rồi quay lại. Ai trúng đạn thì ngã từ đúng chỗ đang ngồi.
+- Tia lửa của súng 4 nòng trước đây cách đầu nòng khoảng 30 cm, giờ ở đúng từng nòng (`onQuad` trong `js/sim/muzzle.js`).
+- `test/serve.test.mjs` đo khoảng hở từ cổ tay tới chỗ phải cầm ở nhiều góc nòng, báo lỗi khi hở quá 1 cm. `tools/crews.mjs` chụp cận cảnh từng kíp.
+- *Đã cân nhắc:* dựng sẵn hoạt ảnh cho từng khẩu. Bỏ, vì vành lái nằm trên phần quay của pháo và khóa nòng lên xuống theo nòng, nên dáng dựng sẵn chỉ khớp ở đúng một góc.
