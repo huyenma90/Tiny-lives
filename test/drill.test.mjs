@@ -7,7 +7,7 @@ import { spawnMonster } from '../js/sim/monsters.js';
 import { MONSTERS } from '../js/sim/data.js';
 import { loaderAt, bombAt, tubeAt, about, MOUTH, LOADER, READY, OVER, GO } from '../js/sim/drill.js';
 
-const quiet = (seed = 4) => { const sim = new Sim({ seed }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e5; sim.soldiers.length = 0; sim.sees = () => true; sim.lightAt = () => 1; return sim; };
+const quiet = (seed = 4) => { const sim = new Sim({ seed, plain: true }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e5; sim.soldiers.length = 0; sim.sees = () => true; sim.lightAt = () => 1; return sim; };
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); if (each?.(sim)) return true; sim.events.length = 0; } return false; };
 const team = (pit) => {
   const sim = quiet(); sim.tech.mortar = 1; sim.gold = 1e4; if (pit) { sim._put('mortarpit', -84, 10, Math.PI / 2, 1); sim._restruct(); } assert.equal(sim.hire('mortar'), ''); run(sim, 70);

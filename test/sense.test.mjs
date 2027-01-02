@@ -9,7 +9,7 @@ import { spawnMonster } from '../js/sim/monsters.js';
 import { fit } from '../js/sim/lay.js';
 import { PARTS } from '../js/view/parts.js';
 
-const quiet = (seed = 3) => { const sim = new Sim({ seed }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
+const quiet = (seed = 3) => { const sim = new Sim({ seed, plain: true }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); if (each?.(sim)) return i * DT; sim.events.length = 0; } return s; };
 const beast = (sim, k, x, z) => { const m = spawnMonster(sim, k, x, z); m.rise = -1; m.out = true; return m; };
 const still = (m) => { m.hp = m.max = 1e7; m.def = { ...m.def, speed: 0 }; return m; };

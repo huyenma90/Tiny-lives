@@ -7,7 +7,7 @@ import { spawnMonster } from '../js/sim/monsters.js';
 import { through } from '../js/sim/solid.js';
 import { bears, floorAt, lowest } from '../js/sim/bear.js';
 
-const quiet = () => { const sim = new Sim({ seed: 3 }); sim.waves = []; sim.soldiers.length = 0; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.lightAt = () => 1; return sim; };
+const quiet = () => { const sim = new Sim({ seed: 3, plain: true }); sim.waves = []; sim.soldiers.length = 0; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.lightAt = () => 1; return sim; };
 const beast = (sim, x, z, k = 'drowned') => { const m = spawnMonster(sim, k, x, z); m.rise = -1; m.out = true; m.hp = m.max = 1e7; m.def = { ...m.def, speed: 0.001, dmg: 0 }; return m; };
 const crewed = (sim, k, x, z, n = 3) => { for (const s of sim.structs) if (s.def.gun) s.dead = true; const s = sim._put(k, x, z, Math.PI / 2, 1); sim._restruct(); for (let i = 0; i < n; i++) { const p = sim.posts.find((q) => q.s === s && q.crew === i), m = sim._soldier('rifle', p.x, p.z); m.post = p; p.by = m.id; m.x = p.x; m.z = p.z; m.y = p.y; m.at = true; } return s; };
 const run = (sim, t, each) => { for (let i = 0; i < t / DT; i++) { sim.step(DT); for (const e of sim.events) each(e); sim.events.length = 0; } };

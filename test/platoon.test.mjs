@@ -9,7 +9,7 @@ import { chief, commands, heads, send, strength } from '../js/sim/platoon.js';
 import { bidden, cannot, tell } from '../js/sim/orders.js';
 import { canPlay } from '../js/sim/hero.js';
 
-const quiet = () => { const sim = new Sim({ seed: 3 }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
+const quiet = () => { const sim = new Sim({ seed: 3, plain: true }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); if (each?.()) return true; sim.events.length = 0; } return false; };
 const tank = (sim, k, x, z) => { const v = newVehicle(sim, k, x, z); v.home = [x, z]; sim.vehicles.push(v); for (let i = 0; i < CREW; i++) { const m = sim._soldier('rifle', x, z); m.ride = v; m.up = m.inside = true; v.crew.push(m); } return v; };
 const beast = (sim, k, x, z) => { const m = spawnMonster(sim, k, x, z); m.rise = -1; m.out = true; m.hp = m.max = 1e6; m.def = { ...m.def, speed: 0 }; return m; };

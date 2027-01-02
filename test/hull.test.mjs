@@ -5,7 +5,7 @@ import { Sim, DT } from '../js/sim/sim.js';
 import { newVehicle, drive, stepVehicle } from '../js/sim/soldiers.js';
 import { HQ, FLAKS } from '../js/sim/map.js';
 
-const quiet = () => { const sim = new Sim({ seed: 3 }); sim.waves = []; sim.soldiers.length = 0; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; return sim; };
+const quiet = () => { const sim = new Sim({ seed: 3, plain: true }); sim.waves = []; sim.soldiers.length = 0; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; return sim; };
 /** How deep the outline of a vehicle is inside a box. */
 const deep = (v, b, [hw, hd]) => { const s = Math.sin(v.yaw), c = Math.cos(v.yaw), cs = Math.cos(b.yaw), sn = Math.sin(b.yaw); let m = 0; for (const a of [-0.9, -0.45, 0, 0.45, 0.9]) for (const w of [-0.9, 0, 0.9]) { const x = v.x + s * a * v.u.box[1] + c * w * v.u.box[0] - b.x, z = v.z + c * a * v.u.box[1] - s * w * v.u.box[0] - b.z, p = hw - Math.abs(x * cs - z * sn), q = hd - Math.abs(x * sn + z * cs); m = Math.max(m, Math.min(p, q)); } return m; };
 /** A vehicle that needs no crew, so that only the driving is looked at. */

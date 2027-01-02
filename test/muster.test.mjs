@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 globalThis.document ??= { documentElement: {}, getElementById: () => null, createElement: () => ({}) }; globalThis.localStorage ??= { getItem: () => null, setItem() {} };
 const { setLang, has } = await import('../js/i18n.js'), { called, culprit, fate, service, spot, survivors, unit } = await import('../js/muster.js');
 import { Sim } from '../js/sim/sim.js'; import { buildMap } from '../js/sim/map.js'; import { MONSTERS, UNITS } from '../js/sim/data.js'; import { VETERAN, line } from '../js/sim/roster.js';
-const map = buildMap(1944), make = (o = {}) => new Sim({ map, ...o });
+const map = buildMap(1944), make = (o = {}) => new Sim({ plain: true, map, ...o });
 
 test('the last page has those who stood when the last bomb had fallen, and those who lay wounded before the first', () => {
   const s = make({ who: 4 }); s.night = 19; const late = s._soldier('smg', -90, 0), M = s.soldiers, hurt = [M[1]], men = [...M.filter((m) => m !== M[1]), M[1]].map(line), up = [M[0], M[3], late, { name: 'Somebody New' }], L = survivors(men, up, hurt);

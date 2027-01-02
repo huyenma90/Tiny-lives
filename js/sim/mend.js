@@ -6,6 +6,7 @@ import { clamp, turnTo } from './util.js';
 import { cellOf } from './nav.js';
 import { HQ } from './map.js';
 import { nearest, speak } from './speak.js';
+import { own } from './traits.js';
 import { send, wingOf } from './command.js';
 
 /** From this share of its strength on a car is on fire and about to blow up. Seconds until it does: the crew of a tank is quicker out. */
@@ -75,7 +76,7 @@ const face = (q, m) => { const [hw, hd] = isCar(q) ? q.u.box : q.def.box, s = Ma
 export function mend(sim, m, dt) {
   const q = m.job; if (!alive(sim, q) || (isCar(q) && (q.burn > 0 || (!q.dead && q.hp >= q.max)))) { m.job = null; m.thinkT = 0; return; } const B = isCar(q) ? q.u.box : q.def.box, far = Math.hypot(...B) + 2.2; if (Math.hypot(q.x - m.x, q.z - m.z) > far) { m.job = null; m.thinkT = 0; return; }
   const S = m.spot, sd = S ? Math.hypot(S[0] - m.x, S[1] - m.z) : 0; if (sd > 0.1 && sd < 1.6 && m.job === q) { const st = Math.min(sd, dt * 1.3); m.x += ((S[0] - m.x) / sd) * st; m.z += ((S[1] - m.z) / sd) * st; m.y = sim.map.height(m.x, m.z); m.yaw = turnTo(m.yaw, Math.atan2(S[0] - m.x, S[1] - m.z), dt * 7); m.moving = true; m.speed = 1.3; m.phase += st; m.anim = 'walk'; return; } // the last step up to it
-  const [px, pz] = face(q, m); m.moving = false; m.speed = 0; m.yaw = turnTo(m.yaw, Math.atan2(px - m.x, pz - m.z), dt * 7); m.anim = 'build'; const w = dt * (m.u.build || 1) * (1 + 0.3 * sim.lvl('tools')); (q.team2 ||= new Set()).add(m.id); q.touch = sim.t; if (isCar(q)) q.stayT = sim.t + 1; if (sim.tick % 9 === m.id % 9) sim.emit('work', { x: (q.x + m.x) / 2, y: m.y + 0.5, z: (q.z + m.z) / 2, k: q.k, iron: isCar(q) ? 1 : 0 });
+  const [px, pz] = face(q, m); m.moving = false; m.speed = 0; m.yaw = turnTo(m.yaw, Math.atan2(px - m.x, pz - m.z), dt * 7); m.anim = 'build'; const w = dt * (m.u.build || 1) * own(m).build * (1 + 0.3 * sim.lvl('tools')); (q.team2 ||= new Set()).add(m.id); q.touch = sim.t; if (isCar(q)) q.stayT = sim.t + 1; if (sim.tick % 9 === m.id % 9) sim.emit('work', { x: (q.x + m.x) / 2, y: m.y + 0.5, z: (q.z + m.z) / 2, k: q.k, iron: isCar(q) ? 1 : 0 });
   if (!down(q)) { q.hp = Math.min(q.max, q.hp + w * 16); if (q.hp >= q.max) { m.job = null; speak(sim, m, 'runs'); } return; } q.fix = Math.min(1, q.fix + w / labour(q)); if (q.fix < 1) return; m.job = null; m.thinkT = 0;
   if (isCar(q)) { q.dead = false; q.fix = 0; q.hp = q.max * BACK.car; q.empty = q.wake = true; /* the crew comes when he is done with it */ q.stayT = sim.t + 4; q.crew = []; q.men = []; q.driver = q.gunner = null; q.laid = false; q.lack = 0; q.did = null; sim.stats.fixed = (sim.stats.fixed || 0) + 1; sim.emit('rebuilt', { k: q.k, x: q.x, y: q.y, z: q.z, car: 1 }); speak(sim, m, 'runs'); return; }
   sim.broken = sim.broken.filter((r) => r !== q); const s = sim._put(q.k, q.x, q.z, q.yaw, 1); s.hp = s.max * BACK.work; s.given = q.given; s.paid = q.paid; sim.pending = true; sim.stats.fixed = (sim.stats.fixed || 0) + 1; sim.emit('rebuilt', { k: q.k, x: q.x, y: q.y, z: q.z }); speak(sim, m, 'fixed');

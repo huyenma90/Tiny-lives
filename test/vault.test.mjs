@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { Sim, DT } from '../js/sim/sim.js'; import { goTo } from '../js/sim/soldiers.js'; import { across, rides, SPAN, vault, WAYS } from '../js/sim/vault.js'; import { HQ } from '../js/sim/map.js';
 const X = -60, Z = -40;
-const quiet = (seed = 5) => { const s = new Sim({ seed }); s.soldiers.length = 0; s.vehicles.length = 0; s.queue.length = 0; s.structs = s.structs.filter((o) => o.k === 'hq' || Math.hypot(o.x - X, o.z - Z) > 40); s._restruct(); s.posts = []; return s; };
+const quiet = (seed = 5) => { const s = new Sim({ seed, plain: true }); s.soldiers.length = 0; s.vehicles.length = 0; s.queue.length = 0; s.structs = s.structs.filter((o) => o.k === 'hq' || Math.hypot(o.x - X, o.z - Z) > 40); s._restruct(); s.posts = []; return s; };
 const row = (s) => { const L = []; for (let i = -6; i <= 6; i++) L.push(s._put('bags', X, Z + i * 4, Math.PI / 2, 1)); s._restruct(); s.posts = []; return L; };
 const run = (s, t, until) => { for (let i = 0; i < t / DT; i++) { s.t += 0; s.step(DT); if (until?.()) return i * DT; } return null; };
 const sent = (s, m, x, z) => { m.order = { x, z, cx: 1e3, cz: 1e3 }; m.thinkT = 1e9; goTo(s, m, x, z); };

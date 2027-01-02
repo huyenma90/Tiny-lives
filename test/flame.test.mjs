@@ -6,7 +6,7 @@ import { spawnMonster } from '../js/sim/monsters.js';
 import { take } from '../js/sim/soldiers.js';
 import { strike } from '../js/sim/solid.js';
 
-const quiet = () => { const s = new Sim({ seed: 9 }); s.waves = []; s.soldiers.length = 0; s.phase = 'night'; s.phaseT = 1e4; s.tech.flamer = 1; return s; };
+const quiet = () => { const s = new Sim({ seed: 9, plain: true }); s.waves = []; s.soldiers.length = 0; s.phase = 'night'; s.phaseT = 1e4; s.tech.flamer = 1; return s; };
 const foe = (s, x, z) => { const m = spawnMonster(s, 'drowned', x, z); m.rise = -1; m.out = true; m.hp = m.max = 1e7; m.def = { ...m.def, speed: 0.0001, dmg: 0 }; return m; };
 const wallTop = (w, s) => { const q = s.map.statics.find((o) => o.k === 'wall' && o.x === w.x && o.z === w.z); return q.y + (q.dy || 0); };
 const behind = (s) => s.posts.filter((p) => !p.s && s.map.walls.some((w) => Math.abs(w.x - p.x - 0.9) < 0.02 && Math.abs(w.z - p.z) < 0.02)).sort((a, b) => Math.abs(a.z - 20) - Math.abs(b.z - 20))[0];

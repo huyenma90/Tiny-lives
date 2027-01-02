@@ -40,7 +40,7 @@ function road(sim, x, z, lane) { const P = [[x, z]], d = [0, 0]; for (let i = 0;
 
 /** Who can be asked to go. The strongpoints and the guns keep their men; no wing gives away more than it can spare. */
 function spare(sim, C, hole) {
-  const out = [], can = (m) => !(m.hero || m.order || m.ride || m.aid || m.call || m.nurse || m.k === 'medic' || m.k === 'mortar' || m.k === 'officer' || m.back > 0 || m.want === 'ammo' || m.want === 'build' && m.k === 'engineer' || (m.deaf || 0) > sim.t || m.led?.squad?.firm || (m.post?.crew >= 0 && m.at) || (m.post?.s?.def.roof && m.post.s.def.gun) || m.arm?.mags + m.arm?.mag <= 0);
+  const out = [], can = (m) => !(m.hero || m.own?.deaf || m.order || m.ride || m.aid || m.call || m.nurse || m.k === 'medic' || m.k === 'mortar' || m.k === 'officer' || m.back > 0 || m.want === 'ammo' || m.want === 'build' && m.k === 'engineer' || (m.deaf || 0) > sim.t || m.led?.squad?.firm || (m.post?.crew >= 0 && m.at) || (m.post?.s?.def.roof && m.post.s.def.gun) || m.arm?.mags + m.arm?.mag <= 0);
   const pick = (L, n) => { if (n > 0) out.push(...L.filter(can).map((m) => [m, Math.hypot(m.x - hole.x, m.z - hole.z) + (m.target ? 22 : 0) + (m.near < 40 ? 12 : 0)]).sort((a, b) => a[1] - b[1]).slice(0, n)); };
   pick(C.rest, C.rest.length - (hole.hq ? 0 : 3)); C.wings.forEach((w, i) => { if (i === hole.w && !hole.hq) return; const own = C.holes.some((h) => h !== hole && h.w === i && !h.over); const load = w.foes / (w.force + 1); pick(w.men, own ? 0 : Math.floor(w.men.length * (hole.hq ? 0.6 : load < 1 ? 0.5 : load < 2.5 ? 0.3 : 0.12))); });
   if (hole.w < 3) pick(C.wings[hole.w].men.filter((m) => m.x < hole.x + 8 && m.near > 20), 6); return out.sort((a, b) => a[1] - b[1]).map((e) => e[0]);

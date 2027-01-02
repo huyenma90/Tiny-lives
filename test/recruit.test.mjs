@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Sim, DT, HQ_YAW } from '../js/sim/sim.js'; import { buildMap, HQ } from '../js/sim/map.js'; import { GREEN } from '../js/sim/data.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { company, nerves, scare } from '../js/sim/morale.js'; import { bolts, officerBy, recruit } from '../js/sim/recruit.js';
 const map = buildMap(1944), X = -40;
-const field = (seed = 5) => { const s = new Sim({ map, seed }); s.waves = []; s.phase = 'night'; s.phaseT = s.len = 1e4; s.soldiers.length = 0; s.structs = s.structs.filter((q) => q.k === 'hq'); s._restruct(); s.lightAt = () => 1; s.doom.man = 0; return s; };
+const field = (seed = 5) => { const s = new Sim({ map, seed, plain: true }); s.waves = []; s.phase = 'night'; s.phaseT = s.len = 1e4; s.soldiers.length = 0; s.structs = s.structs.filter((q) => q.k === 'hq'); s._restruct(); s.lightAt = () => 1; s.doom.man = 0; return s; };
 const run = (s, t, each) => { for (let i = 0; i < t / DT; i++) { s.step(DT); if (each?.(s)) return i * DT; s.events.length = 0; } return t; };
 const beast = (s, x, z) => Object.assign(spawnMonster(s, 'drowned', 20, z), { x, z, out: true, rise: -1, under: false, hp: 1e9, max: 1e9, stun: 1e9 });
 /** Hits him until he runs, or so many times. */

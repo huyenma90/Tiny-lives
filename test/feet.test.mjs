@@ -11,7 +11,7 @@ import { stepHero } from '../js/sim/hero.js';
 import { fall } from '../js/sim/medic.js';
 
 const X = HQ.x + 62, Z = 30;
-const quiet = () => { const s = new Sim({ seed: 9 }); s.waves = []; s.soldiers.length = 0; s.vehicles.length = 0; s.hold = true; s.doom.man = s.doom.car = 0; s.structs = s.structs.filter((q) => Math.hypot(q.x - X, q.z - Z) > 26); s._restruct(); return s; };
+const quiet = () => { const s = new Sim({ seed: 9, plain: true }); s.waves = []; s.soldiers.length = 0; s.vehicles.length = 0; s.hold = true; s.doom.man = s.doom.car = 0; s.structs = s.structs.filter((q) => Math.hypot(q.x - X, q.z - Z) > 26); s._restruct(); return s; };
 const put = (s, k, x = X, z = Z, yaw = Math.PI / 2) => { const w = s._put(k, x, z, yaw, 1); s._restruct(); return w; };
 const shape = new Map(), top = (w, x, z) => { if (!shape.has(w.k)) shape.set(w.k, bars(w.k)); return shape.get(w.k)(...into(w, x, z)); };
 /** Is he in the middle of the bags or the steel of this work, and not on top of it? */

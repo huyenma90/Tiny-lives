@@ -7,7 +7,7 @@ import { newVehicle, CREW } from '../js/sim/soldiers.js';
 import { enter } from '../js/sim/platoon.js';
 import { depth, parking } from '../js/sim/traffic.js';
 
-const quiet = () => { const s = new Sim({ seed: 3 }); s.waves = []; s.phase = 'night'; s.phaseT = s.len = 1e4; s.soldiers.length = 0; return s; };
+const quiet = () => { const s = new Sim({ seed: 3, plain: true }); s.waves = []; s.phase = 'night'; s.phaseT = s.len = 1e4; s.soldiers.length = 0; return s; };
 const tank = (s, k, x, z, yaw = Math.PI / 2, crew = true) => { const v = newVehicle(s, k, x, z); v.yaw = yaw; v.home = [x, z]; s.vehicles.push(v); if (!crew) { v.empty = true; return v; } if (!v.u.tank) { for (const [f, i] of [['driver', 0], ['gunner', 1]]) { const m = s._soldier('rifle', x, z); Object.assign(m, { ride: v, seat: i, up: true, rideT: 0 }); v[f] = m; } v.men = []; return v; } for (let i = 0; i < CREW; i++) { const m = s._soldier('rifle', x, z); m.ride = v; m.up = m.inside = true; v.crew.push(m); } return v; };
 /** Runs, and looks at every step: nobody in anybody else, and nobody moves who does not drive. */
 const run = (s, t, each) => { const at = new Map(); for (let i = 0; i < t / DT; i++) { s.step(DT); s.events.length = 0; for (const a of s.vehicles) { for (const b of s.vehicles) if (a.id < b.id) assert.ok(depth(a, b) < 0.01, `${a.k} ${depth(a, b).toFixed(2)} m in ${b.k} after ${(i * DT).toFixed(1)} s`); const w = at.get(a); if (w && !a.path && !a.helm && Math.abs(a.speed) < 0.02) assert.ok(Math.hypot(a.x - w[0], a.z - w[1]) < 0.03, `${a.k} was pushed`); at.set(a, [a.x, a.z]); } if (each?.()) return true; } return false; };

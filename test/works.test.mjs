@@ -8,7 +8,7 @@ import { spawnMonster } from '../js/sim/monsters.js';
 import { SUPPORT, STRUCTS, flightOf } from '../js/sim/data.js';
 import { inFront } from '../js/sim/shelter.js';
 
-const quiet = (seed = 3) => { const sim = new Sim({ seed }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; return sim; };
+const quiet = (seed = 3) => { const sim = new Sim({ seed, plain: true }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; return sim; };
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); each?.(sim); sim.events.length = 0; } };
 /** A field with one finished work, manned, and nobody else about. */
 const manned = (k, n = 2, seed = 3) => {

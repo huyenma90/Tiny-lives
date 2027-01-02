@@ -6,7 +6,7 @@ import { spawnMonster } from '../js/sim/monsters.js';
 import { newVehicle, CREW } from '../js/sim/soldiers.js';
 import { topman, hatchOf, upright } from '../js/sim/hatch.js';
 
-const quiet = () => { const sim = new Sim({ seed: 3 }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
+const quiet = () => { const sim = new Sim({ seed: 3, plain: true }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
 const beast = (sim, x, z) => { const m = spawnMonster(sim, 'brute', x, z); m.rise = -1; m.out = true; m.hp = m.max = 1e6; m.def = { ...m.def, speed: 0, dmg: 0 }; return m; };
 /** A tank with its crew, `top` in the hatch and its own guns silent, so that every shot is his. It is told to stay where it is. */
 const crewed = (k, top, x = -86, z = 10) => { const sim = quiet(), v = newVehicle(sim, k, x, z); v.home = [x, z]; v.mg = v.fireT = 1e9; v.order = v.did = { x, z }; sim.vehicles.push(v); for (let i = 0; i < CREW; i++) { const m = sim._soldier(i ? 'rifle' : top, x, z); m.ride = v; m.up = m.inside = true; v.crew.push(m); } return { sim, v, m: v.crew[0] }; };

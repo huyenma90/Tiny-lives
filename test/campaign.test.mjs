@@ -10,7 +10,7 @@ import { RADIO } from '../js/lines.js';
 import { HQ, coast } from '../js/sim/map.js';
 
 const HQ_YAW = Math.PI / 2;
-const quiet = (seed = 3) => { const sim = new Sim({ seed }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; sim.doom.man = sim.doom.car = 0; return sim; };
+const quiet = (seed = 3) => { const sim = new Sim({ seed, plain: true }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; sim.doom.man = sim.doom.car = 0; return sim; };
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); each?.(sim); sim.events.length = 0; } };
 const beast = (sim, k, x, z) => { const m = spawnMonster(sim, k, x, z); m.rise = -1; m.out = true; return m; };
 const crewed = (sim, k, x, z, kind = 'rifle') => { const s = sim._put(k, x, z, HQ_YAW, 1); sim._restruct(); for (const p of sim.posts.filter((q) => q.s === s && (q.crew >= 0 || !s.def.gun))) { const m = sim._soldier(kind, p.x, p.z); m.post = p; p.by = m.id; m.at = true; m.y = p.y; } return s; };
