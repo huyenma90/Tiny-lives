@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Sim, DT } from '../js/sim/sim.js';
 import { spawnMonster } from '../js/sim/monsters.js';
 import { newVehicle, CREW } from '../js/sim/soldiers.js';
-import { topman, hatchOf } from '../js/sim/hatch.js';
+import { topman, hatchOf, upright } from '../js/sim/hatch.js';
 
 const quiet = () => { const sim = new Sim({ seed: 3 }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
 const beast = (sim, x, z) => { const m = spawnMonster(sim, 'brute', x, z); m.rise = -1; m.out = true; m.hp = m.max = 1e6; m.def = { ...m.def, speed: 0, dmg: 0 }; return m; };
@@ -15,7 +15,7 @@ const shots = (sim, s, each) => { const L = []; for (let i = 0; i < s / DT; i++)
 
 for (const [k, top, w] of [['panzer', 'rifle', 'g43'], ['tiger', 'smg', 'mp40'], ['panzer', 'mg', 'mg42']]) test(`a ${top} in the hatch of a ${k} fires his own gun`, () => {
   const { sim, v, m } = crewed(k, top), q = beast(sim, -86 + 24, 12); assert.equal(topman(v), m); const L = shots(sim, 8); assert.ok(L.length > 3, `${L.length} shots`); assert.ok(L.every((e) => e.w === w)); assert.ok(q.hp < q.max, 'and hits with it');
-  const [x, y, z] = hatchOf(v), e = L.at(-1); assert.ok(e.y > y + 0.9 && e.y < y + 2.2, `over the rim: ${(e.y - y).toFixed(2)} m`); assert.ok(Math.hypot(e.x - x, e.z - z) < 1.6, 'from where he stands'); assert.ok(v.crew.slice(1).every((o) => !o.target && o.arm.mag === o.arm.d.mag), 'the others have their work inside');
+  const [x, y, z] = hatchOf(v), e = L.at(-1), R = [e.x - x, e.y - y, e.z - z], U = upright(v), over = R[0] * U[0] + R[1] * U[1] + R[2] * U[2], out = Math.sqrt(Math.hypot(...R) ** 2 - over ** 2); /* as the tank leans */ assert.ok(over > 1.1 && over < 2.2, `over the rim, which is 1.06 m above his feet: ${over.toFixed(2)} m`); assert.ok(out < 1.35, `from where he stands: ${out.toFixed(2)} m`); assert.ok(v.crew.slice(1).every((o) => !o.target && o.arm.mag === o.arm.d.mag), 'the others have their work inside');
 });
 
 test('he stays up and fires when something is right beside the tank', () => {
