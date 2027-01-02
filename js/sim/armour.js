@@ -66,7 +66,7 @@ function look(sim, v) {
 }
 /** Sends it there, backwards if that is where its tail points. Not if most of them are on that side: then it stays and fights. */
 function go(sim, v, k, T = null) {
-  const [x, z] = spot(sim, v, k); drive(sim, v, x, z); const p = v.path; if (!p) { v.calm = -6; return false; } /* no way there just now */ if (T) while (p.length > 2 && far(v, p[0], p[1]) < 3.6) p.splice(0, 2); /* no step towards them first */ let i = 0; while (i < p.length - 2 && far(v, p[i], p[i + 1]) < 11) i += 2; const a = Math.atan2(p[i] - v.x, p[i + 1] - v.z); if (T && Math.sin(a) * T.dx + Math.cos(a) * T.dz > 0.3) { v.path = null; return false; }
+  const [x, z] = spot(sim, v, k); drive(sim, v, x, z); const p = v.path; if (!p || v.short) { v.path = null; v.calm = -6; return false; } /* no way there just now */ if (T) while (p.length > 2 && far(v, p[0], p[1]) < 3.6) p.splice(0, 2); /* no step towards them first */ let i = 0; while (i < p.length - 2 && far(v, p[i], p[i + 1]) < 11) i += 2; const a = Math.atan2(p[i] - v.x, p[i + 1] - v.z); if (T && Math.sin(a) * T.dx + Math.cos(a) * T.dz > 0.3) { v.path = null; return false; }
   v.slot[k] = v.home = p.slice(-2); v.line = k; v.rev = !!T && Math.abs(angDiff(v.yaw, a)) > 1.2; return true;
 }
 /** Twice a second, as long as the crew is complete: forward, stand, or back. */

@@ -719,7 +719,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 
 ## 119. Xe không đẩy được xe
 - Trước đây hai xe chạm nhau thì cùng trượt ra như hai hộp giấy, và khi đông thì lồng vào nhau tới 3,5 mét. Giờ xe nào chạm xe khác thì dừng tại chỗ. Xe kia không nhúc nhích, kể cả xe bán xích và xác xe cháy (`js/sim/traffic.js`).
-- Để không phải chạm nhau, lái xe nhìn trước 28 mét. Đi sau thì giữ khoảng cách. Hai đường cắt nhau thì một xe chờ: xe đang lùi trước quái được đi trước. Xe đậu chắn lối thì tránh sang bên nếu có chỗ, còn không thì xe kia đi vòng. Hai xe đi ngược chiều thì một xe tránh hoặc lùi lại, xem `docs/decisions/xe-nhuong-nhau.md`.
+- Để không phải chạm nhau, lái xe nhìn trước 28 mét. Đi sau thì giữ khoảng cách. Hai đường cắt nhau thì một xe chờ: xe đang lùi trước quái được đi trước. Xe đậu chắn lối thì tránh sang bên nếu có chỗ, còn không thì xe kia đi vòng. Hai xe đi ngược chiều thì một xe tránh hoặc lùi lại, xem `docs/decisions/xe-nhuong-nhau.md`. Gặp tường chắn biển thì xe vòng qua chứ không húc vào, xem `docs/decisions/xe-khong-huc-tuong.md`.
 - Chỗ đậu cách nhau ít nhất 8,6 mét. Trận đã lưu từ trước mà có xe lồng vào nhau thì được tách ra khi mở lại.
 - Đo ở đêm 8 với 9 xe tăng trong 4 phút: trước có 232 giây có xe lồng vào nhau, sau không còn giây nào. Ở đêm 11 xe phải đứng chờ nhau lâu nhất 6 giây.
 - *Đã cân nhắc:* cho xe nặng đẩy xe nhẹ. Bỏ, vì Panzer IV nặng 25 tấn, bánh xích bám đất, húc vào nhau thì hỏng chứ không trượt.

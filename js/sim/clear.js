@@ -5,6 +5,7 @@ import { firm } from './space.js';
 import { ABOARD, worldOf } from './truck.js';
 import { berths, roomBetween } from './traffic.js';
 import { place } from './sim.js';
+import { parted } from './wall.js';
 
 /** Half a man's width, and how far from the hull he walks when he goes round it. */
 const PAD = 0.36, WIDE = 0.64;
@@ -63,8 +64,8 @@ export function keepClear(sim, dt) {
   }
 }
 
-/** The nearest place to a point where a vehicle covers nobody's post, no door of an aid station and no team that waits beside one, and where no other vehicle stands or is about to. */
+/** The nearest place to a point where a vehicle covers nobody's post, no door of an aid station and no team that waits beside one, and where no other vehicle stands or is about to. Not on a man who lies there, not on the other side of the sea wall, and if it can only be reached on foot then as near to it as the vehicle gets. */
 export function berthFor(sim, x, z, v = null) {
-  const near = [], r = 3.9, cars = v ? berths(sim, v) : []; const put = (a, b) => { if (Math.hypot(a - x, b - z) < 20) near.push([a, b]); }; for (const p of sim.posts) if (!(p.h > 0.5)) put(p.x, p.z); for (const s of sim.structs) if (s.def.care && !s.dead) { put(...place(s, 0, 6.5)); put(...place(s, 3.4, 4)); put(...place(s, -3.4, 4)); } for (const t of sim.crews) if (t.berth) for (const q of t.berth.at) put(...q);
-  const ok = (q) => near.every((p) => Math.hypot(p[0] - q[0], p[1] - q[1]) > r) && roomBetween(cars, q), c = sim.nav.roomy(x, z); if (ok(c)) return c; for (let d = 2; d <= 22; d += 2) for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, q = sim.nav.roomy(x + Math.sin(a) * d, z + Math.cos(a) * d); if (Math.hypot(q[0] - x, q[1] - z) < d + 3 && ok(q)) return q; } return c;
+  const near = [], r = 3.9, cars = v ? berths(sim, v) : []; const put = (a, b) => { if (Math.hypot(a - x, b - z) < 20) near.push([a, b]); }; for (const p of sim.posts) if (!(p.h > 0.5)) put(p.x, p.z); for (const s of sim.structs) if (s.def.care && !s.dead) { put(...place(s, 0, 6.5)); put(...place(s, 3.4, 4)); put(...place(s, -3.4, 4)); } for (const t of sim.crews) if (t.berth) for (const q of t.berth.at) put(...q); for (const c of sim.wounded) if (!c.bed && !c.litter?.on) put(c.x, c.z); const N = sim.nav, go = (q) => !v || N.reach(v.x, v.z, q[0], q[1]), lee = (q) => !parted(sim.map, { x, z }, { x: q[0], z: q[1] });
+  const ok = (q) => near.every((p) => Math.hypot(p[0] - q[0], p[1] - q[1]) > r) && roomBetween(cars, q) && lee(q) && go(q), c = N.roomy(x, z); if (ok(c)) return c; for (let d = 2; d <= 22; d += 2) for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2, q = N.roomy(x + Math.sin(a) * d, z + Math.cos(a) * d); if (Math.hypot(q[0] - x, q[1] - z) < d + 3 && ok(q)) return q; } return c;
 }
