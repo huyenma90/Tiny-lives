@@ -40,7 +40,7 @@ export const lacks = (sim, m) => m.arm.mags < fullMags(sim, m.arm) || m.arm.mag 
 export const zoomOf = (sim, m) => { if (m.gun) return 1; const { zoom: z, glass } = HERO[m.k] || {}; return glass || (z ? z + sim.lvl('optics') : 1); };
 export const fullOf = (sim, a) => (a.d.flame ? tank(sim, a.d) : a.d.mag);
 /** How far a round may stray at this moment, in radians. */
-export const strays = (sim, m, crouch) => { const H = handles(m); return ((m.moving ? H.walk : H.still) * (crouch && !m.gun ? 0.6 : 1) * lerp(1, H.sight, m.sight || 0)) / (m.deck?.def.aim || m.gun?.def.aim || 1) / sim.sky().aim / (m.led ? SQUAD.aim : 1) + (m.recoil || 0) * 0.012 * (H.zoom ? 0.1 : 1); };
+export const strays = (sim, m, crouch) => { const H = handles(m); return ((m.moving ? H.walk : H.still) * (crouch && !m.gun ? 0.6 : 1) * lerp(1, H.sight, m.sight || 0)) / (m.deck?.def.aim || m.gun?.def.aim || 1) / sim.sky().aim / (m.led ? SQUAD.aim : 1) / (m.skill || 1) + (m.recoil || 0) * 0.012 * (H.zoom ? 0.1 : 1); };
 
 const LEAN = 0.08; // between furniture and through the narrow doors of a house he turns his shoulder
 const solidAt = (sim, x, z, r, y) => { if (inCar(sim, x, z, r)) return true; for (const b of sim.map.blocks) if (!b.home && Math.abs(b.x - x) < 20 && Math.abs(b.z - z) < 20 && inBox(b, x, z, r)) return true; if (sim.nav.feet.stops(x, z)) return true; for (const s of sim.structs) if (Math.abs(s.x - x) < 6 && Math.abs(s.z - z) < 6 && (inWall(s, x, z, r, y) || (s.plan && stands(s, x, z, r - LEAN, y)))) return true; for (const s of [...sim.homes, sim.hq]) if (Math.abs(s.x - x) < 11 && Math.abs(s.z - z) < 11 && stands(s, x, z, r - LEAN, y)) return true; return sim.map.slope(x, z) > 1.5 && !roomAt(sim, x, z) && !hallAt(sim, x, z); };

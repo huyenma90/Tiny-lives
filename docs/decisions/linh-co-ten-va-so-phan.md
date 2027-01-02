@@ -1,0 +1,15 @@
+# Lính có tên và số phận
+- Chơi lại lần hai thì đêm nào cũng giống lần đầu. Chip chọn cho lính có tên và số phận riêng, để mỗi ván có những con người khác và một cái kết khác.
+- Mỗi chiến dịch có một số riêng (`who`) để trộn 47 tên và 121 họ. Hai số này không có ước chung nên mấy nghìn người không ai trùng tên ai, và những người tới cùng lúc không trùng cả tên lẫn họ. Số này tách khỏi `seed` của trận đánh: đổi tên lính không đổi diễn biến trận nào.
+- Danh sách tên cũ ghép ngẫu nhiên nên có lúc ra đúng tên tội phạm chiến tranh có thật. Đã viết lại, bỏ các họ dễ ghép ra người có thật. Họ Weber và Vogt để riêng cho hai nhân vật trong truyện.
+- Cựu binh là người đã qua ít nhất 5 đêm. Đã đo bằng người chơi máy: với mốc 3 đêm, ván giữ quân tốt có 118 trên 121 người là cựu binh ở đêm 8, danh hiệu không còn nghĩa gì. Với mốc 5 đêm thì là 66 trên 121, và ván mất nhiều quân chỉ còn 6 trên 68.
+- Sổ tử sĩ (`sim.fallen`) ghi tên, binh chủng, đêm tới, đêm mất, số quái đã hạ, cách chết và con nào gây ra. Có bốn cách chết: chết tại chỗ, bị thương mà không ai kịp đưa về, bị bạch tuộc nuốt, bị con áo trắng biến thành quái. Trúng đạn pháo của quân mình thì ghi đúng như vậy.
+- Thua rồi chơi lại thì đêm đó chưa từng xảy ra, nên người chết trong đêm thua không vào sổ.
+- Buổi sáng hiện tên những người không trở về, ai ở lâu nhất đứng trước. Máy tính hiện tối đa 18 người, điện thoại 6 người, còn lại mở trong "Danh sách đơn vị".
+- "Danh sách đơn vị" mở được giữa trận, và trận dừng lại trong lúc đọc. Bấm vào một người còn sống thì máy quay tới chỗ người đó.
+- **Trang cuối "Đợt 21".** Tấm ảnh chụp danh sách của Berlin trước đây in sẵn 12 cái tên không liên quan tới ván chơi. Giờ game gõ tên lính của ván đó lên một tấm ảnh y hệt nhưng để trống (`last-open.webp`, chụp bằng `tools/clues.mjs`). Đọc xong câu "Tôi trả lời: không còn ai", tấm ảnh thu nhỏ lại và chỉ huy viết tay tên tất cả những người còn sống.
+- Còn sống nghĩa là còn đứng được sau khi quả bom cuối cùng của Đồng Minh rơi, cộng với người đã nằm trạm quân y trước đó. Người chỉ thêm vào cho đủ cảnh phim thì không có tên. Chỉ còn Weber và người chơi thì trang viết đúng như vậy.
+- Trang cuối lưu cùng Hồ sơ trên máy, nên mở lại Hồ sơ lúc nào cũng thấy những người của ván gần nhất đã đi tới cùng.
+- Bản lưu cũ chơi tiếp được. Người đang có giữ nguyên tên, tính từ lúc mở bản mới, riêng ai đã hạ từ 20 quái thì được coi là cựu binh. Người chết trước đó chỉ còn con số, và trang danh sách nói rõ là không ai ghi lại tên.
+- *Đã cân nhắc:* hiện tên trên đầu mọi người lính. Bỏ, vì hơn một trăm cái tên che kín chiến trường. Chỉ người đã lên bậc có dấu nhỏ, và chỉ khi máy quay ở gần.
+- *Đã cân nhắc:* trong trang cuối gạch tên những người chết vì bom. Bỏ, vì Chip muốn trang đó chỉ có người còn sống, và người chết đã có chỗ trong danh sách đơn vị.

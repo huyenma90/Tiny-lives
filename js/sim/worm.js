@@ -42,7 +42,7 @@ function tunnel(sim, m, dt) {
   m.x = x; m.z = z; level(sim, m); m.lift = Math.max(-DEEP, m.lift - dt * 5); if (sim.tick % 3 === 0) sim.emit('burrow', { x, y: Math.max(0, m.y), z });
   if (l < 3) { m.under = false; m.up = 0; m.upFor = 9 + R() * 3; m.cd = 1.6; burst(sim, m, 7, d.dmg); } return true;
 }
-const burst = (sim, m, r, dmg) => { sim.blast(m.x, m.y, m.z, r, dmg, { k: 'erupt', foe: 1 }); sim.emit('erupt', { x: m.x, y: m.y, z: m.z }); };
+const burst = (sim, m, r, dmg) => { sim.blast(m.x, m.y, m.z, r, dmg, { k: 'erupt', foe: 1, by: m }); sim.emit('erupt', { x: m.x, y: m.y, z: m.z }); };
 /** The sand has come to an end: out it comes, in one leap. */
 function surface(sim, m) { m.under = false; m.land = true; m.leap = LEAP.t; m.ashore = 0; m.target = null; m.tk = ''; m.atk = 0; m.cd = 1; m.speed = 0; m.out = true; level(sim, m); burst(sim, m, 5, m.def.dmg * 0.5); }
 
@@ -57,12 +57,12 @@ function inReach(sim, m) {
   sim.sb.each(m.x, m.z, m.def.reach + 2, (s) => { const r = Math.hypot(s.x - m.x, s.z - m.z) - 2; if (r < bd) { bd = r; T = s; } }); return T;
 }
 /** It throws its head down on something. */
-export function slam(sim, m, T) { m.lash = 1; sim.blast(T.x, m.y, T.z, 3.5, m.def.dmg * 0.55, { k: 'slam', foe: 1 }); }
+export function slam(sim, m, T) { m.lash = 1; sim.blast(T.x, m.y, T.z, 3.5, m.def.dmg * 0.55, { k: 'slam', foe: 1, by: m }); }
 
 /** On firm ground. Here only what other creatures do not do: the leap ashore, and going down again where there is sand. */
 function crawl(sim, m, dt) {
   m.ashore += dt; const s = Math.sin(m.yaw), c = Math.cos(m.yaw), on = (v) => { m.x += s * v * dt; m.z += c * v * dt; level(sim, m); };
-  if (m.leap > 0) { m.leap -= dt; const p = clamp(1 - m.leap / LEAP.t); on(LEAP.v); m.anim = 'move'; m.speed = LEAP.v; m.lift = 4 * LEAP.h * p * (1 - p) - DEEP * (1 - p) ** 2; if (m.leap <= 0) { m.lift = 0; m.speed = 1; sim.blast(m.x + s * 3, m.y, m.z + c * 3, 5, m.def.dmg * 0.5, { k: 'slam', foe: 1 }); } return true; }
+  if (m.leap > 0) { m.leap -= dt; const p = clamp(1 - m.leap / LEAP.t); on(LEAP.v); m.anim = 'move'; m.speed = LEAP.v; m.lift = 4 * LEAP.h * p * (1 - p) - DEEP * (1 - p) ** 2; if (m.leap <= 0) { m.lift = 0; m.speed = 1; sim.blast(m.x + s * 3, m.y, m.z + c * 3, 5, m.def.dmg * 0.5, { k: 'slam', foe: 1, by: m }); } return true; }
   if (m.dive > 0) { m.dive -= dt; const p = clamp(1 - m.dive / DIVE); on(m.def.speed * 0.8); m.lift = -DEEP * p * p; if (m.dive <= 0) { m.land = false; m.under = true; m.thinkT = 0; m.target = null; } return true; }
   if (m.ashore > 6 && !(m.atk > 0) && sim.map.sandy(m.x - INTO, m.z)) { m.dive = DIVE; m.atk = 0; sim.emit('erupt', { x: m.x + s * JAWS, y: m.y, z: m.z + c * JAWS, down: 1 }); return true; }
   return false;

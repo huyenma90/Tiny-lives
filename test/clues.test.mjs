@@ -17,7 +17,7 @@ test('the three questions are open at first and all answered by the last morning
   const at = Object.fromEntries(CLUES.map((c) => [c.id, c.n])); assert.equal(ASKS.length, 3); for (const { a } of ASKS) { a.forEach(([id], i) => { assert.ok(at[id], id); if (i) assert.ok(at[id] > at[a[i - 1][0]], id); }); assert.ok(at[a.at(-1)[0]] >= 17, 'the last answer must not come before the turn of the story'); }
 });
 test('every photograph is there, and none lies about unused', () => {
-  const want = new Set(CLUES.flatMap((c) => c.pics || [])); for (const p of want) assert.ok(fs.statSync(`${root}assets/clues/${p}.webp`).size > 5000, p); for (const f of fs.readdirSync(`${root}assets/clues`)) assert.ok(want.has(f.replace('.webp', '')), f);
+  const want = new Set(CLUES.flatMap((c) => [...(c.pics || []), ...(c.form ? [c.form] : [])])); for (const p of want) assert.ok(fs.statSync(`${root}assets/clues/${p}.webp`).size > 5000, p); for (const f of fs.readdirSync(`${root}assets/clues`)) assert.ok(want.has(f.replace('.webp', '')), f);
 });
 test('the order of release on the map is the order in which the creatures really come', () => {
   const { waves } = CLUES.find((c) => c.waves), first = {}; for (let n = 0; n < NIGHTS.length; n++) for (const [k] of nightPlan(n).w) first[k] ??= n + 1;

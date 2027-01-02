@@ -1,0 +1,17 @@
+# Lính lên cấp bậc
+- Chip muốn lính giết nhiều quái và sống lâu thì lên bậc. Lên bậc thì tinh thần vững hơn và bắn chính xác hơn. Một lính phải hạ khoảng 100 con quái nhỏ mới lên bậc đầu, bậc sau cần nhiều hơn, và quái to giúp lên nhanh hơn.
+- Năm bậc: Binh nhì (0 điểm), Binh nhất (100), Hạ sĩ (250), Hạ sĩ nhất (450), Trung sĩ (700). Mỗi bậc cách nhau xa hơn bậc trước: 100, 150, 200, 250.
+- Điểm của một con quái bằng một phần ba số vàng nó cho, ít nhất 1 và nhiều nhất 100. Số vàng đã nói sẵn con nào khó hạ, nên thêm quái mới thì không phải chấm điểm riêng. Quái nhỏ là 1, Khổng lồ là 10, trùm lớn nhất là 100.
+- Mỗi đêm sống sót được 10 điểm. Nhờ vậy người đứng ở chỗ vắng cũng tiến lên, nhưng không ai lên bậc chỉ nhờ sống sót trước đêm 10.
+- Lính cứu thương ít khi bắn nên mỗi người đưa về bằng cáng được 5 điểm. Tổ lái xe tăng chia đều điểm của chiếc xe.
+- Sĩ quan và xe không có bậc. Sĩ quan đã có cấp của mình, và việc của người đó là giữ tinh thần cho lính khác.
+- Nỗi sợ chạm tới người lính còn 85%, 70%, 58%, 50% theo từng bậc. Tỷ lệ bắn trúng tăng 8%, 16%, 23%, 30%. Khi bạn nhập vai một người có bậc, súng cũng tản đạn ít hơn.
+- Cấp bậc chỉ đặt hai hệ số `m.cool` và `m.skill` của từng người. Chúng nhân với mức suy sụp của cả đội (xem `tinh-than-suy-sup.md`), nên sau một đêm tệ người có bậc cũng run tay, nhưng vẫn vững hơn lính mới.
+- Lên bậc ngay giữa trận thì có dấu chữ V bay lên trên đầu. Qua đêm mà đủ điểm thì sáng hôm sau mới lên. Trang buổi sáng có mục "Lên bậc" ghi tên những người đó.
+- Dấu chữ V trước đây chỉ cựu binh. Giờ số vạch cho biết cấp bậc, còn "cựu binh" chỉ là cách gọi người đã qua 5 đêm.
+- Bản lưu cũ chơi tiếp được: số quái đã hạ trước đây được tính mỗi con 1 điểm.
+- Đo bằng người chơi máy: 16 cặp trận từ đêm 6 đến đêm 12, mỗi cặp cùng một buổi tối và cùng hạt ngẫu nhiên, một trận có cấp bậc và một trận không. Cả 16 cặp đều cùng kết quả: 10 cặp thắng, 6 cặp thua. Ở 10 cặp thắng, số lính mất trung bình giảm từ 87 xuống 73, nhưng từng cặp chênh nhau nhiều, có cặp mất nhiều hơn. Cấp bậc giúp người biết giữ quân chứ không cứu được một đội đã kiệt quệ.
+- Đầu đêm 8, ván giữ quân tốt có khoảng một phần ba số lính đã lên bậc, và chưa ai tới Hạ sĩ nhất.
+- *Đã cân nhắc:* dùng đúng số quái đã hạ, không có điểm. Bỏ, vì người hạ một con trùm và người hạ một con quái nhỏ sẽ như nhau.
+- *Đã cân nhắc:* cho lên bậc mới được thêm máu. Bỏ, vì Chip chỉ nói tinh thần và độ chính xác, và lính sống dai hơn sẽ làm đêm sau dễ dần đi.
+- *Đã cân nhắc:* hạ bậc khi bỏ chạy. Bỏ, vì người chơi sẽ bị phạt hai lần cho cùng một đêm tệ.

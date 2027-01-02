@@ -8,6 +8,7 @@ import { nearest } from './speak.js';
 import { scare } from './morale.js';
 import { sill } from './wall.js';
 import { roofed, shelterOf } from './shelter.js';
+import { bury } from './roster.js';
 
 /** Where the arms leave the body, and which way: to its left, up, ahead. The model is made to the same numbers (tools/bake/beasts/kraken_rig.py). */
 const SIDE = [[1.45, 2.95, 1.05, 0.86, 0.22, 0.4], [1.2, 2.3, 1.5, 0.62, 0.1, 0.76], [0.5, 1.85, 1.7, 0.34, -0.1, 0.92], [1.5, 2.3, 0.55, 0.97, 0.05, 0.1], [1.2, 2.2, -0.45, 0.8, 0, -0.6]];
@@ -55,12 +56,12 @@ export function release(sim, a, { hurt = 0 } = {}) {
 }
 /** Taken whole: nobody will find him. */
 function swallow(sim, m, s) {
-  s.seized = null; s.dead = s.gone = true; s.down = false; sim._release(s); sim.stats.lost++; sim.total.lost++; sim.stats.eaten = (sim.stats.eaten || 0) + 1; m.fed = (m.fed || 0) + 1; sim.emit('eaten', { s, m, x: s.x, y: s.y, z: s.z }); nearest(sim, s.x, s.z, 'down', 26);
+  s.seized = null; s.dead = s.gone = true; s.down = false; sim._release(s); sim.stats.lost++; sim.total.lost++; s.foe = m.k; bury(sim, s, 'eaten'); sim.stats.eaten = (sim.stats.eaten || 0) + 1; m.fed = (m.fed || 0) + 1; sim.emit('eaten', { s, m, x: s.x, y: s.y, z: s.z }); nearest(sim, s.x, s.z, 'down', 26);
   sim.sb.each(m.x, m.z, 18, (o) => { const d = Math.hypot(o.x - m.x, o.z - m.z); if (d < 18 && !o.hero && !o.seized) scare(sim, o, 0.3 * (1 - d / 20)); });
 }
 function grab(sim, m, a) {
   const T = a.T; if (a.tk === 'v') { if (T.dead || T.burn > 0) return false; (T.coils ||= new Set()).add(a); a.st = 'hold'; a.t = 0; sim.emit('coil', { x: T.x, y: T.y + 1.5, z: T.z }); return true; }
-  if (T.hero) { sim.hitMan(T, 55, { x: m.x, z: m.z, open: 1 }); sim.emit('slap', { x: T.x, y: T.y + 1, z: T.z }); return false; } // the player is struck, not carried off
+  if (T.hero) { sim.hitMan(T, 55, { x: m.x, z: m.z, open: 1, by: m }); sim.emit('slap', { x: T.x, y: T.y + 1, z: T.z }); return false; } // the player is struck, not carried off
   if (T.ride && T.up) { T.up = false; if (T.ride.gunner === T) T.ride.gunner = null; } T.ride = null; sim._release(T); Object.assign(T, { seized: a, goal: null, path: null, target: null, stair: null, give: null, dodge: null, nurse: null, room: null, job: null }); if (T.crew && T.k !== 'medic') T.crew = null;
   a.st = 'hold'; a.t = 0; a.from = [T.x, T.y, T.z]; sim.emit('seize', { s: T, x: T.x, y: T.y + 1, z: T.z }); nearest(sim, T.x, T.z, 'seized', 30, T); return true;
 }
@@ -81,7 +82,7 @@ function prey(sim, m, a) {
 }
 /** It comes down on a work, and on whoever crouches beside it with nothing over his head. */
 function lash(sim, m, a) {
-  const [x, y, z] = a.spot, w = a.T; sim.emit('lash', { x, y, z, k: w.k }); sim.sb.each(x, z, LASH.r, (s) => { if (free(s) && Math.hypot(s.x - x, s.z - z) < LASH.r && Math.abs(s.y - y) < 3.2 && !shell(s)) sim.hitMan(s, LASH.beside, { x: m.x, z: m.z }); }); sim.hitStruct(w, LASH.work * sim.R.range(0.85, 1.15) * m.hard);
+  const [x, y, z] = a.spot, w = a.T; sim.emit('lash', { x, y, z, k: w.k }); sim.sb.each(x, z, LASH.r, (s) => { if (free(s) && Math.hypot(s.x - x, s.z - z) < LASH.r && Math.abs(s.y - y) < 3.2 && !shell(s)) sim.hitMan(s, LASH.beside, { x: m.x, z: m.z, by: m }); }); sim.hitStruct(w, LASH.work * sim.R.range(0.85, 1.15) * m.hard);
 }
 const back = (sim, a) => { release(sim, a); a.st = 'rest'; a.t = 0; a.under = true; a.wait = sim.R.range(...ARM.rest); };
 

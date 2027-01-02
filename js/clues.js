@@ -2,6 +2,7 @@
 // Every line is [Vietnamese, English]. `n` is the night after whose morning the thing is found, counted from 1.
 // `lines` is what stands on the thing itself, `note` is what the commander writes beside it. A line may start with a mark: [mark, line].
 // `pics` are photographs in assets/clues, taken by tools/clues.html. js/dossier.js lays it all out.
+// `form` is the same photograph with the list still empty, for the names of the men of this campaign (js/muster.js).
 
 export const CLUES = [
   { id: 'helmet', n: 1, kind: 'thing', pics: ['helmet'],
@@ -192,7 +193,7 @@ export const CLUES = [
       ['Nếu anh cũng giữ một cái đồn như tôi: đừng để họ đếm.', 'If you are holding a post like mine: do not let them count.'],
     ],
     note: ['Mười chín đêm nay, chúng tôi bắn vào những người lính giữ đồn trước mình. Ai thắng được thí nghiệm thì trở thành đợt vũ khí kế tiếp.', 'For nineteen nights we have been shooting at the men who held the post before ours. Whoever survives the experiment becomes the next weapon.'] },
-  { id: 'last', n: 20, kind: 'last', pics: ['last'],
+  { id: 'last', n: 20, kind: 'last', pics: ['last'], form: 'last-open',
     title: ['Đợt 21', 'Batch 21'],
     from: ['Ngày 25 tháng 6 năm 1944. Trang cuối trong sổ của tôi.', '25 June 1944. The last page of my book.'],
     lines: [
