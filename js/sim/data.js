@@ -153,8 +153,15 @@ export const NIGHTS = [
 ];
 /** The campaign is won on the morning after this night, counted from 0. */
 export const LAST = NIGHTS.length - 1;
-/** The morning after that night does not stop them: for so many seconds more they keep coming, in daylight, and the command post has to stand until these are over. */
-export const STAND = { len: 120, w: [['drowned', 230, 0, 0.8, 'a'], ['runner', 60, 0, 0.45, 'a'], ['hound', 60, 0.05, 0.7, 'a'], ['ripper', 16, 0.1, 0.6, 'a'], ['mantis', 12, 0.1, 0.6, 'a'], ['howler', 4, 0.2, 0.6, 'a']] };
+/** The morning after that night does not stop them: for so many seconds more they come in daylight, and the command post has to stand until these are over.
+ * They never thin out. The first rows are the fight itself; what follows them rises late, so that the sea is full when the bombers come, and most of it is too slow to reach the wall before then.
+ * over: how many of each come out every second once those seconds are over, until the first bomb falls (Sim.bombed), as long as there are fewer than `most`. */
+export const STAND = {
+  len: 120, most: 1100,
+  w: [['drowned', 230, 0, 0.8, 'a'], ['runner', 60, 0, 0.45, 'a'], ['hound', 60, 0.05, 0.7, 'a'], ['ripper', 16, 0.1, 0.6, 'a'], ['mantis', 12, 0.1, 0.6, 'a'], ['howler', 4, 0.2, 0.6, 'a'],
+    ['butcher', 10, 0.5, 1, 'a'], ['goonch', 8, 0.52, 1, 'a'], ['hermit', 3, 0.56, 0.9, 'a'], ['brute', 12, 0.6, 1, 'a'], ['crawler', 110, 0.62, 1, 'a'], ['runner', 60, 0.66, 1, 'a'], ['ripper', 24, 0.66, 1, 'a'], ['drowned', 260, 0.7, 1, 'a'], ['bloater', 10, 0.7, 1, 'a'], ['leviathan', 1, 0.74, 0.75, 'n'], ['hound', 30, 0.8, 1, 'a'], ['mantis', 10, 0.8, 1, 'a']],
+  over: [['drowned', 6], ['crawler', 1.6], ['runner', 1.2], ['hound', 0.6], ['ripper', 0.5], ['mantis', 0.2], ['brute', 0.2], ['butcher', 0.15], ['goonch', 0.1]],
+};
 /** Many men stand against them now, so every creature takes this much more killing than its card in the table says. */
 export const HARDY = 1.4;
 /** How much harder creatures are to kill, and how much harder they hit, as the nights go by. */
