@@ -4,7 +4,7 @@ import { Sim, DT } from '../js/sim/sim.js'; import { MONSTERS } from '../js/sim/
 
 const HQ_YAW = Math.PI / 2, X = -60, field = () => { const s = new Sim({ seed: 5 }); s.phase = 'night'; s.wave = 99; s.structs = s.structs.filter((q) => q.k === 'hq'); s.monsters.length = 0; s._restruct(); return s; };
 const beast = (s, k, x, z) => { const q = spawnMonster(s, k, 20, z); Object.assign(q, { x, z, out: true, rise: -1, under: false, hp: 1e9, max: 1e9, stun: 1e9 }); return q; };
-const men = (s, n, x = X) => { const set = []; for (let i = 0; i < n; i++) set.push(s._soldier('rifle', x, i * 2.4 - (n - 1) * 1.2)); return set; };
+const men = (s, n, x = X) => { const set = []; for (let i = 0; i < n; i++) set.push(Object.assign(s._soldier('rifle', x, i * 2.4 - (n - 1) * 1.2), { rank: 1 })); return set; }; // no recruits: test/recruit.test.mjs is about those
 /** Seconds until the first of them breaks with a creature standing so far off. */
 const holds = (s, set, q, limit = 60) => { s.tick++; s.sb.fill(set); for (let t = 0; t < limit; t += 0.42) { for (const m of set) { if (nerves(s, m, q ? Math.hypot(q.x - m.x, q.z - m.z) : 99)) return t; m.fear = Math.max(0, m.fear - 0.42 * 0.12 * (0.7 + 0.8 * m.bond)); } } return limit; };
 
@@ -27,5 +27,5 @@ test('he gets out of its way, says so, and comes to a stand farther off', () => 
   }
 });
 test('a man told to hold a place goes back to it when he has his breath', () => {
-  const s = field(), m = s._soldier('rifle', X, 0); m.hp = m.max = 1e6; m.order = { x: X, z: 0, cx: X, cz: 0 }; for (let t = 0; t < 3; t += DT) s.step(DT); const q = beast(s, 'matron', X + 8, 0); let far = 0; for (let t = 0; t < 14; t += DT) { q.x = X + 8; q.z = 0; s.step(DT); far = Math.max(far, X - m.x); } assert.ok(far > 6, `${far}`); q.dead = true; q.hp = 0; s.monsters.length = 0; for (let t = 0; t < 25; t += DT) s.step(DT); assert.ok(m.order && Math.hypot(m.x - X, m.z) < 7, `${m.x} ${m.z}`);
+  const s = field(), m = s._soldier('rifle', X, 0); m.rank = 1; m.hp = m.max = 1e6; m.order = { x: X, z: 0, cx: X, cz: 0 }; for (let t = 0; t < 3; t += DT) s.step(DT); const q = beast(s, 'matron', X + 8, 0); let far = 0; for (let t = 0; t < 14; t += DT) { q.x = X + 8; q.z = 0; s.step(DT); far = Math.max(far, X - m.x); } assert.ok(far > 6, `${far}`); q.dead = true; q.hp = 0; s.monsters.length = 0; for (let t = 0; t < 25; t += DT) s.step(DT); assert.ok(m.order && Math.hypot(m.x - X, m.z) < 7, `${m.x} ${m.z}`);
 });

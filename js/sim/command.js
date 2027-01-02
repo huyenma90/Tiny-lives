@@ -97,7 +97,7 @@ export function stepCommand(sim) {
 
 /** What keeps a man where he is, or null if he can go. */
 export function stays(sim, m) {
-  if (m.led?.squad?.firm) return 'held'; if (m.hp < m.max * 0.4) return 'hurt'; if (m.fear > 0.6) return 'fear'; if (m.near < 11 || crowdAt(sim, m.x, m.z, 22) > 2.5) return 'close';
+  if (m.led?.squad?.firm) return 'held'; if (m.hp < m.max * 0.4) return 'hurt'; if (m.fear > 0.6 || m.rout) return 'fear'; if (m.near < 11 || crowdAt(sim, m.x, m.z, 22) > 2.5) return 'close';
   if (m.at && m.target && m.near < 48 && roomOf(m.post?.s)?.levels) return 'close'; // from an upstairs window he is worth more than down there
   let mates = 0; sim.sb.each(m.x, m.z, 14, (o) => { if (o !== m && !(o.fall > 0) && Math.hypot(o.x - m.x, o.z - m.z) < 14 && !o.call && o.k !== 'medic') mates++; }); return mates < 2 && Math.hypot(m.x - HQ.x, m.z - HQ.z) > 50 && crowdAt(sim, m.x, m.z, 42) > 4 ? 'only' : null;
 }

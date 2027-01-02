@@ -31,6 +31,6 @@ test('fire catches the whole pack and goes on burning', () => {
 });
 
 test('he does not fire through a comrade, and goes for more fuel when it is gone', () => {
-  const sim = quiet(), m = sim._soldier('flamer', -50, 0), o = sim._soldier('rifle', -44, 0); for (const s of [m, o]) { s.hp = s.max = 1e6; s.order = { x: s.x, z: 0, cx: s.x, cz: 0 }; } o.arm = { ...o.arm, d: { ...o.arm.d, dmg: 0 } }; const q = beast(sim, 'drowned', -38, 0); q.def = { ...q.def, speed: 0.001 }; q.hp = 1e7; const full = m.arm.mag; for (const s of [m, o]) s.post = null; run(sim, 3, () => { o.x = -44; o.z = 0; m.x = -50; m.z = 0; }); assert.equal(m.arm.mag, full, 'a friend is in the way');
+  const sim = quiet(), m = sim._soldier('flamer', -50, 0), o = sim._soldier('rifle', -44, 0); for (const s of [m, o]) { s.rank = 1; s.hp = s.max = 1e6; s.order = { x: s.x, z: 0, cx: s.x, cz: 0 }; } o.arm = { ...o.arm, d: { ...o.arm.d, dmg: 0 } }; const q = beast(sim, 'drowned', -38, 0); q.def = { ...q.def, speed: 0.001 }; q.hp = 1e7; const full = m.arm.mag; for (const s of [m, o]) s.post = null; run(sim, 3, () => { o.x = -44; o.z = 0; m.x = -50; m.z = 0; }); assert.equal(m.arm.mag, full, 'a friend is in the way');
   o.dead = true; run(sim, 40, () => m.want === 'ammo'); assert.equal(m.want, 'ammo'); assert.equal(m.arm.mag, 0);
 });
