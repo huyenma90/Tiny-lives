@@ -5,14 +5,15 @@ import { GREEN } from './data.js';
 import { HQ } from './map.js';
 import { shelterOf } from './shelter.js';
 import { speak } from './speak.js';
+import { own } from './traits.js';
 
 /** Who comes to the beach straight from the depot. Mortar men, marksmen, engineers, medics and officers have learnt their trade. */
 const RAW = new Set(['rifle', 'smg', 'mg', 'flamer']);
 export const recruit = (m) => RAW.has(m.k) && !(m.rank > 0);
 /** The officer who keeps an eye on him: his own, or any other on his feet close enough. */
 export const officerBy = (sim, m) => m.led || sim.squads.find(({ o }) => !o.dead && !o.down && !(o.fall > 0) && Math.hypot(o.x - m.x, o.z - m.z) < GREEN.near)?.o || null;
-/** No two of them are alike: what merely worries one is too much for the next. 1 on average. */
-export const timid = (m) => 0.6 + 0.8 * ((m.id * 0.618) % 1);
+/** No two of them are alike: what merely worries one is too much for the next. 1 on average. Who is timid or reckless by nature (traits.js) is so whatever his number. */
+export const timid = (m) => { const j = own(m).jumpy; return j === 1 ? 0.6 + 0.8 * ((m.id * 0.618) % 1) : j; };
 /** At a gun, or under a roof, he has something to hold on to. */
 const settled = (m) => (m.post?.crew >= 0 && m.at) || !!shelterOf(m)?.def.roof;
 
@@ -22,7 +23,7 @@ export const cowers = (m) => !!m.froze && m.near > GREEN.face && !(m.throwT > 0)
 
 /** He has been hit and is still on his feet: does he run? True if he does. */
 export function bolts(sim, m) {
-  if (!m.raw || m.rout || m.hero || m.ride || m.stair || m.deck || sim.phase !== 'night' || sim.t < (m.again || 0) || m.x < HQ.x + GREEN.home || settled(m) || sim.R() >= GREEN.run) return false;
+  if (!m.raw || m.rout || m.hero || m.ride || m.stair || m.deck || sim.phase !== 'night' || sim.t < (m.again || 0) || m.x < HQ.x + GREEN.home || settled(m) || sim.R() >= GREEN.run * own(m).jumpy) return false;
   sim._release(m); Object.assign(m, { rout: { t: 0, last: sim.t, order: m.order }, job: null, goal: null, path: null, aid: null, call: null, fetchT: 0, want: 'rout', thinkT: 0, fled: true }); speak(sim, m, 'retreat'); sim.emit('bolt', { m, x: m.x, z: m.z }); return true;
 }
 /** One thought of a man on the run. False once he is himself again: an officer has stopped him, the player has told him where to go, or he has been bound up and got his breath back. */

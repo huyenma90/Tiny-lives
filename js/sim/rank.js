@@ -2,6 +2,7 @@
 import { clamp } from './util.js';
 import { crewOf } from './truck.js';
 import { nights, served } from './roster.js';
+import { own } from './traits.js';
 
 /** What it takes to be promoted, counted in small creatures: the first step a hundred, and every further one more than the step before. */
 export const STEPS = [0, 100, 250, 450, 700], TOP = STEPS.length - 1;
@@ -18,9 +19,9 @@ export const points = (sim, m) => (m.xp || 0) + NIGHT * served(sim, m);
 const step = (n) => { let r = TOP; while (n < STEPS[r]) r--; return r; };
 /** The same for somebody who is only a line in the save. */
 export const rankOf = (m, night) => (ranked(m) ? step((m.xp || 0) + NIGHT * nights(m, night)) : 0);
-/** Looks whether he has earned his next stripe. Nobody is ever reduced. `quiet`: he had it before, it is only worked out again. */
+/** Looks whether he has earned his next stripe. Nobody is ever reduced. `quiet`: he had it before, it is only worked out again. What he is by nature (traits.js) goes on counting. */
 export function grade(sim, m, quiet = false) {
-  if (!ranked(m)) { m.rank = 0; return; } const r = Math.max(quiet ? 0 : m.rank || 0, step(points(sim, m))), up = !quiet && r > (m.rank || 0); m.rank = r; m.cool = COOL[r]; m.skill = SKILL[r]; if (!up) return; (sim.stats.rose ||= {})[m.name] = r; sim.emit('promoted', { m, rank: r });
+  if (!ranked(m)) { m.rank = 0; if (m.own) { m.cool = m.own.fear; m.skill = m.own.aim; } return; } const r = Math.max(quiet ? 0 : m.rank || 0, step(points(sim, m))), up = !quiet && r > (m.rank || 0); m.rank = r; m.cool = COOL[r] * own(m).fear; m.skill = SKILL[r] * own(m).aim; if (!up) return; (sim.stats.rose ||= {})[m.name] = r; sim.emit('promoted', { m, rank: r });
 }
 /** Something counts for him. */
 export const earn = (sim, m, n) => { m.xp = (m.xp || 0) + n; if (!m.dead) grade(sim, m); };

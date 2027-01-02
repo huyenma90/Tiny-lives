@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Sim } from '../js/sim/sim.js'; import { buildMap } from '../js/sim/map.js'; import { reckon } from '../js/sim/medic.js'; import { spawnMonster } from '../js/sim/monsters.js';
 import { FIRST, FAMILY, VETERAN, came, line, nights, senior, served, veteran } from '../js/sim/roster.js';
-const map = buildMap(1944), make = (o = {}) => new Sim({ map, ...o }), twice = (s) => JSON.parse(JSON.stringify(s.save()));
+const map = buildMap(1944), make = (o = {}) => new Sim({ plain: true, map, ...o }), twice = (s) => JSON.parse(JSON.stringify(s.save()));
 
 test('no name comes twice in a campaign, and comrades who came together share neither half of it', () => {
   const gcd = (a, b) => (b ? gcd(b, a % b) : a); assert.equal(gcd(FIRST.length, FAMILY.length), 1); assert.equal(new Set(FIRST).size, FIRST.length); assert.equal(new Set(FAMILY).size, FAMILY.length);
@@ -11,7 +11,7 @@ test('no name comes twice in a campaign, and comrades who came together share ne
 test('every campaign has men of its own, and the same one always has the same', () => {
   const names = (who) => make({ who }).soldiers.map((m) => m.name); assert.deepEqual(names(8), names(8)); assert.equal(names(8).filter((n) => names(9).includes(n)).length, 0);
 });
-test('who the men are changes nothing about the battle', () => { const play = (who) => { const s = make({ who, seed: 77 }); s.startNight(); for (let i = 0; i < 900; i++) s.step(0.05); return [s.monsters.length, s.stats.kills, ...s.soldiers.map((m) => +m.x.toFixed(4))]; }; assert.deepEqual(play(1), play(2)); });
+test('what the men are called changes nothing about the battle', () => { const play = (who) => { const s = make({ who, seed: 77 }); s.startNight(); for (let i = 0; i < 900; i++) s.step(0.05); return [s.monsters.length, s.stats.kills, ...s.soldiers.map((m) => +m.x.toFixed(4))]; }; assert.deepEqual(play(1), play(2)); });
 test('a man grows old with the nights he lives through', () => {
   const s = make(), a = s.soldiers[0]; assert.equal(served(s, a), 0); for (let n = 1; n <= VETERAN; n++) { assert.ok(!veteran(s, a)); s.phase = 'won'; s.reward = { gold: 0, merit: 0 }; assert.equal(served(s, a), n, 'the morning after counts'); s.nextNight(); assert.equal(served(s, a), n); } assert.ok(veteran(s, a)); const b = s._soldier('smg', -90, 0); assert.equal(b.since, VETERAN); assert.ok(!veteran(s, b)); assert.ok(senior(a, b) < 0);
 });

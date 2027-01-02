@@ -8,7 +8,7 @@ import { shelterOf, shutTo } from '../js/sim/shelter.js';
 import { UNITS } from '../js/sim/data.js';
 import { doorstep, stepClimb } from '../js/sim/climb.js';
 
-const field = (k = 'tower') => { const s = new Sim({ seed: 11 }); s.waves = []; s.soldiers.length = 0; s.vehicles.length = 0; s.phase = 'night'; s.phaseT = s.len = 1e5; const t = s._put(k, -90, 10, Math.PI / 2, 1); s._restruct(); s.step(DT); return [s, t]; };
+const field = (k = 'tower') => { const s = new Sim({ seed: 11, plain: true }); s.waves = []; s.soldiers.length = 0; s.vehicles.length = 0; s.phase = 'night'; s.phaseT = s.len = 1e5; const t = s._put(k, -90, 10, Math.PI / 2, 1); s._restruct(); s.step(DT); return [s, t]; };
 const run = (s, sec, fn) => { for (let i = 0; i < sec / DT; i++) { s.step(DT); fn?.(); s.events.length = 0; } };
 const up = (s, t, kinds = ['rifle', 'mg']) => { const L = kinds.map((k, i) => s._soldier(k, -104 - i, 10 + i)); s.order(L, t.x, t.z); run(s, 34); return L; };
 

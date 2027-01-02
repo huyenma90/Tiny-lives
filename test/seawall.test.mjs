@@ -6,7 +6,7 @@ import { HQ } from '../js/sim/map.js';
 import { newVehicle, CREW } from '../js/sim/soldiers.js';
 import { lineOf, parted, WALL } from '../js/sim/wall.js';
 
-const quiet = () => { const s = new Sim({ seed: 3 }); s.waves = []; s.phase = 'night'; s.phaseT = s.len = 1e4; s.soldiers.length = 0; s.doom.man = s.doom.car = 0; return s; };
+const quiet = () => { const s = new Sim({ seed: 3, plain: true }); s.waves = []; s.phase = 'night'; s.phaseT = s.len = 1e4; s.soldiers.length = 0; s.doom.man = s.doom.car = 0; return s; };
 const at = (s, z) => lineOf(s.map).W.reduce((a, o) => (Math.abs(o.z - z) < Math.abs(a.z - z) ? o : a));
 /** Sandbags across the openings in the wall, as a player lays them. `all`: also at the two ends, under the cliffs. */
 const shut = (s, all) => { for (const [a, b] of [...(all ? [[-206, -160], [168, 208]] : []), [-80, -63], [-45, -31], [71, 97]]) for (let z = a; z <= b; z += 4) s._put('bags', at(s, z).x, z, Math.PI / 2, 1); s._restruct(); };

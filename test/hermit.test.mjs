@@ -1,7 +1,7 @@
 // The hermit: steel in front, a crab at the sides, and the small ones behind it.
 import test from 'node:test'; import assert from 'node:assert/strict'; import { readFileSync } from 'node:fs';
 import { Sim } from '../js/sim/sim.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { SHELL, TRAIN, before, covers } from '../js/sim/hermit.js'; import { NIGHTS, MONSTERS } from '../js/sim/data.js';
-const X = -30, field = (seed = 3) => { const s = new Sim({ seed }); s.beginPrep(); s.soldiers.length = 0; s.vehicles.length = 0; s.structs.length = 0; s._restruct(); s.startNight(); s.waves = []; s.len = 1e4; return s; };
+const X = -30, field = (seed = 3) => { const s = new Sim({ seed, plain: true }); s.beginPrep(); s.soldiers.length = 0; s.vehicles.length = 0; s.structs.length = 0; s._restruct(); s.startNight(); s.waves = []; s.len = 1e4; return s; };
 const big = (s, x = X, z = 0, yaw = -Math.PI / 2) => { const h = spawnMonster(s, 'hermit', x, z); h.out = true; h.yaw = yaw; h.grit = 1; return h; };
 const loss = (s, h, f) => { const a = h.hp; f(); const d = a - h.hp; h.hp = a; return d; };
 

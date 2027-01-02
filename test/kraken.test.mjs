@@ -1,7 +1,7 @@
 // The giant octopus (js/sim/kraken.js, js/view/kraken.js): fast and not tough, it goes where the most men stand, winds its arms round them, and lifts tanks off the ground.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Sim, DT } from '../js/sim/sim.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { newVehicle } from '../js/sim/soldiers.js'; import { ARM, HOIST, LASH, ROOTS, rootOf } from '../js/sim/kraken.js'; import { AFTER, NIGHTS, MONSTERS } from '../js/sim/data.js';
-const X = -62, field = (seed = 3) => { const s = new Sim({ seed }); s.beginPrep(); s.soldiers.length = 0; s.vehicles.length = 0; s.structs.length = 0; s._restruct(); s.startNight(); s.waves = []; s.len = 1e4; s.doom.man = s.doom.car = 0; return s; };
+const X = -62, field = (seed = 3) => { const s = new Sim({ seed, plain: true }); s.beginPrep(); s.soldiers.length = 0; s.vehicles.length = 0; s.structs.length = 0; s._restruct(); s.startNight(); s.waves = []; s.len = 1e4; s.doom.man = s.doom.car = 0; return s; };
 const man = (s, x, z) => { const m = s._soldier('rifle', x, z); m.order = { x, z }; m.arm.mag = m.arm.mags = 0; m.spot = [x, z]; return m; };
 /** Men who stand where they were put: without ammunition they would run for more. */
 const stand = (s) => { for (const m of s.soldiers) if (m.spot && !m.seized && !m.down && m.plunge == null) { m.x = m.px = m.spot[0]; m.z = m.pz = m.spot[1]; } };

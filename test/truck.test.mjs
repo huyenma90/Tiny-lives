@@ -7,7 +7,7 @@ import { spawnMonster } from '../js/sim/monsters.js';
 import { HQ } from '../js/sim/map.js';
 import { SEATS, LOAD, crewOf, manned, seated, shipped, worldOf } from '../js/sim/truck.js';
 
-const quiet = (seed = 3) => { const sim = new Sim({ seed }); sim.waves = []; sim.soldiers.length = 0; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.doom.man = sim.doom.car = 0; return sim; };
+const quiet = (seed = 3) => { const sim = new Sim({ seed, plain: true }); sim.waves = []; sim.soldiers.length = 0; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.doom.man = sim.doom.car = 0; return sim; };
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); if (each?.(i * DT)) return i * DT; sim.events.length = 0; } return null; };
 const car = (sim, x = HQ.x + 20, z = -9) => { const v = newVehicle(sim, 'halftrack', x, z); sim.vehicles.push(v); return v; };
 const men = (sim, n, x, z) => Array.from({ length: n }, (_, i) => sim._soldier('rifle', x + (i % 3), z + Math.floor(i / 3)));

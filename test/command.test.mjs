@@ -8,7 +8,7 @@ import { stays, wingOf } from '../js/sim/command.js';
 import { HQ } from '../js/sim/map.js';
 import { LINES, RADIO, RECORDED, TAPE, VOICE, unsaid } from '../js/lines.js';
 
-const quiet = (seed = 3) => { const sim = new Sim({ seed }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
+const quiet = (seed = 3) => { const sim = new Sim({ seed, plain: true }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); if (each?.(sim)) return i * DT; sim.events.length = 0; } return s; };
 const beast = (sim, k, x, z, speed) => { const m = spawnMonster(sim, k, x, z); m.rise = -1; m.out = true; if (speed != null) m.def = { ...m.def, speed }; return m; };
 const pack = (sim, x, z, n = 16, speed) => Array.from({ length: n }, (_, i) => beast(sim, 'drowned', x + (i % 4) * 1.6, z + Math.floor(i / 4) * 1.6, speed));

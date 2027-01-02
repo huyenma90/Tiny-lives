@@ -6,7 +6,7 @@ import { spawnMonster } from '../js/sim/monsters.js';
 import { newVehicle } from '../js/sim/soldiers.js';
 import { spies, vista } from '../js/sim/sight.js';
 
-const quiet = (seed = 3) => { const sim = new Sim({ seed }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.vehicles.length = 0; sim.lightAt = () => 1; return sim; };
+const quiet = (seed = 3) => { const sim = new Sim({ seed, plain: true }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.vehicles.length = 0; sim.lightAt = () => 1; return sim; };
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); each?.(sim); sim.events.length = 0; } };
 const beast = (sim, k, x, z) => { const q = spawnMonster(sim, k, x, z); Object.assign(q, { rise: -1, out: true, y: sim.map.height(x, z) }); q.def = { ...q.def, speed: 0, howl: null }; q.hp = q.max = 1e6; return q; };
 const park = (sim, k, x, z, yaw = 0) => { const v = newVehicle(sim, k, x, z); Object.assign(v, { x, z, yaw, y: sim.map.height(x, z), home: [x, z] }); sim.vehicles.push(v); return v; };

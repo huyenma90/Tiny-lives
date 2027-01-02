@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict'; import { 
 register('data:text/javascript,' + encodeURIComponent(`export const resolve = (s, c, next) => (s === 'three' ? { url: ${JSON.stringify(new URL('../vendor/three/three.module.js', import.meta.url).href)}, shortCircuit: true } : next(s, c));`));
 const THREE = await import('three'), { Battle } = await import('../js/view/battle.js'), { Sim, DT } = await import('../js/sim/sim.js'), { newVehicle } = await import('../js/sim/soldiers.js'), { DOOM } = await import('../js/sim/data.js'), { fall } = await import('../js/sim/medic.js'), { burn } = await import('../js/sim/mend.js');
 
-const quiet = (man = 0, car = man, seed = 3) => { const s = new Sim({ seed }); s.waves = []; s.soldiers.length = s.vehicles.length = 0; s.phase = 'night'; s.phaseT = s.len = 1e4; s.lightAt = () => 1; s.tech.aid = 1; s.doom.man = man; s.doom.car = car; return s; };
+const quiet = (man = 0, car = man, seed = 3) => { const s = new Sim({ seed, plain: true }); s.waves = []; s.soldiers.length = s.vehicles.length = 0; s.phase = 'night'; s.phaseT = s.len = 1e4; s.lightAt = () => 1; s.tech.aid = 1; s.doom.man = man; s.doom.car = car; return s; };
 const run = (s, sec, fn) => { const E = []; for (let i = 0; i < sec / DT; i++) { s.step(DT); E.push(...s.events); s.events.length = 0; if (fn?.()) break; } return E; };
 const drop = (s, x, z) => { const m = s._soldier('rifle', x, z); s.hitMan(m, 1e4, { x: x + 3, z }); return m; };
 const car = (s, k = 'panzer', x = -90, z = 14) => { const v = newVehicle(s, k, x, z); v.home = [x, z]; s.vehicles.push(v); return v; };

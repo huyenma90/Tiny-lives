@@ -3,7 +3,7 @@ import test from 'node:test'; import assert from 'node:assert/strict';
 import { Sim, place } from '../js/sim/sim.js'; import { strike, shaped, inCar } from '../js/sim/solid.js'; import { stepHero } from '../js/sim/hero.js'; import { STRUCTS, UNITS } from '../js/sim/data.js';
 import { spawnMonster } from '../js/sim/monsters.js';
 const X = -120, Z = 60;
-const field = () => { const s = new Sim({ seed: 5 }); s.structs = s.structs.filter((q) => Math.hypot(q.x - X, q.z - Z) > 40); s.map.blocks = s.map.blocks.filter((b) => Math.hypot(b.x - X, b.z - Z) > 40); s.monsters.length = 0; s.vehicles.length = 0; s._tall(); return s; };
+const field = () => { const s = new Sim({ seed: 5, plain: true }); s.structs = s.structs.filter((q) => Math.hypot(q.x - X, q.z - Z) > 40); s.map.blocks = s.map.blocks.filter((b) => Math.hypot(b.x - X, b.z - Z) > 40); s.monsters.length = 0; s.vehicles.length = 0; s._tall(); return s; };
 const car = (s, k, x, z, yaw = 0) => { const v = { k, x, z, y: s.map.height(x, z), yaw, tx: 0, tz: 0, turret: 0, pitch: 0, u: UNITS[k], vehicle: true, hp: 1e4 }; s.vehicles.push(v); return v; };
 const work = (s, k, x, z, yaw = 0) => { const q = { k, x, z, y: s.map.height(x, z), yaw, built: 1, hp: 500, max: 500, def: STRUCTS[k], turret: 0 }; s.structs.push(q); return q; };
 /** Aims at a point and fires once. Returns what the picture is told about the shot. */

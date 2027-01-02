@@ -8,6 +8,8 @@ import { t } from '../i18n.js';
 
 /** How close the camera has to be, in metres, to read what a man says. */
 const READ = 48;
+/** The colour of what somebody is by nature. */
+const GOLD = '#ffd54a';
 /** The floor under a man in a room or up on a deck, or null on open ground. */
 const floorOf = (m) => (m.room || m.deck || m.stair || m.post?.h || m.plunge != null ? m.y : null);
 export class Overlay {
@@ -61,8 +63,10 @@ export class Overlay {
   stripes(m, k) { const p = this.g.screen(lerp(m.px ?? m.x, m.x, k), m.y + 2.3, lerp(m.pz ?? m.z, m.z, k)); if (p) this.chevrons(p[0], p[1] - 5.5, m.rank); }
   /** He has just been promoted: his new rank rises over his head. */
   rose(m, rank) { this.rises.push({ m, rank, t: 0 }); if (this.rises.length > 12) this.rises.shift(); }
+  /** He does something only he would do: the trait behind it rises over his head, in gold (sim/traits.js). One at a time, and not too many over the whole field. */
+  quirk(m, trait) { if (this.rises.length < 9 && !this.rises.some((q) => q.m === m)) this.rises.push({ m, trait, t: 0 }); }
   rising(dt, k, D) {
-    const X = this.x, g = this.g; for (let i = this.rises.length - 1; i >= 0; i--) { const q = this.rises[i], m = q.m; q.t += g.paused ? 0 : dt; if (q.t > 2.6 || m.dead) { this.rises.splice(i, 1); continue; } if (D > 170 || m.inside || m.loc) continue; const p = g.screen(lerp(m.px ?? m.x, m.x, k), m.y + 2.4, lerp(m.pz ?? m.z, m.z, k)); if (!p) continue; const y = p[1] - 16 - 22 * (1 - (1 - q.t / 2.6) ** 3), s = t(`rk.${q.rank}`); X.globalAlpha = Math.min(1, q.t * 6, (2.6 - q.t) * 2); X.font = '600 14px BVP, sans-serif'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.lineWidth = 4; X.strokeStyle = 'rgba(6,10,12,.8)'; X.strokeText(s, p[0], y); X.fillStyle = '#ffdf9e'; X.fillText(s, p[0], y); this.chevrons(p[0], y - 12, q.rank, 7, 4.6); } X.globalAlpha = 1;
+    const X = this.x, g = this.g; for (let i = this.rises.length - 1; i >= 0; i--) { const q = this.rises[i], m = q.m; q.t += g.paused ? 0 : dt; if (q.t > 2.6 || m.dead) { this.rises.splice(i, 1); continue; } if (D > 170 || m.inside || m.loc) continue; const p = g.screen(lerp(m.px ?? m.x, m.x, k), m.y + 2.4, lerp(m.pz ?? m.z, m.z, k)); if (!p) continue; const y = p[1] - 16 - 22 * (1 - (1 - q.t / 2.6) ** 3), s = t(q.trait ? `tr.${q.trait}` : `rk.${q.rank}`); X.globalAlpha = Math.min(1, q.t * 6, (2.6 - q.t) * 2); X.font = '600 14px BVP, sans-serif'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.lineWidth = 4; X.strokeStyle = 'rgba(6,10,12,.8)'; X.strokeText(s, p[0], y); X.fillStyle = q.trait ? GOLD : '#ffdf9e'; X.fillText(s, p[0], y); if (q.rank) this.chevrons(p[0], y - 12, q.rank, 7, 4.6); } X.globalAlpha = 1;
   }
   bar(x, y, z, f, w, col) { const p = this.g.screen(x, y, z); if (!p) return; const X = this.x; X.fillStyle = 'rgba(4,8,10,.75)'; X.fillRect(p[0] - w / 2 - 1, p[1] - 1, w + 2, 5); X.fillStyle = col; X.fillRect(p[0] - w / 2, p[1], w * f, 3); }
   draw(dt, k) {

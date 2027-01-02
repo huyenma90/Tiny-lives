@@ -22,7 +22,7 @@ export const PISTOL = 13; const GLASS = 125, LAST = 70;
 /** For how long he keeps the squad on a beast that has gone out of his sight, and how much open ground he needs before him to be of use. Seconds, metres. */
 const LINGER = 2, OPEN = 30;
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), mass = (q) => (q.def.hp > 1000 ? 5 : q.def.hp > 400 ? 3 : 1);
-const fit = (m) => LED.has(m.k) && !m.dead && !m.inside && !m.ride && !(m.fall > 0), gunner = (m) => m.post?.crew >= 0 && m.at, lost = (o) => o.dead || o.down || o.gone;
+const fit = (m) => LED.has(m.k) && !m.own?.deaf && !m.dead && !m.inside && !m.ride && !(m.fall > 0), gunner = (m) => m.post?.crew >= 0 && m.at, lost = (o) => o.dead || o.down || o.gone;
 /** How many creatures are near a place, the large ones counting for more. */
 export function crowd(sim, x, z, r) { let n = 0; sim.mb.each(x, z, r, (q) => { if (!q.dead && !q.under && Math.hypot(q.x - x, q.z - z) < r) n += mass(q); }); return n; }
 

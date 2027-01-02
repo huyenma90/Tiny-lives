@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Sim, DT, place } from '../js/sim/sim.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { ROOM, DECK, into, roomAt, inWall } from '../js/sim/room.js'; import { shelterOf, shutTo } from '../js/sim/shelter.js'; import { wayOf } from '../js/sim/climb.js'; import { STRUCTS, NIGHTS, SKIES } from '../js/sim/data.js';
 
-const field = () => { const s = new Sim({ seed: 11 }); s.waves = []; s.soldiers.length = 0; s.vehicles.length = 0; s.phase = 'night'; s.phaseT = s.len = 1e5; const b = s.structs.find((q) => q.k === 'casemate'); s.step(DT); return [s, b]; };
+const field = () => { const s = new Sim({ seed: 11, plain: true }); s.waves = []; s.soldiers.length = 0; s.vehicles.length = 0; s.phase = 'night'; s.phaseT = s.len = 1e5; const b = s.structs.find((q) => q.k === 'casemate'); s.step(DT); return [s, b]; };
 const man = (s, b, i = 2, k = 'rifle') => { const p = s.posts.filter((q) => q.s === b)[i], m = s._soldier(k, p.x, p.z); m.post = p; p.by = m.id; m.at = true; m.room = b; m.y = p.y; m.yaw = p.yaw; return m; };
 const hero = (s, m) => { s._release(m); m.hero = true; s.hero = m; s.input = { yaw: m.yaw, pitch: 0, tap: {} }; return m; };
 const foe = (s, b, x, z) => { const [a, c] = place(b, x, z), q = spawnMonster(s, 'drowned', a, c); q.rise = -1; q.out = true; return q; };

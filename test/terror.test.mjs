@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Sim, DT } from '../js/sim/sim.js'; import { MONSTERS } from '../js/sim/data.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { dread, nerves, tooNear } from '../js/sim/morale.js';
 
-const HQ_YAW = Math.PI / 2, X = -60, field = () => { const s = new Sim({ seed: 5 }); s.phase = 'night'; s.wave = 99; s.structs = s.structs.filter((q) => q.k === 'hq'); s.monsters.length = 0; s._restruct(); return s; };
+const HQ_YAW = Math.PI / 2, X = -60, field = () => { const s = new Sim({ seed: 5, plain: true }); s.phase = 'night'; s.wave = 99; s.structs = s.structs.filter((q) => q.k === 'hq'); s.monsters.length = 0; s._restruct(); return s; };
 const beast = (s, k, x, z) => { const q = spawnMonster(s, k, 20, z); Object.assign(q, { x, z, out: true, rise: -1, under: false, hp: 1e9, max: 1e9, stun: 1e9 }); return q; };
 const men = (s, n, x = X) => { const set = []; for (let i = 0; i < n; i++) set.push(Object.assign(s._soldier('rifle', x, i * 2.4 - (n - 1) * 1.2), { rank: 1 })); return set; }; // no recruits: test/recruit.test.mjs is about those
 /** Seconds until the first of them breaks with a creature standing so far off. */

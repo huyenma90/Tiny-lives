@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Sim, DT } from '../js/sim/sim.js';
 import { spawnMonster } from '../js/sim/monsters.js';
 
-const quiet = (seed = 3) => { const sim = new Sim({ seed }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; sim.doom.man = sim.doom.car = 0; return sim; };
+const quiet = (seed = 3) => { const sim = new Sim({ seed, plain: true }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; sim.doom.man = sim.doom.car = 0; return sim; };
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); if (each?.(sim)) return i * DT; sim.events.length = 0; } return s; };
 const beast = (sim, k, x, z) => { const m = spawnMonster(sim, k, x, z); m.rise = -1; m.out = true; m.hp = 1e6; m.stun = 1e9; m.def = { ...m.def, speed: 0, aggro: 0 }; return m; };
 const post = (sim, k, x, z) => { const m = sim._soldier(k, x, z); m.order = { x, z, cx: x, cz: z }; return m; };

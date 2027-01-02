@@ -2,7 +2,7 @@
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { Sim } from '../js/sim/sim.js'; import { buildMap } from '../js/sim/map.js'; import { MONSTERS } from '../js/sim/data.js'; import { spawnMonster } from '../js/sim/monsters.js'; import { strays } from '../js/sim/hero.js'; import { hands, scare } from '../js/sim/morale.js';
 import { CARRY, COOL, NIGHT, SKILL, STEPS, TOP, ahead, earn, grade, points, rankOf, worth } from '../js/sim/rank.js'; import { line } from '../js/sim/roster.js';
-const map = buildMap(1944), make = (o = {}) => new Sim({ map, ...o }), kill = (s, m, k, n = 1) => { for (let i = 0; i < n; i++) s.kill(spawnMonster(s, k, 60, 0), m); }, twice = (s) => JSON.parse(JSON.stringify(s.save()));
+const map = buildMap(1944), make = (o = {}) => new Sim({ plain: true, map, ...o }), kill = (s, m, k, n = 1) => { for (let i = 0; i < n; i++) s.kill(spawnMonster(s, k, 60, 0), m); }, twice = (s) => JSON.parse(JSON.stringify(s.save()));
 
 test('a hundred small ones make the first step, and every further one takes more than the one before', () => {
   const s = make(), m = s.soldiers[0]; kill(s, m, 'drowned', 99); assert.equal(m.rank, 0); assert.deepEqual(ahead(s, m), [99, 100]); s.events.length = 0; kill(s, m, 'crawler'); assert.equal(m.rank, 1); assert.equal(s.events.filter((e) => e.t === 'promoted').length, 1); assert.equal(m.kills, 100); assert.deepEqual(s.stats.rose, { [m.name]: 1 });

@@ -9,7 +9,7 @@ import { cannot, now, tell } from '../js/sim/orders.js';
 import { take } from '../js/sim/soldiers.js';
 import { toward } from '../js/sim/speak.js';
 
-const quiet = (seed = 3) => { const sim = new Sim({ seed }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
+const quiet = (seed = 3) => { const sim = new Sim({ seed, plain: true }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); if (each?.(sim)) return i * DT; sim.events.length = 0; } return s; };
 const beast = (sim, k, x, z, still = true) => { const m = spawnMonster(sim, k, x, z); m.rise = -1; m.out = true; if (still) m.def = { ...m.def, speed: 0, howl: null }; return m; };
 /** An officer with n men who have found their places. There are no guns to serve, which would draw them away. */

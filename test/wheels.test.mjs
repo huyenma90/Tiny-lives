@@ -5,7 +5,7 @@ register('data:text/javascript,' + encodeURIComponent(`export const resolve = (s
 const { Battle } = await import('../js/view/battle.js'), { Sim, DT } = await import('../js/sim/sim.js'), { spawnMonster } = await import('../js/sim/monsters.js'), { newVehicle, CREW } = await import('../js/sim/soldiers.js'), { inTheWay } = await import('../js/sim/hull.js');
 const CARS = ['halftrack', 'panzer', 'tiger'], T = { Uint16Array, Int8Array, Uint8Array, Uint32Array };
 const model = (k) => { const b = readFileSync(new URL(`../assets/models/${k}.bin`, import.meta.url)), n = b.readUInt32LE(0), m = JSON.parse(b.subarray(4, 4 + n)), at = b.byteOffset + 4 + n; for (const l of m.lods) for (const [q, v] of Object.entries(l)) if (Array.isArray(v)) l[q] = new T[v[2]](b.buffer.slice(at + v[0], at + v[0] + v[1] * T[v[2]].BYTES_PER_ELEMENT)); return m; };
-const quiet = () => { const sim = new Sim({ seed: 3 }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
+const quiet = () => { const sim = new Sim({ seed: 3, plain: true }); sim.waves = []; sim.phase = 'night'; sim.phaseT = sim.len = 1e4; sim.soldiers.length = 0; sim.lightAt = () => 1; return sim; };
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); each?.(); sim.events.length = 0; } };
 const manned = (sim, k, x, z) => { const v = newVehicle(sim, k, x, z); v.home = [x, z]; sim.vehicles.push(v); if (v.u.tank) for (let i = 0; i < CREW; i++) { const m = sim._soldier('rifle', x, z); m.ride = v; m.up = m.inside = true; v.crew.push(m); } return v; };
 /** A steep place on the bluff with nothing built on it, and which way it falls. */
