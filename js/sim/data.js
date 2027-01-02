@@ -225,5 +225,9 @@ export const few = (n) => 4 + n * 0.5;
 export const GLOOM = { from: 0.3, full: 0.6, fear: 0.6, rest: 0.35, hold: 0.16, crowd: 0.25, aim: 0.2 };
 /** How low their spirits are after such a night, from 0 to 1. toll: how many were lost, and out of how many. */
 export const gloomOf = (toll, n) => { if (!toll || toll[0] <= few(n) || toll[0] < toll[1] * GLOOM.from) return 0; return Math.min(1, 0.5 + 0.5 * (toll[0] / toll[1] - GLOOM.from) / (GLOOM.full - GLOOM.from)); };
+/** A recruit with no officer near (recruit.js). near: how close an officer has to be, metres; fear: how much faster he takes fright; sight: from how far off the creatures frighten him by merely coming, metres, and dread: how fast, at the worst; hold: how much less of it he bears before he runs; down, up: how much fear
+ *  keeps him from firing, and how little lets him begin again; face: what is this near he fires at all the same, metres; run: how often a hit sends him running to the command post; home: closer to it than this he has nowhere to run to, metres; mend: the share of his
+ *  strength they give him back there every second; rest: how long he stays at least, again: for how long after that he does not run once more, seconds. */
+export const GREEN = { near: 22, fear: 1.4, sight: 30, dread: 0.28, hold: 0.1, down: 0.5, up: 0.3, face: 5, run: 0.6, home: 30, mend: 0.05, rest: 6, again: 25 };
 /** How often there is nothing left to save: of the men who fall, and of the vehicles that are destroyed. Everybody else can be brought home, everything else mended. */
 export const DOOM = { man: 0.1, car: 0.1 };

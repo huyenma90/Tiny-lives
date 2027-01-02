@@ -34,6 +34,7 @@ import { SHELL, before, covers } from './hermit.js';
 import { carried, hoisted } from './kraken.js';
 import { FUSE, beside, bolt, burn, isCar, mend, pick } from './mend.js';
 import { DRIVE, FAST, GUN, enlist, fillCrew, leaveTruck, manned, seated, shipped, stepCrew, stepRider, tailOf } from './truck.js';
+import { cowers, routs } from './recruit.js';
 import { BESIDE, calm, company, hands, nerves, shake, shun, swamped } from './morale.js';
 import { enrol } from './roster.js';
 
@@ -82,7 +83,8 @@ function think(sim, m) {
   // Up on the watch tower nobody gets at him before it falls, and down there they wait for him.
   const high = m.stair && shelterOf(m)?.def.perch ? m.stair.s : null; let below = 0; if (high) sim.mb.each(high.x, high.z, 12, (q) => { if (Math.hypot(q.x - high.x, q.z - high.z) < 12) below++; }); if (below && high.flash > 0.2) speak(sim, m, 'legs'); if (below && m.at && !m.order) { m.want = 'fight'; m.job = null; return; }
   // 0. swamped, or his nerve is gone: better to give up the place than the men
-  const run = night ? nerves(sim, m, near) : (company(sim, m), null), flee = (word, t) => { sim._release(m); m.at = false; m.back = t; m.fled = m.broke = true; m.reT = 0; speak(sim, m, word); shake(sim, m, 8, 0.16); };
+  const run = night ? nerves(sim, m, near) : (company(sim, m), (m.froze = false), null), flee = (word, t) => { sim._release(m); m.at = false; m.back = t; m.fled = m.broke = true; m.reT = 0; speak(sim, m, word); shake(sim, m, 8, 0.16); };
+  if (m.rout && routs(sim, m, (x, z) => goTo(sim, m, x, z, 1.5))) return;
   if (run && (run === 'awe' || (m.post && m.at && !firm(m))) && !(m.back > 0) && m.x > HQ.x + 45) flee(run, 6);
   if (night && m.post && m.at && !(m.back > 0) && near < 7 && !firm(m) && !m.post.s?.def.roof && m.post.s?.k !== 'hq' && m.x > HQ.x + 45) { let crowd = 0; sim.mb.each(m.x, m.z, 9, (q) => { crowd += q.def.hp > 500 ? 4 : 1; }); if (swamped(m, crowd, sim.gloom)) flee('retreat', 7); }
   // 1. ammunition
@@ -170,7 +172,7 @@ export function walk(sim, m, dt) {
   const g = m.goal, p = m.path; if (!p) { m.goal = null; return; } const last = m.pi >= p.length - 2, tx = p[m.pi], tz = p[m.pi + 1], dx = tx - m.x, dz = tz - m.z, d = Math.hypot(dx, dz), left = Math.hypot(g.x - m.x, g.z - m.z);
   if ((left < g.r && (last || !p.doors)) || (last && d < 0.25)) { m.goal = null; m.path = null; m.speed = 0; if (g.p && m.post === g.p) { if (upThere(g.p)) mount(m, g.p.s); else arrive(sim, m); } return; } const tight = p.doors?.some((s) => Math.hypot(tx - s.x, tz - s.z) < (ROOM[s.k].levels ? 6.2 : 4.6)), stair = m.room && ROOM[m.room.k].levels; if (p.doors) m.room = roomAt(sim, m.x, m.z); if (d < (last ? 0.25 : tight ? 0.35 : 1.1) && (last || d < 0.1 || m.room || sim.nav.feet.clear(m.x, m.z, p[m.pi + 2], p[m.pi + 3]))) { m.pi += 2; if (m.pi >= p.length) { m.goal = null; m.path = null; } m.moving = true; return; }
   // Someone too close to ignore: turn and shoot before running on.
-  if (m.target && m.near < 6.5 && m.want !== 'ammo' && m.want !== 'mount' && armNow(sim, m).mag > 0) { m.speed = 0; return; }
+  if (m.target && m.near < 6.5 && m.want !== 'ammo' && m.want !== 'mount' && m.want !== 'rout' && armNow(sim, m).mag > 0) { m.speed = 0; return; }
   const s = m.u.speed * (1 + 0.12 * sim.lvl('boots')) * (m.want === 'fight' && sim.phase === 'prep' && left < 5 ? 0.6 : 1) * (1 - 0.35 * clamp(sim.map.slope(m.x, m.z))) * (0.8 + 0.2 * (m.hp / m.max)) * (m.slow || 1) * (m.led ? SQUAD.speed : 1) * (stair ? 0.62 : 1); let ux = dx / d, uz = dz / d; const by = stair || !sim.vehicles.length ? null : skirt(sim, m, tx, tz); if (by === 'in') { if (!last) { m.pi += 2; m.moving = true; return; } if (inCar(sim, m.x, m.z, 0.6)) { m.goal = m.path = null; m.speed = 0; return; } } else if (by) { ux = by[0] - m.x; uz = by[1] - m.z; const q = Math.hypot(ux, uz) || 1; ux /= q; uz /= q; }
   if (!stair) [ux, uz] = around(sim, m, ux, uz, by ? 2 : d); const l = Math.hypot(ux, uz) || 1;
   m.speed += (s - m.speed) * Math.min(1, dt * 7); const step = Math.min(m.speed * dt, d); m.x += (ux / l) * step; m.z += (uz / l) * step; m.yaw = turnTo(m.yaw, Math.atan2(ux, uz), dt * 9); m.pitch *= 0.8; m.moving = true; m.at = false;
@@ -188,6 +190,7 @@ function act(sim, m, dt) {
   const T = m.target && !m.target.dead && !m.target.under ? m.target : null;
   if (m.meleeT > 0) { m.meleeT -= dt; m.anim = 'melee'; return; }
   if (T && m.near < 1.9 + T.r && (a.mag <= 0 || sim.R() < dt * 0.5) && !gun && !m.post?.h) { m.meleeT = 0.8; m.animT = 0; speak(sim, m, 'melee', 0.6); m.yaw = Math.atan2(T.x - m.x, T.z - m.z); sim.hurt(T, 46, { x: m.x, z: m.z, by: m }); sim.emit('stab', { x: T.x, y: T.y + 1, z: T.z, q: T, m }); return; }
+  if (cowers(m)) { m.anim = 'cower'; return; }
   if (m.throwT > 0) { m.throwT -= dt; m.anim = 'throw'; if (T) m.yaw = turnTo(m.yaw, Math.atan2(T.x - m.x, T.z - m.z), dt * 9); if (m.throwT <= 0.55 && m.toss) toss(sim, m); return; } if (T && (!gun || m.k === 'mg') && nadeAt(sim, m, T)) return;
   if (m.reloadT > 0) { m.anim = st === 'gunner' ? 'gunner' : kneel || wall ? 'kreload' : 'reload'; return; } if (a.mag <= 0 && a.mags > 0) { m.reloadT = a.d.reload || 1 / a.d.rate; m.animT = 0; if (!a.d.shell) { sim.emit('reload', { x: m.x, y: m.y, z: m.z, w: a.w }); speak(sim, m, 'reload', 0.6); } return; }
   if (m.k === 'mortar' && m.at && m.role === 0 && a.d.shell) { // the tube stays where it was laid; it is brought round slowly, and back to the front when all is quiet

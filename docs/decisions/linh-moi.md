@@ -1,0 +1,19 @@
+# Lính mới dễ bỏ chạy, cần có sĩ quan
+- Lính mới là lính súng trường, tiểu liên, súng máy và phun lửa chưa lên bậc nào (`m.rank` bằng 0 hoặc chưa có). Súng cối, bắn tỉa, công binh, quân y và sĩ quan đã được đào tạo nên không tính.
+- Không có sĩ quan nào trong vòng 22 mét thì lính mới:
+  - sợ nhanh hơn 40% và chịu đựng kém hơn trước khi bỏ chạy;
+  - chỉ thấy quái tới trong vòng 30 mét đã sợ dần lên, càng gần càng nhanh, dù có đồng đội bên cạnh. Mỗi người nhát một kiểu, nên không phải cả hàng cùng gục một lúc;
+  - sợ quá nửa mức thì co người ôm đầu, không bắn. Bình tĩnh lại, hoặc quái đã tới sát 5 mét, thì mới bắn;
+  - trúng đòn mà còn đứng được thì 60% bỏ chạy về sở chỉ huy. Ở đó họ được băng bó cho đầy máu, lấy lại hơi rồi tự quay ra. Chạy một lần rồi thì 25 giây sau mới chạy lần nữa.
+- Có sĩ quan ở gần thì lính mới đánh như lính thường. Lính đang chạy mà gặp sĩ quan trên đường thì dừng lại và quay ra. Người chơi ra lệnh cho họ thì họ cũng dừng.
+- Lính trong lô cốt, trong nhà có mái, ở khẩu súng cố định, hoặc đang được nhập vai thì không chạy và không co người.
+- Trời sáng thì ai cũng hết sợ kiểu này. Nếu không, lính mới đứng co người trước con quái cuối cùng và đêm không bao giờ kết thúc.
+- Trong game: bảng thông tin của lính ghi rõ "Lính mới", có hay không có sĩ quan ở gần, và đang co người hay đang chạy về. Lần đầu có người bỏ chạy thì có dòng nhắc cần sĩ quan. Mẹo ở đêm 1 và thẻ mua sĩ quan cũng nói điều này.
+- Các số nằm ở `GREEN` trong `data.js`, luật nằm ở `recruit.js`. Bậc lính do `rank.js` tính: lên Binh nhất thì hết là lính mới.
+- Đo bằng người chơi máy, lúc cả đội còn là lính mới:
+  - Năm đêm đầu, 6 chiến dịch: trước và sau khi có luật này đều thắng 30 trên 30 trận, sở chỉ huy không mất máu. Đêm 5 số lính mất trung bình từ 38 lên 59 người.
+  - Tám đội quân từ đêm 3 đến đêm 9, mỗi đội đánh lại cùng một buổi tối. Không có sĩ quan nào: thắng 6 trên 8, như khi chưa có luật. Cứ 10 lính có 1 sĩ quan: thắng 6 trên 8, khi chưa có luật là 7.
+  - Trong tám đội đó, không có sĩ quan thì 39 đến 48% số lính có quái trong vòng 25 mét co người không bắn, và mỗi đêm có 39 đến 135 lượt bỏ chạy. Có sĩ quan thì còn 1 đến 13%, và 0 đến 45 lượt.
+  - Ở sáu đội thắng, số lính mất trung bình là 41 khi không có sĩ quan và 32 khi có. Không có luật này thì là 45 và 30. Người bỏ chạy bắn ít đi nhưng sống sót, nên luật này đổi cách đánh nhiều hơn là đổi độ khó.
+- *Đã cân nhắc:* chỉ cho lính mới sợ nhanh hơn, không sợ khi thấy quái. Bỏ, vì đo ra chỉ 0 đến 11% lính mới có mục tiêu chịu co người, người chơi không thấy khác gì.
+- *Đã cân nhắc:* cho lính mới chết hoặc mất hẳn khi bỏ chạy. Bỏ, vì Chip muốn họ chạy về sở chỉ huy, và đêm đầu ai cũng là lính mới.
