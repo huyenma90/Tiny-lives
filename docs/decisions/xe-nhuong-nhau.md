@@ -1,0 +1,11 @@
+# Hai xe gặp nhau thì một xe nhường
+- Trước đây hai xe chạy ngược chiều trong lối hẹp cứ húc đầu vào nhau mãi, ví dụ hai xe bán xích ở lối mở phía nam của tường chắn biển. Mỗi lái xe tự đo chỗ gặp nhau theo cách riêng, nên cả hai đều tin mình đã vào trước và được đi trước. Chạm nhau thì cả hai cùng lùi 2 mét, rồi cùng lao tới.
+- Giờ cả hai đo cùng một chỗ và luôn đi đến cùng một câu trả lời: ai đi trước, ai nhường. Thứ tự là người chơi đang lái, xe đang lùi trước quái, xe đang tránh đường, xe đang chở thương binh hoặc chở lính, xe có lệnh, rồi xe có trước.
+- Xe nhường có hai cách. Còn xa và có chỗ thì nó đánh lái sang bên từ sớm và chạy tiếp, không phải dừng. Hết chỗ hoặc đã chạm đầu thì nó lùi lại tới một chỗ nằm ngoài đường của xe kia, xa nhất 36 mét, chờ xe kia qua rồi đi tiếp tới nơi được lệnh.
+- Xe nhường không tìm được chỗ, hoặc đang lùi mà bị kẹt, thì đổi vai: 6 giây sau đó xe kia phải tìm cách nhường.
+- Người ngồi trên xe bán xích không xuống xe khi xe chỉ đang dừng để nhường.
+- Áp dụng cho xe bán xích, Panzer IV và Tiger, trong `js/sim/traffic.js`.
+- Sửa kèm hai chỗ kẹt khác. Hai xe nhập vào cùng một làn từng chờ lẫn nhau. Sĩ quan từng không leo lên được xe tăng khi có xe khác áp sát ngay phía sau, và chiếc xe chờ ông ta mãi.
+- Đo bằng cách cho hai xe đổi chỗ cho nhau ở lối mở phía nam, lối mở phía bắc, bãi cỏ, sân sở chỉ huy và ngõ hẹp: trước có 49 trên 800 lượt không tới nơi, khi có thêm ba xe khác đứng quanh thì 41 trên 300. Sau khi sửa, 1.500 lượt đều qua được và không có xe nào lồng vào nhau.
+- *Đã cân nhắc:* luôn bắt một xe lùi. Bỏ, vì ngoài chỗ trống thì đánh lái sang bên nhanh hơn và trông tự nhiên hơn. Lùi chỉ dành cho lối hẹp và khi đã chạm đầu.
+- *Đã cân nhắc:* cho hai xe đi xuyên qua nhau khi kẹt lâu. Bỏ, vì nhìn thấy ngay và trái với mục 119 của `docs/DECISIONS.md`.
