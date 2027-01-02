@@ -8,6 +8,7 @@
 | The commander's file | `finds.py` | `finds_pack.py` | `assets/voice/finds/` |
 | Rain: far off, on the sea, on sand, on earth | | `rain.py` | `assets/sound/rain-*.mp3` |
 | Music under the map of Europe | | `map_music.sh` | `assets/sound/map.mp3` |
+| Music under the last film | | `win_music.sh` | `assets/sound/win.mp3` |
 
 ## A new wording for Weber
 

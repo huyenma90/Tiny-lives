@@ -66,7 +66,7 @@ const WIN = [
 /** Seconds between the cut and the narrator's first word: the subtitle fades in meanwhile. */
 const LEAD = 0.7;
 export class Film {
-  constructor(game, kind, onEnd) { this.g = game; this.shots = { pro: PRO, end: END, win: WIN }[kind]; this.lines = STORY[kind]; this.kind = kind; this.onEnd = onEnd; this.i = -1; this.t = 0; this.say = game.ui.story(() => this.stop()); this._next(); }
+  constructor(game, kind, onEnd) { this.g = game; this.shots = { pro: PRO, end: END, win: WIN }[kind]; this.lines = STORY[kind]; this.kind = kind; this.onEnd = onEnd; this.i = -1; this.t = 0; this.say = game.ui.story(() => this.stop()); if (kind === 'win') game.sound.music('win'); this._next(); }
   _next() { this.i++; this.t = 0; const s = this.shots[this.i]; if (!s) return this.stop(); s.on?.(this.g, this.g.sim); this._clear(s); this.mid = s.mid; const l = s.still ? null : this.lines[s.s]; this.d = s.d; this.due = false; if (!l || !l[0]) return this.say('');
     this.say(pick(l)); this.due = true; this._read(); }
   /** Moves the camera of this shot out of whatever this commander has built, or the night has left, where it was to stand (view/lens.js), and keeps the parachutes off it. */
@@ -80,7 +80,7 @@ export class Film {
     const s = this.shots[this.i], snd = this.g.sound; if (this.t > 3) this.due = false; if (!this.due || !snd.canTell(lang(), this.kind, s.s)) return;
     const wait = Math.max(0.05, LEAD - this.t); this.due = false; this.d = Math.max(this.d, this.t + wait + snd.length(lang(), this.kind, s.s) + (s.fade ? 1.6 : 0.5)); snd.tell(lang(), this.kind, s.s, wait);
   }
-  stop() { if (this.done) return; this.done = true; this.g.sound.quiet(); this.g.rig.lift = 0; this.g.rig.free = false; this.g.battle.raid?.finish(); this.g.stage.final.uniforms.uBlack.value = 0; this.onEnd(); }
+  stop() { if (this.done) return; this.done = true; this.g.sound.quiet(); if (this.kind === 'win') this.g.sound.music(null, this.i < this.shots.length ? 0.3 : 1); this.g.rig.lift = 0; this.g.rig.free = false; this.g.battle.raid?.finish(); this.g.stage.final.uniforms.uBlack.value = 0; this.onEnd(); }
   /** Moves the camera; returns nothing. */
   step(dt) { if (this.done) return; this.t += dt; if (this.due) this._read(); const s = this.shots[this.i], f = clamp(this.t / this.d), k = f * f * (3 - 2 * f) * 0.5 + f * 0.5, r = this.g.rig, L = (n) => lerp(s.a[n] || 0, s.b[n] || 0, k); r.x = r.tx = L(0); r.z = r.tz = L(1); const raid = this.g.battle.raid, F = this.fix, j = raid?.jolt || 0, q = this.t * 31; r.dist = r.tdist = L(2) * F.dist; r.yaw = r.tyaw = L(3) + F.yaw + j * 0.012 * Math.sin(q * 1.3); r.tilt = L(4) + j * 0.014 * Math.sin(q); /* the ground shakes where the bombs fall */ r.lift = L(5) + F.lift; const p = s.ride?.(this.g.battle.raid, this.g.battle.raid.t + dt); r.free = !!p; if (p) { r.x = r.tx += p.x; r.z = r.tz += p.z; r.lift += p.y; } else r.y = r.ground(r.x, r.z); const edge = 0.4, b = Math.max(1 - smooth(0, s.open ? 1.6 : edge, this.t), smooth(this.d - (s.fade ? 3 : edge), this.d, this.t)); this.g.stage.final.uniforms.uBlack.value = b; if (this.mid && this.t >= this.mid[0]) { const f = this.mid[1]; this.mid = null; f(this.g, this.g.sim); } if (this.t >= this.d) this._next(); }
 }

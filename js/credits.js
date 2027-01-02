@@ -75,6 +75,7 @@ export const CREDITS = [
   ["Kokoro-82M (English narrator)", "hexgrad", "Apache 2.0", "https://huggingface.co/hexgrad/Kokoro-82M"],
   ["I want to go home (title music, after Nostalgic Piano by Rafael Krux)", "Eldritch Grim", "CC0", "https://opengameart.org/content/i-want-to-go-home"],
   ["Uncatchable (music under the map of Europe, shortened)", "Alexandr Zhelanov", "CC BY 4.0", "https://opengameart.org/content/uncatchable"],
+  ["Night Vigil (music under the last film, shortened)", "Kevin MacLeod", "CC0", "https://huggingface.co/datasets/Youmiel/FreePD-Data"],
   ["Beach Ocean Waves", "jasinski", "CC0", "https://opengameart.org/content/beach-ocean-waves"],
   ["Water Waves", "transitking", "CC0", "https://opengameart.org/content/water-waves"],
   ["WW2 Village Interiors HD", "Core Systems Asset Factory (csassetfactory.com)", "CSAF licence", "https://csaf.itch.io/ww2-village-interiors-hd"],
