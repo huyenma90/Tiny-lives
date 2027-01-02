@@ -148,6 +148,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 
 ## 28. Công sự bám đất
 - Bao cát, kẽm gai, ổ súng máy, hố súng cối, hố cá nhân, chiến hào, răng rồng và kho đạn uốn theo mặt đất bên dưới từng chút một, nên nghiêng theo dốc và không hở chân. Chân của chúng còn cắm thêm xuống đất khoảng 30 cm. Riêng bao cát, kẽm gai, răng rồng và kho đạn đọc thẳng độ cao thật của mặt đất ở từng điểm, vì chúng nằm trải rộng qua nhiều chỗ lồi lõm.
+- Từng bao cát nghiêng theo dốc và luôn có đất hoặc bao khác bên dưới, xem `docs/decisions/bao-cat-khong-lo-lung.md`.
 - Pháo và chông thép là vật cứng nên nghiêng cả khối theo dốc. Nòng súng vẫn chỉ đúng chỗ đang ngắm.
 - Lô cốt, tháp canh, tháp phòng không, đèn pha, lều quân y và xưởng cần nền phẳng, nên đất bên dưới được san bằng và mép thoải dần ra sườn dốc. Đất dưới công sự đã có sẵn thì không bị động tới.
 - *Đã cân nhắc:* cho lô cốt và tháp nghiêng theo dốc. Bỏ, vì nhà bê tông và tháp cao nghiêng 20 độ trông như sắp đổ, và lính bên trong không đứng được.
@@ -191,7 +192,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 ## 36. Soát lỗi hiển thị
 - Kho đạn đứng đầu mục Công sự. Trên máy tính mọi thẻ hiện ra cùng lúc, chia thành hai hàng; trên điện thoại vẫn là một hàng cuộn ngang, có dấu mũi tên khi còn thẻ bên phải.
 - Quân y không cầm súng trên tay khi đi lại. Cáng được hai người khiêng, hoặc nằm cạnh người đang được băng bó.
-- Bao cát giữ nguyên hình, mỗi bao đọc độ cao của mặt đất tại một điểm giữa bao. Trước đây từng góc bao tự bám đất nên bao ở mép hố bị kéo dài.
+- Bao cát giữ nguyên hình, mỗi bao đọc độ cao của mặt đất tại một điểm giữa bao. Bao còn nghiêng theo dốc, xem `docs/decisions/bao-cat-khong-lo-lung.md`. Trước đây từng góc bao tự bám đất nên bao ở mép hố bị kéo dài.
 - Ánh chói của đèn pha được vẽ lại từng khung hình. Trước đây nó cộng dồn khi tạm dừng làm trắng cả màn hình.
 - Khi nhìn từ trên xuống, tán cây ở sát máy quay tự nhường chỗ để không che lính phía sau.
 
