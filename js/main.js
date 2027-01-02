@@ -38,7 +38,7 @@ import { angDiff, clamp, lerp } from './sim/util.js';
 import { t, setLang, lang } from './i18n.js';
 import { LINES, RADIO, VOICE, wording } from './lines.js';
 import { U } from './view/shade.js';
-import { phone, finestFor, chip, chipName, drawnBy, shares, slow } from './device.js';
+import { phone, finestFor, chip, chipName, drawnBy, shares } from './device.js';
 import { noway } from './gpu.js';
 import { sharp } from './view/assets.js';
 
@@ -71,7 +71,7 @@ class Game {
   async boot() {
     this.sound.wake();
     const b = document.createElement('div'); b.className = 'full boot'; b.innerHTML = `<div><p>${t('load.map')}</p><div class="load"><i></i></div></div>`; document.body.append(b); const bar = (f, s) => { b.querySelector('i').style.width = `${f * 100}%`; if (s) b.querySelector('p').textContent = s; }; await new Promise((r) => setTimeout(r, 30));
-    sharp.aniso = PHONE ? 4 : 16; try { this.stage = new Stage(this.canvas, { quality: Q[this.settings.quality][0], weak: (r) => { const gl = chip(r); this.chip = { name: chipName(gl), shares: !PHONE && shares(gl), by: PHONE ? '' : drawnBy(gl, slow()) }; if (this.chip.shares) sharp.aniso = 8; return this.chip.shares; } }); } catch (e) { if (!PHONE && window.WebGL2RenderingContext) noway(b); else b.querySelector('p').textContent = lang() === 'vi' ? 'Trình duyệt này không hỗ trợ WebGL 2.' : 'This browser does not support WebGL 2.'; throw e; }
+    sharp.aniso = PHONE ? 4 : 16; try { this.stage = new Stage(this.canvas, { quality: Q[this.settings.quality][0], weak: (r) => { const gl = chip(r); this.chip = { name: chipName(gl), shares: !PHONE && shares(gl), by: PHONE ? '' : drawnBy(gl) }; if (this.chip.shares) sharp.aniso = 8; return this.chip.shares; } }); } catch (e) { if (!PHONE && window.WebGL2RenderingContext) noway(b); else b.querySelector('p').textContent = lang() === 'vi' ? 'Trình duyệt này không hỗ trợ WebGL 2.' : 'This browser does not support WebGL 2.'; throw e; }
     this.map = buildMap(1944); bar(0.2); this.over = new Overlay(this); this.ground = await new Ground().init(this.map); bar(0.45, t('load.models')); const europe = (this.atlas = new Atlas()).load(); this.scenery = await new Scenery(this.map, this.ground).init(this.settings.quality === 'low'); bar(0.7); this.lights = new Lights(); this.battle = new Battle(this.stage, this.ground, this.lights, this.scenery); this._fine(); this.stage.scene.add(this.ground.group, this.scenery.group); this.rig = this.battle.rig = new Rig(this.stage.camera); this.rig.ground = (x, z) => Math.max(0, onField(x, z) ? this.map.height(x, z) : outHeight(x, z)); this.battle.sound = this.sound; this.sim = stageSim(this.map, 'clear'); this._listen(); addEventListener('resize', () => this.resize()); this.resize(); await this.battle.prepare(this.sim, (f) => bar(0.7 + f * 0.25)); bar(0.94, t('load.warm')); await this.warm((f) => bar(0.94 + f * 0.06)); await Promise.race([europe, new Promise((r) => setTimeout(r, 4000))]); this.toTitle(); this.battle.homes?.skins.ahead(); b.classList.add('off'); setTimeout(() => b.remove(), 900); this.last = performance.now(); requestAnimationFrame((n) => this.loop(n));
   }
   /** Everything the night can show goes to the graphics card now, so that nothing has to be fetched or made ready while one plays. */

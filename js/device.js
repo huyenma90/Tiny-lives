@@ -14,8 +14,8 @@ export const chipName = (gl) => (/^ANGLE \([^,]*, (?:ANGLE Metal Renderer: )?(.+
 /** A chip inside the processor. "Radeon RX Vega 11 Graphics" is one as well, "Radeon RX Vega" is a card; an Arc with a number of three digits is one, "Arc A770" is a card. */
 const PART = /Intel (U?HD|Iris(?! Xe MAX)|Graphics|Arc (Graphics|\d{3}))|Radeon (RX )?(Vega \d+ |R\d |\d{3}M )?Graphics/i;
 /** What a browser draws with: 'none' if the processor does the work of a graphics chip, 'part' for a chip inside the processor, 'card' for one of its own, and '' where the browser keeps it to itself: then the player is told nothing rather than something wrong (gpu.js).
- *  `slow`: the browser says itself that it draws slowly. Firefox without graphics acceleration still gives the name of the card. It calls many AMD cards by the name of an old one, and says so: "or similar". */
-export function drawnBy(gl, slow = false) { if (slow || NONE.test(gl)) return 'none'; const n = chipName(gl); return PART.test(n) ? (/Radeon.*or similar/i.test(gl) ? '' : 'part') : OWN.test(n) ? 'card' : ''; }
+ *  Firefox without graphics acceleration still gives the name of the card, so that is not noticed. It calls many AMD cards by the name of an old one, and says so: "or similar". */
+export function drawnBy(gl) { if (NONE.test(gl)) return 'none'; const n = chipName(gl); return PART.test(n) ? (/Radeon.*or similar/i.test(gl) ? '' : 'part') : OWN.test(n) ? 'card' : ''; }
 /** Whose settings have to be opened. Opera, Brave and the like keep theirs where Chrome does and understand its addresses. */
 export const browserOf = (ua = '') => (/Edg\//.test(ua) ? 'edge' : /Firefox\//.test(ua) ? 'firefox' : /Chrome\//.test(ua) ? 'chrome' : '');
 /** How large the pictures on walls and furniture are (view/home.js), and how many of the largest may be held at once: each takes 43 MB of graphics memory.
@@ -29,6 +29,4 @@ export function finest({ phone, gl = '', size = 16384, mem = 8 }) {
 export const phone = () => isPhone(navigator, { coarse: matchMedia('(pointer: coarse)').matches, fine: matchMedia('(any-pointer: fine)').matches });
 /** Everything the browser says about the chip it draws with. */
 export function chip(renderer) { const c = renderer.getContext(), e = c.getExtension('WEBGL_debug_renderer_info'); return String(c.getParameter(e ? e.UNMASKED_RENDERER_WEBGL : c.RENDERER)); }
-/** Does the browser warn that it would draw slowly? It refuses a canvas that asks not to be slow. */
-export function slow() { try { const c = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }); c?.getExtension('WEBGL_lose_context')?.loseContext(); return !c; } catch { return false; } }
 export const finestFor = (renderer, isPhoneHere) => finest({ phone: isPhoneHere, gl: chip(renderer), size: renderer.capabilities.maxTextureSize, mem: navigator.deviceMemory || 8 });
