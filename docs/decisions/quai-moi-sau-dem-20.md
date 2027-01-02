@@ -12,6 +12,7 @@
 - Núi xác nặn từ chính mô hình Kẻ chết đuối, Kẻ săn và lính trong game, nên nhìn gần vẫn nhận ra từng người. Nó lê xác về phía mình trước khi nuốt.
 - Chuông của sứa là thứ trong suốt đầu tiên trên một con quái. Bên trong thấy rõ bốn người chết đuối.
 - Quái vẫn không có tiếng kêu. Chỉ tia điện, tiếng rè khi sạc và tiếng gai rơi là nghe được, vì đó là tiếng của đồ vật.
+- Độ khó đo bằng cách cho máy cầm đúng đội quân cuối đêm 20 (240 lính) đánh thẳng từng đêm, mỗi đêm một lần, so với lịch cũ. Đêm 21 và 22 vẫn thắng, mất 134 và 229 lính (lịch cũ: 145 và 240). Từ đêm 23, đội quân đó không mua thêm gì thì thua ở cả hai lịch: sở chỉ huy thất thủ ở giây 401, 422 và 374 của đêm 23, 24, 25 (lịch cũ: 376, 353, 352). Vậy các đêm mới khó xấp xỉ lịch cũ, đêm 24 dễ thở hơn một chút, và người chơi phải tiếp tục nâng cấp mới qua được.
 - Điểm cấp bậc tính theo vàng như mọi con khác: cầu gai 5, lươn điện 9, sứa mây 11, núi xác 73.
 - Hình và chuyển động nặn bằng mã: `tools/bake/beasts/urchin.py`, `eel.py`, `jelly.py`, `mound.py`. Luật nằm trong các tệp cùng tên ở `js/sim/`, phần nhìn ở `js/view/deep.js`, kiểm thử ở `test/deep.test.mjs`.
 - *Đã cân nhắc:* cho sứa mây tấn công như Bọ ngựa. Bỏ, vì nó đáng sợ nhờ bầy quái bên dưới, và người chơi cần một lý do để chọn bắn nó trước.

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Sim, DT } from '../js/sim/sim.js';
 import { HQ, coast } from '../js/sim/map.js';
 import { spawnMonster } from '../js/sim/monsters.js';
-import { WEAPONS, UNITS, SUPPORT, PREP, NIGHTS, MONSTERS, nightPlan, ROOM, TECH } from '../js/sim/data.js';
+import { WEAPONS, UNITS, SUPPORT, PREP, NIGHTS, AFTER, MONSTERS, nightPlan, ROOM, TECH } from '../js/sim/data.js';
 import { STRIP } from '../js/sim/map.js';
 
 const run = (sim, s, each) => { for (let i = 0; i < s / DT; i++) { sim.step(DT); each?.(sim); sim.events.length = 0; } };
@@ -29,7 +29,7 @@ test('hundreds at first, more than a thousand later, and always more', () => {
 });
 
 test('each new creature is announced on the night it first appears', () => {
-  const seen = new Set(); NIGHTS.forEach((n, i) => { for (const [k] of n.w) if (!seen.has(k)) { assert.ok(n.new.includes(k), `${k} on night ${i + 1}`); seen.add(k); } }); assert.deepEqual([...seen].sort(), Object.keys(MONSTERS).filter((k) => !MONSTERS[k].limb).sort());
+  const seen = new Set(); [...NIGHTS, ...AFTER].forEach((n, i) => { for (const [k] of n.w) if (!seen.has(k)) { assert.ok(n.new.includes(k), `${k} on night ${i + 1}`); seen.add(k); } }); assert.deepEqual([...seen].sort(), Object.keys(MONSTERS).filter((k) => !MONSTERS[k].limb).sort());
 });
 
 test('the nearer the command post, the brighter', () => {
