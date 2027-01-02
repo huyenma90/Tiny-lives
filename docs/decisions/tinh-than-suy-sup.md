@@ -7,3 +7,8 @@
 - Cả đội cùng chịu, kể cả lính mới gọi thêm. Người đang nhập vai thì không: tay súng là của người chơi.
 - Trang đầu đêm báo ngay trên cùng, trước khi chọn nâng cấp: mất bao nhiêu trong bao nhiêu lính, và đêm nay chịu những gì, bằng số. Nhờ vậy người chơi còn kịp mua Tinh thần thép hay gọi thêm sĩ quan. Đêm nào tinh thần còn vững thì chỉ có một dòng nhỏ.
 - Bản lưu có thêm `toll`: số lính mất đêm trước và tổng số lính đêm đó. Bản lưu cũ không có thì coi như tinh thần vững.
+- Mỗi người lính có chỗ cho hai hệ số riêng, mặc định là 1: `m.cool` (nỗi sợ chạm tới anh ta bao nhiêu) và `m.skill` (bắn chuẩn tới đâu). Chúng nhân với mức suy sụp chứ không thay nó.
+- Đo bằng người chơi máy: 26 cặp trận ở đêm 6, 7 và 9, mỗi cặp cùng một buổi tối và cùng hạt ngẫu nhiên, một trận có luật này và một trận không. Số lính mất trung bình tăng từ 44 lên 71 với đội mạnh, từ 106 lên 130 với đội yếu. Số trận thắng từ 24 xuống 23 trên 26.
+- Người chơi máy chạm mức 30% ở khoảng một phần ba số đêm từ đêm 5 đến đêm 8, và chưa lần nào ở bốn đêm đầu.
+- *Đã cân nhắc:* lấy mức 25%. Bỏ, vì người chơi máy chạm mức đó ngay từ đêm 2, khi người mới còn đang học.
+- *Đã cân nhắc:* tính theo số lính mất thay vì tỷ lệ. Bỏ, vì mất 20 người ở đêm 3 là thảm họa, ở đêm 18 là chuyện thường.
