@@ -133,7 +133,7 @@ const spent = (sim, v) => { const t = v.run?.team; if (t && t.lift === v && t.st
 export function stepTrucks(sim, go) {
   const L = sim.vehicles.filter((v) => v.k === 'halftrack' && !v.dead && !v.gone && !(v.burn > 0)); if (!L.length) return; let duty = L.find((v) => v.duty && !v.order) || L.find((v) => !v.order); for (const v of L) v.duty = v === duty;
   for (const v of L) {
-    if (!v.men) continue; if (v.men.some((m) => m.held) || (v.order && !lent(sim, v))) { if (v.run) spent(sim, v); ordered(sim, v); continue; } const r = v.run; if (r) { r.t += 0.5; run(sim, v, r, go); } if (!v.run || v.run.st === 'home') look(sim, v, go); if (r && !v.run) v.stray = true; if (v.stray && !v.run && !v.duty && !v.aid && !tending(sim, v)) { v.stray = false; v.back = v.order; if (v.home) go(v, ...v.home); }
+    if (!v.men || v.aside) continue; /* it lets another one through: that is no arrival */ if (v.men.some((m) => m.held) || (v.order && !lent(sim, v))) { if (v.run) spent(sim, v); ordered(sim, v); continue; } const r = v.run; if (r) { r.t += 0.5; run(sim, v, r, go); } if (!v.run || v.run.st === 'home') look(sim, v, go); if (r && !v.run) v.stray = true; if (v.stray && !v.run && !v.duty && !v.aid && !tending(sim, v)) { v.stray = false; v.back = v.order; if (v.home) go(v, ...v.home); }
   }
 }
 /** When the last creature is dead a car that stands where the player sent it may help with the wounded, and goes back there afterwards. */

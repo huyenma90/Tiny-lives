@@ -78,5 +78,5 @@ export function think(sim, v) {
     if (sim.t < (v.stuckT || 0)) return; const to = !high ? 'edge' : v.x > REAR + 6 && far(v, ...rear) > 7 ? 'rear' : v.x > YARD + 8 ? 'yard' : null; if (to && go(sim, v, to, T)) { v.back = true; v.way = 'back'; v.ease = 0; } else { v.stuckT = sim.t + 2; if (on) v.path = null; } return;
   }
   if (T.wide >= PUSH[0]) { v.calm = 0; if (on) v.path = null; return; } // near enough: it stands and fires
-  v.calm = T.ahead < PUSH[0] ? (v.calm || 0) + 0.5 : 0; if (v.path || v.calm < CALM) return; const to = alarm ? 'yard' : v.spent ? 'rear' : v.over ? 'edge' : 'shore', g = spot(sim, v, to); if (far(v, ...g) < 5) { v.over = false; return; } if (go(sim, v, to)) v.way = 'on'; else if (to === 'shore' && far(v, ...edge) > 6 && go(sim, v, 'edge')) v.way = 'on';
+  v.calm = T.ahead < PUSH[0] ? (v.calm || 0) + 0.5 : 0; if (v.path || v.aside || v.calm < CALM) return; const to = alarm ? 'yard' : v.spent ? 'rear' : v.over ? 'edge' : 'shore', g = spot(sim, v, to); if (far(v, ...g) < 5) { v.over = false; return; } if (go(sim, v, to)) v.way = 'on'; else if (to === 'shore' && far(v, ...edge) > 6 && go(sim, v, 'edge')) v.way = 'on';
 }

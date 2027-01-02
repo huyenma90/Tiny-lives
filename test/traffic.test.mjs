@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Sim, DT } from '../js/sim/sim.js';
 import { HQ } from '../js/sim/map.js';
 import { newVehicle, CREW } from '../js/sim/soldiers.js';
+import { enter } from '../js/sim/platoon.js';
 import { depth, parking } from '../js/sim/traffic.js';
 
 const quiet = () => { const s = new Sim({ seed: 3 }); s.waves = []; s.phase = 'night'; s.phaseT = s.len = 1e4; s.soldiers.length = 0; return s; };
@@ -36,4 +37,24 @@ test('six sent to one spot stand side by side with room between them', () => {
 test('new ones are brought up beside each other, and an old saved game is put in order', () => {
   const s = new Sim({ seed: 3 }); Object.assign(s.tech, { halftrack: 1, panzer: 1, tiger: 1, hq: 3 }); s.gold = 1e6; s.soldiers.length = 0; for (const k of ['panzer', 'tiger', 'panzer', 'halftrack', 'panzer', 'tiger']) assert.equal(s.hire(k), ''); run(s, 8); assert.equal(s.vehicles.length, 6);
   const save = s.save(); save.cars = save.cars.map(([k], i) => [k, -86 + (i % 2), -20 + (i % 3)]); const t = new Sim({ seed: 3, save: JSON.parse(JSON.stringify(save)) }); assert.equal(t.vehicles.length, 6); run(t, 1); for (const v of t.vehicles) assert.ok(Math.hypot(v.x + 86, v.z + 20) < 60);
+});
+/** Both are sent to where the other one came from. Counts for how long they stand against each other, and who backs off. */
+const swap = (s, a, b, A, B, t = 45, each) => { let stuck = 0, both = 0; const back = new Set(); run(s, 0.3); a.order = { x: B[0], z: B[1] }; b.order = { x: A[0], z: A[1] }; const ok = run(s, t, () => { each?.(); if (depth(a, b, a.x, a.z, a.yaw, 1) > 0 && Math.abs(a.speed) < 0.4 && Math.abs(b.speed) < 0.4) stuck += DT; if (a.speed < -1 && b.speed < -1) both += DT; for (const v of [a, b]) if (v.speed < -1) back.add(v); return there(a, ...B, 12) && there(b, ...A, 12); }); return { ok, stuck, both, back, at: `${a.k} at ${a.x.toFixed(0)}, ${a.z.toFixed(0)}, ${b.k} at ${b.x.toFixed(0)}, ${b.z.toFixed(0)}, ${stuck.toFixed(1)} s against each other` }; };
+test('at the southern way up from the beach two that come at one another do not ram each other', () => {
+  for (const [k, q] of [['halftrack', 'halftrack'], ['panzer', 'halftrack'], ['halftrack', 'tiger']]) for (const [A, B] of [[[-37.6, 77.2], [-21.6, 101.7]], [[-30, 80], [0, 88]], [[-12, 72], [-26, 104]]]) { const s = quiet(), y = Math.atan2(B[0] - A[0], B[1] - A[1]), r = swap(s, tank(s, k, ...A, y), tank(s, q, ...B, y + Math.PI), A, B); assert.ok(r.ok && r.stuck < 2, r.at); }
+});
+test('two that stand nose to nose: one makes room, not both, and they get by', () => {
+  for (const [k, q] of [['halftrack', 'halftrack'], ['tiger', 'panzer'], ['halftrack', 'panzer']]) { const s = quiet(), r = swap(s, tank(s, k, -24, 90), tank(s, q, -24 + 7.2, 90, -Math.PI / 2), [-48, 92], [2, 90]); assert.ok(r.ok && r.stuck < 4, r.at); assert.ok(r.both < 0.3, `both back off at once for ${r.both.toFixed(1)} s`); }
+});
+test('between two walls, with no room to pass, one of them backs out all the way, and nobody on board takes that for the place to get off', () => {
+  for (const turn of [false, true]) {
+    const s = quiet(); for (let i = -4; i < 5; i++) for (const e of [-1, 1]) s._put('bags', X + 30 + i * 3, 30 + e * 3.6, 0, 1); s._restruct(); const W = [X, 30], E = [X + 60, 30], half = () => tank(s, 'halftrack', ...(turn ? [X + 26, 30] : [X + 34, 30]), turn ? Math.PI / 2 : -Math.PI / 2), first = turn ? half() : null, p = tank(s, 'panzer', turn ? X + 34 : X + 26, 30, turn ? -Math.PI / 2 : Math.PI / 2), h = first || half(), to = turn ? E : W, m = s._soldier('rifle', h.x, 30); Object.assign(m, { ride: h, seat: 3, up: true, held: true, rideT: 0 }); h.men = [m];
+    const r = swap(s, turn ? h : p, turn ? p : h, W, E, 70, () => { if (!there(h, ...to, 12)) assert.equal(m.ride, h, `he got off at ${h.x.toFixed(0)}, ${h.z.toFixed(0)}`); }); assert.ok(r.ok && r.stuck < 5, r.at); assert.equal(r.back.size, 1); assert.ok(run(s, 20, () => !m.ride), 'he gets off where it was sent'); assert.ok(there(m, ...to, 16));
+  }
+});
+test('two that come together from the side, going the same way, do not wait for each other', () => {
+  for (const [dz, k, q] of [[5, 'halftrack', 'halftrack'], [5, 'panzer', 'tiger'], [6.5, 'halftrack', 'panzer']]) { const s = quiet(), a = tank(s, k, X, 30 - dz / 2, 1.9), b = tank(s, q, X + 1, 30 + dz / 2, 1.2); run(s, 0.3); a.order = { x: X + 60, z: 36 }; b.order = { x: X + 60, z: 24 }; let wait = 0; assert.ok(run(s, 40, () => { if (Math.abs(a.speed) < 0.3 && Math.abs(b.speed) < 0.3) wait += DT; return there(a, X + 60, 36, 12) && there(b, X + 60, 24, 12); }), `${k} at ${(a.x - X).toFixed(0)}, ${q} at ${(b.x - X).toFixed(0)}`); assert.ok(wait < 3, `both stand for ${wait.toFixed(1)} s`); }
+});
+test('an officer gets into his tank although another one has its nose right behind it', () => {
+  for (const side of [-1, 1]) { const s = quiet(), v = tank(s, 'panzer', X + 20, 30), o = tank(s, 'tiger', X + 20 - v.u.box[1] - newVehicle(s, 'tiger', X, 30).u.box[1] - 0.2, 30); o.hold = true; run(s, 0.5); const m = s._soldier('officer', X + 16, 30 + side * 14); enter(s, v, m); assert.ok(run(s, 30, () => m.inside), `he stands at ${(m.x - v.x).toFixed(1)}, ${(m.z - v.z).toFixed(1)}`); assert.equal(v.crew[0], m); }
 });
