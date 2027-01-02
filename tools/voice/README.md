@@ -21,6 +21,8 @@ python -I narrate_pack.py pick pick.bin && python -I narrate_add.py <game>/asset
 
 Let faster-whisper `large-v3-turbo` listen to the takes: `small` takes "thiếu úy" for other words even where it is said well.
 
+The narrator is best heard by PhoWhisper (`mad1999/pho-whisper-small-ct2`), which writes down what was really said: a rest inside a name ("cana đã tập trung") or a wrong tone ("Bì" for "Bỉ") shows at once, where the other Whispers write the right name all the same. If he rests in the wrong place, put a comma in the right one in `SAID_VI`.
+
 The call at the beginning of every morning report ("Báo cáo thiếu úy!") can be changed by itself: `finds.py vi 8 none` records only the call, and `finds_call.py` puts it into all the reports.
 
 ## A new line for the soldiers
