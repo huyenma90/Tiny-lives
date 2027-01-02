@@ -7,6 +7,7 @@
 - Đạn trúng thép tóe lửa và kêu một tiếng đục ngắn, không có máu. Đó là dấu hiệu cho người chơi biết mình đang bắn sai chỗ.
 - Đêm 18 có thêm sáu con thì bớt 17 quái trâu và 14 kẻ phá công sự. Đo ba trận cùng hạt giống, máy chơi: số lính mất trước là 71, 108 và 203, sau là 80, 115 và 112. Sáu trận đều thắng.
 - Đầu mối "bản đồ tháng 2" có thêm hàng 18 cho nó.
+- Bồn có lớp lót bên trong kín tới tận đáy. Game chỉ vẽ mặt trước của mỗi miếng thép, nên thiếu lớp lót thì nhìn vào miệng bồn sẽ thấy xuyên ra cảnh phía sau. Lớp lót tối hơn mặt ngoài và không có số 18.
 - Hình và chuyển động nặn bằng mã, chạy `python tools/bake/beasts/hermit.py bake` để làm lại.
 - *Đã cân nhắc:* cho tấm thép có máu riêng và vỡ ra. Bỏ, vì khi đó chỉ cần bắn thẳng đủ lâu là xong, không cần đổi cách bố trí.
 - *Đã cân nhắc:* câu hô "Nó cõng cả xe tăng". Bỏ, vì nghe như nó vác một chiếc xe tăng thật.
