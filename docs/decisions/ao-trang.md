@@ -34,5 +34,12 @@
 | Đêm 20, Bạch tuộc bản cũ | thắng 2/4 | thắng 1/4 |
 
 - Số lính mất gần như không đổi ở đêm 14 và 17, có lẽ vì phần lớn người bị tiêm là người mà cứu thương không kịp đưa về. Cái đổi là nhiều thương binh đứng dậy thành quái ngay trong tuyến.
-- Đêm 20 với Bạch tuộc bản mới thì riêng nó đã 0/4 (xem `bach-tuoc-khong-lo.md`), nên thêm Áo trắng không làm đêm đó dễ hơn. Người thua có thẻ cho ván sau.
+- Đêm 20 gộp cả Bạch tuộc đánh mọi thứ trong tầm và quái lên không ngừng, hạt 11, 21, 31, 41. Áo trắng đông hơn không đổi tỉ lệ thắng của đêm này:
+
+| | Áo trắng 6 con | Áo trắng 30 con |
+|---|---|---|
+| Không có thẻ | thắng 0/4 | thắng 0/4, thua ở giây 50 đến 85 lúc cầm cự |
+| Một thẻ vàng | thắng 2/4 | thắng 2/4 |
+| Hai thẻ vàng | thắng 4/4 | thắng 4/4 |
+
 - Đông hơn thì lộ ra một lỗi cũ: lính đứng sát tường chắn biển ngã úp vào bê tông, và Áo trắng quỳ ở phía bên kia tiêm xuyên qua tường. Giờ người ngã ở đó ngã về phía ngược lại, còn đủ chỗ cho kẻ quỳ sau gáy (và cho cứu thương), và Áo trắng không nhắm người nằm bên kia tường. Các số đo ở trên là trước khi sửa lỗi này.
