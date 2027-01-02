@@ -7,7 +7,7 @@
 - Bụng nó chỉ đủ tiêm cho hai người, sau đó nó chỉ còn là một con quái yếu. Lúc đầu không có giới hạn: đo ở đêm 18, sáu con biến 25 thương binh thành quái ngay trong tuyến, và số lính mất tăng từ 71 lên 114.
 - Chưa có ai bị thương và lính còn ở xa hơn 24 m thì nó đi chậm lại phía sau bầy, để không chết trước khi có việc mà làm. Khói che được thương binh khỏi mắt nó.
 - Nó không nằm trong bản đồ tháng 2 ở đầu mối "hàng thùng thép", vì nó là một trong những người đã tiêm cho lũ quái, không phải thứ được nuôi trong thùng.
-- Số lượng giữ thấp, 4 đến 8 con mỗi đêm. Đo đêm 14 ba trận: số lính mất trước là 10, 25 và 0, sau là 26, 14 và 1, trận nào cũng thắng.
+- Bản đầu giữ số lượng thấp, 4 đến 6 con mỗi đêm. Đo đêm 14 ba trận: số lính mất trước là 10, 25 và 0, sau là 26, 14 và 1, trận nào cũng thắng. Nay đã tăng, xem mục dưới.
 - Hình, da và chuyển động được nặn bằng mã, không lấy từ mô hình của ai. Mã nằm ở `tools/bake/beasts/`, chạy `python tools/bake/beasts/coat.py bake` để làm lại.
 - Câu hô mới có đủ tiếng Việt và tiếng Anh: thấy nó, thấy nó đang tiêm, thấy đồng đội đứng dậy.
 - *Đã cân nhắc:* cho thương binh biến thành một loài riêng mặc quân phục. Bỏ, vì ở góc nhìn từ trên cao không phân biệt được với lính thật và người chơi sẽ tưởng lính mình bị lỗi.

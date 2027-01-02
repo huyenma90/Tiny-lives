@@ -30,3 +30,6 @@ test('it comes from the fourteenth night on, and the clip keeps the times of the
   NIGHTS.forEach((n, i) => assert.equal(n.w.some((w) => w[0] === 'coat'), i >= 13, `night ${i + 1}`)); assert.ok(NIGHTS[13].new.includes('coat'));
   const b = readFileSync(new URL('../assets/models/coat.bin', import.meta.url)), c = JSON.parse(b.subarray(4, 4 + b.readUInt32LE(0))).clips.inject; assert.ok(Math.abs(c.frames / c.fps - NEEDLE.time) < 0.12);
 });
+test('they come in numbers, and from every side', () => {
+  for (const [i, q] of NIGHTS.entries()) { const L = q.w.filter((w) => w[0] === 'coat'); if (i < 13) continue; const n = L.reduce((a, w) => a + w[1], 0); assert.ok(n >= 18 && n <= 36, `night ${i + 1}: ${n}`); assert.deepEqual(L.map((w) => w[4]).sort(), ['c', 'n', 's'], `night ${i + 1}`); }
+});

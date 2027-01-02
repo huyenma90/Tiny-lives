@@ -37,7 +37,7 @@ import { beltOf, carried, mouthOf } from './muzzle.js';
 import { CRADLE } from '../sim/muzzle.js';
 import { muzzleAt } from '../sim/gunner.js';
 
-export const CAPS = { drowned: 1000, husk: 900, crawler: 620, ripper: 400, stalker: 320, bloater: 160, brute: 70, mantis: 460, goonch: 40, worm: 16, leviathan: 3, hound: 1000, howler: 90, coat: 40, hermit: 12, kraken: 6, krakenarm: 60, butcher: 90, matron: 6, ray: 250 };
+export const CAPS = { drowned: 1000, husk: 900, crawler: 620, ripper: 400, stalker: 320, bloater: 160, brute: 70, mantis: 460, goonch: 40, worm: 16, leviathan: 3, hound: 1000, howler: 90, coat: 80, hermit: 12, kraken: 6, krakenarm: 60, butcher: 90, matron: 6, ray: 250 };
 /** Which clips a body uses for each thing it can be doing. */
 const CLIPS = {
   drowned: { move: ['walk', 'run'], attack: ['attack', 'attack2'], die: ['die'] }, husk: { move: ['walk', 'run'], attack: ['attack', 'attack2'], die: ['die', 'die2'] }, stalker: { move: ['run'], attack: ['attack'], die: ['die', 'die2'] }, crawler: { move: ['walk'], attack: ['attack'], die: ['die', 'die2'] }, ripper: { move: ['walk'], attack: ['attack'], die: ['die', 'die2'] },
