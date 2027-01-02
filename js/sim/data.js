@@ -96,7 +96,7 @@ export const flightOf = (t) => { const d = SUPPORT.para; return (t - d.lead - ((
  * gold: bounty, armour: share of small-arms damage it shrugs off, danger: how much a sniper wants it dead,
  * leap: jumps over low works, howl: a scream that frightens men and puts out lamps, siege: goes for the works and breaks them faster,
  * burrow: digs through sand, land: how fast it crawls where there is none (worm.js),
- * arms: reaches for men and vehicles with ten of them, each a creature of its own (`limb`, kraken.js),
+ * arms: reaches for men, vehicles and works with ten of them, each a creature of its own (`limb`, kraken.js),
  * shell: turns away what comes from ahead, and the small ones walk behind it (hermit.js),
  * needle: seeks out the wounded and turns them (coat.js),
  * hover: flies and spits from this far off, brood: what it brings forth, how many, and how often.
