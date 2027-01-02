@@ -2,10 +2,13 @@
 import { h } from './ui.js';
 import { t, lang, NAMES, pick } from './i18n.js';
 import { isOld, nights, senior, VETERAN } from './sim/roster.js';
+import { TOP, rankOf, ranked } from './sim/rank.js';
 
-/** The stripe on the sleeve of somebody who has been through a lot. */
-export const STRIPE = '<svg class="stripe" viewBox="0 0 16 12"><path d="M1.500 1.500L8 6.300l6.500-4.800v3.900L8 10.300 1.500 5.400z"/></svg>';
-const stripe = () => h('span', { class: 'st', html: STRIPE, title: t('vet') });
+/** The stripes on his sleeve: one for every step he has risen. */
+export const STRIPES = (n) => (n ? `<svg class="stripe" viewBox="0 0 16 ${7 + n * 5}" style="height:${5 + n * 4}px">${Array.from({ length: n }, (_, i) => `<path transform="translate(0 ${i * 5})" d="M1.500 1.500L8 6.300l6.500-4.800v3L8 9.300 1.500 4.500z"/>`).join('')}</svg>` : '');
+const stripes = (n) => (n ? h('span', { class: 'st', html: STRIPES(n), title: t(`rk.${n}`) }) : '');
+/** Hạ sĩ Hans Keller. */
+export const titled = (name, rank) => (rank ? `${t(`rk.${rank}`)} ${name}` : name);
 
 // --- in words ----------------------------------------------------------------------------------------------------------
 const small = (s) => s[0].toLowerCase() + s.slice(1);
@@ -15,30 +18,30 @@ export const culprit = (k) => { const n = t(`k.${k}`); if (k === 'leviathan') re
 export const fate = (f) => (f.how === 'eaten' || f.how === 'turned' ? t(`d.${f.how}`) : f.foe ? t(`d.${f.how}.${f.foe === 'own' ? 'own' : 'by'}`, { m: f.foe === 'own' ? '' : culprit(f.foe) }) : t(`d.${f.how}`));
 const spell = (n, s = '') => t(`sv${s}.${n > 1 ? 'n' : n}`, { n });
 /** How long he has been here, in one line. `night`: the one on or to come. */
-export const service = (m, night) => { const n = nights(m, night); return !isOld(m, night) ? spell(n) : n >= VETERAN ? t('sv.old', { n }) : t('sv.long'); };
-/** What he is called on the field: nobody has to look up who the old hands are. */
-export const called = (m, night) => (isOld(m, night) ? t('vet.name', { n: m.name }) : m.name);
+export const service = (m, night) => { const n = nights(m, night), s = !isOld(m, night) ? spell(n) : n >= VETERAN ? t('sv.old', { n }) : t('sv.long'); return ranked(m) ? `${t(`rk.${m.rank || 0}`)}. ${s}` : s; };
+/** What he is called on the field: by his rank, or as an old hand if he has none. */
+export const called = (m, night) => (m.rank ? titled(m.name, m.rank) : isOld(m, night) ? t('vet.name', { n: m.name }) : m.name);
 
 // --- who is there --------------------------------------------------------------------------------------------------------
 /** The unit as it is now, or as the last evening that was kept has it: after the film of the last morning only that one still knows who lived through the night. */
 export function unit(sim, kept = null) {
-  const done = sim.phase === 'won', night = sim.night + (done ? 1 : 0), from = done && sim.bombed && kept; const men = from ? kept.men.map(([k, , , , , name, kills, since]) => ({ k, name, kills, since })) : [...sim.soldiers.filter((m) => !m.dead), ...sim.wounded]; return { night, men: [...men].sort(senior), dead: sim.fallen, before: Math.max(0, sim.total.lost - sim.fallen.length) };
+  const done = sim.phase === 'won', night = sim.night + (done ? 1 : 0), from = done && sim.bombed && kept; const men = from ? kept.men.map(([k, , , , , name, kills, since, xp]) => ({ k, name, kills, since, xp })).map((m) => ({ ...m, rank: rankOf(m, night) })) : [...sim.soldiers.filter((m) => !m.dead), ...sim.wounded]; return { night, men: [...men].sort((a, b) => (b.rank || 0) - (a.rank || 0) || senior(a, b)), dead: sim.fallen, before: Math.max(0, sim.total.lost - sim.fallen.length) };
 }
 
-/** The morning after: who did not come back, those with the most nights behind them first, and who counts as an old hand from now on. `all`: opens the whole list. */
+/** The morning after: who did not come back, those with the most nights behind them first, and who has been promoted. `all`: opens the whole list. */
 export function mourn(sim, kept, all) {
-  const { men, night } = unit(sim, kept), L = sim.fallen.filter((f) => f.night === sim.night).sort(senior), room = innerWidth < 700 || innerHeight < 520 ? 6 : 18, n = L.length > room ? room - 1 : L.length, fresh = men.filter((m) => m.since >= 0 && nights(m, night) === VETERAN);
-  return h('section', { class: 'mourn' }, L.length ? h('h3', {}, t('r.gone')) : sim.stats.lost ? null : h('p', { class: 'whole' }, t('r.none')), L.length ? h('ul', {}, L.slice(0, n).map((f) => h('li', {}, h('b', {}, f.name, isOld(f, f.night) ? stripe() : ''), h('span', {}, `${t(`u1.${f.k}`)}. ${spell(nights(f, f.night), 's')}`))), L.length > n ? h('li', { class: 'rest' }, h('button', { onclick: all }, t('r.more', { n: L.length - n }))) : null) : null, fresh.length ? h('p', { class: 'fresh-old' }, stripe(), fresh.length === 1 ? t('r.old1', { n: fresh[0].name }) : t('r.old', { n: fresh.length })) : null);
+  const { men, night } = unit(sim, kept), L = sim.fallen.filter((f) => f.night === sim.night).sort(senior), room = innerWidth < 700 || innerHeight < 520 ? 6 : 18, n = L.length > room ? room - 1 : L.length, rose = sim.stats.rose || {}, up = men.filter((m) => rose[m.name]), few = Math.ceil(room / 3);
+  return h('section', { class: 'mourn' }, L.length ? h('h3', {}, t('r.gone')) : sim.stats.lost ? null : h('p', { class: 'whole' }, t('r.none')), L.length ? h('ul', {}, L.slice(0, n).map((f) => h('li', {}, h('b', {}, titled(f.name, f.rank), stripes(f.rank)), h('span', {}, `${t(`u1.${f.k}`)}. ${spell(nights(f, f.night), 's')}`))), L.length > n ? h('li', { class: 'rest' }, h('button', { onclick: all }, t('r.more', { n: L.length - n }))) : null) : null, up.length ? h('div', { class: 'rose' }, h('h3', {}, t('r.rose')), h('p', {}, up.slice(0, few).map((m) => h('span', {}, stripes(m.rank), titled(m.name, m.rank))), up.length > few ? h('button', { onclick: all }, t('r.more', { n: up.length - few })) : null)) : null);
 }
 
 /** Everybody, on one page over whatever is open: the living with the longest here first, the dead by the night that took them. `go(m)`: a press on a man takes the player to him. */
 export function showUnit(ui, sim, { kept = null, go = null } = {}) {
-  const { men, dead, night, before } = unit(sim, kept), close = () => { p.remove(); if (ui.modal === p) ui.modal = null; ui.g.unpause?.('modal'); }, old = men.filter((m) => isOld(m, night)).length;
-  const face = (k) => h('img', { src: `assets/icons/${k}.webp`, alt: '', loading: 'lazy', draggable: 'false' }), row = (m) => { const v = isOld(m, night), body = [face(m.k), h('b', {}, m.name, v ? stripe() : ''), h('span', {}, `${t(`u1.${m.k}`)}. ${spell(nights(m, night), 's')}. ${t('sel.kills', { n: m.kills || 0 })}${m.down ? `. ${t('mu.hurt')}` : ''}`)]; return go && !m.down ? h('button', { class: 'man', title: t('mu.find'), onclick: () => { ui.g.sound.ui('click'); close(); go(m); } }, body) : h('div', { class: `man${m.down ? ' hurt' : ''}` }, body); };
-  const by = new Map(); for (const f of dead) by.set(f.night, [...(by.get(f.night) || []), f]); const grave = (f) => h('li', {}, h('b', {}, f.name, isOld(f, f.night) ? stripe() : ''), h('span', {}, `${t(`u1.${f.k}`)}. ${spell(nights(f, f.night), 's')}. ${t('sel.kills', { n: f.kills })}`), h('span', {}, `${fate(f)}.`));
+  const { men, dead, night, before } = unit(sim, kept), close = () => { p.remove(); if (ui.modal === p) ui.modal = null; ui.g.unpause?.('modal'); }, old = men.filter((m) => isOld(m, night)).length, tally = []; for (let r = TOP; r; r--) { const n = men.filter((m) => m.rank === r).length; if (n) tally.push(h('span', {}, stripes(r), `${t(`rk.${r}`)} `, h('b', { class: 'num' }, String(n)))); }
+  const face = (k) => h('img', { src: `assets/icons/${k}.webp`, alt: '', loading: 'lazy', draggable: 'false' }), row = (m) => { const body = [face(m.k), h('b', {}, titled(m.name, m.rank), stripes(m.rank)), h('span', {}, `${t(`u1.${m.k}`)}. ${spell(nights(m, night), 's')}. ${t('sel.kills', { n: m.kills || 0 })}${m.down ? `. ${t('mu.hurt')}` : ''}`)]; return go && !m.down ? h('button', { class: 'man', title: t('mu.find'), onclick: () => { ui.g.sound.ui('click'); close(); go(m); } }, body) : h('div', { class: `man${m.down ? ' hurt' : ''}` }, body); };
+  const by = new Map(); for (const f of dead) by.set(f.night, [...(by.get(f.night) || []), f]); const grave = (f) => h('li', {}, h('b', {}, titled(f.name, f.rank), stripes(f.rank)), h('span', {}, `${t(`u1.${f.k}`)}. ${spell(nights(f, f.night), 's')}. ${t('sel.kills', { n: f.kills })}`), h('span', {}, `${fate(f)}.`));
   const here = h('section', { class: 'here' }, h('h3', {}, t('mu.here'), h('i', { class: 'num' }, String(men.length))), men.length ? h('div', { class: 'men' }, men.map(row)) : h('p', { class: 'none' }, t('mu.empty')));
   const gone = h('section', { class: 'gone' }, h('h3', {}, t('mu.gone'), h('i', { class: 'num' }, String(dead.length + before))), [...by].sort((a, b) => b[0] - a[0]).map(([n, L]) => h('div', { class: 'eve' }, h('h4', {}, `${t('night', { n: n + 1 })}${NAMES[n] ? `: ${pick(NAMES[n])}` : ''}`, h('i', { class: 'num' }, String(L.length))), h('ul', {}, [...L].sort(senior).map(grave)))), before ? h('p', { class: 'none' }, t(dead.length ? 'mu.before' : 'mu.before0', { n: before })) : dead.length ? null : h('p', { class: 'none' }, t('mu.none')));
-  const tab = (k, n) => h('button', { onclick: () => { p.dataset.at = k; p.scrollTop = 0; } }, `${t(`mu.${k}`)} ${n}`), p = h('div', { class: 'full unit', 'data-at': 'here', role: 'dialog', 'aria-label': t('mu.title') }, h('header', {}, h('h2', {}, t('mu.title')), old ? h('p', {}, stripe(), t('mu.old', { n: old, k: VETERAN })) : null, h('nav', {}, tab('here', men.length), tab('gone', dead.length + before))), h('main', {}, here, gone), h('footer', {}, ui.btn(t('back'), close, true)));
+  const tab = (k, n) => h('button', { onclick: () => { p.dataset.at = k; p.scrollTop = 0; } }, `${t(`mu.${k}`)} ${n}`), p = h('div', { class: 'full unit', 'data-at': 'here', role: 'dialog', 'aria-label': t('mu.title') }, h('header', {}, h('h2', {}, t('mu.title')), h('p', {}, tally, old ? h('span', {}, t('mu.old', { n: old, k: VETERAN })) : null), h('nav', {}, tab('here', men.length), tab('gone', dead.length + before))), h('main', {}, here, gone), h('footer', {}, ui.btn(t('back'), close, true)));
   ui.modal?.remove(); p.close = close; ui.modal = p; ui.root.append(p); ui.g.pauseFor?.('modal'); return p;
 }
 

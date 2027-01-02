@@ -24,13 +24,13 @@ export const isOld = (m, night) => nights(m, night) >= VETERAN || (m.since < 0 &
 export const veteran = (sim, m) => !m.vehicle && isOld(m, sim.night + (sim.phase === 'won' ? 1 : 0));
 
 /** Writes a man into the book of the dead. `how`: 'slain' where he stood, 'bled' because nobody brought him in, 'eaten', 'turned' into one of them. m.foe: the kind of creature that struck him down, 'own' if it was our own fire, or nothing. */
-export const bury = (sim, m, how) => { sim.fallen.push({ name: m.name, k: m.k, since: m.since, night: sim.night, kills: m.kills || 0, how, foe: m.foe || null }); };
+export const bury = (sim, m, how) => { sim.fallen.push({ name: m.name, k: m.k, since: m.since, night: sim.night, kills: m.kills || 0, how, foe: m.foe || null, rank: m.rank || 0 }); };
 /** Who struck him, in the words of the book. An arm of the octopus is the octopus. */
 export const foeOf = (by) => (!by ? null : by === 'own' || by.u ? 'own' : by.def?.limb ? 'kraken' : by.k);
 
 /** As they are kept. */
-export const line = (m) => [m.k, +m.x.toFixed(1), +m.z.toFixed(1), m.team, m.role, m.name, m.kills || 0, m.since];
-export const graves = (L) => L.map((f) => [f.name, f.k, f.since, f.night, f.kills, f.how, f.foe]);
-export const unearth = (L = []) => L.map(([name, k, since, night, kills, how, foe]) => ({ name, k, since, night, kills, how, foe }));
+export const line = (m) => [m.k, +m.x.toFixed(1), +m.z.toFixed(1), m.team, m.role, m.name, m.kills || 0, m.since, Math.round(m.xp || 0)];
+export const graves = (L) => L.map((f) => [f.name, f.k, f.since, f.night, f.kills, f.how, f.foe, f.rank]);
+export const unearth = (L = []) => L.map(([name, k, since, night, kills, how, foe, rank = 0]) => ({ name, k, since, night, kills, how, foe, rank }));
 /** Longest here first, then by what he has done. */
 export const senior = (a, b) => came(a.since) - came(b.since) || (b.kills || 0) - (a.kills || 0) || (a.name < b.name ? -1 : 1);

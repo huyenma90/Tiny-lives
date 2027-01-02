@@ -11,5 +11,5 @@
 - Còn sống nghĩa là còn đứng được sau khi quả bom cuối cùng của Đồng Minh rơi, cộng với người đã nằm trạm quân y trước đó. Người chỉ thêm vào cho đủ cảnh phim thì không có tên. Chỉ còn Weber và người chơi thì trang viết đúng như vậy.
 - Trang cuối lưu cùng Hồ sơ trên máy, nên mở lại Hồ sơ lúc nào cũng thấy những người của ván gần nhất đã đi tới cùng.
 - Bản lưu cũ chơi tiếp được. Người đang có giữ nguyên tên, tính từ lúc mở bản mới, riêng ai đã hạ từ 20 quái thì được coi là cựu binh. Người chết trước đó chỉ còn con số, và trang danh sách nói rõ là không ai ghi lại tên.
-- *Đã cân nhắc:* hiện tên trên đầu mọi người lính. Bỏ, vì hơn một trăm cái tên che kín chiến trường. Chỉ cựu binh có dấu nhỏ, và chỉ khi máy quay ở gần.
+- *Đã cân nhắc:* hiện tên trên đầu mọi người lính. Bỏ, vì hơn một trăm cái tên che kín chiến trường. Chỉ người đã lên bậc có dấu nhỏ, và chỉ khi máy quay ở gần.
 - *Đã cân nhắc:* trong trang cuối gạch tên những người chết vì bom. Bỏ, vì Chip muốn trang đó chỉ có người còn sống, và người chết đã có chỗ trong danh sách đơn vị.

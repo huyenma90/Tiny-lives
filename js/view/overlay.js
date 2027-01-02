@@ -4,14 +4,14 @@ import { place } from '../sim/sim.js';
 import { clamp, lerp } from '../sim/util.js';
 import { bidden, now } from '../sim/orders.js';
 import { SIGNS } from './orders.js';
-import { isOld } from '../sim/roster.js';
+import { t } from '../i18n.js';
 
 /** How close the camera has to be, in metres, to read what a man says. */
 const READ = 48;
 /** The floor under a man in a room or up on a deck, or null on open ground. */
 const floorOf = (m) => (m.room || m.deck || m.stair || m.post?.h || m.plunge != null ? m.y : null);
 export class Overlay {
-  constructor(game) { this.g = game; this.c = document.getElementById('over'); this.x = this.c.getContext('2d'); this.words = []; this.signs = {}; }
+  constructor(game) { this.g = game; this.c = document.getElementById('over'); this.x = this.c.getContext('2d'); this.words = []; this.signs = {}; this.rises = []; }
   /** Puts what a man says over his head for a moment. */
   talk(m, text, urgent) { const c = this.g.stage.camera.position; if (Math.hypot(m.x - c.x, m.y - c.y, m.z - c.z) > READ * 1.6) return; const i = this.words.findIndex((w) => w.m === m); if (i >= 0) this.words.splice(i, 1); this.words.push({ m, text, urgent, t: 0, last: 1.7 + text.length * 0.045 }); if (this.words.length > 14) this.words.splice(Math.max(0, this.words.findIndex((w) => !w.urgent)), 1); }
   resize() { const d = this.d = Math.min(2, devicePixelRatio || 1); this.c.width = innerWidth * d; this.c.height = innerHeight * d; }
@@ -55,15 +55,22 @@ export class Overlay {
   }
   /** A spanner over what is broken and can still be mended, with how far along it is. */
   spanner(q, x, y, z) { const p = this.g.screen(x, y, z); if (!p) return; const X = this.x, on = q.builders > 0, a = on ? Math.sin(this.g.sim.t * 7) * 0.35 : 0, f = q.dead || q.ruin ? q.fix || 0 : q.hp / q.max; X.save(); X.translate(p[0], p[1] - 6); X.fillStyle = 'rgba(8,13,15,.78)'; X.beginPath(); X.arc(0, 0, 10, 0, 7); X.fill(); X.strokeStyle = on ? '#e9ab54' : 'rgba(233,171,84,.55)'; X.lineWidth = 1.4; X.stroke(); X.rotate(-0.78 + a); X.fillStyle = on ? '#f3c37c' : '#d9cfb6'; X.fillRect(-1.5, -3, 3, 9.5); X.beginPath(); X.arc(0, -4, 3.6, -0.95, Math.PI + 0.95); X.lineTo(0, -4); X.fill(); X.restore(); if (f > 0.01) this.bar(x, y, z, f, 28, '#e9ab54'); }
-  /** The stripe of an old hand, over his head and only from close by: out of the distance there would be too many of them. */
-  stripe(m, k) { const p = this.g.screen(lerp(m.px ?? m.x, m.x, k), m.y + 2.3, lerp(m.pz ?? m.z, m.z, k)); if (!p) return; const X = this.x; for (const [w, c] of [[4.2, 'rgba(6,10,12,.7)'], [2, '#e9c27e']]) { X.lineWidth = w; X.strokeStyle = c; X.beginPath(); X.moveTo(p[0] - 5, p[1] - 9); X.lineTo(p[0], p[1] - 5.5); X.lineTo(p[0] + 5, p[1] - 9); X.stroke(); } }
+  /** n stripes, one below the other, their lower end at x, y. */
+  chevrons(x, y, n, w = 5, h = 3.5) { const X = this.x; for (const [l, c] of [[4.4, 'rgba(6,10,12,.72)'], [1.9, '#e9c27e']]) { X.lineWidth = (l * w) / 5; X.strokeStyle = c; X.beginPath(); for (let i = 0; i < n; i++) { const b = y - i * h * 1.15; X.moveTo(x - w, b - h); X.lineTo(x, b); X.lineTo(x + w, b - h); } X.stroke(); } }
+  /** The stripes of whoever has any, over his head and only from close by: out of the distance there would be too many of them. */
+  stripes(m, k) { const p = this.g.screen(lerp(m.px ?? m.x, m.x, k), m.y + 2.3, lerp(m.pz ?? m.z, m.z, k)); if (p) this.chevrons(p[0], p[1] - 5.5, m.rank); }
+  /** He has just been promoted: his new rank rises over his head. */
+  rose(m, rank) { this.rises.push({ m, rank, t: 0 }); if (this.rises.length > 12) this.rises.shift(); }
+  rising(dt, k, D) {
+    const X = this.x, g = this.g; for (let i = this.rises.length - 1; i >= 0; i--) { const q = this.rises[i], m = q.m; q.t += g.paused ? 0 : dt; if (q.t > 2.6 || m.dead) { this.rises.splice(i, 1); continue; } if (D > 170 || m.inside || m.loc) continue; const p = g.screen(lerp(m.px ?? m.x, m.x, k), m.y + 2.4, lerp(m.pz ?? m.z, m.z, k)); if (!p) continue; const y = p[1] - 16 - 22 * (1 - (1 - q.t / 2.6) ** 3), s = t(`rk.${q.rank}`); X.globalAlpha = Math.min(1, q.t * 6, (2.6 - q.t) * 2); X.font = '600 14px BVP, sans-serif'; X.textAlign = 'center'; X.textBaseline = 'middle'; X.lineWidth = 4; X.strokeStyle = 'rgba(6,10,12,.8)'; X.strokeText(s, p[0], y); X.fillStyle = '#ffdf9e'; X.fillText(s, p[0], y); this.chevrons(p[0], y - 12, q.rank, 7, 4.6); } X.globalAlpha = 1;
+  }
   bar(x, y, z, f, w, col) { const p = this.g.screen(x, y, z); if (!p) return; const X = this.x; X.fillStyle = 'rgba(4,8,10,.75)'; X.fillRect(p[0] - w / 2 - 1, p[1] - 1, w + 2, 5); X.fillStyle = col; X.fillRect(p[0] - w / 2, p[1], w * f, 3); }
   draw(dt, k) {
     const X = this.x, g = this.g, S = g.sim; X.setTransform(1, 0, 0, 1, 0, 0); X.clearRect(0, 0, this.c.width, this.c.height); if (g.mode !== 'play') { this.words.length = 0; return; } X.setTransform(this.d, 0, 0, this.d, 0, 0); if (S.hero) { if (S.hero.k === 'officer') this.leads(k, S.hero); return this.speech(dt, k, S.hero); } const D = g.rig.dist; X.lineJoin = 'round';
     if (g.shown) this.shown(g.shown, k, D); if (g.coach?.at) this.here(g.coach.at, D);
     for (const who of g.sel.men) { const m = (who.inside || who.loc) && who.ride ? who.ride : who; if (m !== who && g.sel.men.find((o) => o === m || o.ride === m) !== who) continue; const x = lerp(m.px ?? m.x, m.x, k), z = lerp(m.pz ?? m.z, m.z, k); X.lineWidth = 2; X.strokeStyle = 'rgba(233,171,84,.95)'; this.ring(x, z, m.vehicle ? 3.6 : 0.62 + D * 0.004, 36, 0, floorOf(m)); X.stroke(); if (m.order) { const a = g.screen(x, m.y + 0.1, z), b = g.screen(m.order.x, Math.max(0, g.map.height(m.order.x, m.order.z)), m.order.z); if (a && b) { X.strokeStyle = 'rgba(233,171,84,.28)'; X.lineWidth = 1; X.setLineDash([4, 5]); X.beginPath(); X.moveTo(...a); X.lineTo(...b); X.stroke(); X.setLineDash([]); } } this.bar(x, m.y + (m.vehicle ? 3.4 : 2.15), z, m.hp / m.max, 26, '#8fb573'); }
     this.squads(k, D); this.badges(k, D);
-    if (D < 190) { for (const m of S.soldiers) if (m.hp < m.max * 0.98 && !m.inside && !m.loc && !g.sel.men.includes(m)) this.bar(m.x, m.y + 2.15, m.z, m.hp / m.max, 20, m.hp < m.max * 0.4 ? '#d1503a' : '#8fb573'); if (D < 62) for (const m of S.soldiers) if (isOld(m, S.night) && !m.inside && !m.loc && m.want !== 'ammo') this.stripe(m, k); for (const m of S.soldiers) if (m.want === 'ammo') { const p = g.screen(m.x, m.y + 2.4, m.z); if (p) { X.fillStyle = '#e9ab54'; for (let i = 0; i < 3; i++) X.fillRect(p[0] - 6 + i * 5, p[1] - 14, 3, 8); } } }
+    if (D < 190) { for (const m of S.soldiers) if (m.hp < m.max * 0.98 && !m.inside && !m.loc && !g.sel.men.includes(m)) this.bar(m.x, m.y + 2.15, m.z, m.hp / m.max, 20, m.hp < m.max * 0.4 ? '#d1503a' : '#8fb573'); if (D < 62) for (const m of S.soldiers) if (m.rank && !m.inside && !m.loc && m.want !== 'ammo' && !this.rises.some((q) => q.m === m)) this.stripes(m, k); for (const m of S.soldiers) if (m.want === 'ammo') { const p = g.screen(m.x, m.y + 2.4, m.z); if (p) { X.fillStyle = '#e9ab54'; for (let i = 0; i < 3; i++) X.fillRect(p[0] - 6 + i * 5, p[1] - 14, 3, 8); } } }
     if (D < 260) for (const c of S.wounded) { if (c.bed || c.litter?.on) continue; const p = g.screen(c.x, c.y + 1.1, c.z); if (!p) continue; const r = c.litter ? 8 : 6 + Math.sin(S.t * 4 + c.shade * 6); X.fillStyle = 'rgba(240,234,218,.92)'; X.beginPath(); X.arc(p[0], p[1], r, 0, 7); X.fill(); X.fillStyle = '#b3261e'; X.fillRect(p[0] - r * 0.62, p[1] - r * 0.2, r * 1.24, r * 0.4); X.fillRect(p[0] - r * 0.2, p[1] - r * 0.62, r * 0.4, r * 1.24); }
     if (D < 260) for (const c of S.bodies) if (c.slain) this.past(c.x, c.y + 1.1, c.z, S.t - c.fellT);
     for (const s of S.structs) { if (s.built < 1) { const b = s.def.box || [s.def.spread || 2.6, s.def.spread || 2.6]; X.lineWidth = 1.5; X.setLineDash([5, 4]); X.strokeStyle = 'rgba(217,207,182,.75)'; if (this.rect(s, b[0], b[1])) X.stroke(); X.setLineDash([]); this.bar(s.x, s.y + Math.min(3, s.def.h + 0.8), s.z, s.built, 30, '#e9ab54'); } else if (s.hp < s.max * 0.97 && s.k !== 'hq' && D < 240 && s.def.box) this.bar(s.x, s.y + Math.min(4, s.def.h + 0.7), s.z, s.hp / s.max, 26, s.hp < s.max * 0.4 ? '#d1503a' : '#a9c4de'); }
@@ -72,7 +79,7 @@ export class Overlay {
     const p = g.placing; if (p?.at) { const d = STRUCTS[p.k], b = d.box || [d.spread || 2.6, d.spread || 2.6], q = { x: p.at.x, z: p.at.z, yaw: p.yaw }; X.lineWidth = 2; X.strokeStyle = p.why ? '#e2573f' : '#b9dc98'; X.fillStyle = p.why ? 'rgba(226,87,63,.2)' : 'rgba(160,210,130,.16)'; if (this.rect(q, b[0], b[1])) { X.fill(); X.stroke(); } const [ax, az] = place(q, 0, b[1] + 0.6), [bx, bz] = place(q, 0, b[1] + 3.2), A = g.screen(ax, g.map.height(ax, az) + 0.1, az), B = g.screen(bx, g.map.height(bx, bz) + 0.1, bz); if (A && B && d.posts || d.light) { const a = Math.atan2(B[1] - A[1], B[0] - A[0]); X.beginPath(); X.moveTo(...A); X.lineTo(...B); X.lineTo(B[0] - Math.cos(a - 0.5) * 9, B[1] - Math.sin(a - 0.5) * 9); X.moveTo(...B); X.lineTo(B[0] - Math.cos(a + 0.5) * 9, B[1] - Math.sin(a + 0.5) * 9); X.stroke(); } this.reach(d, q.x, q.z, q.yaw); }
     if (g.calling && g.aimAt) { const r = SUPPORT[g.calling].r; X.lineWidth = 2; X.strokeStyle = g.unready ? 'rgba(190,200,205,.55)' : g.ownNear ? '#e2573f' : '#e9ab54'; X.fillStyle = g.unready ? 'rgba(190,200,205,.07)' : g.ownNear ? 'rgba(226,87,63,.2)' : 'rgba(233,171,84,.13)'; this.ring(g.aimAt.x, g.aimAt.z, r, 40); X.fill(); X.stroke(); }
     for (let i = g.marks.length - 1; i >= 0; i--) { const m = g.marks[i]; m.t += dt; if (m.t > 0.7) { g.marks.splice(i, 1); continue; } X.lineWidth = 2; X.strokeStyle = `rgba(233,171,84,${1 - m.t / 0.7})`; this.ring(m.x, m.z, (0.4 + m.t * 2) * (0.6 + D * 0.012) * (m.big ? 2.2 : 1)); X.stroke(); }
-    this.speech(dt, k);
+    this.rising(dt, k, D); this.speech(dt, k);
   }
   /** The words themselves: nearest to the camera first, warnings before small talk, none on top of another. */
   speech(dt, k, hero = null) {

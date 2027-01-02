@@ -13,6 +13,7 @@ import { firm } from './space.js';
 import { inCar } from './solid.js';
 import { behind } from './wall.js';
 import { bury } from './roster.js';
+import { CARRY, earn } from './rank.js';
 import { ABOARD, leaveTruck, liftFor, stepBearer, stepLift, worldOf } from './truck.js';
 
 /** By level of the aid station: seconds to patch a man up, how many at once, how much of his strength he gets back. */
@@ -120,7 +121,7 @@ function team(sim, t, dt, T) {
     if (!c) { t.st = 'home'; return; } if (s && Math.hypot(a.x - door(s, t)[0], a.z - door(s, t)[1]) < 1.1) { t.st = 'give'; t.t = 1.2; speak(sim, a, 'medin'); return; }
     if (t.t <= 0) { t.t = 0.4; const q = foeNear(sim, a, 9) || foeNear(sim, b, 9), m = a.smoke > 0 ? a : b.smoke > 0 ? b : null; if (q) { let n = 0; sim.mb.each(q.x, q.z, 8, () => { n++; }); if (m && n > 2 && Math.hypot(q.x - m.x, q.z - m.z) > 3.5) { t.st = 'smoke'; t.t = 1.1; t.by = m; t.to = [q.x - 2, q.z]; m.animT = 0; speak(sim, m, 'smoke'); } else if (a.arm.mag + b.arm.mag > 0) { t.st = 'guard'; t.t = 5; } } }
   } else if (t.st === 'guard') { const q = foeNear(sim, a, 12) || foeNear(sim, b, 12); if (!q || t.t <= 0 || a.arm.mag + b.arm.mag <= 0) { t.st = t.c ? 'carry' : 'home'; t.t = 2.5; } }
-  else if (t.st === 'give') { if (t.t <= 0) { if (c && s) { c.bed = s; c.litter = null; c.care = 0; c.x = s.x; c.z = s.z; } t.c = null; t.on = false; t.laid = false; t.st = 'home'; t.t = 0.3; } }
+  else if (t.st === 'give') { if (t.t <= 0) { if (c && s) { c.bed = s; c.litter = null; c.care = 0; c.x = s.x; c.z = s.z; for (const m of [a, b]) earn(sim, m, CARRY); } t.c = null; t.on = false; t.laid = false; t.st = 'home'; t.t = 0.3; } }
   else if (t.st === 'home') { if (t.t <= 0) { t.t = 0.5; if (foeNear(sim, a, 7) && a.arm.mag + b.arm.mag > 0) { t.st = 'guard'; t.t = 4; return; } const c2 = s && choose(sim, t); if (c2) { t.c = c2; c2.litter = t; t.st = 'go'; return; } const h = s && patient(sim, t); if (h) { seek(sim, t, h); return; } t.look = lookout(sim, t, T); } const p = base(sim, t, s); if (Math.hypot(a.x - p[0], a.z - p[1]) < 1.6 || (!t.look && !a.goal && Math.hypot(a.x - p[0], a.z - p[1]) < 5)) { t.st = 'wait'; t.laid = false; t.t = 0; } }
 }
 
