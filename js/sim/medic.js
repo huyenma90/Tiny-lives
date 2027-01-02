@@ -11,6 +11,7 @@ import { goTo, walk, shoot } from './soldiers.js';
 import { tubeAt } from './drill.js';
 import { firm } from './space.js';
 import { inCar } from './solid.js';
+import { behind } from './wall.js';
 import { ABOARD, leaveTruck, liftFor, stepBearer, stepLift, worldOf } from './truck.js';
 
 /** By level of the aid station: seconds to patch a man up, how many at once, how much of his strength he gets back. */
@@ -35,8 +36,10 @@ export function veil(list, x0, z0, x1, z1) { let v = 0; const dx = x1 - x0, dz =
 export function fall(sim, s, from) {
   if (s.ride?.k === 'halftrack') leaveTruck(sim, s); const w = s.post?.s, up = s.up ? s.ride : null; if (up) { s.x = up.x - Math.sin(up.yaw) * 4; s.z = up.z - Math.cos(up.yaw) * 4; } else if (w?.def.box && !w.def.dig && s.at && (w.def.roof || s.post.h > 0.5 || w.k === 'hq')) [s.x, s.z] = w.k === 'hq' ? place(w, 5.6 + sim.R.range(-2.5, 2.5), 12) : place(w, sim.R.range(-1, 1), -w.def.box[1] - 1.2); // out of the door and no further
   s.slip = null; if (s.k === 'mortar' && s.at && s.post) { const [tx, tz] = tubeAt(s.post), a = Math.atan2(s.x - tx, s.z - tz), b = a + Math.PI / 2; s.slip = [s.x, s.z]; s.x += Math.sin(a) * 1.15; s.z += Math.cos(a) * 1.15; from = Math.abs(angDiff(from, b)) < Math.PI / 2 ? b : b + Math.PI; } // away from the tube, so that the next man can kneel there
-  sim._release(s); s.y = sim.map.height(s.x, s.z); s.up = s.inside = false; if (s.ride?.gunner === s) s.ride.gunner = null; s.ride = null; Object.assign(s, { down: true, fellT: sim.t, back: 0, order: null, job: null, goal: null, path: null, target: null, daze: 0, dodge: null, fetchT: 0, want: 'idle', bed: null, litter: null, care: 0, tryT: 0, side: s.k !== 'flamer' && sim.R() < 0.6 ? 0 : 1, yaw: from, slain: sim.fate() < sim.doom.man }); sim.stats.down++; if (!s.slain) { sim.wounded.push(s); return; } s.down = false; sim.bodies.push(s); sim.stats.slain++; sim.stats.lost++; sim.total.lost++;
+  sim._release(s); s.y = sim.map.height(s.x, s.z); s.up = s.inside = false; if (s.ride?.gunner === s) s.ride.gunner = null; s.ride = null; Object.assign(s, { down: true, fellT: sim.t, back: 0, order: null, job: null, goal: null, path: null, target: null, daze: 0, dodge: null, fetchT: 0, want: 'idle', bed: null, litter: null, care: 0, tryT: 0, side: s.k !== 'flamer' && sim.R() < 0.6 ? 0 : 1, yaw: from, slain: sim.fate() < sim.doom.man }); clearOfWall(sim, s); sim.stats.down++; if (!s.slain) { sim.wounded.push(s); return; } s.down = false; sim.bodies.push(s); sim.stats.slain++; sim.stats.lost++; sim.total.lost++;
 }
+/** A man at the sea wall does not fall into the concrete: he goes down the other way. There is room past his head then for whoever bends over him. The flamethrower is on his back, so that one turns round. */
+function clearOfWall(sim, s) { const into = (side, yaw) => { const d = side ? 2.1 : -2.3; return behind(sim.map, s, s.x + Math.sin(yaw) * d, s.z + Math.cos(yaw) * d, 0.1); }; if (!into(s.side, s.yaw)) return; if (s.k === 'flamer') { if (!into(s.side, s.yaw + Math.PI)) s.yaw += Math.PI; } else if (!into(1 - s.side, s.yaw)) s.side = 1 - s.side; }
 /** Where his body lies, seen from the spot he stood on. */
 export const bodyAt = (c) => { const d = c.side ? 0.34 : -0.54; return [c.x + Math.sin(c.yaw) * d, c.z + Math.cos(c.yaw) * d]; };
 

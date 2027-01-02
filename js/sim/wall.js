@@ -51,6 +51,9 @@ export function pieceAt(map, x, z) { const w = close(map, z); if (!w) return nul
 /** Is the wall between these two? */
 export function parted(map, a, b) { const w = pieceAt(map, a.x, a.z); if (!w) return false; const p = across(w, a.x, a.z), q = across(w, b.x, b.z); if (p * q >= 0) return false; const t = p / (p - q); return !!pieceAt(map, a.x + (b.x - a.x) * t, a.z + (b.z - a.z) * t); }
 
+/** Is this place in the wall or beyond it, for somebody who is at `a`? `r`: how far off the concrete it has to be. */
+export function behind(map, a, x, z, r = 0) { const w = pieceAt(map, x, z); return !!w && across(w, x, z) * (across(w, a.x, a.z) < 0 ? -1 : 1) < WALL.hw + r; }
+
 /** How much higher than the ground something lies here because of the wall: on top of it by all its height, and from there down to nothing within `wide` metres. */
 export function sill(map, x, z, wide = 0) {
   const w = close(map, z); if (!w) return 0; const a = Math.abs(across(w, x, z)) - WALL.hw; if (a > wide) return 0; const b = along(w, x, z), d = Math.hypot(Math.max(0, a), Math.max(0, b - w.hi, -w.lo - b)); if (d > wide) return 0;
