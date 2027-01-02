@@ -5,9 +5,16 @@ import { dress } from './shade.js';
 import { PARTS } from './parts.js';
 import { N as LINE } from './worm.js';
 import { N as ARM, STEP } from './kraken.js';
+import { profile } from '../sim/wall.js';
+import { Z0 } from '../sim/map.js';
 
 /** Bodies that are threaded on a line: how many points it has, how far apart they are in the model, and how high above the ground its middle was made. */
 const LINES = { worm: { n: LINE, step: 1, axis: 1.6 }, krakenarm: { n: ARM, step: STEP, axis: 0, free: true } };
+
+/** Those who are too big to climb the sea wall: whatever of their legs comes over it is lifted on top of it. */
+const TALL = new Set(['leviathan', 'matron', 'hermit']), SILL = { value: null };
+/** Tells them where it stands. */
+export function wallOf(map) { const d = profile(map); SILL.value?.dispose(); SILL.value = new THREE.DataTexture(d, d.length / 4, 1, THREE.RGBAFormat, THREE.FloatType); SILL.value.needsUpdate = true; }
 
 const TYPES = { Uint16Array, Int8Array, Uint8Array, Uint32Array };
 export function unpack(buf) {
@@ -99,6 +106,14 @@ vec3 qThread(vec3 p, float w) {
   float ring = sin(s * 1.15 - iD.w * 1.6) * iD.z; return at + (side * p.x + top * (p.y - THREAD_AXIS)) * (1. + ring) + on * (f - s + ring * 1.4) * THREAD_STEP;
 }
 #endif
+#ifdef SILL
+uniform sampler2D uSill;
+/** How far the sea wall lifts what is here. Most at the ground, nothing at the height of a knee, so that a leg bends and does not break. */
+float qSill(vec3 p) {
+  float u = clamp(p.z - SILL, 0., float(textureSize(uSill, 0).x) - 1.001); int i = int(u); vec4 s = mix(texelFetch(uSill, ivec2(i, 0), 0), texelFetch(uSill, ivec2(i + 1, 0), 0), fract(u));
+  float h = p.y - s.y + 1.22; return 1.3 * s.w * (1. - smoothstep(.55, 1.5, abs((p.x - s.x) * s.z))) * clamp(1. - h / 3.2, 0., 1.) * smoothstep(-1.4, -.3, h);
+}
+#endif
 vec3 qPlace(vec3 p, float w) {
   #ifdef THREAD
     return qThread(p, w);
@@ -111,7 +126,11 @@ vec3 qPlace(vec3 p, float w) {
   q = vec3(q.x, q.y * c - q.z * s, q.y * s + q.z * c); if (w > .5) q.y += pv;
   q *= mix(1., iC.y, w); float cy = cos(iA.w), sy = sin(iA.w); q = vec3(q.x * cy + q.z * sy, q.y, -q.x * sy + q.z * cy);
   if (LEANS) { q = qLean(q); if (w > .5) q += iA.xyz; return q; }
-  if (w > .5) { q.y += (q.x * iD.z + q.z * iD.w) * (iD.y > 50. ? 1. : 1. - smoothstep(uLeg * .1, uLeg, p.y)); q += iA.xyz; } return q;
+  if (w > .5) { q.y += (q.x * iD.z + q.z * iD.w) * (iD.y > 50. ? 1. : 1. - smoothstep(uLeg * .1, uLeg, p.y)); q += iA.xyz;
+    #ifdef SILL
+      q.y += qSill(q);
+    #endif
+  } return q;
 }
 #ifdef PARTS
 /** Leaves one piece of the body. All the rest of it shrinks into the joint it hung by, and so closes the wound. Returns 1 where it did. */
@@ -177,16 +196,16 @@ export class Crowd {
   constructor(meta, { map, normalMap = null, bones = null, rigidTo = -1, bend = meta.bend || null, capacity = 256, shadow = true, params = {}, emissive = null }) {
     this.meta = meta; this.group = new THREE.Group(); this.lods = [];
     const rigid = rigidTo >= 0, uniforms = { uBones: { value: bones || boneTexture(meta) }, uLo: { value: new THREE.Vector3(...meta.bbox[0]) }, uSpan: { value: new THREE.Vector3(...meta.bbox[1]).sub(new THREE.Vector3(...meta.bbox[0])) }, uRigid: { value: rigidTo }, uHead: { value: meta.head ?? -9 }, uLeg: { value: (meta.height || 1.8) * 0.5 } };
-    this.bones = uniforms.uBones.value; const P = this.parts = !rigid && PARTS[meta.name] || null; if (P) { uniforms.uJoint = { value: P.joints.map((j) => new THREE.Vector4(...j)) }; uniforms.uUp = { value: P.up }; } const line = (!rigid && LINES[meta.name]) || null; if (line) { this.line = new THREE.DataTexture(new Float32Array(line.n * capacity * 4), line.n, capacity, THREE.RGBAFormat, THREE.FloatType); this.line.needsUpdate = true; uniforms.uLine = { value: this.line }; } if (bend) uniforms.uWaist = { value: new THREE.Vector4(...bend.waist) }; const defs = { ...(rigid && { RIGID: '' }), ...(bend && { BEND: '' }), ...(P && { PARTS: P.up.length }), ...(line && { THREAD: line.n, THREAD_STEP: line.step.toFixed(4), THREAD_AXIS: line.axis.toFixed(2), ...(line.free && { THREAD_FREE: '' }) }) };
+    this.bones = uniforms.uBones.value; const P = this.parts = !rigid && PARTS[meta.name] || null; if (P) { uniforms.uJoint = { value: P.joints.map((j) => new THREE.Vector4(...j)) }; uniforms.uUp = { value: P.up }; } const line = (!rigid && LINES[meta.name]) || null; if (line) { this.line = new THREE.DataTexture(new Float32Array(line.n * capacity * 4), line.n, capacity, THREE.RGBAFormat, THREE.FloatType); this.line.needsUpdate = true; uniforms.uLine = { value: this.line }; } const tall = !rigid && TALL.has(meta.name); if (tall) uniforms.uSill = SILL; if (bend) uniforms.uWaist = { value: new THREE.Vector4(...bend.waist) }; const defs = { ...(rigid && { RIGID: '' }), ...(bend && { BEND: '' }), ...(P && { PARTS: P.up.length }), ...(tall && { SILL: Z0.toFixed(1) }), ...(line && { THREAD: line.n, THREAD_STEP: line.step.toFixed(4), THREAD_AXIS: line.axis.toFixed(2), ...(line.free && { THREAD_FREE: '' }) }) };
     const mat = new THREE.MeshStandardMaterial({ map, normalMap, side: rigid ? THREE.DoubleSide : THREE.FrontSide, ...params }); mat.defines = { ...mat.defines, ...defs };
-    dress(mat, { uniforms, key: `crowd${rigid ? 'r' : ''}${bend ? 'b' : ''}${emissive ? `e${emissive.length}` : ''}${P ? 'p' + P.up.length : ''}${line ? `l${line.n}` : ''}`, vertex: patchVertex, fragment: (s) => {
+    dress(mat, { uniforms, key: `crowd${rigid ? 'r' : ''}${bend ? 'b' : ''}${emissive ? `e${emissive.length}` : ''}${P ? 'p' + P.up.length : ''}${line ? `l${line.n}` : ''}${tall ? 'w' : ''}`, vertex: patchVertex, fragment: (s) => {
       s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec4 vMat; varying vec4 vI; varying vec3 vRaw; float whs(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float wnz(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(whs(i), whs(i + vec2(1., 0.)), f.x), mix(whs(i + vec2(0., 1.)), whs(i + vec2(1.)), f.x), f.y); }')
         .replace('#include <map_fragment>', '#include <map_fragment>\n if (vI.z > .001) discard; float qS = fract(vI.x), qW = floor(vI.x) / 7., qB = 0.; if (qW > .05) { vec3 wr = vRaw + qS * 11.; float wn = (wnz(wr.xy * vec2(6., 3.)) + wnz(wr.zy * vec2(6., 3.) + 5.)) * .3 + (wnz(wr.xy * vec2(21., 8.)) + wnz(wr.zy * vec2(21., 8.) + 3.)) * .13 + wnz(wr.xy * 60. + wr.z * 40.) * .14; qB = smoothstep(.665 - .19 * qW, .79 - .19 * qW, wn) * .92; /* it has run down from where it was hit */ } diffuseColor.rgb *= mix(vec3(1.), vec3(0.74 + 0.5 * fract(qS * 7.13), 0.76 + 0.46 * fract(qS * 7.13) + 0.04 * fract(qS * 3.7), 0.72 + 0.5 * fract(qS * 7.13) + 0.06 * fract(qS * 5.1)), vMat.z); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.055, .006, .007), smoothstep(.02, .3, vI.w)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.18, .008, .006), qB);')
         .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(mix(vMat.x, vMat.x * 0.55, uWet), .35, max(qB * .8, smoothstep(.02, .3, vI.w)));').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMat.y;')
         .replace('#include <opaque_fragment>', `${emissive || ''} outgoingLight += vec3(1.0, 0.72, 0.5) * vI.y * diffuseColor.rgb; outgoingLight += (min(uSkyC * 1.1, vec3(.06, .085, .12)) + min(dynAt(vW.xz), vec3(1.)) * .12) * pow(max(0., 1. - abs(dot(normal, normalize(vViewPosition)))), 2.5) * ${rigid ? '.25' : '.8'}; \n#include <opaque_fragment>`);
     } });
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); depth.defines = { ...depth.defines, ...defs };
-    depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); patchDepth(s); }; depth.customProgramCacheKey = () => `cd${rigid ? 'r' : ''}${bend ? 'b' : ''}${P ? 'p' + P.up.length : ''}${line ? `l${line.n}` : ''}`;
+    depth.onBeforeCompile = (s) => { Object.assign(s.uniforms, uniforms); patchDepth(s); }; depth.customProgramCacheKey = () => `cd${rigid ? 'r' : ''}${bend ? 'b' : ''}${P ? 'p' + P.up.length : ''}${line ? `l${line.n}` : ''}${tall ? 'w' : ''}`;
     this.material = mat;
     for (const l of meta.lods) {
       const g = new THREE.InstancedBufferGeometry(); g.setIndex(new THREE.BufferAttribute(l.idx, 1));
