@@ -7,6 +7,7 @@
 | Narrator, sergeant Weber | `narrate.py` | `narrate_pack.py`, `narrate_add.py` | `assets/voice/story-*.bin` |
 | The commander's file | `finds.py` | `finds_pack.py` | `assets/voice/finds/` |
 | Rain: far off, on the sea, on sand, on earth | | `rain.py` | `assets/sound/rain-*.mp3` |
+| The alarm on the command post | | `alarm.py` | `assets/sound/alarm.mp3` |
 | Music under the map of Europe | | `map_music.sh` | `assets/sound/map.mp3` |
 | Music under the last film | | `win_music.sh` | `assets/sound/win.mp3` |
 
