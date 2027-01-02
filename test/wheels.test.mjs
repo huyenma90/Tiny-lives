@@ -39,3 +39,11 @@ test('whoever stands on a vehicle on a slope leans as far as it does', () => {
 test('a tank rolls over a foxhole or a trench but makes room when one is dug where it is parked', () => {
   for (const w of ['foxhole', 'trench', 'nest', 'bags']) for (const [dx, dz] of [[0, 0], [2.4, 1]]) { const sim = quiet(), v = manned(sim, 'tiger', -86, 10); run(sim, 1); const s = sim._put(w, -86 + dx, 10 + dz, Math.PI / 2, 1); sim._restruct(); assert.ok(inTheWay(sim, v)); run(sim, 25); assert.ok(!inTheWay(sim, v), `${w} at ${dx}, ${dz}: still on it, ${Math.hypot(v.x - s.x, v.z - s.z).toFixed(1)} m from its middle`); assert.ok(Math.hypot(v.x - s.x, v.z - s.z) < 14); }
 });
+
+test('a tank shows no light, neither on the ground nor to the men who aim; the half-track keeps its lamps', () => {
+  for (const k of CARS) {
+    const sim = quiet(); delete sim.lightAt; for (const l of sim.map.lamps) l.out = true; sim.structs = sim.structs.filter((s) => !s.def.light); const v = manned(sim, k, -30, 0), drawn = []; v.yaw = Math.PI / 2; sim._lights();
+    const aim = sim.lightAt(-15, 0) - sim.light.ambient, lights = { begin() {}, render() {}, pool() {}, beam: (...a) => drawn.push(a) }; Battle.prototype._lamps.call({ lights, day: 0, lampK: () => 1, flash: [], stage: {}, fx: { add() {} }, beams: { add() {} }, time: 0, _rooms() {} }, sim, DT, { x: 0, y: 60, z: 0 });
+    if (v.u.tank) { assert.equal(drawn.length, 0, `${k}: no beam is drawn`); assert.ok(aim < 0.01, `${k}: ${aim.toFixed(2)} brighter in front of it`); } else { assert.equal(drawn.length, 1, k); assert.ok(aim > 0.2, `${k}: ${aim.toFixed(2)}`); }
+  }
+});

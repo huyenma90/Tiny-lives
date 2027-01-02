@@ -242,7 +242,7 @@ export class Sim {
   _lights() {
     const L = this.light; L.clear(); for (const l of this.map.lamps) if (!l.out) L.pool(l.x, l.z, l.r * 1.25, 0.95 * l.power); L.pool(HQ.x, HQ.z, 26, 0.4);
     for (const s of this.structs) { if (s.dead || s.built < 1 || s.out > 0) continue; const d = s.def; if (d.pool) L.pool(s.x, s.z, d.pool * 1.25, 0.95); if (d.light) L.beam(s.x, s.z, s.beam, d.light.len * (1 + 0.3 * this.lvl('lens')), d.light.wide, d.light.power); }
-    for (const f of this.flares) if (f.t > 0) L.pool(f.x, f.z, f.r, 1.0); for (const f of this.fires) L.pool(f.x, f.z, 10, 0.7); flameLight(this, L); for (const v of this.vehicles) if (!v.dead) L.beam(v.x, v.z, v.yaw, 34, 0.2, 0.7); if (this.hero && !this.hero.dead) L.beam(this.hero.x, this.hero.z, this.hero.yaw, 26, 0.22, 0.6);
+    for (const f of this.flares) if (f.t > 0) L.pool(f.x, f.z, f.r, 1.0); for (const f of this.fires) L.pool(f.x, f.z, 10, 0.7); flameLight(this, L); for (const v of this.vehicles) if (!v.dead && !v.u.tank) L.beam(v.x, v.z, v.yaw, 34, 0.2, 0.7); /* tanks fight with their headlamps stowed */ if (this.hero && !this.hero.dead) L.beam(this.hero.x, this.hero.z, this.hero.yaw, 26, 0.22, 0.6);
   }
   // --- the airstrip -------------------------------------------------------------------------------------------------
   /** Every finished hangar has one plane. */
