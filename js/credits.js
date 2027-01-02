@@ -79,6 +79,7 @@ export const CREDITS = [
   ["Beach Ocean Waves", "jasinski", "CC0", "https://opengameart.org/content/beach-ocean-waves"],
   ["Water Waves", "transitking", "CC0", "https://opengameart.org/content/water-waves"],
   ["WW2 Village Interiors HD", "Core Systems Asset Factory (csassetfactory.com)", "CSAF licence", "https://csaf.itch.io/ww2-village-interiors-hd"],
+  ["Siren on the command post: alarm siren (Cologne), shortened", "reinsamba", "CC BY 4.0", "https://freesound.org/s/184323/"],
   ["Rain on water: drop into lake", "vancer", "CC0", "https://freesound.org/s/162208/"],
   ["Rain on water: w_c_oo_10", "sandome", "CC0", "https://freesound.org/s/68330/"],
   ["Rain on water: Water Dripping on Water", "ftpalad", "CC0", "https://freesound.org/s/119938/"],
