@@ -102,7 +102,7 @@ Quân số tối đa tăng từ 36 lên 64, mỗi lần nâng cấp sở chỉ h
 - **Độ khó:** cố ý để rất khó nhưng không bất khả thi. Máu và sức đánh của quái tăng dần tới khoảng 5,5 lần ở đêm 20, số lượng từ 340 con ở đêm đầu lên hơn 3000 con. Một chương trình chơi thử đơn giản vẫn thắng được phần lớn các đêm và thua ở một vài đêm khó nhất.
 
 ## 21. Lính bắn tỉa và tháp phòng không
-- **Lính bắn tỉa:** súng Kar98k có ống ngắm, tầm 150 mét, một phát 250 sát thương, bắn chậm. Tự tìm tháp canh, vách dốc hoặc nóc sở chỉ huy để đứng, và ngắm con nguy hiểm trước.
+- **Lính bắn tỉa:** súng Kar98k có ống ngắm, tầm 150 mét, một phát 250 sát thương, bắn chậm. Tự tìm tháp canh hoặc mép vách dốc ở tiền tuyến để đứng, và ngắm con nguy hiểm trước, xem `docs/decisions/linh-ban-tia-ra-tien-tuyen.md`.
 - **Tháp phòng không:** bệ bê tông đặt pháo Flak 38 bốn nòng, ba người điều khiển. Ưu tiên quái bay, đạn nổ trên không làm bị thương cả con bên cạnh. Trời trống thì bắn quái dưới đất.
 - Cá đuối bay ở ngoài tầm với của phần lớn súng cá nhân, nên từ đêm 11 tháp phòng không thật sự cần thiết.
 
