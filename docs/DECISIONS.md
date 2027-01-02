@@ -141,7 +141,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 ## 27. Cảnh kết ở sáng đêm 20
 - Các đêm khác, trời sáng rồi vẫn phải dọn sạch bãi mới thắng. Riêng đêm 20, giữ được sở chỉ huy tới lúc trời sáng là thắng, vì máy bay ném bom sẽ diệt đợt quái cuối. Người bị thương đêm đó đều được tính là cứu kịp.
 - Phim dài khoảng một phút rưỡi, dựng ngay trên chiến trường của người chơi, giữ nguyên công sự và hố bom của đêm vừa qua: đợt quái cuối tràn lên lúc bình minh, 270 máy bay ném bom rải hơn 660 quả bom xuống bãi biển, rồi hơn 300 lính dù nhảy xuống. Chất lượng đồ họa thấp thì ít hơn một chút.
-- Bom không rơi trúng lính, xe và người bị thương. Bom trong phim không làm thay đổi vàng, số quái diệt được hay số lính mất.
+- Bom trúng cả quái lẫn lính, xe và công sự, xem `docs/decisions/phim-ket-nem-bom-ca-bo-bien.md` (bản đầu bom tránh lính). Phim không làm thay đổi vàng, số quái diệt được, số lính mất hay đội quân của đêm sau.
 - Phi công và lính dù là người Đức, bay tới trái lệnh Berlin (xem mục 97; bản đầu là quân Đồng minh). Lời kết để ngỏ: phòng tuyến còn, nhưng biển vẫn còn đó.
 - Bấm "Bỏ qua" lúc nào cũng tới thẳng bảng tổng kết. Sau đêm 20 vẫn chơi tiếp được và khó dần.
 - *Đã cân nhắc:* quay sẵn thành video. Bỏ, vì video nặng và không có công sự mà người chơi đã xây.
@@ -560,12 +560,13 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Tên các ô lưu trong trình duyệt (`tiny-lives-normandy`, `tiny-lives-settings`, `tiny-lives-file`) giữ nguyên. Đổi chúng thì mọi người mất chiến dịch.
 
 ## 99. Đoạn kết: quân Đồng Minh đổ bộ thật
-- Thay cho mục 97. Người giải cứu đơn vị là chính kẻ thù ở bên kia bờ biển: B-17 ném bom, C-47 thả lính dù Mỹ, rồi hạm đội hiện ra ngoài khơi, lính lên bờ, và đơn vị hạ súng đầu hàng. Câu cuối là "Chúng tôi đầu hàng. Hay nói đúng hơn, chúng tôi đã được giải thoát khỏi địa ngục." (Mục 102 thêm lá cờ trắng và lời kể về sự phản bội.) Câu "Lần này, những người bước lên từ mặt nước đúng là quân Đồng Minh" khép lại tên game.
+- Thay cho mục 97. Người tới là chính kẻ thù ở bên kia bờ biển: B-17 ném bom, C-47 thả lính dù Mỹ, rồi hạm đội hiện ra ngoài khơi, lính lên bờ, và đơn vị hạ súng đầu hàng. Câu cuối là "Chúng tôi đầu hàng. Hay nói đúng hơn, chúng tôi đã được giải thoát khỏi địa ngục." (Mục 102 thêm lá cờ trắng và lời kể về sự phản bội.) Câu "Lần này, những người bước lên từ mặt nước đúng là quân Đồng Minh" khép lại tên game.
 - Hạm đội có khoảng 320 chiếc: thiết giáp hạm, tuần dương hạm, khu trục hạm, tàu đổ bộ chở xe tăng, tàu hàng Liberty và xuồng Higgins, trên đầu nhiều tàu có khinh khí cầu chắn máy bay. Đường đi của mọi tàu được tính trước để không chiếc nào xuyên qua chiếc nào (`js/view/landing.js`, có bài kiểm tra).
 - Tuần dương hạm lấy theo HMS Belfast, con tàu có thật đã bắn phá Normandie. Tàu đổ bộ chở xe tăng, tàu Liberty và khinh khí cầu dựng bằng mã vì không tìm được mẫu dùng được.
 - Xuồng chạy vào tới khi đáy chạm cát thì hạ cửa, lính chạy qua cửa rồi lội lên bãi. Lính Mỹ cầm súng M1 Garand, đội mũ M1, mang ghệt vải.
 - Lính của người chơi đứng thành hàng, súng đặt trên cát, rồi lần lượt giơ tay. Chỗ gặp nhau là khoảng cát trống và phẳng nhất trên bãi, vì mỗi người xây công sự một kiểu, và máy quay đi theo chỗ đó. Việc này chỉ có trong phần hình của đoạn phim, không đụng tới trận đấu đã lưu.
-- Manh mối đêm 18 đổi lời đề nghị: ném bom, thả dù, rồi cho hạm đội đổ bộ đúng chỗ đó, và không bắn vào đơn vị Đức. Trang cuối trở lại là lính dù Mỹ. Ju 52 vẫn là máy bay thả lính dù chi viện của người chơi.
+- Đoạn kết đã đổi: Đồng Minh không tới cứu mà ném bom cả bờ biển rồi vây kín người còn sống, xem `docs/decisions/phim-ket-nem-bom-ca-bo-bien.md`.
+- Manh mối đêm 18 đổi lời đề nghị: ném bom cả bãi biển, thả dù, cho hạm đội đổ bộ đúng chỗ đó, và cố gắng bắt sống bộ chỉ huy Đức. Trang cuối trở lại là lính dù Mỹ. Ju 52 vẫn là máy bay thả lính dù chi viện của người chơi.
 - *Đã cân nhắc:* giữ viên tướng lính dù Đức và cho hạm đội Đồng Minh tới sau. Bỏ, vì hai bên cùng tới cứu thì không còn ai là kẻ thù, và câu chuyện mất cú lật. Cũng cân nhắc cảnh hai bên bắt tay nhau. Bỏ, vì giơ tay đầu hàng mà thấy nhẹ nhõm thì đúng ý hơn.
 
 ## 100. Vào được trong nhà dân và sở chỉ huy
@@ -585,6 +586,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Người đã chơi trước đây cũng được chuyển sang Theo máy một lần, vì bản cũ lưu mức Vừa cho mọi máy tính dù chưa ai chọn.
 
 ## 102. Đoạn kết: bị chính lãnh đạo phản bội, và cờ trắng
+- Lời kể từ lúc bom rơi đã viết lại, xem `docs/decisions/phim-ket-nem-bom-ca-bo-bien.md`.
 - Lời kể nói thẳng điều người chơi ghép được từ các manh mối: kẻ tạo ra quái vật là những người đứng đầu đất nước mình. "Berlin đã thả quái vật vào chính quân mình, rồi ngồi sau ống kính, xem chúng tôi cầm cự được bao lâu." Phim mở đầu giữ nguyên, vì nói ra ở đó thì mất cú lật của đêm 12 tới 17.
 - Lính dù không còn nhảy trên mặt biển. Người đầu tiên rời máy bay khi đã ở trên bãi cát, người cuối cùng ở trên sở chỉ huy, và máy quay nhìn vào đất liền.
 - Hạm đội có mặt từ khung hình đầu tiên: một hàng bóng mờ dưới chân trời, xa hơn 760 m so với lúc đổ bộ, rồi mỗi cảnh lại gần hơn. Lời kể nối theo: "Những cái bóng ngoài chân trời giờ đã hiện rõ."

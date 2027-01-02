@@ -1,0 +1,15 @@
+# Phim kết: Đồng Minh ném bom cả bờ biển
+- Trước đây phim kể rằng Đồng Minh ném bom, nhưng quả nào rơi gần lính, xe hay công sự của người chơi thì biến mất không nổ. Nhìn vào thấy bom rơi giữa đội hình mà không ai hề gì, rất vô lý. Giờ quả nào rơi ở đâu nổ ở đó.
+- Hai hàng máy bay đầu trút bom xuống bầy quái dưới mép nước, có người reo "Họ tới cứu chúng ta!". Bốn hàng sau rải bom khắp bãi cát, tường chắn biển và cánh đồng phía sau: hơn 800 quả. Xe tăng cháy, công sự sập, lính bị thương và chết như quái. Không quả nào rơi trúng nhà dân hay sở chỉ huy.
+- Trong số lính nằm dưới bom, gần một nửa sống sót: những người ở xa các quả bom nhất. Ai đứng trên tháp thì không thoát.
+- Khói chưa tan thì gần 600 lính dù nhảy xuống khắp nơi, từ mép nước tới sau lưng sở chỉ huy. Họ quỳ và chĩa súng vào lính của người chơi, không ai reo mừng. Những người còn sống gần tường tụ lại quay lưng vào nhau giữa một vòng vây kín.
+- Lời kể nêu hai con đường: đánh tiếp với quân Đồng Minh, hoặc đầu hàng. Họ đã quá mệt mỏi, hạ súng, hạ cờ, kéo cờ trắng và chấp nhận đầu hàng để cứu những người còn sống. Câu cuối: "Họ không tới để cứu chúng tôi. Nhưng chúng tôi đã được giải thoát khỏi địa ngục."
+- Công văn mật đêm 18 đổi theo: ném bom toàn bộ bãi biển kể cả chỗ quân Đức còn giữ, thả dù khắp nơi, rồi "cố gắng bắt sống bộ chỉ huy Đức ở đây" thay cho "không bắn vào đơn vị Đức". Chỉ huy ghi bên lề rằng đã dặn Weber không nói cho anh em biết, nên lúc máy bay tới lính vẫn tưởng là được cứu.
+- Phim giữ nguyên mọi con quái đang đánh lúc trời sáng, chỉ thêm cho đủ. Quả bom đầu tiên đặt `sim.bombed`, từ đó không con nào lên nữa.
+- Phim giết lính và phá công sự thật trong trận đang chạy, nên sau phim trận được nạp lại từ bản lưu lúc trời sáng. Chơi tiếp đêm 21 vẫn còn đủ quân, kể cả người bị thương sáng hôm đó.
+- Bảng tổng kết sau đêm 20 ghi "Hai mươi đêm" và nút "Chơi tiếp", vì "Phòng tuyến còn đứng vững" và "Tiếp tục giữ" không hợp với một đơn vị vừa đầu hàng.
+- **Camera không còn chui vào tường.** Cảnh hai bên gặp nhau trên bãi từng đặt máy quay ngay trong khối bê tông của tường chắn biển, nên các mặt tường đè lên nhau kín màn hình. Giờ trước mỗi cảnh của cả ba phim, `js/view/lens.js` đi thử đường của máy quay. Nếu máy nằm trong hoặc sát tường, lô cốt, xe, cây, nếu có vật lớn che ngay trước ống kính hoặc che mất thứ cần quay, nó chọn vị trí gần nhất còn thoáng. Người chơi xây kín bãi thì phim vẫn xem được.
+- Dù nào sẽ rơi sát ống kính thì bị bỏ khỏi cảnh đó. Đường bay sau màn hình chính cũng hẹp lại một chút, vì cứ nửa giờ nó lại sượt qua một căn nhà đổ.
+- Phần tính toán nằm trong `js/view/bombing.js`, kiểm tra ở `test/ending.test.mjs` và `test/lens.test.mjs`.
+- *Đã cân nhắc:* giữ bom tránh lính và chỉ sửa chỗ rơi cho xa hơn. Bỏ, vì ném bom một bãi biển đang giáp lá cà thì không thể chừa ai ra, và bị chính người tưởng là tới cứu ném bom mới đẩy họ tới lựa chọn đầu hàng.
+- *Đã cân nhắc:* cho người chơi bấm chọn đầu hàng hay đánh tiếp. Chưa làm, vì cả hai lựa chọn cần hai đoạn kết, và lời kể đã nói rõ vì sao họ chọn đầu hàng.
