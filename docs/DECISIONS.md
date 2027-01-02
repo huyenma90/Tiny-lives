@@ -327,6 +327,7 @@ Nâng cấp "Lựu đạn cán dài" cho mỗi lính súng trường và mỗi x
 - Trên điện thoại có nút "Ngắm" bấm một lần để bật, bấm lần nữa để tắt, và kéo ngón tay ngay trên nút bắn thì vừa bắn vừa xoay được.
 - Lính AI vẫn bắn như cũ nên độ khó không đổi. Riêng động tác thì cả họ cũng được sửa: tay trái nắm băng đạn tiểu liên, lính bắn tỉa kéo khóa nòng sau mỗi phát.
 - *Đã cân nhắc:* tự động bám mục tiêu cho điện thoại. Chưa làm, vì khi đó người chơi không còn thật sự ngắm. Cũng cân nhắc cho lửa bỏ qua đồng đội khi người chơi cầm súng, nhưng như vậy sẽ khác luật của cả trận.
+- Người nhập vai cầm được ổ súng máy và súng máy trong lô cốt: nhấn F khi đứng cạnh, xem `docs/decisions/nhap-vai-dung-sung-may.md`.
 
 ## 60. Quái văng máu và đau khi trúng đạn
 - Viên đạn trúng quái thì máu bắn ra ở phía viên đạn bay tới, một ít văng ngược lại, rồi rơi xuống để lại vết trên đất. Nhìn gần thì thấy nhiều giọt nhỏ, nhìn từ trên cao thì ít giọt hơn nhưng to hơn, để người điều quân cũng thấy phát nào trúng.
